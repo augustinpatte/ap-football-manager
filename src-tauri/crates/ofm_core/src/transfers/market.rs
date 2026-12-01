@@ -551,6 +551,13 @@ fn try_ai_loan(game: &mut Game, search: LoanSearch<'_>) -> Option<String> {
     None
 }
 
+/// A target of the kind a youth-minded club's ranking favours: young, with a ceiling well above his
+/// rating (`ClubProfile::rank_weight`'s own test).
+fn is_young_prospect(target: &MarketTarget) -> bool {
+    target.age <= strategy::YOUNG_PROSPECT_AGE
+        && target.potential_gap >= strategy::YOUNG_PROSPECT_GAP
+}
+
 pub fn evaluate_transfer_market(game: &mut Game) {
     let _timer = SweepTimer(std::time::Instant::now());
     expire_stale_transfer_offers(game);
@@ -937,6 +944,7 @@ pub fn evaluate_transfer_market(game: &mut Game) {
     // equally appealing targets, so selection is unchanged.
     shortlist.sort_by_key(|candidate| std::cmp::Reverse(candidate.score));
 
+    let shortlist_young = shortlist.iter().filter(|t| is_young_prospect(t)).count();
     let loan_targets = collect_loan_targets(
         &game.players,
         user_team_id.as_deref(),
@@ -1089,6 +1097,7 @@ pub fn evaluate_transfer_market(game: &mut Game) {
         // The first few options of each kind, so that a long run of foreign stars at the top of
         // the list cannot hide a good option at home (nor the reverse).
         let mut weighed = [0_usize; 2];
+        let mut weighed_young = 0_usize;
         for target in &shortlist {
             let same_country = team_country
                 .get(&target.owner_team_id)
@@ -1111,6 +1120,7 @@ pub fn evaluate_transfer_market(game: &mut Game) {
                 chosen = Some((target, rank, fee));
             }
             weighed[bucket] += 1;
+            weighed_young += usize::from(is_young_prospect(target));
         }
 
         let Some((target, _, agreed)) = chosen else {
@@ -1210,6 +1220,10 @@ pub fn evaluate_transfer_market(game: &mut Game) {
                     points: marginal.map_or(0, |marginal| marginal.points),
                     gain: marginal.map_or(0.0, |marginal| marginal.gain),
                     weekly_wage: player.wage(),
+                    pool_size: weighed[0] + weighed[1],
+                    pool_young: weighed_young,
+                    shortlist_size: shortlist.len(),
+                    shortlist_young,
                     placement: placement.map(|placement| DealPlacement {
                         now_gain: placement.now_gain,
                         model_start: placement.model_start,

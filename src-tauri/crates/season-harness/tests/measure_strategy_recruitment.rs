@@ -17,6 +17,9 @@
 //!   `youth_focus`, means, ambition, reputation, age, rating, potential, fee, value, the signing's
 //!   rank in his group at the club, the buyer's seniors in that group, whether the buyer also sold
 //!   or registered a senior with its academy that day: a room-making day).
+//! * `STRATDEAL`: one line per completed AI purchase from the market's deal log: the buyer's
+//!   `youth_focus`, the signing's age and ceiling gap, and how many young prospects were among the
+//!   options the buyer weighed and among the shortlist it drew them from.
 //! * `STRATCLUB`: every AI club at the opening of each season (the profile the market reads on
 //!   day 1), with the loans it started that season.
 
@@ -24,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 
 use domain::player::{PlayerMovementKind, SquadRole};
 use ofm_core::game::Game;
-use ofm_core::transfers::strategy_reports;
+use ofm_core::transfers::{enable_deal_log, strategy_reports, take_deal_log};
 use season_harness::driver::{RunOptions, SeasonObserver, run_seasons};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
 
@@ -44,6 +47,7 @@ struct Watch {
     reputation: HashMap<String, u32>,
     manager_club: String,
     buys: Vec<String>,
+    deals: Vec<String>,
     loans: HashMap<String, u32>,
     club_lines: Vec<String>,
     season: u32,
@@ -66,6 +70,7 @@ impl Watch {
                 .collect(),
             manager_club: game.manager.team_id.clone().unwrap_or_default(),
             buys: Vec::new(),
+            deals: Vec::new(),
             loans: HashMap::new(),
             club_lines: Vec::new(),
             season: 0,
@@ -137,6 +142,25 @@ impl SeasonObserver for Watch {
             self.read_profiles(game, season);
         }
         let today = game.clock.current_date.date_naive();
+        // The market's own record of what each buyer weighed: the pool its preference acted on.
+        for deal in take_deal_log() {
+            let Some(profile) = self.profiles.get(&deal.buyer_id) else {
+                continue;
+            };
+            self.deals.push(format!(
+                "STRATDEAL|{}|{}|{}|{:.4}|{}|{}|{}|{}|{}|{}",
+                self.seed,
+                season,
+                deal.buyer_id,
+                profile.youth_focus,
+                deal.age,
+                i32::from(deal.potential) - i32::from(deal.ovr),
+                deal.pool_size,
+                deal.pool_young,
+                deal.shortlist_size,
+                deal.shortlist_young,
+            ));
+        }
         let kind = game
             .season_context
             .transfer_window
@@ -250,14 +274,23 @@ fn strategy_recruitment_lines() {
     println!(
         "STRATBUY|seed|season|day|window|buyer|youth_focus|means|ambition|reputation|age|ovr|potential|fee|value|group_rank|group_size|made_room"
     );
+    println!(
+        "STRATDEAL|seed|season|buyer|youth_focus|age|potential_gap|pool_size|pool_young|shortlist_size|shortlist_young"
+    );
     println!("STRATCLUB|seed|season|club|youth_focus|means|ambition|reputation|seniors|loans");
     for seed in seeds_from_env() {
         let mut game = build_fm24_career(&path, LENS, seed).expect("the career builds");
         game.active_region_ids.clear();
         game.active_competition_ids.clear();
+        enable_deal_log();
         let mut watch = Watch::new(&game, seed);
         run_seasons(&mut game, RunOptions::seasons(seasons), &mut watch).expect("seasons play");
-        for line in watch.buys.iter().chain(watch.club_lines.iter()) {
+        for line in watch
+            .buys
+            .iter()
+            .chain(watch.deals.iter())
+            .chain(watch.club_lines.iter())
+        {
             println!("{line}");
         }
     }

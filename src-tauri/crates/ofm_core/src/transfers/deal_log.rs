@@ -50,6 +50,14 @@ pub struct DealRecord {
     pub points: i32,
     pub gain: f32,
     pub weekly_wage: u32,
+    /// Measurement only: how many options the buyer weighed (the first few acceptable ones of each
+    /// kind in appeal order), how many of them were young with a ceiling well above their rating
+    /// (the kind a youth-minded club's ranking favours), and the same two counts for the whole
+    /// shortlist the buyer drew them from. A club's preference can only act on the first pair.
+    pub pool_size: usize,
+    pub pool_young: usize,
+    pub shortlist_size: usize,
+    pub shortlist_young: usize,
     /// Measurement only: where the club's model would place him over the horizon, whether the
     /// lineup picker itself would start him today, and whom he would displace. Never feeds a
     /// decision.

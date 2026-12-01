@@ -149,6 +149,11 @@ pub(crate) struct TargetFacts {
     pub value: u64,
 }
 
+/// A target this young, with a ceiling this far above his rating, is the kind a youth-minded club
+/// ranks higher.
+pub(crate) const YOUNG_PROSPECT_AGE: i32 = 22;
+pub(crate) const YOUNG_PROSPECT_GAP: i32 = 8;
+
 /// Bounds of the weight, so that no profile turns a ranking into a rule.
 const WEIGHT_MIN: f64 = 0.5;
 const WEIGHT_MAX: f64 = 1.6;
@@ -165,7 +170,7 @@ impl ClubProfile {
     /// neutral. Bounded, so it tilts the choice between options; it never excludes one.
     pub(crate) fn rank_weight(&self, target: &TargetFacts) -> f64 {
         let mut weight = 1.0;
-        if target.age <= 22 && target.potential_gap >= 8 {
+        if target.age <= YOUNG_PROSPECT_AGE && target.potential_gap >= YOUNG_PROSPECT_GAP {
             weight *= 1.0 + 0.5 * self.youth_focus;
         }
         if target.age >= 29 {
