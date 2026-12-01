@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Sieger der {{competition}}!",
         "body": "{{club}} hat die {{competition}} gewonnen.\n\nEs ist die größte Nacht der Vereinsgeschichte. Vorstand und Fans sind begeistert."
+      },
+      "unregisteredPlayers": {
+        "subject": "Spieler nicht auf der Profikaderliste",
+        "body": "{{count}} Spieler mit Vertrag stehen nicht auf deiner Profikaderliste: {{names}}.\n\nDie Liste umfasst {{registered}} von {{limit}} Plätzen; {{held}} weitere sind für Leihrückkehrer und noch nicht registrierte Transfers reserviert, sodass {{free}} Platz/Plätze frei sind. Diese Spieler trainieren weiter mit der Mannschaft und werden bezahlt, können aber nicht für ein Spiel aufgestellt werden.\n\nUm einen Spieler zu melden, öffne den Reiter Kader, wähle den Spieler und nutze „In die Profikaderliste melden“. Dafür muss ein Platz frei sein.",
+        "actionReview": "Kader prüfen"
       }
     },
     "news": {

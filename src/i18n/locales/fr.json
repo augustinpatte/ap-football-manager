@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Champions de la {{competition}} !",
         "body": "{{club}} a remporté la {{competition}}.\n\nC'est la plus belle soirée de l'histoire du club. Le conseil d'administration et les supporters sont aux anges."
+      },
+      "unregisteredPlayers": {
+        "subject": "Joueurs hors de la liste du groupe professionnel",
+        "body": "{{count}} joueur(s) sous contrat ne figurent pas sur votre liste du groupe professionnel : {{names}}.\n\nLa liste compte {{registered}} places occupées sur {{limit}}, et {{held}} autres sont réservées à des joueurs qui reviennent de prêt et à des transferts en attente d'enregistrement ; il reste donc {{free}} place(s) libre(s). Ces joueurs continuent de s'entraîner avec l'équipe et sont payés, mais ne peuvent pas être alignés en match.\n\nPour en enregistrer un, ouvrez l'onglet Effectif, choisissez le joueur et utilisez « Enregistrer sur la liste du groupe professionnel ». Il faut pour cela une place libre.",
+        "actionReview": "Examiner l'effectif"
       }
     },
     "news": {

@@ -1,5 +1,7 @@
 mod message_builders;
 mod responses;
+#[cfg(test)]
+mod unregistered_notice_tests;
 
 pub use responses::{
     PlayerResponseEffect, ResponseBandWeights, ResponseOutcomeBand, apply_player_response,
@@ -12,12 +14,66 @@ use domain::message::InboxMessage;
 use rand::RngExt;
 
 use message_builders::{
-    bench_complaint_message, contract_concern_message, happy_player_message, low_morale_message,
-    takeover_contract_review_message,
+    UnregisteredNotice, bench_complaint_message, contract_concern_message, happy_player_message,
+    low_morale_message, takeover_contract_review_message, unregistered_players_message,
 };
 
 fn should_generate_contract_concern(stage: crate::contracts::ContractWarningStage) -> bool {
     !matches!(stage, crate::contracts::ContractWarningStage::TwelveMonths)
+}
+
+/// Tells a manager who has just taken a club that some of its players are under contract but off
+/// the senior list (DATA8's opening registration), once: who, how full the list is, which places are
+/// spoken for and how to register one. Keyed on the takeover day like the contract review, through
+/// the ledger that is saved with the career, so a reload does not send it again; a club with
+/// nobody off its list sends nothing.
+pub fn generate_unregistered_players_notice(game: &mut Game) {
+    use domain::player::SquadRole;
+    const NAMES_SHOWN: usize = 5;
+    let Some(team_id) = game.manager.team_id.clone() else {
+        return;
+    };
+    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+    let msg_id = format!("unregistered_notice_{team_id}_{today}");
+    if crate::inbox::already_emitted(game, &msg_id) {
+        return;
+    }
+    let mut off_the_list: Vec<&domain::player::Player> = game
+        .players
+        .iter()
+        .filter(|player| {
+            player.team_id.as_deref() == Some(team_id.as_str())
+                && player.squad_role == SquadRole::Unregistered
+                && !player.retired
+        })
+        .collect();
+    if off_the_list.is_empty() {
+        return;
+    }
+    off_the_list.sort_by(|a, b| b.ovr.cmp(&a.ovr).then_with(|| a.id.cmp(&b.id)));
+    let names = off_the_list
+        .iter()
+        .take(NAMES_SHOWN)
+        .map(|player| player.full_name.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let count = off_the_list.len();
+    let (registered, held) = crate::transfers::senior_places_held(game, &team_id, "");
+    let limit = crate::contracts::SquadCapacity::seniors_only(0).senior_limit;
+    let free = limit.saturating_sub(registered + held);
+    let message = unregistered_players_message(
+        &msg_id,
+        &UnregisteredNotice {
+            names: &names,
+            count,
+            registered,
+            limit,
+            held,
+            free,
+        },
+        &today,
+    );
+    crate::inbox::emit(game, message);
 }
 
 pub fn generate_takeover_contract_review_message(game: &mut Game) {

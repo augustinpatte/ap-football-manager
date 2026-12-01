@@ -248,6 +248,56 @@ pub(crate) fn contract_concern_message(
     .with_sender_i18n("be.sender.assistantManager", "be.role.assistantManager")
 }
 
+/// What the manager is told when he takes a club that has more players than its senior list holds:
+/// who is off the list, how many places the list has and how many are spoken for, and how to
+/// register one. `names` is the first few; `count` is all of them.
+pub(crate) struct UnregisteredNotice<'a> {
+    pub names: &'a str,
+    pub count: usize,
+    pub registered: usize,
+    pub limit: usize,
+    pub held: usize,
+    pub free: usize,
+}
+
+pub(crate) fn unregistered_players_message(
+    msg_id: &str,
+    notice: &UnregisteredNotice<'_>,
+    date: &str,
+) -> InboxMessage {
+    InboxMessage::new(
+        msg_id.to_string(),
+        String::new(),
+        String::new(),
+        String::new(),
+        date.to_string(),
+    )
+    .with_category(MessageCategory::Contract)
+    .with_priority(MessagePriority::High)
+    .with_sender_role("")
+    .with_i18n(
+        "be.msg.unregisteredPlayers.subject",
+        "be.msg.unregisteredPlayers.body",
+        params(&[
+            ("names", notice.names),
+            ("count", &notice.count.to_string()),
+            ("registered", &notice.registered.to_string()),
+            ("limit", &notice.limit.to_string()),
+            ("held", &notice.held.to_string()),
+            ("free", &notice.free.to_string()),
+        ]),
+    )
+    .with_sender_i18n("be.sender.assistantManager", "be.role.assistantManager")
+    .with_action(action(
+        "view_squad",
+        "be.msg.unregisteredPlayers.actionReview",
+        ActionType::NavigateTo {
+            route: "/dashboard?tab=Squad".to_string(),
+        },
+    ))
+    .with_action(action("ack", "be.msg.event.ack", ActionType::Acknowledge))
+}
+
 pub(crate) fn takeover_contract_review_message(
     msg_id: &str,
     total_expiring_this_season: usize,

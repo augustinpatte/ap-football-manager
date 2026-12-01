@@ -83,7 +83,8 @@ use registration::*;
 pub(crate) use registration::{
     has_pending_transfer_registration, holds_return_place, pending_fee_commitments,
     pending_places_reserved_by, pending_wage_commitments, player_has_active_or_pending_loan,
-    player_has_pending_registration, signing_place_refusal, transfer_window_is_open,
+    player_has_pending_registration, senior_places_held, signing_place_refusal,
+    transfer_window_is_open,
 };
 pub use room_making::{
     ROOM_STAT_NAMES, RoomMakingReport, RoomPlayer, RoomSwap, reset_room_making_report,

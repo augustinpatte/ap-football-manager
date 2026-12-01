@@ -45,6 +45,7 @@ pub(super) fn takeover_club(
     let staff_msg = crate::messages::staff_advice_message(&team_name, team_id, &takeover_date);
     game.messages.push(staff_msg);
     crate::player_events::generate_takeover_contract_review_message(game);
+    crate::player_events::generate_unregistered_players_notice(game);
     crate::season_context::refresh_game_context(game);
 
     Ok(stats_state)

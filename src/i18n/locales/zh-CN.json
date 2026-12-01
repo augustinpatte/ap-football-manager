@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "{{competition}}冠军！",
         "body": "{{club}}夺得了{{competition}}冠军。\n\n这是俱乐部历史上最伟大的夜晚，董事会和球迷欣喜若狂。"
+      },
+      "unregisteredPlayers": {
+        "subject": "球员未列入一线队名单",
+        "body": "有 {{count}} 名已签约球员未列入你的一线队名单：{{names}}。\n\n名单共 {{limit}} 个名额，已用 {{registered}} 个，另有 {{held}} 个保留给外租后会回归的球员和等待注册的交易，因此还剩 {{free}} 个空位。这些球员仍会随队训练并领取薪水，但不能被选入比赛。\n\n要注册其中一人，请打开“阵容”页，选择该球员并使用“注册进一线队名单”。这需要有空位。",
+        "actionReview": "查看阵容"
       }
     },
     "news": {

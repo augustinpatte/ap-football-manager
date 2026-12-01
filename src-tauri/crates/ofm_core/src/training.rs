@@ -1149,6 +1149,36 @@ mod tests {
         assert!(game.players[0].attributes.reflexes > 53);
     }
 
+    /// Given the same seeded keeper in two careers, one registered on the senior list and one left
+    ///       off it (contracted, not registered)
+    /// When the daily training route runs for 120 days
+    /// Then both develop identically: a professional off the list trains and develops like any
+    ///      other, and being unregistered costs him nothing in the training ground.
+    #[test]
+    fn an_unregistered_professional_trains_and_develops_like_a_registered_one() {
+        let mut registered = training_game("team1");
+        registered.players[0].squad_role = domain::player::SquadRole::Senior;
+        let mut left_off = training_game("team1");
+        left_off.players[0].squad_role = domain::player::SquadRole::Unregistered;
+
+        training_days(&mut registered);
+        training_days(&mut left_off);
+
+        assert!(
+            left_off.players[0].attributes.handling > 49,
+            "he did not develop at all"
+        );
+        assert_eq!(
+            attributes(&left_off.players[0]),
+            attributes(&registered.players[0]),
+            "his development differs from a registered player's"
+        );
+        assert_eq!(
+            left_off.players[0].condition,
+            registered.players[0].condition
+        );
+    }
+
     /// Given a career with improved keeper skills and a nondefault seed, when a fresh reader loads it and continues daily training, then the saved gains survive and future growth matches the original run.
     #[test]
     fn goalkeeper_training_replays_from_the_saved_seed_and_attributes() {

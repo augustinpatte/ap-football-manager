@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "¡Campeones de la {{competition}}!",
         "body": "{{club}} ha ganado la {{competition}}.\n\nEs la mejor noche de la historia del club. La directiva y la afición están eufóricas."
+      },
+      "unregisteredPlayers": {
+        "subject": "Jugadores fuera de la lista del primer equipo",
+        "body": "{{count}} jugador(es) con contrato no figuran en tu lista del primer equipo: {{names}}.\n\nLa lista tiene {{registered}} de {{limit}} plazas ocupadas y otras {{held}} están reservadas para jugadores que vuelven de una cesión y para traspasos pendientes de inscribir, así que quedan {{free}} plaza(s) libre(s). Estos jugadores siguen entrenando con la plantilla y cobran, pero no se les puede alinear en un partido.\n\nPara inscribir a uno, abre la pestaña Plantilla, elige al jugador y usa «Inscribir en la lista del primer equipo». Hace falta una plaza libre.",
+        "actionReview": "Revisar la plantilla"
       }
     },
     "news": {

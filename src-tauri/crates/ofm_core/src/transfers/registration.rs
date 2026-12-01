@@ -160,7 +160,11 @@ pub(super) fn places_to_free_for_a_signing(
 
 /// The seniors registered at `team_id` and the places promised to other deals: the two figures the
 /// registration limit is judged on.
-fn senior_places_held(game: &Game, team_id: &str, incoming_player_id: &str) -> (usize, usize) {
+pub(crate) fn senior_places_held(
+    game: &Game,
+    team_id: &str,
+    incoming_player_id: &str,
+) -> (usize, usize) {
     // One pass over the world, not four: this gate runs for every club's every signing, so it is
     // the hottest loop of an AI day. The team is compared once per player, and a player who
     // reserves nothing (almost all of them) costs no more than that comparison. The three counts

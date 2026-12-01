@@ -29,6 +29,7 @@ pub mod calendar;
 pub mod career_study;
 pub mod distribution;
 pub mod driver;
+pub mod eligibility;
 pub mod env;
 pub mod europe;
 pub mod europe_watch;

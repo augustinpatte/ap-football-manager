@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Campeões da {{competition}}!",
         "body": "{{club}} conquistou a {{competition}}.\n\nÉ a maior noite da história do clube. A direção e os adeptos estão radiantes."
+      },
+      "unregisteredPlayers": {
+        "subject": "Jogadores fora da lista sénior",
+        "body": "{{count}} jogador(es) com contrato não estão na tua lista sénior: {{names}}.\n\nA lista tem {{registered}} de {{limit}} vagas ocupadas e mais {{held}} estão reservadas para jogadores que regressam de empréstimo e para negócios à espera de inscrição, pelo que há {{free}} vaga(s) livre(s). Estes jogadores continuam a treinar com o plantel e são pagos, mas não podem ser escolhidos para um jogo.\n\nPara inscrever um, abre o separador Plantel, escolhe o jogador e usa «Inscrever na lista sénior». É preciso uma vaga livre.",
+        "actionReview": "Rever o plantel"
       }
     },
     "news": {

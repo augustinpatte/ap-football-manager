@@ -216,6 +216,9 @@ fn process_day_common(game: &mut Game, today: &str) {
     transfers::process_pending_loan_registrations(game);
     // Later instalments of fees agreed in earlier windows or seasons fall due whatever the window.
     transfers::process_transfer_obligations(game);
+    // AI clubs reconsider their senior lists before they say whom they would sell: a player left
+    // off the list who has become the better choice is registered, not listed as surplus.
+    crate::registration_review::review_registrations(game, weekday_num);
     // AI clubs say whom they would sell before the market looks for what is for sale.
     crate::ai_squad_sales::apply_ai_listing_decisions_with(game, weekday_num, &mut strategies);
     transfers::generate_incoming_transfer_offers(game);

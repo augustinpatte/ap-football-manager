@@ -315,7 +315,9 @@ pub(crate) fn ranked_sellable_for(
         })
         .collect();
     // A player the club has left off its senior list is surplus by its own decision: the side it
-    // fields never had him, so his sale costs it nothing and needs no reason but that.
+    // fields never had him, so his sale costs it nothing and needs no reason but that. Unless the
+    // list review would register him (a prospect, or one no worse than a registered player of his
+    // group): a club does not list what it is about to register.
     sellable.extend(
         facts
             .club()
@@ -323,7 +325,9 @@ pub(crate) fn ranked_sellable_for(
             .copied()
             .filter(|&index| {
                 let player = &game.players[index];
-                player.squad_role == SquadRole::Unregistered && player.active_loan.is_none()
+                player.squad_role == SquadRole::Unregistered
+                    && player.active_loan.is_none()
+                    && !crate::registration_review::deserves_a_place(game, player, current_date)
             })
             .map(|index| ListingCandidate {
                 index,

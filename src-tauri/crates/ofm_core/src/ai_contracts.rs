@@ -928,6 +928,46 @@ mod tests {
         );
     }
 
+    /// Given a contracted twenty-year-old with a high ceiling whom the club left off its senior
+    ///       list, and a thirty-three-year-old the club also left off, both with contracts running down
+    /// When the club reviews its contracts
+    /// Then the prospect is renewed and the veteran is not: being off the list is not what decides
+    ///      a renewal, his sporting worth, his age and his ceiling are.
+    #[test]
+    fn a_club_renews_an_unregistered_prospect_and_lets_an_unregistered_veteran_go() {
+        let mut game = world();
+        let mut prospect = player("prospect", "ai", Position::Midfielder, 58, 20, 90);
+        prospect.potential = 80;
+        prospect.squad_role = domain::player::SquadRole::Unregistered;
+        let mut veteran = player("veteran", "ai", Position::Midfielder, 50, 33, 90);
+        veteran.potential = 50;
+        veteran.squad_role = domain::player::SquadRole::Unregistered;
+        game.players.push(prospect);
+        game.players.push(veteran);
+        let before = (
+            contract_end(&game, "prospect"),
+            contract_end(&game, "veteran"),
+        );
+
+        apply_ai_contract_decisions(&mut game, review_day());
+
+        assert!(
+            contract_end(&game, "prospect") > before.0,
+            "the prospect was not renewed"
+        );
+        assert_eq!(
+            contract_end(&game, "veteran"),
+            before.1,
+            "the veteran was renewed"
+        );
+        let kept = game.players.iter().find(|p| p.id == "prospect").unwrap();
+        assert_eq!(
+            kept.squad_role,
+            domain::player::SquadRole::Unregistered,
+            "a renewal is not a registration"
+        );
+    }
+
     fn wage_of(game: &Game, id: &str) -> u32 {
         game.players.iter().find(|p| p.id == id).unwrap().wage()
     }

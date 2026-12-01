@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Champions of the {{competition}}!",
         "body": "{{club}} have won the {{competition}}.\n\nIt is the greatest night in the club's history. The board and the supporters are delighted."
+      },
+      "unregisteredPlayers": {
+        "subject": "Players left off the senior list",
+        "body": "{{count}} contracted player(s) are not on your senior list: {{names}}.\n\nThe list holds {{registered}} of {{limit}} places, and {{held}} more are held for players returning from loan and deals waiting to register, so {{free}} place(s) are free. These players still train with the squad and are paid, but they cannot be picked for a match.\n\nTo register one, open the Squad tab, choose the player and use \"Register on the senior list\". That needs a free place.",
+        "actionReview": "Review Squad"
       }
     },
     "news": {

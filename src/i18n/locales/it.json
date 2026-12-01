@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Campioni della {{competition}}!",
         "body": "{{club}} ha vinto la {{competition}}.\n\nÈ la notte più bella della storia del club. Dirigenza e tifosi sono al settimo cielo."
+      },
+      "unregisteredPlayers": {
+        "subject": "Giocatori fuori dalla lista della prima squadra",
+        "body": "{{count}} giocatore/i sotto contratto non sono nella tua lista della prima squadra: {{names}}.\n\nLa lista occupa {{registered}} posti su {{limit}} e altri {{held}} sono riservati a chi rientra da un prestito e ad affari in attesa di tesseramento, quindi i posti liberi sono {{free}}. Questi giocatori si allenano comunque con la squadra e sono pagati, ma non possono essere schierati in partita.\n\nPer tesserarne uno, apri la scheda Rosa, scegli il giocatore e usa «Tessera nella lista della prima squadra». Serve un posto libero.",
+        "actionReview": "Rivedi la rosa"
       }
     },
     "news": {

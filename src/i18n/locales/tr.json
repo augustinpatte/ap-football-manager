@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "{{competition}} şampiyonu olduk!",
         "body": "{{club}}, {{competition}} şampiyonu oldu.\n\nKulüp tarihinin en büyük gecesi. Yönetim kurulu ve taraftarlar çok mutlu."
+      },
+      "unregisteredPlayers": {
+        "subject": "A takım kadro listesi dışında kalan oyuncular",
+        "body": "Sözleşmeli {{count}} oyuncu A takım kadro listenizde yer almıyor: {{names}}.\n\nListede {{limit}} yerin {{registered}} tanesi dolu, {{held}} yer daha kiradan dönecek oyuncular ve kaydı bekleyen anlaşmalar için ayrılmış durumda; yani {{free}} yer boş. Bu oyuncular takımla antrenman yapmaya ve maaş almaya devam eder ama maça çıkarılamaz.\n\nBirini kaydetmek için Kadro sekmesini açın, oyuncuyu seçin ve «A takım kadro listesine kaydet» seçeneğini kullanın. Bunun için boş bir yer gerekir.",
+        "actionReview": "Kadroyu incele"
       }
     },
     "news": {

@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Vítězové soutěže {{competition}}!",
         "body": "Soutěž {{competition}} vyhrál klub {{club}}.\n\nJe to největší večer v historii klubu. Představenstvo i fanoušci jsou nadšeni."
+      },
+      "unregisteredPlayers": {
+        "subject": "Hráči mimo soupisku A-týmu",
+        "body": "Hráči pod smlouvou, kteří nejsou na vaší soupisce A-týmu: {{count}} ({{names}}).\n\nSoupiska má obsazeno {{registered}} z {{limit}} míst, dalších {{held}} je vyhrazeno pro hráče vracející se z hostování a pro dohody čekající na registraci, takže volných míst je {{free}}. Tito hráči dál trénují s týmem a pobírají plat, ale nelze je nominovat do zápasu.\n\nChcete-li jednoho zaregistrovat, otevřete kartu Kádr, vyberte hráče a použijte „Zaregistrovat na soupisku A-týmu“. Je k tomu potřeba volné místo.",
+        "actionReview": "Zkontrolovat kádr"
       }
     },
     "news": {

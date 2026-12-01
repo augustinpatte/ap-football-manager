@@ -338,7 +338,14 @@ pub(crate) fn adopt(team: &mut Team, formation: &str, squad: &[&Player]) {
     // career: a starter who retires leaves the user's saved eleven at ten until the next weekly
     // lineup run, which `season-harness/tests/delegated_career.rs` asserts against every day.
     // Left as it was, and listed in the P4.7 report.)
-    let available: Vec<&Player> = squad.iter().copied().filter(|p| p.can_play()).collect();
+    // A player left off the senior list is never named: he is in no matchday squad, so an eleven
+    // that held him would be a lineup the club cannot field. (GAMEPLAY9 A3.4; the academy case
+    // stays as it was, for the reason above.)
+    let available: Vec<&Player> = squad
+        .iter()
+        .copied()
+        .filter(|p| p.can_play() && p.squad_role != domain::player::SquadRole::Unregistered)
+        .collect();
     team.starting_xi_ids = crate::turn::squad::first_choice_eleven(&available, formation)
         .into_iter()
         .map(|player| player.id.clone())
@@ -459,6 +466,39 @@ mod tests {
             .add(Position::LeftMidfielder, &[55])
             .add(Position::RightMidfielder, &[55])
             .add(Position::Striker, &[75, 73, 67])
+    }
+
+    /// Given a club whose three best centre backs are off its senior list
+    /// When it adopts a back three
+    /// Then its saved eleven names none of them: it is a lineup the club can field.
+    #[test]
+    fn an_adopted_eleven_never_names_a_player_left_off_the_senior_list() {
+        let mut squad = back_three_squad();
+        for player in squad.players.iter_mut().filter(|p| p.ovr >= 80) {
+            player.squad_role = domain::player::SquadRole::Unregistered;
+        }
+        let off_the_list: Vec<String> = squad
+            .players
+            .iter()
+            .filter(|p| p.squad_role == domain::player::SquadRole::Unregistered)
+            .map(|p| p.id.clone())
+            .collect();
+        assert!(
+            off_the_list.len() >= 3,
+            "the fixture left three centre backs off"
+        );
+        let mut team = neutral_team("4-4-2");
+
+        adopt(&mut team, "3-5-2", &refs(&squad));
+
+        assert_eq!(team.starting_xi_ids.len(), 11);
+        assert!(
+            team.starting_xi_ids
+                .iter()
+                .all(|id| !off_the_list.contains(id)),
+            "named an unregistered player: {:?}",
+            team.starting_xi_ids
+        );
     }
 
     /// Given a formation whose squad model's score is far above the engine's fit

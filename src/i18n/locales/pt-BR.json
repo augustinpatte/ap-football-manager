@@ -4455,6 +4455,11 @@
       "europeanChampion": {
         "subject": "Campeões da {{competition}}!",
         "body": "{{club}} conquistou a {{competition}}.\n\nÉ a maior noite da história do clube. A diretoria e os torcedores estão radiantes."
+      },
+      "unregisteredPlayers": {
+        "subject": "Jogadores fora da lista principal",
+        "body": "{{count}} jogador(es) com contrato não estão na sua lista principal: {{names}}.\n\nA lista tem {{registered}} de {{limit}} vagas ocupadas e mais {{held}} estão reservadas para jogadores que voltam de empréstimo e negócios aguardando inscrição, então há {{free}} vaga(s) livre(s). Esses jogadores continuam treinando com o elenco e recebem salário, mas não podem ser escalados para uma partida.\n\nPara inscrever um, abra a aba Elenco, escolha o jogador e use «Inscrever na lista principal». É preciso ter uma vaga livre.",
+        "actionReview": "Revisar o elenco"
       }
     },
     "news": {
