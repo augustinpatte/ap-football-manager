@@ -125,3 +125,27 @@ fn a_loanee_whose_place_was_given_up_returns_unregistered_when_the_list_is_full(
     assert_eq!(game.players[0].team_id.as_deref(), Some("team1"));
     assert_eq!(game.players[0].squad_role, SquadRole::Unregistered);
 }
+
+/// Given a player the parent club left off its senior list
+/// When he goes on loan
+/// Then his borrower registers him (he is a senior there and can play) and his parent holds no place
+///      for his return: before, he arrived unregistered and sat out the loan.
+#[test]
+fn a_loan_registers_an_unregistered_player_at_his_borrower_and_holds_no_place_for_him() {
+    let mut game = game_with_an_unregistered_player();
+    super::execution::execute_loan(
+        &mut game,
+        "player-award",
+        "team1",
+        "team2",
+        "2026-01-12",
+        "2026-06-30",
+        50,
+        None,
+    )
+    .expect("the loan starts");
+    let loanee = &game.players[0];
+    assert_eq!(loanee.team_id.as_deref(), Some("team2"));
+    assert_eq!(loanee.squad_role, SquadRole::Senior);
+    assert!(!super::holds_return_place(loanee, "team1"));
+}

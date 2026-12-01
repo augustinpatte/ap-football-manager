@@ -712,9 +712,9 @@
     "columnsChoose": "Colonnes",
     "columnsShowAll": "Afficher toutes les colonnes",
     "notRegistered": "Non enregistré",
-    "notRegisteredHint": "Sous contrat mais hors de la liste professionnelle : il ne peut pas jouer tant qu'une place n'est pas libre et qu'il n'est pas enregistré",
-    "registerOnSeniorList": "Enregistrer sur la liste professionnelle",
-    "leaveOffSeniorList": "Laisser hors de la liste professionnelle"
+    "notRegisteredHint": "Sous contrat mais hors de la liste du groupe professionnel : il ne peut pas jouer tant qu'une place n'est pas libre et qu'il n'est pas enregistré",
+    "registerOnSeniorList": "Enregistrer sur la liste du groupe professionnel",
+    "leaveOffSeniorList": "Laisser hors de la liste du groupe professionnel"
   },
   "tactics": {
     "formationStyle": "Formation & style",

@@ -106,15 +106,9 @@ pub(crate) fn pending_incoming_loans(game: &Game, team_id: &str, except_player_i
 pub(crate) fn loaned_out_seniors(game: &Game, team_id: &str, except_player_id: &str) -> usize {
     game.players
         .iter()
-        .filter(|player| !player.retired && player.id != except_player_id)
-        .filter(|player| player.squad_role == domain::player::SquadRole::Senior)
+        .filter(|player| player.id != except_player_id)
         .filter(|player| player.team_id.as_deref() != Some(team_id))
-        .filter(|player| {
-            player
-                .active_loan
-                .as_ref()
-                .is_some_and(|loan| loan.parent_team_id == team_id && loan.return_place_held)
-        })
+        .filter(|player| holds_return_place(player, team_id))
         .count()
 }
 
@@ -248,13 +242,19 @@ pub(super) fn senior_places_short(game: &Game) -> std::collections::HashMap<Stri
 /// on loan, the place he returns to. Each counts one. The incoming player's own exception is the
 /// caller's.
 fn places_reserved_by(player: &domain::player::Player, team_id: &str) -> usize {
-    let loaned_out_senior = !player.retired
+    pending_places_reserved_by(player, team_id) + usize::from(holds_return_place(player, team_id))
+}
+
+/// Whether `parent_team_id` holds a place on its senior list for `player`'s return from loan: he
+/// is one of its registered seniors out on loan and the club has not given the place up. The one
+/// statement of the rule, read by the gate and by the opening registration.
+pub(crate) fn holds_return_place(player: &domain::player::Player, parent_team_id: &str) -> bool {
+    !player.retired
         && player.squad_role == domain::player::SquadRole::Senior
         && player
             .active_loan
             .as_ref()
-            .is_some_and(|loan| loan.parent_team_id == team_id && loan.return_place_held);
-    pending_places_reserved_by(player, team_id) + usize::from(loaned_out_senior)
+            .is_some_and(|loan| loan.parent_team_id == parent_team_id && loan.return_place_held)
 }
 
 /// The places `player` holds for `team_id` in deals agreed and waiting to register: a purchase and a

@@ -826,6 +826,7 @@ export default function SquadRosterView({
                                 <Badge variant="neutral" size="sm">
                                   {t("squad.notRegistered")}
                                 </Badge>
+                                <span className="sr-only">{t("squad.notRegisteredHint")}</span>
                               </span>
                             )}
                           </div>

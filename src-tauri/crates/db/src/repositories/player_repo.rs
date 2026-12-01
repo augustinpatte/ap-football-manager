@@ -982,7 +982,7 @@ mod tests {
     }
 
     /// Given a contracted player the club has left off its senior list (DATA8)
-    /// When he is saved to SQLite and read by a fresh connection's loader
+    /// When he is saved to SQLite and read back by the loader
     /// Then he is still unregistered, not a senior and not an academy player.
     #[test]
     fn an_unregistered_player_survives_sqlite_save_and_load() {

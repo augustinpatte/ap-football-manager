@@ -593,14 +593,16 @@ mod tests {
         assert_eq!(listed(&game), vec!["left-off-1", "left-off-2"]);
     }
 
-    /// Given an unregistered player the club has listed, then the club's list shrinks to nobody
-    /// When he is on loan elsewhere
-    /// Then he is not listed (a loanee is the borrower's to field, not the parent's to sell).
+    /// Given an unregistered player of the club who is out on loan (he plays for, and is held by, the
+    ///       borrower)
+    /// When the club makes its listing decisions
+    /// Then he is not listed: a loanee is the borrower's to field, not the parent's to sell.
     #[test]
     fn an_unregistered_player_out_on_loan_is_not_listed_for_sale() {
         let mut game = world([3, 5, 5, 3]);
         let mut extra = player("away", Position::Midfielder, 55, 27, 900);
         extra.squad_role = SquadRole::Unregistered;
+        extra.team_id = Some("elsewhere".to_string());
         extra.active_loan = Some(domain::player::ActiveLoan {
             parent_team_id: "ai".to_string(),
             loan_team_id: "elsewhere".to_string(),

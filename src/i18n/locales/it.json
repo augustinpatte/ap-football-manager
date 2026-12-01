@@ -738,8 +738,8 @@
     "columnsChoose": "Colonne",
     "columnsShowAll": "Mostra tutte le colonne",
     "notRegistered": "Non tesserato in prima squadra",
-    "notRegisteredHint": "Sotto contratto ma fuori dalla lista della prima squadra: non può giocare finché non c'è un posto libero e non viene inserito",
-    "registerOnSeniorList": "Inserisci nella lista della prima squadra",
+    "notRegisteredHint": "Sotto contratto ma fuori dalla lista della prima squadra: non può giocare finché non c'è un posto libero e non viene tesserato",
+    "registerOnSeniorList": "Tessera nella lista della prima squadra",
     "leaveOffSeniorList": "Escludi dalla lista della prima squadra"
   },
   "tactics": {
@@ -3733,8 +3733,8 @@
         "requestIdReused": "Questa richiesta è già stata usata per un’altra azione. Inviala di nuovo."
       },
       "playerNotInLineup": "Quel giocatore non è nell’undici titolare.",
-      "unregisterLoanee": "L'iscrizione di un giocatore in prestito spetta al club proprietario",
-      "unregisteredInEleven": "Un giocatore non inserito in lista non può essere schierato tra i titolari"
+      "unregisterLoanee": "Il tesseramento di un giocatore in prestito spetta al club proprietario",
+      "unregisteredInEleven": "Un giocatore non tesserato in prima squadra non può essere schierato tra i titolari"
     },
     "sender": {
       "boardOfDirectors": "Consiglio di amministrazione",

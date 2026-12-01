@@ -712,9 +712,9 @@
     "columnsChoose": "Kolom",
     "columnsShowAll": "Tampilkan semua kolom",
     "notRegistered": "Tidak terdaftar",
-    "notRegisteredHint": "Berkontrak tetapi tidak masuk daftar tim utama: tidak bisa bermain sampai ada tempat kosong dan ia didaftarkan",
-    "registerOnSeniorList": "Daftarkan ke daftar tim utama",
-    "leaveOffSeniorList": "Keluarkan dari daftar tim utama"
+    "notRegisteredHint": "Berkontrak tetapi tidak masuk daftar skuad utama: tidak bisa bermain sampai ada tempat kosong dan ia didaftarkan",
+    "registerOnSeniorList": "Daftarkan ke daftar skuad utama",
+    "leaveOffSeniorList": "Keluarkan dari daftar skuad utama"
   },
   "tactics": {
     "formationStyle": "Formasi & Gaya",

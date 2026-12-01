@@ -713,7 +713,7 @@
     "columnsShowAll": "Показать все столбцы",
     "notRegistered": "Не заявлен",
     "notRegisteredHint": "Есть контракт, но игрок не в основной заявке: он не сыграет, пока не освободится место и его не заявят",
-    "registerOnSeniorList": "Заявить в основную заявку",
+    "registerOnSeniorList": "Включить в основную заявку",
     "leaveOffSeniorList": "Не включать в основную заявку"
   },
   "tactics": {

@@ -712,7 +712,7 @@
     "columnsChoose": "Columns",
     "columnsShowAll": "Show all columns",
     "notRegistered": "Not registered",
-    "notRegisteredHint": "Under contract but left off the senior list: he cannot play until a place is free and he is registered",
+    "notRegisteredHint": "Under contract but left off the senior list: the player cannot play until a place is free and the player is registered",
     "registerOnSeniorList": "Register on the senior list",
     "leaveOffSeniorList": "Leave off the senior list"
   },
@@ -3733,7 +3733,7 @@
         "requestIdReused": "This request was already used for a different action. Send it again."
       },
       "playerNotInLineup": "That player is not in the starting lineup.",
-      "unregisterLoanee": "A loanee's registration belongs to his parent club",
+      "unregisterLoanee": "A loaned player's registration belongs to the club that owns him",
       "unregisteredInEleven": "A player who is not registered cannot be named in the starting eleven"
     },
     "sender": {

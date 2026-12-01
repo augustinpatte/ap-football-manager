@@ -577,11 +577,11 @@ mod tests {
         assert!(cash(&imported) > cash(&generated));
     }
 
-    /// Given an imported world one of whose clubs holds 45 seniors (a source squad), a loan in
-    ///       flight to a club outside the world, and a generated world with the same squad
+    /// Given an imported world one of whose clubs holds more than 30 seniors (a source squad), and a
+    ///       generated world with the same squad
     /// When a game is built from each, the first as an imported world and the second as generated
     /// Then the imported club registers exactly 30 with the rest still under contract at the club
-    ///      (none an academy player), and the generated build is left exactly as the world was.
+    ///      (none made an academy player), and the generated build is left exactly as the world was.
     #[test]
     fn an_imported_world_opens_within_the_senior_list_and_a_generated_one_is_not_touched() {
         let sources = DefinitionSources::embedded_only();
@@ -648,6 +648,13 @@ mod tests {
         let generated = build(false);
 
         assert!(own.len() + 15 > 30, "the fixture is over the limit");
+        let academy_of = |game: &Game| {
+            game.players
+                .iter()
+                .filter(|p| p.squad_role == domain::player::SquadRole::Youth)
+                .count()
+        };
+        assert_eq!(academy_of(&imported), academy_of(&generated));
         assert_eq!(seniors_of(&imported, &club), 30);
         assert_eq!(
             imported

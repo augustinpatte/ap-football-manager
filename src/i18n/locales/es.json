@@ -712,9 +712,9 @@
     "columnsChoose": "Columnas",
     "columnsShowAll": "Mostrar todas las columnas",
     "notRegistered": "No inscrito",
-    "notRegisteredHint": "Con contrato pero fuera de la lista senior: no puede jugar hasta que haya plaza y se le inscriba",
-    "registerOnSeniorList": "Inscribir en la lista senior",
-    "leaveOffSeniorList": "Dejar fuera de la lista senior"
+    "notRegisteredHint": "Con contrato pero fuera de la lista del primer equipo: no puede jugar hasta que haya plaza y se le inscriba",
+    "registerOnSeniorList": "Inscribir en la lista del primer equipo",
+    "leaveOffSeniorList": "Dejar fuera de la lista del primer equipo"
   },
   "tactics": {
     "formationStyle": "Formación y Estilo",

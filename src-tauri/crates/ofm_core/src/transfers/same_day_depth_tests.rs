@@ -31,7 +31,7 @@ fn keepers(game: &Game, club_id: &str) -> Vec<(String, u8)> {
         .filter(|p| p.team_id.as_deref() == Some(club_id) && p.position == Position::Goalkeeper)
         .map(|p| (p.id.clone(), p.ovr))
         .collect();
-    keepers.sort_by(|a, b| b.1.cmp(&a.1));
+    keepers.sort_by_key(|keeper| std::cmp::Reverse(keeper.1));
     keepers
 }
 

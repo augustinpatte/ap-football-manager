@@ -712,9 +712,9 @@
     "columnsChoose": "Sütunlar",
     "columnsShowAll": "Tüm sütunları göster",
     "notRegistered": "Kayıtlı değil",
-    "notRegisteredHint": "Sözleşmeli ama ilk takım listesi dışında: yer açılıp kaydedilene kadar oynayamaz",
-    "registerOnSeniorList": "İlk takım listesine kaydet",
-    "leaveOffSeniorList": "İlk takım listesi dışında bırak"
+    "notRegisteredHint": "Sözleşmeli ama A takım kadro listesi dışında: yer açılıp kaydedilene kadar oynayamaz",
+    "registerOnSeniorList": "A takım kadro listesine kaydet",
+    "leaveOffSeniorList": "A takım kadro listesi dışında bırak"
   },
   "tactics": {
     "formationStyle": "Diziliş ve Stil",
@@ -3734,7 +3734,7 @@
       },
       "playerNotInLineup": "Bu oyuncu ilk 11’de değil.",
       "unregisterLoanee": "Kiralık bir oyuncunun kaydı asıl kulübüne aittir",
-      "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk on birde gösterilemez"
+      "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk 11’de gösterilemez"
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",

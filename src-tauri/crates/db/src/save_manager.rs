@@ -862,6 +862,12 @@ impl SaveManager {
                     team.remove_player_references(&player.id);
                 }
                 player.team_id = Some(loan.parent_team_id);
+                // A parent that gave up the place held for his return has none for him now: he comes
+                // home under contract and off its senior list, never as a 31st senior.
+                if !loan.return_place_held && player.squad_role == domain::player::SquadRole::Senior
+                {
+                    player.squad_role = domain::player::SquadRole::Unregistered;
+                }
             }
         }
         ofm_core::transfers::seed_opening_ai_loan_market(&mut game);
@@ -4398,6 +4404,55 @@ mod tests {
         // Player stats should be reset
         assert!(!new_game.players[0].transfer_listed);
         assert!(!new_game.players[0].loan_listed);
+    }
+
+    /// Given a save in which a senior is on loan and his parent gave up the place held for his return
+    /// When a new career is started from the save
+    /// Then he comes home unregistered; and a senior whose place was held comes home registered.
+    #[test]
+    fn a_new_game_from_a_save_does_not_return_a_loanee_to_a_place_that_was_given_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut sm = SaveManager::init(&dir.path().join("saves")).unwrap();
+        let mut game = sample_game();
+        let mut second = game.players[0].clone();
+        second.id = "p-held".to_string();
+        game.players.push(second);
+        for (index, held) in [(0, false), (1, true)] {
+            let player = &mut game.players[index];
+            player.team_id = Some("elsewhere".to_string());
+            player.active_loan = Some(domain::player::ActiveLoan {
+                parent_team_id: "team-001".to_string(),
+                loan_team_id: "elsewhere".to_string(),
+                loan_team_name: None,
+                start_date: "2026-08-01".to_string(),
+                end_date: "2027-06-30".to_string(),
+                wage_contribution_pct: 50,
+                buy_option_fee: None,
+                loan_start_minutes: 0,
+                loan_start_appearances: 0,
+                development_reported_minutes: 0,
+                development_reported_appearances: 0,
+                terms_source: domain::player::LoanTermsSource::Agreed,
+                return_place_held: held,
+            });
+        }
+        let save_id = sm.create_save(&game, "Loans").unwrap();
+
+        let fresh = sm.new_game_from_save(&save_id).unwrap();
+
+        let role = |id: &str| {
+            fresh
+                .players
+                .iter()
+                .find(|p| p.id == id)
+                .unwrap()
+                .squad_role
+        };
+        assert_eq!(
+            role(&game.players[0].id),
+            domain::player::SquadRole::Unregistered
+        );
+        assert_eq!(role("p-held"), domain::player::SquadRole::Senior);
     }
 
     #[test]

@@ -94,6 +94,13 @@ pub(super) fn execute_loan(
         .find(|player| player.id == player_id)
         .ok_or("be.error.playerNotFound")?;
 
+    // A player his parent left off its senior list is registered by the club that borrows him, whose
+    // place was checked; his parent held no place for him, so it holds none for his return either
+    // (it registers him then only if it has one).
+    let parent_held_a_place = player.squad_role != domain::player::SquadRole::Unregistered;
+    if !parent_held_a_place {
+        player.squad_role = domain::player::SquadRole::Senior;
+    }
     player.team_id = Some(loan_team_id.to_string());
     player.jersey_number = resolved_jersey_number;
     player.transfer_listed = false;
@@ -111,7 +118,7 @@ pub(super) fn execute_loan(
         development_reported_minutes: player.stats.minutes_played,
         development_reported_appearances: player.stats.appearances,
         terms_source: domain::player::LoanTermsSource::Agreed,
-        return_place_held: true,
+        return_place_held: parent_held_a_place,
     });
     // A loan is a movement, not a contract: he stays on his parent club's agreement.
     record_movement(

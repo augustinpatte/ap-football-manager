@@ -1097,9 +1097,11 @@ fn best_unregistered_player(game: &Game, team_id: &str, group: &Position) -> Opt
         .filter(|(_, player)| player.squad_role == SquadRole::Unregistered && !player.retired)
         .filter(|(_, player)| player.active_loan.is_none())
         .filter(|(_, player)| player.position.to_group_position() == *group)
+        // Strongest first, as the opening registration ranks them: rating, then ceiling, then id.
         .max_by(|(_, left), (_, right)| {
             left.ovr
                 .cmp(&right.ovr)
+                .then_with(|| left.potential.cmp(&right.potential))
                 .then_with(|| right.id.cmp(&left.id))
         })
         .map(|(index, _)| index)

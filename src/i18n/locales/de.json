@@ -712,9 +712,9 @@
     "columnsChoose": "Spalten",
     "columnsShowAll": "Alle Spalten anzeigen",
     "notRegistered": "Nicht gemeldet",
-    "notRegisteredHint": "Unter Vertrag, aber nicht auf der Profiliste: Er kann erst spielen, wenn ein Platz frei und er gemeldet ist",
-    "registerOnSeniorList": "Auf der Profiliste melden",
-    "leaveOffSeniorList": "Nicht auf der Profiliste melden"
+    "notRegisteredHint": "Unter Vertrag, aber nicht auf der Profikaderliste: Er kann erst spielen, wenn ein Platz frei und er gemeldet ist",
+    "registerOnSeniorList": "In die Profikaderliste melden",
+    "leaveOffSeniorList": "Nicht in die Profikaderliste melden"
   },
   "tactics": {
     "formationStyle": "Formation & Stil",

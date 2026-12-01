@@ -103,7 +103,7 @@ fn open_books(players: &[Player], teams: &[Team]) -> BTreeMap<String, ClubBook> 
                 }
             }
             if let Some(loan) = &player.active_loan
-                && loan.return_place_held
+                && crate::transfers::holds_return_place(player, &loan.parent_team_id)
                 && player.team_id.as_deref() != Some(loan.parent_team_id.as_str())
                 && let Some(book) = books.get_mut(&loan.parent_team_id)
             {
