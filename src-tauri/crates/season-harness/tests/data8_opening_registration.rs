@@ -120,7 +120,14 @@ fn measure_the_opening_registration() {
                 p.wage(),
                 p.contract_end().map(str::to_string),
                 p.market_value,
-                p.movement_history.len(),
+                // Movements other than the opening contract the career writes for every contracted
+                // player: a transfer, loan, reassignment or release invented by the opening is one.
+                p.movement_history
+                    .iter()
+                    .filter(|entry| {
+                        entry.kind != domain::player::PlayerMovementKind::InitialContract
+                    })
+                    .count(),
                 p.active_loan
                     .as_ref()
                     .map(|l| (l.parent_team_id.clone(), l.loan_team_id.clone())),
@@ -156,7 +163,7 @@ fn measure_the_opening_registration() {
             })
             .count();
         println!(
-            "INTEGRITY seed {seed}: players in the file {}, in the career {}; lost {lost}; added {added}; duplicated ids {duplicated}; whose club, wage, contract, value, ledger length or loan differs from the file {changed}",
+            "INTEGRITY seed {seed}: players in the file {}, in the career {}; lost {lost}; added {added}; duplicated ids {duplicated}; whose club, wage, contract, value, movements or loan differs from the file {changed}",
             source.players.len(),
             game.players.len()
         );
