@@ -380,3 +380,5 @@ it is bounded, not repaired, until the opening over-allocation is normalised (a 
 ---
 
 Pushed to `origin/apfm/main` by a normal fast-forward from `3053df33`: code commit `ac91596073fc529d1df2dd842c6c03ae75e16b45`, document commit below. Source database SHA-256 re-read at the end: `36b6908caa90f57e6e4bb758cec724f05123eaefe8a5b8dec5efc0dda27439f7` (unchanged).
+
+Final SHA: `300606ed7111b698bdfe55d9b9e9899f2bf80dff` (the document commit; the commit that records it follows).
