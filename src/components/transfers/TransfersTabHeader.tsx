@@ -49,7 +49,7 @@ export function TransfersBudgetHeader({ state }: TransfersBudgetHeaderProps) {
             <p className="text-gray-300 dark:text-gray-300 text-xs mt-0.5">
               {t("transfers.transferWindow", { team: myTeam.name })}
             </p>
-            <p className="text-gray-500 text-xs mt-1">{transferWindowSummary}</p>
+            <p className="text-gray-300 text-xs mt-1">{transferWindowSummary}</p>
             {nextTransferWindowLine && (
               <p className="text-gray-400 text-xs mt-0.5">{nextTransferWindowLine}</p>
             )}

@@ -153,7 +153,8 @@ static LEGACY_PROSPECT_VALUATION: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 /// Measurement only: value a prospect's ceiling as clubs did before GAMEPLAY9 A2 (not at all), so a
-/// study can set the correction against the code it replaced in one binary. Never set in the game.
+/// study can set the correction against the code it replaced in one binary. Never set in the game. Remove it, and the legacy branch
+/// in `prospect_valued`, once the next mission has no use for the comparison.
 pub fn set_legacy_prospect_valuation(on: bool) {
     LEGACY_PROSPECT_VALUATION.store(on, std::sync::atomic::Ordering::Relaxed);
 }

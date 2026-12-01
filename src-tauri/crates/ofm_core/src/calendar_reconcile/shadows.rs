@@ -41,7 +41,8 @@ static LEGACY_PREDICTION: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 
 /// Measurement only: date the undrawn rounds of a cup by the rule before GAMEPLAY9 A4 (the previous
 /// round's last day plus the gap, ignoring the cup's authored dates), so a study can set the
-/// correction against the code it replaced in one binary. Never set in the game.
+/// correction against the code it replaced in one binary. Never set in the game. Remove it, and the legacy branch in
+/// `predicted_rounds`, once the next mission has no use for the comparison.
 pub fn set_legacy_cup_prediction(on: bool) {
     LEGACY_PREDICTION.store(on, std::sync::atomic::Ordering::Relaxed);
 }

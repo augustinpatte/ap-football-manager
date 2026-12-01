@@ -139,17 +139,11 @@ impl Probe {
         let Some(anchor) = game.transfer_calendar_anchor.as_deref().and_then(date) else {
             return "unpinned";
         };
-        for offset in -2..=12 {
-            for window in ofm_core::transfer_windows::season_windows(anchor, offset) {
-                if window.opens_on <= when && when <= window.closes_on {
-                    return match window.kind {
-                        TransferWindowKind::Summer => "summer",
-                        TransferWindowKind::Winter => "winter",
-                    };
-                }
-            }
+        match ofm_core::transfer_windows::window_containing(anchor, when).map(|w| w.kind) {
+            Some(TransferWindowKind::Summer) => "summer",
+            Some(TransferWindowKind::Winter) => "winter",
+            None => "closed",
         }
-        "closed"
     }
 
     fn rss() -> f64 {
@@ -770,9 +764,7 @@ fn save_and_reopen(
     let before = fingerprint(&game);
     // One number per season to compare two builds of the game on the same seed: equal numbers
     // mean the careers were identical (FNV-1a over the fingerprint text).
-    let hash = before.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
+    let hash = season_harness::fingerprint::fingerprint_hash(&before);
     log.line(
         "fingerprint",
         season,

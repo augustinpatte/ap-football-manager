@@ -306,7 +306,7 @@
       "Open": "{{window}}: aperto",
       "DeadlineDay": "{{window}}: ultimo giorno"
     },
-    "windowNext": "Prossimo mercato: {{window}}, apre il {{date}}",
+    "windowNext": "Prossima apertura: {{window}}, il {{date}}",
     "windowDealsRegisterBy": "I trasferimenti concordati vengono registrati entro pochi giorni, sempre prima della chiusura del mercato il {{date}}.",
     "windowDealsRegisterOn": "I trasferimenti concordati ora vengono registrati il {{date}}, all'apertura del {{window}}."
   },

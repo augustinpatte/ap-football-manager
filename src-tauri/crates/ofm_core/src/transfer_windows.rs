@@ -87,7 +87,7 @@ fn windows_around(anchor: NaiveDate, today: NaiveDate) -> Vec<WindowSpan> {
 /// The opening of the summer window of the registration season `today` is in: the latest summer
 /// opening that is not after `today`. It moves once a year and never in between, whichever window
 /// is open.
-pub fn season_start_for(anchor: NaiveDate, today: NaiveDate) -> NaiveDate {
+pub(crate) fn season_start_for(anchor: NaiveDate, today: NaiveDate) -> NaiveDate {
     windows_around(anchor, today)
         .into_iter()
         .filter(|window| window.kind == TransferWindowKind::Summer && window.opens_on <= today)
@@ -96,12 +96,20 @@ pub fn season_start_for(anchor: NaiveDate, today: NaiveDate) -> NaiveDate {
         .unwrap_or_else(|| season_windows(anchor, 0)[0].opens_on)
 }
 
+/// The window of the career's calendar that contains `date`, if one does: for a study that reads
+/// the dates of past moves against the windows they fell in.
+pub fn window_containing(anchor: NaiveDate, date: NaiveDate) -> Option<WindowSpan> {
+    windows_around(anchor, date)
+        .into_iter()
+        .find(|window| window.opens_on <= date && date <= window.closes_on)
+}
+
 fn format_date(date: NaiveDate) -> String {
     date.format("%Y-%m-%d").to_string()
 }
 
 /// The window context for `today` under the schedule anchored at `anchor`.
-pub fn derive_window_context(anchor: NaiveDate, today: NaiveDate) -> TransferWindowContext {
+pub(crate) fn derive_window_context(anchor: NaiveDate, today: NaiveDate) -> TransferWindowContext {
     let windows = windows_around(anchor, today);
     let current = windows
         .iter()

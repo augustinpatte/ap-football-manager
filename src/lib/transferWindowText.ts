@@ -65,3 +65,27 @@ export function agreedDealsLine(
       })
     : null;
 }
+
+/** The badge colour of the market: danger on the deadline day, success while open, neutral shut. */
+export function transferWindowVariant(
+  window: TransferWindowContextData,
+): "danger" | "success" | "neutral" {
+  if (window.status === "DeadlineDay") {
+    return "danger";
+  }
+  return window.status === "Open" ? "success" : "neutral";
+}
+
+/** The one-line state of the market: how long it is open, or how long until it opens. */
+export function transferWindowSummaryText(t: TFunction, window: TransferWindowContextData): string {
+  if (window.status === "DeadlineDay") {
+    return t("season.windowClosesToday");
+  }
+  if (window.status === "Open" && window.days_remaining !== null) {
+    return t("season.windowClosesInDays", { count: window.days_remaining });
+  }
+  if (window.status === "Closed" && window.days_until_opens !== null) {
+    return t("season.windowOpensInDays", { count: window.days_until_opens });
+  }
+  return t("season.windowClosed");
+}

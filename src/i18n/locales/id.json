@@ -4458,7 +4458,7 @@
       },
       "unregisteredPlayers": {
         "subject": "Pemain di luar daftar skuad utama",
-        "body": "{{count}} pemain berkontrak tidak masuk daftar skuad utama Anda: {{names}}.\n\nDaftar terisi {{registered}} dari {{limit}} tempat, dan {{held}} tempat lagi dicadangkan untuk pemain yang kembali dari pinjaman serta kesepakatan yang menunggu pendaftaran, sehingga {{free}} tempat masih kosong. Para pemain ini tetap berlatih bersama tim dan digaji, tetapi tidak bisa dipilih untuk pertandingan.\n\nUntuk mendaftarkan salah satunya, buka tab Skuad, pilih pemain, lalu gunakan \"Daftarkan ke daftar skuad utama\". Diperlukan satu tempat kosong.",
+        "body": "{{count}} pemain berkontrak tidak masuk daftar skuad utama kamu: {{names}}.\n\nDaftar terisi {{registered}} dari {{limit}} tempat, dan {{held}} tempat lagi dicadangkan untuk pemain yang kembali dari pinjaman serta kesepakatan yang menunggu pendaftaran, sehingga {{free}} tempat masih kosong. Para pemain ini tetap berlatih bersama tim dan digaji, tetapi tidak bisa dipilih untuk pertandingan.\n\nUntuk mendaftarkan salah satunya, buka tab Skuad, pilih pemain, lalu gunakan \"Daftarkan ke daftar skuad utama\". Diperlukan satu tempat kosong.",
         "actionReview": "Tinjau skuad"
       }
     },

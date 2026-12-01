@@ -23,7 +23,12 @@ import HomeRecentMessagesCard from "./HomeRecentMessagesCard";
 import HomeSquadOverviewCard from "./HomeSquadOverviewCard";
 import HomeSeasonStatusCard from "./HomeSeasonStatusCard";
 import HomeUnavailablePlayersCard from "./HomeUnavailablePlayersCard";
-import { nextWindowLine, transferWindowBadgeText } from "../../lib/transferWindowText";
+import {
+  nextWindowLine,
+  transferWindowBadgeText,
+  transferWindowSummaryText,
+  transferWindowVariant as transferWindowVariantOf,
+} from "../../lib/transferWindowText";
 import { isMessageVisible } from "../../utils/newsVisibility";
 import {
   Dumbbell,
@@ -101,24 +106,8 @@ export default function HomeTab({
     ? formatDateShort(seasonContext.season_start, lang)
     : null;
   const transferWindow = seasonContext.transfer_window;
-  const transferWindowVariant =
-    transferWindow.status === "DeadlineDay"
-      ? "danger"
-      : transferWindow.status === "Open"
-        ? "success"
-        : "neutral";
-  const transferWindowSummary =
-    transferWindow.status === "DeadlineDay"
-      ? t("season.windowClosesToday")
-      : transferWindow.status === "Open" && transferWindow.days_remaining !== null
-        ? t("season.windowClosesInDays", {
-            count: transferWindow.days_remaining,
-          })
-        : transferWindow.status === "Closed" && transferWindow.days_until_opens !== null
-          ? t("season.windowOpensInDays", {
-              count: transferWindow.days_until_opens,
-            })
-          : t("season.windowClosed");
+  const transferWindowVariant = transferWindowVariantOf(transferWindow);
+  const transferWindowSummary = transferWindowSummaryText(t, transferWindow);
 
   // League position — sort a copy: sorting the store's array in place is a
   // state mutation during render. Tiebreak matches the standings table

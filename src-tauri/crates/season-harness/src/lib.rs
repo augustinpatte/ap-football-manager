@@ -42,5 +42,6 @@ pub mod match_study;
 pub mod registration_oracle;
 pub mod reputation;
 pub mod squad_study;
+pub mod strategy_study;
 pub mod world_health;
 pub mod worlds;

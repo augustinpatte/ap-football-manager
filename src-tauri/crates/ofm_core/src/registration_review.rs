@@ -210,37 +210,39 @@ pub(crate) fn review_club(game: &mut Game, club_id: &str, today: NaiveDate) -> O
     None
 }
 
-/// Whether the review would register this unregistered player if a place were free: he is not
-/// worse than the weakest registered player of his group, or he is a prospect whose ceiling is well
-/// above his rating. The sales sweep reads it so that a club does not list for sale a player it is
-/// about to register.
+/// Whether the review would register this unregistered player as things stand: a place is free (or
+/// his group is thin) and he is no worse than the weakest registered player of his group, or the
+/// list is full and he is better than that player by [`MATERIAL_GAIN`]. The sales sweep reads it so
+/// that a club does not list for sale a player the review is about to register; it is the review's
+/// own decision, so a player it would never register is not shielded from the listing.
 pub(crate) fn deserves_a_place(game: &Game, player: &Player, today: NaiveDate) -> bool {
     let Some(club_id) = player.team_id.as_deref() else {
         return false;
     };
-    let age = domain::age::age_on_or_unknown(today, &player.date_of_birth);
-    if age <= 23 && i32::from(player.potential) - i32::from(player.ovr) >= PROSPECT_GAP {
-        return true;
-    }
     let group = group_index(&player.position);
     let wanted = usefulness(player, today);
-    game.players
-        .iter()
-        .filter(|other| {
-            other.team_id.as_deref() == Some(club_id)
-                && other.squad_role == SquadRole::Senior
-                && !other.retired
-                && other.active_loan.is_none()
-                && group_index(&other.position) == group
-        })
-        .map(|other| usefulness(other, today))
-        .min()
-        .is_none_or(|weakest| wanted >= weakest)
+    let mut registered = 0_usize;
+    let mut weakest: Option<i32> = None;
+    for other in game.players.iter().filter(|other| {
+        other.team_id.as_deref() == Some(club_id)
+            && other.squad_role == SquadRole::Senior
+            && !other.retired
+            && other.active_loan.is_none()
+            && group_index(&other.position) == group
+    }) {
+        registered += 1;
+        let value = usefulness(other, today);
+        weakest = Some(weakest.map_or(value, |w| w.min(value)));
+    }
+    let place_is_free =
+        crate::transfers::signing_place_refusal(game, club_id, &player.id).is_none();
+    let group_is_thin = registered < MIN_PLAYERS_PER_GROUP[group].1 + PLANNING_MARGIN_PER_GROUP;
+    match weakest {
+        None => true,
+        Some(weakest) if place_is_free && (group_is_thin || wanted >= weakest) => true,
+        Some(weakest) => wanted >= weakest + MATERIAL_GAIN,
+    }
 }
-
-/// Rating points between a young player's ceiling and his rating from which a club keeps him
-/// whatever the list says.
-const PROSPECT_GAP: i32 = 8;
 
 #[cfg(test)]
 mod tests {
@@ -722,32 +724,39 @@ mod tests {
         assert_eq!(role_of(&game, "retired"), SquadRole::Unregistered);
     }
 
-    /// Given a prospect aged twenty with a ceiling far above his rating
-    /// When the club's sales sweep asks whether he deserves a place
-    /// Then he does, even though he is below the weakest registered player today.
+    /// Given a full list and an unregistered player the review would exchange in (better by the
+    ///       margin), and another it would not (better by less)
+    /// When the sales sweep asks whether each deserves a place
+    /// Then the first does and the second does not: the sweep shields exactly the players the
+    ///      review would register, never one it would leave off for good.
     #[test]
-    fn a_prospect_deserves_a_place_even_below_the_weakest_registered_player() {
-        let mut prospect = at(
+    fn the_sales_sweep_shields_exactly_the_players_the_review_would_register() {
+        let mut clear = at(
             CLUB,
-            "prospect",
+            "clear",
             Position::Midfielder,
-            52,
-            20,
+            70,
+            21,
             SquadRole::Unregistered,
         );
-        prospect.potential = 75;
-        let game = world(4, vec![prospect.clone()]);
-        assert!(deserves_a_place(&game, &prospect, today()));
-        let mut veteran = at(
+        clear.potential = 70;
+        let marginal = at(
             CLUB,
-            "veteran",
+            "marginal",
             Position::Midfielder,
-            52,
-            33,
+            57,
+            28,
             SquadRole::Unregistered,
         );
-        veteran.potential = 52;
-        assert!(!deserves_a_place(&game, &veteran, today()));
+        let mut game = world(4, vec![clear.clone(), marginal.clone()]);
+        fill_to_the_limit(&mut game);
+        assert!(deserves_a_place(&game, &clear, today()));
+        assert!(!deserves_a_place(&game, &marginal, today()));
+        let mut review_game = game.clone();
+        assert!(matches!(
+            review_club(&mut review_game, CLUB, today()),
+            Some(Change::Exchanged { .. })
+        ));
     }
 
     /// Given the same player on different days

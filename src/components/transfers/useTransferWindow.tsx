@@ -7,6 +7,8 @@ import {
   agreedDealsLine,
   nextWindowLine,
   transferWindowBadgeText,
+  transferWindowSummaryText,
+  transferWindowVariant as transferWindowVariantOf,
 } from "../../lib/transferWindowText";
 function parseDateOnlyMs(value: string | null | undefined): number | null {
   if (!value) {
@@ -50,23 +52,8 @@ export function useTransferWindow({ gameState }: Input) {
       ? closedWindowRegistrationDate
       : gameState.clock.current_date;
   const transferWindowVariant: ComponentProps<typeof Badge>["variant"] =
-    transferWindow.status === "DeadlineDay"
-      ? "danger"
-      : transferWindow.status === "Open"
-        ? "success"
-        : "neutral";
-  const transferWindowSummary =
-    transferWindow.status === "DeadlineDay"
-      ? t("season.windowClosesToday")
-      : transferWindow.status === "Open" && transferWindow.days_remaining !== null
-        ? t("season.windowClosesInDays", {
-            count: transferWindow.days_remaining,
-          })
-        : transferWindow.status === "Closed" && transferWindow.days_until_opens !== null
-          ? t("season.windowOpensInDays", {
-              count: transferWindow.days_until_opens,
-            })
-          : t("season.windowClosed");
+    transferWindowVariantOf(transferWindow);
+  const transferWindowSummary = transferWindowSummaryText(t, transferWindow);
   const transferWindowBadge = transferWindowBadgeText(t, transferWindow);
   const nextTransferWindowLine = nextWindowLine(t, transferWindow, i18n.language);
   const agreedDealsRegistrationLine = agreedDealsLine(t, transferWindow, i18n.language);
