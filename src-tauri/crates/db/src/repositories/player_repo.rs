@@ -849,6 +849,37 @@ mod tests {
         assert_eq!(stored.movement_history.len(), 2);
     }
 
+    /// Given a player an AI club registered with its academy (the entry its per-season limit reads)
+    /// When he is saved and read back by a fresh reader
+    /// Then the entry is there with its kind, club and date, and his contract is as it was.
+    #[test]
+    fn an_academy_reassignment_entry_survives_sqlite_save_and_load() {
+        let db = test_db();
+        let mut player = sample_player("p-academy", Some("team-1"));
+        let wage = player.wage();
+        player
+            .record_movement(PlayerMovementEntry {
+                from_team_id: Some("team-1".to_string()),
+                to_team_id: Some("team-1".to_string()),
+                ..PlayerMovementEntry::new("2026-08-03", PlayerMovementKind::AcademyReassignment)
+            })
+            .unwrap();
+        upsert_player(db.conn(), &player).unwrap();
+
+        let stored = load_all_players(db.conn()).unwrap().remove(0);
+
+        let entry = stored
+            .movement_history
+            .iter()
+            .find(|entry| entry.kind == PlayerMovementKind::AcademyReassignment)
+            .expect("the entry");
+        assert_eq!(entry.kind, PlayerMovementKind::AcademyReassignment);
+        assert_eq!(entry.date, "2026-08-03");
+        assert_eq!(entry.from_team_id.as_deref(), Some("team-1"));
+        assert_eq!(entry.to_team_id.as_deref(), Some("team-1"));
+        assert_eq!(stored.wage(), wage);
+    }
+
     /// The columns are a copy for anything that reads the .db directly, and they are
     /// written from the contract the ledger says is current.
     #[test]

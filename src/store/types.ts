@@ -229,7 +229,8 @@ export type PlayerMovementKind =
   | "released"
   | "renewal"
   | "retired"
-  | "initial_contract";
+  | "initial_contract"
+  | "academy_reassignment";
 
 /** How a contract came to exist. Mirrors `ContractSource` in the domain crate. */
 export type ContractSource = "initial" | "legacy_migrated" | "renewal" | "free_agent" | "transfer";

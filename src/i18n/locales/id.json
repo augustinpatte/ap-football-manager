@@ -2071,6 +2071,7 @@
     "movementRenewal": "Perpanjangan",
     "movementRetired": "Pensiun",
     "movementInitialContract": "Kontrak awal",
+    "movementAcademyReassignment": "Didaftarkan ke akademi",
     "movementReleasedExpired": "Kontrak habis",
     "movementReleasedTerminated": "Kontrak diputus",
     "movementContractRange": "Kontrak {{start}} sampai {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "perpanjangan",
         "retired": "pensiun",
         "initial_contract": "kontrak",
+        "academy_reassignment": "pendaftaran ke akademi",
         "none": "tidak ada pergerakan tercatat"
       },
       "injury": {

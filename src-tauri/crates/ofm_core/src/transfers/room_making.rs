@@ -48,6 +48,14 @@ const MAX_DEPARTURES_TRIED: usize = 3;
 /// this bounds the cost of an attempt.
 const MAX_TAKERS_WEIGHED: usize = 6;
 
+/// How many seniors an AI club may register with its academy, in one season, to make a place for a
+/// signing. A reassignment costs the club nothing and the player nothing, so nothing in the market
+/// prices it: left unbounded, nine in ten swaps of the seasons after the first were reassignments of
+/// the same surplus youngsters, which raised the volume of transfers without improving a squad. One a
+/// season keeps it what it is meant to be, a last resort for a club that could not make the place by
+/// a sale. The manager's own command is not bound by it.
+pub(super) const MAX_ACADEMY_REASSIGNMENTS_PER_SEASON: usize = 1;
+
 /// Whether the sweep makes room at all. On by default; the harness turns it off to measure the
 /// market as it was before this module (the baseline of the ALPHA6.1 studies), in one binary.
 static ENABLED: AtomicBool = AtomicBool::new(true);
@@ -166,6 +174,11 @@ pub(super) enum Refusal {
     NoOneToLetGo,
     /// A player the club would let go, and nobody to take him.
     NoTaker,
+    /// The day's cap on completed deals left no room for a sale, and a reassignment is only for a
+    /// club that tried to sell: it waits for a day with room.
+    DailyCapReached,
+    /// The club has already used its season's reassignment.
+    NoReassignmentLeft,
 }
 
 /// A departure that freed a place.
@@ -265,15 +278,89 @@ pub(super) fn make_room(
             }
         }
     } else {
+        // No sale was attempted, so a reassignment would not be a last resort: the club waits for a
+        // day on which a genuine sale fits under the cap.
         note(Stat::CapReached, club_id);
+        return RoomOutcome::Refused(Refusal::DailyCapReached);
     }
+    if seasons_reassignments(game, club_id) >= MAX_ACADEMY_REASSIGNMENTS_PER_SEASON {
+        return refused(Refusal::NoReassignmentLeft, Stat::ReassignmentLimit);
+    }
+    let club_squad = books.club_players.get(club_id).cloned().unwrap_or_default();
     for &index in &candidates {
+        if !reassignment_keeps_the_squad_sound(game, club_id, &club_squad, index) {
+            continue;
+        }
         if let Some(departure) = reassign_to_academy(game, facts, books, club_id, index) {
             note(Stat::FreedByReassignment, club_id);
             return RoomOutcome::Made(departure);
         }
     }
     refused(Refusal::NoTaker, Stat::NoTaker)
+}
+
+/// How many seniors `club_id` has registered with its academy since the transfer window of this
+/// season opened, read from the players' ledgers: the saved record, so a save and a reload, a
+/// second window sweep or a later day cannot reset it. The window opens once a season, so its
+/// opening is the season's start for this purpose; a world that does not say when it opened is
+/// counted from the beginning of every ledger, which can only make the limit stricter.
+fn seasons_reassignments(game: &Game, club_id: &str) -> usize {
+    reassignments_since(
+        game,
+        club_id,
+        game.season_context.transfer_window.opens_on.as_deref(),
+    )
+}
+
+/// Academy reassignments by `club_id` recorded on or after `since` (`YYYY-MM-DD`), or ever when
+/// `since` is `None`.
+fn reassignments_since(game: &Game, club_id: &str, since: Option<&str>) -> usize {
+    game.players
+        .iter()
+        .flat_map(|player| player.movement_history.iter())
+        .filter(|entry| {
+            entry.kind == PlayerMovementKind::AcademyReassignment
+                && entry.from_team_id.as_deref() == Some(club_id)
+                && since.is_none_or(|start| entry.date.as_str() >= start)
+        })
+        .count()
+}
+
+/// Whether registering `game.players[index]` with the academy leaves the club's squad as sound as
+/// the club's own planning wants it: he is not one of its best [`PLANNING_TARGET_SENIORS`] seniors,
+/// and the group he plays in keeps the depth the club plans for (the floor and the planning margin)
+/// without him. The squad model has already called him surplus; this is the second opinion that a
+/// reassignment, which no club is paid for, has to pass.
+pub(super) fn reassignment_keeps_the_squad_sound(
+    game: &Game,
+    club_id: &str,
+    club: &[usize],
+    index: usize,
+) -> bool {
+    let player = &game.players[index];
+    let group = crate::squad_floor::group_index(&player.position);
+    let depth_after =
+        crate::squad_floor::senior_counts_among(game, club_id, club)[group].saturating_sub(1);
+    if depth_after
+        < crate::squad_floor::group_floor(&player.position.to_group_position())
+            + crate::squad_floor::PLANNING_MARGIN_PER_GROUP
+    {
+        return false;
+    }
+    let mut seniors: Vec<&Player> = club
+        .iter()
+        .map(|&held| &game.players[held])
+        .filter(|held| {
+            held.team_id.as_deref() == Some(club_id)
+                && held.squad_role == domain::player::SquadRole::Senior
+                && !held.retired
+        })
+        .collect();
+    seniors.sort_by(|a, b| b.ovr.cmp(&a.ovr).then_with(|| a.id.cmp(&b.id)));
+    !seniors
+        .iter()
+        .take(crate::squad_floor::PLANNING_TARGET_SENIORS)
+        .any(|best| best.id == player.id)
 }
 
 /// The club's players it would let go to make room, the ones it would most like to see go first:
@@ -523,6 +610,18 @@ fn reassign_to_academy(
         .copied()
         .unwrap_or(PlayerStatus::Surplus);
     let record = RoomPlayer::of(player, age, status);
+    // Written first, so the squad is only changed once the record the season's limit reads exists.
+    let entry = PlayerMovementEntry {
+        from_team_id: Some(club_id.to_string()),
+        from_team_name: Some(game.team_name_or_id(club_id)),
+        to_team_id: Some(club_id.to_string()),
+        to_team_name: Some(game.team_name_or_id(club_id)),
+        ..PlayerMovementEntry::new(
+            facts.sweep.current_date.format("%Y-%m-%d").to_string(),
+            PlayerMovementKind::AcademyReassignment,
+        )
+    };
+    game.players[index].record_movement(entry).ok()?;
     game.players[index].squad_role = domain::player::SquadRole::Youth;
     if let Some(team) = game.teams.iter_mut().find(|team| team.id == club_id) {
         team.remove_player_references(&player_id);
@@ -557,6 +656,8 @@ enum Stat {
     NoOneToLetGo,
     NoTaker,
     CapReached,
+    /// The club had used its season's reassignment.
+    ReassignmentLimit,
     /// A sale it had arranged was refused by the transfer.
     SaleRefused,
     /// The signing completed after the room was made.
@@ -565,7 +666,7 @@ enum Stat {
     SigningFailedAfterRoom,
 }
 
-pub const ROOM_STAT_NAMES: [&str; 14] = [
+pub const ROOM_STAT_NAMES: [&str; 15] = [
     "found_target_lacked_space",
     "attempted_to_free_space",
     "already_free_by_earlier_departure",
@@ -577,6 +678,7 @@ pub const ROOM_STAT_NAMES: [&str; 14] = [
     "refused_no_one_to_let_go",
     "refused_no_taker",
     "sale_blocked_by_daily_cap",
+    "refused_reassignment_limit_reached",
     "sale_refused_by_transfer",
     "signing_completed_after_room",
     "signing_failed_after_room",
@@ -671,7 +773,8 @@ fn note(stat: Stat, club_id: &str) {
         | Stat::SigningWouldFail
         | Stat::NotWorthADeparture
         | Stat::NoOneToLetGo
-        | Stat::NoTaker => &mut log.failed,
+        | Stat::NoTaker
+        | Stat::ReassignmentLimit => &mut log.failed,
         Stat::CapReached
         | Stat::SaleRefused
         | Stat::SigningCompleted

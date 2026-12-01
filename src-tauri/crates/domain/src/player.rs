@@ -716,6 +716,10 @@ pub enum PlayerMovementKind {
     /// The contract in force when a career opened, or made from a save that
     /// predates the ledger.
     InitialContract,
+    /// An AI club registered this senior with its academy to make a place for a signing. The
+    /// club is the same on both sides and nothing about his contract changes; the entry exists so
+    /// the club's per-season allowance of such moves is read from what was saved, not from memory.
+    AcademyReassignment,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

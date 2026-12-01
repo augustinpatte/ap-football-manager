@@ -19,6 +19,7 @@ const MOVEMENT_LABEL_KEYS: Record<PlayerMovementKind, string> = {
   renewal: "playerProfile.movementRenewal",
   retired: "playerProfile.movementRetired",
   initial_contract: "playerProfile.movementInitialContract",
+  academy_reassignment: "playerProfile.movementAcademyReassignment",
 };
 
 const RELEASE_REASON_KEYS: Record<ReleaseReason, string> = {
@@ -39,6 +40,7 @@ const MOVEMENT_BADGE_VARIANTS: Record<
   renewal: "success",
   retired: "neutral",
   initial_contract: "neutral",
+  academy_reassignment: "neutral",
 };
 
 function movementDirection(entry: PlayerMovementEntry, t: TranslateFn): string {
@@ -50,7 +52,8 @@ function movementDirection(entry: PlayerMovementEntry, t: TranslateFn): string {
   if (toName && entry.kind === "renewal") {
     return t("playerProfile.movementRenewedWith", { club: toName });
   }
-  if (toName && entry.kind === "initial_contract") {
+  // A registration with the club's own academy changes nobody's club: "From X to X" would mislead.
+  if (toName && (entry.kind === "initial_contract" || entry.kind === "academy_reassignment")) {
     return t("playerProfile.movementAtClub", { club: toName });
   }
 

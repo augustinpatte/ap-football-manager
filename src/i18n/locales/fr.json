@@ -2070,6 +2070,7 @@
     "movementRenewal": "Prolongation",
     "movementRetired": "Retraité",
     "movementInitialContract": "Contrat initial",
+    "movementAcademyReassignment": "Inscrit à l'académie",
     "movementReleasedExpired": "Contrat arrivé à terme",
     "movementReleasedTerminated": "Contrat résilié",
     "movementContractRange": "Contrat du {{start}} au {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "prolongation",
         "retired": "carrière terminée",
         "initial_contract": "contrat",
+        "academy_reassignment": "inscription à l'académie",
         "none": "aucun mouvement enregistré"
       },
       "injury": {

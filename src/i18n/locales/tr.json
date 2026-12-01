@@ -2071,6 +2071,7 @@
     "movementRenewal": "Yenileme",
     "movementRetired": "Emekli oldu",
     "movementInitialContract": "Başlangıç sözleşmesi",
+    "movementAcademyReassignment": "Akademiye kaydedildi",
     "movementReleasedExpired": "Sözleşme sona erdi",
     "movementReleasedTerminated": "Sözleşme feshedildi",
     "movementContractRange": "Sözleşme {{start}} - {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "yenileme",
         "retired": "emekli oldu",
         "initial_contract": "sözleşme",
+        "academy_reassignment": "akademiye kayıt",
         "none": "kayıtlı hareket yok"
       },
       "injury": {

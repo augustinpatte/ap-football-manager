@@ -532,13 +532,13 @@ pub fn set_player_squad_role_internal(
             }
         }
 
-        // Drop the player from the XI first. It is the only step here that can
-        // fail, and mutate_active_game mutates the live game, so doing it after
+        // Drop every reference the club holds to the player first (the eleven, his function,
+        // his training group, captain and set pieces): the one cleanup a registration with the
+        // academy has, the same the market uses when an AI club does it. It is the only step
+        // here that can fail, and mutate_active_game mutates the live game, so doing it after
         // the squad-role write would leave that write in place on an error.
         if matches!(target_role, domain::player::SquadRole::Youth) {
-            user_team_mut(game)?
-                .starting_xi_ids
-                .retain(|id| id != player_id);
+            user_team_mut(game)?.remove_player_references(player_id);
         }
 
         game.players[player_index].squad_role = target_role;
@@ -1367,6 +1367,122 @@ mod tests {
         let stored_game = state.get_game(|game| game.clone()).expect("stored game");
         assert_eq!(stored_game.players[0].squad_role, SquadRole::Youth);
         assert!(stored_game.teams[0].starting_xi_ids.is_empty());
+    }
+
+    /// Given a senior who is the club's captain, vice-captain and penalty, free-kick and corner
+    ///       taker, is in its eleven, has a function and a training group, beside teammates who
+    ///       hold the other places
+    /// When the manager registers him with the academy
+    /// Then no reference to him is left (a youth cannot captain a side or take its set pieces),
+    ///      while the teammates' places, functions and groups and the club's tactics are untouched.
+    #[test]
+    fn registering_a_player_with_the_academy_leaves_no_stale_squad_role_reference() {
+        use domain::team::{PlayerRole, TrainingGroup};
+
+        let mut game = make_game(make_player("2008-01-01"));
+        game.players
+            .push(make_player_for_team("player-2", "team-1", "1998-01-01"));
+        {
+            let team = &mut game.teams[0];
+            team.starting_xi_ids = vec!["player-1".to_string(), "player-2".to_string()];
+            team.player_roles
+                .insert("player-1".to_string(), PlayerRole::Poacher);
+            team.player_roles
+                .insert("player-2".to_string(), PlayerRole::Poacher);
+            team.match_roles.captain = Some("player-1".to_string());
+            team.match_roles.vice_captain = Some("player-1".to_string());
+            team.match_roles.penalty_taker = Some("player-1".to_string());
+            team.match_roles.free_kick_taker = Some("player-1".to_string());
+            team.match_roles.corner_taker = Some("player-1".to_string());
+            team.training_groups = vec![TrainingGroup {
+                id: "group-1".to_string(),
+                name: "Finishing".to_string(),
+                focus: domain::team::TrainingFocus::default(),
+                player_ids: vec!["player-1".to_string(), "player-2".to_string()],
+            }];
+            team.formation = "4-4-2".to_string();
+        }
+        let state = StateManager::new();
+        state.set_game(game);
+
+        set_player_squad_role_internal(&state, "player-1", "Youth").expect("registered");
+
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        let team = &stored.teams[0];
+        assert_eq!(team.starting_xi_ids, vec!["player-2".to_string()]);
+        assert!(!team.player_roles.contains_key("player-1"));
+        assert_eq!(
+            team.player_roles.get("player-2"),
+            Some(&PlayerRole::Poacher)
+        );
+        assert_eq!(team.match_roles.captain, None);
+        assert_eq!(team.match_roles.vice_captain, None);
+        assert_eq!(team.match_roles.penalty_taker, None);
+        assert_eq!(team.match_roles.free_kick_taker, None);
+        assert_eq!(team.match_roles.corner_taker, None);
+        assert_eq!(
+            team.training_groups[0].player_ids,
+            vec!["player-2".to_string()]
+        );
+        assert_eq!(team.formation, "4-4-2", "the tactics are not reset");
+    }
+
+    /// Given the manager's club and a teammate who is the club's captain
+    /// When the manager registers a different player with the academy
+    /// Then the captain is unchanged: only the moved player's references go.
+    #[test]
+    fn registering_one_player_with_the_academy_keeps_the_other_squad_roles() {
+        let mut game = make_game(make_player("2008-01-01"));
+        game.players
+            .push(make_player_for_team("player-2", "team-1", "1998-01-01"));
+        game.teams[0].match_roles.captain = Some("player-2".to_string());
+        game.teams[0].match_roles.penalty_taker = Some("player-1".to_string());
+        let state = StateManager::new();
+        state.set_game(game);
+
+        set_player_squad_role_internal(&state, "player-1", "Youth").expect("registered");
+
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert_eq!(
+            stored.teams[0].match_roles.captain,
+            Some("player-2".to_string())
+        );
+        assert_eq!(stored.teams[0].match_roles.penalty_taker, None);
+    }
+
+    /// Given the manager's club
+    /// When the manager registers several players with the academy in one season
+    /// Then every registration the rules allow succeeds: the AI clubs' one-a-season allowance
+    ///      does not apply to the manager's own command, and nothing is written to a ledger.
+    #[test]
+    fn the_managers_academy_command_has_no_seasonal_allowance() {
+        let mut game = make_game(make_player("2008-01-01"));
+        for n in 2..=4 {
+            game.players.push(make_player_for_team(
+                &format!("player-{n}"),
+                "team-1",
+                "2008-01-01",
+            ));
+        }
+        let state = StateManager::new();
+        state.set_game(game);
+
+        for n in 1..=4 {
+            set_player_squad_role_internal(&state, &format!("player-{n}"), "Youth")
+                .expect("registered");
+        }
+
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert!(stored
+            .players
+            .iter()
+            .all(|p| p.squad_role == SquadRole::Youth));
+        assert!(stored
+            .players
+            .iter()
+            .all(|p| p.movement_history.iter().all(
+                |entry| entry.kind != domain::player::PlayerMovementKind::AcademyReassignment
+            )));
     }
 
     #[test]

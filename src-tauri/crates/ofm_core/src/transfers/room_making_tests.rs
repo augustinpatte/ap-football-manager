@@ -22,13 +22,13 @@ use domain::player::{
 use domain::season::TransferWindowStatus;
 use domain::team::Team;
 
-const BUYER: &str = "buyer";
-const SELLER: &str = "seller";
-const TAKER: &str = "taker";
-const SIGNING: &str = "seller-rb-80";
-const SURPLUS_KEEPER: &str = "buyer-gk-3";
+pub(super) const BUYER: &str = "buyer";
+pub(super) const SELLER: &str = "seller";
+pub(super) const TAKER: &str = "taker";
+pub(super) const SIGNING: &str = "seller-rb-80";
+pub(super) const SURPLUS_KEEPER: &str = "buyer-gk-3";
 
-fn club(id: &str, reputation: u32, cash: i64) -> Team {
+pub(super) fn club(id: &str, reputation: u32, cash: i64) -> Team {
     let mut team = crate::squad_intelligence::test_squads::team("4-4-2", cash, 3_000_000);
     team.id = id.to_string();
     team.name = format!("{id} FC");
@@ -38,7 +38,7 @@ fn club(id: &str, reputation: u32, cash: i64) -> Team {
 }
 
 /// A senior of `club_id`, on a plain contract.
-fn senior(club_id: &str, name: &str, position: Position, ovr: u8, age: i32) -> Player {
+pub(super) fn senior(club_id: &str, name: &str, position: Position, ovr: u8, age: i32) -> Player {
     let mut player = squad_player(&format!("{club_id}-{name}"), position, ovr, age);
     player.team_id = Some(club_id.to_string());
     player.market_value = 400_000;
@@ -50,7 +50,12 @@ fn senior(club_id: &str, name: &str, position: Position, ovr: u8, age: i32) -> P
 
 /// A squad of twenty for `club_id` for a 4-4-2, a right-back of about `right_back` as its first
 /// choice with cover far behind him, plus the goalkeepers and filler that make up `seniors`.
-fn squad(club_id: &str, right_back: u8, extra_goalkeepers: &[u8], seniors: usize) -> Vec<Player> {
+pub(super) fn squad(
+    club_id: &str,
+    right_back: u8,
+    extra_goalkeepers: &[u8],
+    seniors: usize,
+) -> Vec<Player> {
     let mut players: Vec<Player> = Squad::new()
         .add(Position::Goalkeeper, &[74, 66])
         .add(Position::LeftBack, &[72, 66])
@@ -108,7 +113,7 @@ fn best_right_back<'a>(players: &'a mut [Player], club_id: &str) -> &'a mut Play
 
 /// The world: `buyer` full (30) and weak at right-back, with `SURPLUS_KEEPER` the one player it
 /// could spare; `seller` with the right-back it wants on the list; `taker` short of goalkeepers.
-fn world() -> Game {
+pub(super) fn world() -> Game {
     let mut manager = Manager::new(
         "mgr-user".to_string(),
         "Alex".to_string(),
@@ -196,7 +201,7 @@ fn world() -> Game {
     game
 }
 
-fn seniors_at(game: &Game, club: &str) -> usize {
+pub(super) fn seniors_at(game: &Game, club: &str) -> usize {
     game.players
         .iter()
         .filter(|player| {
@@ -207,14 +212,14 @@ fn seniors_at(game: &Game, club: &str) -> usize {
         .count()
 }
 
-fn club_of<'a>(game: &'a Game, player_id: &str) -> Option<&'a str> {
+pub(super) fn club_of<'a>(game: &'a Game, player_id: &str) -> Option<&'a str> {
     game.players
         .iter()
         .find(|player| player.id == player_id)
         .and_then(|player| player.team_id.as_deref())
 }
 
-fn role_of(game: &Game, player_id: &str) -> SquadRole {
+pub(super) fn role_of(game: &Game, player_id: &str) -> SquadRole {
     game.players
         .iter()
         .find(|player| player.id == player_id)
@@ -223,7 +228,7 @@ fn role_of(game: &Game, player_id: &str) -> SquadRole {
 }
 
 /// One day's market sweep.
-fn sweep(game: &mut Game) {
+pub(super) fn sweep(game: &mut Game) {
     evaluate_transfer_market(game);
 }
 
@@ -270,14 +275,14 @@ fn a_full_club_sells_its_surplus_player_and_then_signs_the_one_it_wanted() {
 
 // --- Helpers for the scenarios below -----------------------------------------------------------
 
-fn player_mut<'a>(game: &'a mut Game, player_id: &str) -> &'a mut Player {
+pub(super) fn player_mut<'a>(game: &'a mut Game, player_id: &str) -> &'a mut Player {
     game.players
         .iter_mut()
         .find(|player| player.id == player_id)
         .expect("player exists")
 }
 
-fn team_mut<'a>(game: &'a mut Game, club_id: &str) -> &'a mut Team {
+pub(super) fn team_mut<'a>(game: &'a mut Game, club_id: &str) -> &'a mut Team {
     game.teams
         .iter_mut()
         .find(|team| team.id == club_id)
@@ -285,7 +290,7 @@ fn team_mut<'a>(game: &'a mut Game, club_id: &str) -> &'a mut Team {
 }
 
 /// What a deal moves: every player's club and role, every club's money, and the journal's length.
-fn books(game: &Game) -> Books {
+pub(super) fn books(game: &Game) -> Books {
     Books {
         players: game
             .players
@@ -316,7 +321,7 @@ fn books(game: &Game) -> Books {
 type Placements = Vec<(String, Option<String>, SquadRole)>;
 
 #[derive(Debug, PartialEq)]
-struct Books {
+pub(super) struct Books {
     players: Placements,
     /// Each player's offers, movement ledger length and wage: a partly applied deal would show here.
     deals: Vec<(usize, usize, u32)>,
@@ -341,7 +346,7 @@ fn agree_sale_awaiting_registration(game: &mut Game, player_id: &str, buyer: &st
 }
 
 /// `player_id` on loan from `parent` to `borrower`, as an AI club's loan leaves him.
-fn lend(game: &mut Game, player_id: &str, parent: &str, borrower: &str) {
+pub(super) fn lend(game: &mut Game, player_id: &str, parent: &str, borrower: &str) {
     let player = player_mut(game, player_id);
     player.team_id = Some(borrower.to_string());
     player.active_loan = Some(ActiveLoan {
@@ -361,7 +366,7 @@ fn lend(game: &mut Game, player_id: &str, parent: &str, borrower: &str) {
 }
 
 /// Fills `club_id`'s senior list with benchwarmers nobody would buy until it holds `seniors`.
-fn pad(game: &mut Game, club_id: &str, seniors: usize) {
+pub(super) fn pad(game: &mut Game, club_id: &str, seniors: usize) {
     let mut index = 0;
     while seniors_at(game, club_id) < seniors {
         index += 1;
@@ -906,6 +911,12 @@ fn a_departure_already_completed_makes_the_room_and_nobody_else_is_sold() {
 fn a_surplus_youngster_with_no_taker_is_reassigned_to_the_academy() {
     let mut game = world();
     pad(&mut game, TAKER, 30);
+    // The academy is for a player the club's planned depth can spare: with a fourth keeper the
+    // club keeps the three it plans for (the floor of two and the planning margin of one).
+    game.players
+        .retain(|player| player.id != format!("{BUYER}-bench-1"));
+    game.players
+        .push(senior(BUYER, "gk-4", Position::Goalkeeper, 50, 31));
     let youngster = player_mut(&mut game, SURPLUS_KEEPER);
     youngster.date_of_birth = "2006-03-01".to_string();
 

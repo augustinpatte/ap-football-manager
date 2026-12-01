@@ -2071,6 +2071,7 @@
     "movementRenewal": "Prodloužení",
     "movementRetired": "Ukončil kariéru",
     "movementInitialContract": "Úvodní smlouva",
+    "movementAcademyReassignment": "Přeřazen do akademie",
     "movementReleasedExpired": "Smlouva vypršela",
     "movementReleasedTerminated": "Smlouva rozvázána",
     "movementContractRange": "Smlouva od {{start}} do {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "prodloužení",
         "retired": "ukončil kariéru",
         "initial_contract": "smlouva",
+        "academy_reassignment": "přeřazení do akademie",
         "none": "žádný pohyb nezaznamenán"
       },
       "injury": {

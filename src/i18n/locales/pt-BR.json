@@ -2070,6 +2070,7 @@
     "movementRenewal": "Renovação",
     "movementRetired": "Aposentado",
     "movementInitialContract": "Contrato inicial",
+    "movementAcademyReassignment": "Inscrito na base",
     "movementReleasedExpired": "Contrato vencido",
     "movementReleasedTerminated": "Contrato rescindido",
     "movementContractRange": "Contrato de {{start}} a {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "renovação",
         "retired": "aposentado",
         "initial_contract": "contrato",
+        "academy_reassignment": "inscrição na base",
         "none": "sem movimentação registrada"
       },
       "injury": {

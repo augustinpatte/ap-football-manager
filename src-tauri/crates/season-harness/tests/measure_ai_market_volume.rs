@@ -53,6 +53,11 @@ struct Season {
     duplicate_movements: u32,
     /// Mean rating of the best 18 seniors of the AI clubs, on the first window day.
     top18_at_window_open: Option<f64>,
+    /// Seniors an AI club registered with its academy to make a place, by club, read from the
+    /// players' ledgers (the saved record the per-season limit itself reads).
+    academy_reassignments_by_club: BTreeMap<String, u32>,
+    /// Ledger entries of an academy reassignment at the manager's own club: the market must make none.
+    academy_reassignments_at_the_users_club: u32,
 }
 
 /// Whether each AI club meets the squad floor today (`squad_floor`), read in one pass over the world.
@@ -316,6 +321,9 @@ impl SeasonObserver for Volume {
             }
             for entry in player.movement_history.iter().skip(seen) {
                 if self.involves_user(entry) {
+                    if entry.kind == PlayerMovementKind::AcademyReassignment {
+                        self.current.academy_reassignments_at_the_users_club += 1;
+                    }
                     continue;
                 }
                 match entry.kind {
@@ -338,6 +346,15 @@ impl SeasonObserver for Volume {
                     PlayerMovementKind::LoanStart => self.current.loans_started += 1,
                     PlayerMovementKind::FreeAgentSigning => self.current.free_agent_signings += 1,
                     PlayerMovementKind::Released => self.current.released += 1,
+                    PlayerMovementKind::AcademyReassignment => {
+                        if let Some(club) = entry.from_team_id.as_deref() {
+                            *self
+                                .current
+                                .academy_reassignments_by_club
+                                .entry(club.to_string())
+                                .or_default() += 1;
+                        }
+                    }
                     PlayerMovementKind::LoanReturn
                     | PlayerMovementKind::LoanToBuy
                     | PlayerMovementKind::Renewal
@@ -497,6 +514,16 @@ impl SeasonObserver for Volume {
             "ROOM_REASSIGNED seed {} season {season}: {} players reassigned to the academy, {promoted_back} are seniors again before the rollover",
             self.seed,
             reassigned.len(),
+        );
+        let by_club = &season_row.academy_reassignments_by_club;
+        println!(
+            "REASSIGNMENT_LIMIT seed {} season {season}: {} reassignments recorded in the ledgers across {} clubs; most by one club {}; clubs over one {}; at the manager's club {}",
+            self.seed,
+            by_club.values().sum::<u32>(),
+            by_club.len(),
+            by_club.values().copied().max().unwrap_or(0),
+            by_club.values().filter(|count| **count > 1).count(),
+            season_row.academy_reassignments_at_the_users_club,
         );
         let starts = completed
             .iter()

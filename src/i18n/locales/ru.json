@@ -2070,6 +2070,7 @@
     "movementRenewal": "Продление",
     "movementRetired": "Завершил карьеру",
     "movementInitialContract": "Начальный контракт",
+    "movementAcademyReassignment": "Переведён в академию",
     "movementReleasedExpired": "Контракт истёк",
     "movementReleasedTerminated": "Контракт расторгнут",
     "movementContractRange": "Контракт с {{start}} по {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "продление",
         "retired": "завершил карьеру",
         "initial_contract": "контракт",
+        "academy_reassignment": "перевод в академию",
         "none": "движений не записано"
       },
       "injury": {

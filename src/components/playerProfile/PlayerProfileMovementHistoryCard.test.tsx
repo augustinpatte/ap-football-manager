@@ -151,6 +151,25 @@ describe("PlayerProfileMovementHistoryCard contract terms", () => {
     expect(screen.queryByText(/playerProfile\.movementTo/)).not.toBeInTheDocument();
   });
 
+  it("says a registration with the club's own academy was at the club, not a move between clubs", () => {
+    renderCard([
+      {
+        date: "2026-08-03",
+        kind: "academy_reassignment",
+        from_team_id: "team-1",
+        from_team_name: "Alpha FC",
+        to_team_id: "team-1",
+        to_team_name: "Alpha FC",
+      },
+    ]);
+
+    expect(screen.getByText("playerProfile.movementAcademyReassignment")).toBeInTheDocument();
+    expect(
+      screen.getByText('playerProfile.movementAtClub {"club":"Alpha FC"}'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/playerProfile\.movementFromTo/)).not.toBeInTheDocument();
+  });
+
   it("still says a signing or a transfer joined the club", () => {
     renderCard([
       {

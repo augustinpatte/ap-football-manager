@@ -275,7 +275,11 @@ impl Player {
         // The source's claim that a club outside the world owns him described the world as it was
         // imported. Any real movement supersedes it; the opening contract the game writes when a
         // career starts is not a movement.
-        if entry.kind != PlayerMovementKind::InitialContract {
+        // A reassignment inside the club is not an ownership change either.
+        if !matches!(
+            entry.kind,
+            PlayerMovementKind::InitialContract | PlayerMovementKind::AcademyReassignment
+        ) {
             self.provenance.outside_owner = None;
         }
         self.movement_history.entries.push(entry);
@@ -559,6 +563,31 @@ mod tests {
         .unwrap();
 
         assert!(p.provenance.outside_owner.is_some());
+    }
+
+    /// Given the same player,
+    /// When his club registers him with its own academy (nobody's ownership changes),
+    /// Then the owner is kept; a real transfer, recorded right after, still ends it.
+    #[test]
+    fn an_academy_reassignment_does_not_end_the_sources_outside_owner() {
+        let mut p = player();
+        owned_from_outside(&mut p);
+
+        p.record_movement(entry(
+            "2026-08-01",
+            PlayerMovementKind::AcademyReassignment,
+            None,
+        ))
+        .unwrap();
+        assert!(p.provenance.outside_owner.is_some());
+
+        p.record_movement(entry(
+            "2026-08-02",
+            PlayerMovementKind::PermanentTransfer,
+            None,
+        ))
+        .unwrap();
+        assert_eq!(p.provenance.outside_owner, None);
     }
 
     /// Given a player who moved to club B, then renewed there, and was loaned out and came back

@@ -64,6 +64,7 @@ const CAUSES: Record<PlayerMovementKind, true> = {
   renewal: true,
   retired: true,
   initial_contract: true,
+  academy_reassignment: true,
 };
 
 describe("the report's words for every value the backend can send", () => {

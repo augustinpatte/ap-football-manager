@@ -2070,6 +2070,7 @@
     "movementRenewal": "续约",
     "movementRetired": "退役",
     "movementInitialContract": "初始合同",
+    "movementAcademyReassignment": "转入青训学院",
     "movementReleasedExpired": "合同到期",
     "movementReleasedTerminated": "合同解除",
     "movementContractRange": "合同 {{start}} 至 {{end}}",
@@ -5644,6 +5645,7 @@
         "renewal": "续约",
         "retired": "退役",
         "initial_contract": "合同",
+        "academy_reassignment": "转入青训学院",
         "none": "无转会记录"
       },
       "injury": {

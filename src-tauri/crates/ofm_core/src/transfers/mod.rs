@@ -270,6 +270,8 @@ pub(crate) struct LoanMarketCandidate {
 #[cfg(test)]
 mod revaluation_tests;
 #[cfg(test)]
+mod room_making_limits_tests;
+#[cfg(test)]
 mod room_making_tests;
 #[cfg(test)]
 mod tests;
