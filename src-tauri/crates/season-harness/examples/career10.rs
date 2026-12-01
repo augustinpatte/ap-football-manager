@@ -356,7 +356,7 @@ impl Probe {
                 top_ups,
             ),
         );
-        if groups_min.iter().any(|m| *m == 0) {
+        if groups_min.contains(&0) {
             self.log
                 .violation(season, "an AI club has no senior in a position group");
         }

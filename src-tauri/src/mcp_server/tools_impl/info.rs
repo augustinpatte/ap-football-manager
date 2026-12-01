@@ -158,17 +158,7 @@ pub fn info_game_summary(ctx: Arc<McpContext>) -> Result<GameSummary, String> {
             })
     });
 
-    let window = &game.season_context.transfer_window;
-    let transfer_window = match window.status {
-        domain::season::TransferWindowStatus::Open => {
-            format!(
-                "Open ({} days remaining)",
-                window.days_remaining.unwrap_or(0)
-            )
-        }
-        domain::season::TransferWindowStatus::Closed => "Closed".to_string(),
-        _ => "Unknown".to_string(),
-    };
+    let transfer_window = describe_transfer_window(&game.season_context.transfer_window);
 
     Ok(GameSummary {
         date: game.clock.current_date.format("%d %B %Y").to_string(),
@@ -447,10 +437,37 @@ pub fn info_season_context(ctx: Arc<McpContext>) -> Result<SeasonContext, String
 
     Ok(SeasonContext {
         phase: format!("{:?}", game.season_context.phase),
+        // A deadline day is a day the market is open.
         transfer_window_open: game.season_context.transfer_window.status
-            == domain::season::TransferWindowStatus::Open,
+            != domain::season::TransferWindowStatus::Closed,
         season: game.league.as_ref().map_or(0, |l| l.season),
     })
+}
+
+/// The market as an agent reads it: whether it is open, which window it is, when it closes or when
+/// the next one opens.
+fn describe_transfer_window(window: &domain::season::TransferWindowContext) -> String {
+    use domain::season::{TransferWindowKind, TransferWindowStatus};
+    let kind = match window.kind {
+        Some(TransferWindowKind::Summer) => "summer window",
+        Some(TransferWindowKind::Winter) => "winter window",
+        None => "window",
+    };
+    let on = |date: &Option<String>| {
+        date.clone()
+            .unwrap_or_else(|| "an unscheduled date".to_string())
+    };
+    match window.status {
+        TransferWindowStatus::Open => format!(
+            "Open: {kind} ({} days remaining, closes {})",
+            window.days_remaining.unwrap_or(0),
+            on(&window.closes_on)
+        ),
+        TransferWindowStatus::DeadlineDay => format!("Open: {kind}, deadline day"),
+        TransferWindowStatus::Closed => {
+            format!("Closed (next: {kind} opens {})", on(&window.opens_on))
+        }
+    }
 }
 
 // ─── info_news ──────────────────────────────────────────────────────────────
@@ -761,5 +778,42 @@ mod info_news_tests {
         let rendered = recent_news(&news, "2026-02-15").to_string();
 
         assert!(rendered.contains("digest headline"));
+    }
+}
+
+#[cfg(test)]
+mod transfer_window_text_tests {
+    use super::describe_transfer_window;
+    use domain::season::{TransferWindowContext, TransferWindowKind, TransferWindowStatus};
+
+    fn window(status: TransferWindowStatus) -> TransferWindowContext {
+        TransferWindowContext {
+            status,
+            kind: Some(TransferWindowKind::Winter),
+            opens_on: Some("2027-01-01".to_string()),
+            closes_on: Some("2027-01-31".to_string()),
+            days_remaining: Some(12),
+            ..Default::default()
+        }
+    }
+
+    /// Given each state of the market in January
+    /// When an agent asks for the game summary
+    /// Then it learns which window it is, and that the deadline day is an open day (it used to be
+    ///      reported as "Unknown").
+    #[test]
+    fn an_agent_is_told_which_window_is_open_and_when_the_next_opens() {
+        assert_eq!(
+            describe_transfer_window(&window(TransferWindowStatus::Open)),
+            "Open: winter window (12 days remaining, closes 2027-01-31)"
+        );
+        assert_eq!(
+            describe_transfer_window(&window(TransferWindowStatus::DeadlineDay)),
+            "Open: winter window, deadline day"
+        );
+        assert_eq!(
+            describe_transfer_window(&window(TransferWindowStatus::Closed)),
+            "Closed (next: winter window opens 2027-01-01)"
+        );
     }
 }
