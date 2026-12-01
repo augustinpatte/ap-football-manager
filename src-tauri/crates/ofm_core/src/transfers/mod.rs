@@ -92,7 +92,7 @@ pub use room_making::{
 };
 pub(crate) use sale_view::reinvestment_gain;
 pub(crate) use strategy::{Ambition, ClubProfile, Means, profile_in, profile_of, strategies_of};
-pub use strategy::{ClubStrategyReport, strategy_reports};
+pub use strategy::{ClubStrategyReport, set_legacy_prospect_valuation, strategy_reports};
 pub use terms::{
     ERR_INVALID_DEAL_TERMS, ERR_SELL_ON_UNAFFORDABLE, ensure_bonus_affordable,
     process_transfer_obligations,

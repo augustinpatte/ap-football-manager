@@ -194,6 +194,9 @@ impl BuyerTurn {
                 budget: self.cash,
                 // A club that has come up wants to be ready for its new division.
                 ambition: if self.promoted { 0.04 } else { 0.0 },
+                prospect_valued: self
+                    .profile
+                    .prospect_valued(target.age, target.potential_gap),
             }),
         )
     }

@@ -149,6 +149,29 @@ pub(crate) struct TargetFacts {
     pub value: u64,
 }
 
+static LEGACY_PROSPECT_VALUATION: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Measurement only: value a prospect's ceiling as clubs did before GAMEPLAY9 A2 (not at all), so a
+/// study can set the correction against the code it replaced in one binary. Never set in the game.
+pub fn set_legacy_prospect_valuation(on: bool) {
+    LEGACY_PROSPECT_VALUATION.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+impl ClubProfile {
+    /// What this club adds to its valuation of a young target for his ceiling, as a multiple of his
+    /// value: the sellers' premium for it (`realism::prospect_premium`) scaled by the club's youth
+    /// focus, so a club built around its academy values a prospect the way he is priced and a club
+    /// with no such lean does not. Bounded by the premium itself (a tenth of his value at most), and
+    /// by everything else that bounds a valuation: the budget caps the ceiling afterwards.
+    pub(crate) fn prospect_valued(&self, age: i32, potential_gap: i32) -> f64 {
+        if LEGACY_PROSPECT_VALUATION.load(std::sync::atomic::Ordering::Relaxed) {
+            return 0.0;
+        }
+        self.youth_focus.clamp(0.0, 1.0) * super::realism::prospect_premium(age, potential_gap)
+    }
+}
+
 /// A target this young, with a ceiling this far above his rating, is the kind a youth-minded club
 /// ranks higher.
 pub(crate) const YOUNG_PROSPECT_AGE: i32 = 22;
