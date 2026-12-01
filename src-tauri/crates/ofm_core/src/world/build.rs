@@ -576,4 +576,91 @@ mod tests {
         let cash = |game: &Game| game.teams.iter().map(|team| team.finance).sum::<i64>();
         assert!(cash(&imported) > cash(&generated));
     }
+
+    /// Given an imported world one of whose clubs holds 45 seniors (a source squad), a loan in
+    ///       flight to a club outside the world, and a generated world with the same squad
+    /// When a game is built from each, the first as an imported world and the second as generated
+    /// Then the imported club registers exactly 30 with the rest still under contract at the club
+    ///      (none an academy player), and the generated build is left exactly as the world was.
+    #[test]
+    fn an_imported_world_opens_within_the_senior_list_and_a_generated_one_is_not_touched() {
+        let sources = DefinitionSources::embedded_only();
+        let mut world = generate_world_data_seeded_with(5, &WorldGenConfig::compact(), &sources);
+        let club = world.teams[0].id.clone();
+        let own: Vec<usize> = world
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.team_id.as_deref() == Some(club.as_str()))
+            .map(|(index, _)| index)
+            .collect();
+        // Fifteen more seniors for the club, taken from the next club's squad.
+        let donor = world.teams[1].id.clone();
+        for index in world
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.team_id.as_deref() == Some(donor.as_str()))
+            .map(|(index, _)| index)
+            .take(15)
+            .collect::<Vec<_>>()
+        {
+            world.players[index].team_id = Some(club.clone());
+            world.players[index].squad_role = domain::player::SquadRole::Senior;
+        }
+        let seniors_of = |game: &Game, club: &str| {
+            game.players
+                .iter()
+                .filter(|p| {
+                    p.team_id.as_deref() == Some(club)
+                        && p.squad_role == domain::player::SquadRole::Senior
+                })
+                .count()
+        };
+        let build = |imported: bool| {
+            let clock = GameClock::new(start_date_for_year(2033).unwrap());
+            let history = PastHistory {
+                start_year: 2033,
+                depth_years: 0,
+            };
+            if imported {
+                build_game_from_imported_world(
+                    clock,
+                    manager(),
+                    history,
+                    world.clone(),
+                    ReputationBasis::Stored,
+                )
+                .0
+            } else {
+                build_game_from_world_data(
+                    clock,
+                    manager(),
+                    history,
+                    world.clone(),
+                    ReputationBasis::Stored,
+                )
+                .0
+            }
+        };
+
+        let imported = build(true);
+        let generated = build(false);
+
+        assert!(own.len() + 15 > 30, "the fixture is over the limit");
+        assert_eq!(seniors_of(&imported, &club), 30);
+        assert_eq!(
+            imported
+                .players
+                .iter()
+                .filter(|p| p.team_id.as_deref() == Some(club.as_str()))
+                .count(),
+            own.len() + 15,
+            "nobody left the club"
+        );
+        assert!(
+            seniors_of(&generated, &club) > 30,
+            "a generated world is left as built"
+        );
+    }
 }

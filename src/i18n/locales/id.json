@@ -710,7 +710,11 @@
     "protectFromSale": "Lindungi dari penjualan",
     "removeSaleProtection": "Izinkan asisten menjualnya",
     "columnsChoose": "Kolom",
-    "columnsShowAll": "Tampilkan semua kolom"
+    "columnsShowAll": "Tampilkan semua kolom",
+    "notRegistered": "Tidak terdaftar",
+    "notRegisteredHint": "Berkontrak tetapi tidak masuk daftar tim utama: tidak bisa bermain sampai ada tempat kosong dan ia didaftarkan",
+    "registerOnSeniorList": "Daftarkan ke daftar tim utama",
+    "leaveOffSeniorList": "Keluarkan dari daftar tim utama"
   },
   "tactics": {
     "formationStyle": "Formasi & Gaya",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "Permintaan ini dibatalkan sebelum sempat berjalan. Kirim lagi.",
         "requestIdReused": "Permintaan ini sudah dipakai untuk tindakan lain. Kirim lagi."
       },
-      "playerNotInLineup": "Pemain itu tidak ada di susunan pemain utama."
+      "playerNotInLineup": "Pemain itu tidak ada di susunan pemain utama.",
+      "unregisterLoanee": "Pendaftaran pemain pinjaman adalah wewenang klub induknya",
+      "unregisteredInEleven": "Pemain yang tidak terdaftar tidak dapat dimasukkan ke susunan pemain inti"
     },
     "sender": {
       "boardOfDirectors": "Dewan Direksi",

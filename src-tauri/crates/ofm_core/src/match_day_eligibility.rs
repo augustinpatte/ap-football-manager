@@ -77,11 +77,15 @@ pub(crate) fn match_day_eligible_players<'a>(
 /// Healthy seniors, with youth covering a missing keeper before the numeric
 /// shortage. In a crisis the treatment room remains available to complete an XI.
 /// Call-ups never change the player's squad role. `club` is one club's players.
+///
+/// A player the club has left off its senior list ([`SquadRole::Unregistered`]) is in no part of
+/// this: the emergency call-ups are the academy's and the treatment room's, and an unregistered
+/// player is neither. Fielding him would play a man the club has not registered.
 pub(crate) fn eligible_among<'a>(club: &[&'a Player]) -> Vec<&'a Player> {
     let (mut eligible, mut youth): (Vec<_>, Vec<_>) = club
         .iter()
         .copied()
-        .filter(|p| p.can_play())
+        .filter(|p| p.can_play() && p.squad_role != SquadRole::Unregistered)
         .partition(|p| p.squad_role == SquadRole::Senior);
     youth.sort_by(|left, right| {
         natural_ovr(right)
@@ -103,11 +107,11 @@ pub(crate) fn eligible_among<'a>(club: &[&'a Player]) -> Vec<&'a Player> {
     // Projecting them too ensures that no emergency call-up is invisible in training. A player who
     // is also serving a ban is never one of them: suspension has no emergency exception.
     if eligible.len() < 11 {
-        eligible.extend(
-            club.iter()
-                .copied()
-                .filter(|p| p.injury.is_some() && p.suspended_matches == 0),
-        );
+        eligible.extend(club.iter().copied().filter(|p| {
+            p.injury.is_some()
+                && p.suspended_matches == 0
+                && p.squad_role != SquadRole::Unregistered
+        }));
     }
     eligible
 }
@@ -273,5 +277,56 @@ mod tests {
             pool.iter().any(|player| player.injury.is_some()),
             "the injured were not called up to make the numbers"
         );
+    }
+
+    /// Given a club short of healthy seniors with fit unregistered players and unregistered players
+    /// in the treatment room
+    /// When the match-day pool is read
+    /// Then no unregistered player is in it: neither the call-up of youth nor the emergency
+    /// recall of the injured is open to a player the club has left off its senior list.
+    #[test]
+    fn an_unregistered_player_is_never_in_the_match_day_pool() {
+        let mut players: Vec<Player> = (0..14)
+            .map(|index| player_at(&format!("red-{index}"), "red", "2035-06-30"))
+            .collect();
+        for (index, player) in players.iter_mut().enumerate() {
+            if index < 6 {
+                player.squad_role = SquadRole::Senior;
+            } else if index < 10 {
+                player.squad_role = SquadRole::Unregistered;
+            } else {
+                player.squad_role = SquadRole::Unregistered;
+                player.injury = Some(Injury {
+                    name: "knock".to_string(),
+                    days_remaining: 5,
+                });
+            }
+        }
+        let club: Vec<&Player> = players.iter().collect();
+        let pool = eligible_among(&club);
+        assert!(
+            pool.iter()
+                .all(|player| player.squad_role != SquadRole::Unregistered),
+            "an unregistered player is in the pool: {:?}",
+            ids(&pool)
+        );
+        assert_eq!(ids(&pool).len(), 6, "the six registered seniors, no more");
+    }
+
+    /// Given a club short of healthy seniors with an academy player and an unregistered player of
+    /// the same rating
+    /// When the match-day pool is read
+    /// Then the academy player is called up and the unregistered player is not.
+    #[test]
+    fn an_academy_player_is_still_called_up_when_the_club_is_short() {
+        let mut players: Vec<Player> = (0..4)
+            .map(|index| player_at(&format!("red-{index}"), "red", "2035-06-30"))
+            .collect();
+        players[0].squad_role = SquadRole::Senior;
+        players[1].squad_role = SquadRole::Youth;
+        players[2].squad_role = SquadRole::Unregistered;
+        players[3].squad_role = SquadRole::Unregistered;
+        let club: Vec<&Player> = players.iter().collect();
+        assert_eq!(ids(&eligible_among(&club)), vec!["red-0", "red-1"]);
     }
 }

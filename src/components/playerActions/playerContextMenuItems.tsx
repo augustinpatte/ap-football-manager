@@ -1,4 +1,5 @@
 import {
+  ArrowDown,
   ArrowUp,
   Building2,
   Gavel,
@@ -126,6 +127,28 @@ export function buildDelegateToYouthAcademyMenuItem(
   return {
     label: t("youthAcademy.delegateToYouthAcademy"),
     icon: <GraduationCap className="w-4 h-4" />,
+    onClick,
+  };
+}
+
+export function buildRegisterOnSeniorListMenuItem(
+  t: MenuTranslateFn,
+  onClick: () => void,
+): ContextMenuItem {
+  return {
+    label: t("squad.registerOnSeniorList"),
+    icon: <ArrowUp className="w-4 h-4" />,
+    onClick,
+  };
+}
+
+export function buildLeaveOffSeniorListMenuItem(
+  t: MenuTranslateFn,
+  onClick: () => void,
+): ContextMenuItem {
+  return {
+    label: t("squad.leaveOffSeniorList"),
+    icon: <ArrowDown className="w-4 h-4" />,
     onClick,
   };
 }

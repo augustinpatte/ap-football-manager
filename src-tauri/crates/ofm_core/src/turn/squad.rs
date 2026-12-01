@@ -181,7 +181,7 @@ pub(crate) fn delegated_eleven(game: &Game, team_id: &str, assistant_rating: f64
 }
 
 /// Replace, in place, only the saved starters the pool policy benches (youth outside the
-/// match-day pool). Injured seniors keep their slot: the kick-off side's one-match
+/// match-day pool, and players the club has left off its senior list). Injured seniors keep their slot: the kick-off side's one-match
 /// replacement for them must not become the manager's saved lineup.
 pub(crate) fn reconcile_user_starting_xi(game: &mut Game, team_id: &str) {
     if game.manager.team_id.as_deref() != Some(team_id) {
@@ -197,7 +197,7 @@ pub(crate) fn reconcile_user_starting_xi(game: &mut Game, team_id: &str) {
         .iter()
         .filter(|p| {
             p.team_id.as_deref() == Some(team_id)
-                && p.squad_role == domain::player::SquadRole::Youth
+                && p.squad_role != domain::player::SquadRole::Senior
                 && !eligible.contains(p.id.as_str())
         })
         .map(|p| p.id.clone())
@@ -1246,6 +1246,55 @@ pub(crate) mod match_day_pool_tests {
             assert!(ids.contains("youth-03"));
             assert_eq!(ids.iter().filter(|id| id.starts_with("youth-")).count(), 1);
         }
+    }
+
+    /// Given seventeen healthy seniors and strong unregistered players, when either manager
+    /// builds a match-day squad, then no unregistered player starts or sits on the bench, even
+    /// though the club is a player short and would call up an academy player.
+    #[test]
+    fn an_unregistered_player_never_starts_or_sits_on_the_bench() {
+        use domain::player::SquadRole;
+        for is_user in [false, true] {
+            let mut game = match_day_game(is_user, 17, 0);
+            for i in 0..4 {
+                let mut left_off = mk(&format!("left-off-{i:02}"), 95, 100);
+                left_off.team_id = Some("club".into());
+                left_off.squad_role = SquadRole::Unregistered;
+                game.players.push(left_off);
+            }
+            let ids = match_day_ids(&game);
+            assert!(ids.iter().all(|id| !id.starts_with("left-off-")), "{ids:?}");
+            assert_eq!(ids.len(), 17);
+        }
+    }
+
+    /// Given the manager's saved eleven names a player the club has since left off its list
+    /// When the lineup is reconciled before the match
+    /// Then he is replaced by a registered player and does not stay in the saved eleven.
+    #[test]
+    fn a_saved_eleven_loses_a_player_who_is_no_longer_registered() {
+        use domain::player::SquadRole;
+        let mut game = match_day_game(true, 18, 0);
+        let team_id = "club";
+        let eleven: Vec<String> = (0..11).map(|i| format!("senior-{i:02}")).collect();
+        let team = game.teams.iter_mut().find(|t| t.id == team_id).unwrap();
+        team.starting_xi_ids = eleven;
+        game.players
+            .iter_mut()
+            .find(|p| p.id == "senior-05")
+            .unwrap()
+            .squad_role = SquadRole::Unregistered;
+
+        reconcile_user_starting_xi(&mut game, team_id);
+
+        let saved = &game
+            .teams
+            .iter()
+            .find(|t| t.id == team_id)
+            .unwrap()
+            .starting_xi_ids;
+        assert!(!saved.contains(&"senior-05".to_string()), "{saved:?}");
+        assert_eq!(saved.len(), 11);
     }
 
     /// Given injured seniors and youth and a player from another club, when either

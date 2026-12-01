@@ -560,6 +560,12 @@ pub fn normalize_imported_world_for_career_start(world: &mut WorldData, opening_
     generate_missing_team_staff(world, opening_year, &mut rng);
     let _ =
         replenish_available_staff_market(&mut world.staff, &world.teams, opening_year, &mut rng);
+    // Once, on the world a career opens in: a source squad that does not fit the senior list is
+    // left under contract and off the list, before the opening cash is judged on the wage bill.
+    crate::opening_registration::normalize_opening_registration(
+        &mut world.players,
+        &mut world.teams,
+    );
     floor_imported_world_opening_cash(world);
 }
 

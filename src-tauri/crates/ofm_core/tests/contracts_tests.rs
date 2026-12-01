@@ -299,6 +299,7 @@ fn borrowed_player_contract_actions_are_not_owned_by_borrowing_club() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
 
     let renewal_error = propose_renewal(
@@ -342,6 +343,7 @@ fn loaned_out_player_termination_is_blocked_until_loan_ends() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
 
     let projection = project_renewal_financial_impact(&game, "player-1", 15_000)
@@ -1380,6 +1382,7 @@ fn a_renewal_of_a_loaned_player_by_the_borrower_is_refused_and_writes_nothing() 
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     let before = game.players[0].movement_history.len();
 
@@ -1464,6 +1467,7 @@ fn a_renewal_of_a_loaned_out_player_by_the_parent_belongs_to_the_parent() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
 
     propose_renewal(
@@ -1509,6 +1513,7 @@ fn a_contract_that_runs_out_during_a_loan_releases_him_from_the_parent() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
 
     ofm_core::contracts::process_contract_expiries(&mut game);
@@ -1677,6 +1682,7 @@ fn a_loanee_whose_parent_contract_expires_is_reported_to_the_borrower() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     game.players = vec![loanee];
 

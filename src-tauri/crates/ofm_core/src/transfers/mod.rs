@@ -80,9 +80,9 @@ use realism::*;
 pub(crate) use realism::{DESIRED_DEPTH, LONG_INJURY_DAYS, group_is_thin, window_phase};
 use registration::*;
 pub(crate) use registration::{
-    has_pending_transfer_registration, pending_fee_commitments, pending_wage_commitments,
-    player_has_active_or_pending_loan, player_has_pending_registration, signing_place_refusal,
-    transfer_window_is_open,
+    has_pending_transfer_registration, pending_fee_commitments, pending_places_reserved_by,
+    pending_wage_commitments, player_has_active_or_pending_loan, player_has_pending_registration,
+    signing_place_refusal, transfer_window_is_open,
 };
 pub use room_making::{
     ROOM_STAT_NAMES, RoomMakingReport, RoomPlayer, RoomSwap, reset_room_making_report,
@@ -274,4 +274,8 @@ mod room_making_limits_tests;
 #[cfg(test)]
 mod room_making_tests;
 #[cfg(test)]
+mod same_day_depth_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unregistered_tests;

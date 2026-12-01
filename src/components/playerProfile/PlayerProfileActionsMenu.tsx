@@ -20,6 +20,7 @@ import {
   buildStartingXIIds,
 } from "../squad/SquadTab.helpers";
 import { canDelegateToYouthAcademy } from "../../lib/playerSquad";
+import { seniorListMenuItems } from "../squad/seniorListActions";
 import { setPlayerSquadRole, setStartingXi } from "../../services/squadService";
 import { setPlayerProtected } from "../../services/staffService";
 import { toggleLoanList, toggleTransferList } from "../../services/transfersService";
@@ -195,6 +196,12 @@ export default function PlayerProfileActionsMenu({
         disabled: actionBusy,
       },
     );
+
+    for (const item of seniorListMenuItems(t, player, (role) => {
+      void runMutation(() => setPlayerSquadRole(player.id, role));
+    })) {
+      items.push({ ...item, disabled: actionBusy });
+    }
 
     if (canDelegateToYouthAcademy(player)) {
       items.push({

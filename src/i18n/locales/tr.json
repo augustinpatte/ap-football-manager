@@ -710,7 +710,11 @@
     "protectFromSale": "Satıştan koru",
     "removeSaleProtection": "Yardımcının satmasına izin ver",
     "columnsChoose": "Sütunlar",
-    "columnsShowAll": "Tüm sütunları göster"
+    "columnsShowAll": "Tüm sütunları göster",
+    "notRegistered": "Kayıtlı değil",
+    "notRegisteredHint": "Sözleşmeli ama ilk takım listesi dışında: yer açılıp kaydedilene kadar oynayamaz",
+    "registerOnSeniorList": "İlk takım listesine kaydet",
+    "leaveOffSeniorList": "İlk takım listesi dışında bırak"
   },
   "tactics": {
     "formationStyle": "Diziliş ve Stil",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "Bu istek çalışamadan iptal edildi. Lütfen yeniden gönderin.",
         "requestIdReused": "Bu istek zaten başka bir işlem için kullanıldı. Lütfen yeniden gönderin."
       },
-      "playerNotInLineup": "Bu oyuncu ilk 11’de değil."
+      "playerNotInLineup": "Bu oyuncu ilk 11’de değil.",
+      "unregisterLoanee": "Kiralık bir oyuncunun kaydı asıl kulübüne aittir",
+      "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk on birde gösterilemez"
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",

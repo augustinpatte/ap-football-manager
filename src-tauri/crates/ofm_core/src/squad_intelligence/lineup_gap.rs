@@ -224,6 +224,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         let pool: Vec<&Player> = squad.iter().collect();
         let gap = gap_of("club", FORMATION, &pool, today()).expect("a full side");

@@ -1280,6 +1280,19 @@ pub fn process_loan_returns(game: &mut Game) {
             _ => None,
         };
 
+        // A senior's place is held for him while he is away, so he normally comes back to it. A
+        // list that is full all the same (a world that opened over the limit, a save from before the
+        // opening registration) cannot take him: he returns under contract and off the list, not as
+        // a 31st senior. Asked while he is still the borrower's, so his own held place is excepted.
+        let returns_without_a_place = player_snapshot
+            .as_ref()
+            .zip(loan_snapshot.as_ref())
+            .is_some_and(|(player, loan)| {
+                player.squad_role == domain::player::SquadRole::Senior
+                    && super::signing_place_refusal(game, &loan.parent_team_id, &player.id)
+                        .is_some()
+            });
+
         crate::turn::squad::refill_saved_eleven_slot_of(game, &player_id);
         for team in &mut game.teams {
             team.remove_player_references(&player_id);
@@ -1291,6 +1304,9 @@ pub fn process_loan_returns(game: &mut Game) {
             .find(|player| player.id == player_id)
             && let Some(loan) = player.active_loan.take()
         {
+            if returns_without_a_place {
+                player.squad_role = domain::player::SquadRole::Unregistered;
+            }
             player.team_id = Some(loan.parent_team_id);
             player.jersey_number = resolved_jersey_number;
             player.loan_listed = false;
@@ -1675,6 +1691,93 @@ mod tests {
         assert!(game.players[0].team_id.is_none());
         assert!(game.players[0].active_loan.is_none());
         assert!(game.players[0].contract_end().is_none());
+    }
+
+    /// A loan ending today for `players[0]`, owned by "team1" and played at "team2", with
+    /// `parent_seniors` other registered seniors at "team1".
+    fn loan_ending_today(parent_seniors: usize) -> Game {
+        let mut game = make_game();
+        for index in 0..parent_seniors {
+            let id = format!("parent-senior-{index}");
+            let mut senior = Player::new(
+                id.clone(),
+                id.clone(),
+                id,
+                "1998-01-01".to_string(),
+                "England".to_string(),
+                Position::Midfielder,
+                sample_attributes(),
+            );
+            senior.team_id = Some("team1".to_string());
+            game.players.push(senior);
+        }
+        let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+        let player = &mut game.players[0];
+        player.team_id = Some("team2".to_string());
+        player.squad_role = domain::player::SquadRole::Senior;
+        player.active_loan = Some(ActiveLoan {
+            parent_team_id: "team1".to_string(),
+            loan_team_id: "team2".to_string(),
+            loan_team_name: None,
+            start_date: "2025-08-01".to_string(),
+            end_date: today,
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        game
+    }
+
+    /// Given a parent club whose list is full and whose loanee's place was never really held (a
+    /// world that opened over the limit, a save from before the opening registration)
+    /// When his loan ends
+    /// Then he comes back unregistered, so the return cannot put the club over 30.
+    #[test]
+    fn a_loanee_returns_unregistered_when_his_club_has_no_place_for_him() {
+        let mut game = loan_ending_today(30);
+        super::process_loan_returns(&mut game);
+        let returned = &game.players[0];
+        assert_eq!(returned.team_id.as_deref(), Some("team1"));
+        assert_eq!(returned.squad_role, domain::player::SquadRole::Unregistered);
+        let registered = game
+            .players
+            .iter()
+            .filter(|p| {
+                p.team_id.as_deref() == Some("team1")
+                    && p.squad_role == domain::player::SquadRole::Senior
+            })
+            .count();
+        assert_eq!(registered, 30);
+    }
+
+    /// Given a parent club that has a place for him (the usual case: the place was held)
+    /// When his loan ends
+    /// Then he is registered again, as always.
+    #[test]
+    fn a_loanee_returns_registered_when_his_place_was_held() {
+        let mut game = loan_ending_today(29);
+        super::process_loan_returns(&mut game);
+        assert_eq!(game.players[0].team_id.as_deref(), Some("team1"));
+        assert_eq!(
+            game.players[0].squad_role,
+            domain::player::SquadRole::Senior
+        );
+    }
+
+    /// Given a loanee who was an academy player of his parent club and a parent club with a full list
+    /// When his loan ends
+    /// Then he stays an academy player: the return never promotes or demotes anyone but a senior.
+    #[test]
+    fn an_academy_loanee_returns_to_the_academy_whatever_the_list() {
+        let mut game = loan_ending_today(30);
+        game.players[0].squad_role = domain::player::SquadRole::Youth;
+        super::process_loan_returns(&mut game);
+        assert_eq!(game.players[0].squad_role, domain::player::SquadRole::Youth);
     }
 
     /// Given a requested end after the contract, when bidding, then no offer or loan is created.

@@ -978,6 +978,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: crate::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
 
         p.adopt_legacy_contract();
@@ -1276,6 +1277,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: crate::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         assert_eq!(
             p.contract_club_id(),

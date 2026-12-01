@@ -230,7 +230,7 @@ pub(crate) fn club_needs_him_given(
 
 /// [`departure_would_leave_short`] as the refusal a sale, loan or release
 /// returns, naming what it would leave the club short of.
-pub(crate) fn ensure_departure_keeps_floor(game: &Game, player_id: &str) -> Result<(), String> {
+pub fn ensure_departure_keeps_floor(game: &Game, player_id: &str) -> Result<(), String> {
     match departure_would_leave_short(game, player_id) {
         Some(shortage) => Err(refusal_for(&shortage)),
         None => Ok(()),
@@ -599,8 +599,9 @@ fn squad_topped_up_message(game: &Game, team_id: &str, brought_in: &[String]) ->
     )
 }
 
-/// What a top-up did: who it promoted from the club's academy, who it signed
-/// from the free-agent market, and what it could not fill.
+/// What a top-up did: who it brought in from the club's own lists (its academy, or the
+/// contracted players it had left off its senior list), who it signed from the free-agent market,
+/// and what it could not fill.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct TopUp {
     pub(crate) promoted: Vec<String>,
@@ -657,7 +658,9 @@ pub(crate) fn restore_minimum_squad(game: &mut Game, team_id: &str) -> TopUp {
                 .iter()
                 .find_map(|group| bring_in_one(game, &team, group, true, &mut context));
             match brought {
-                Some(BroughtIn::Promoted(id)) => top_up.promoted.push(id),
+                Some(BroughtIn::Promoted(id) | BroughtIn::Registered(id)) => {
+                    top_up.promoted.push(id)
+                }
                 Some(BroughtIn::Signed(id)) => top_up.signed.push(id),
                 None => {
                     top_up.unfilled.push((shortage.clone(), missing - filled));
@@ -704,6 +707,8 @@ pub(crate) fn thinnest_first(have: [usize; 4], target: [usize; 4]) -> Vec<Positi
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BroughtIn {
     Promoted(String),
+    /// A contracted player the club had left off its senior list, registered again.
+    Registered(String),
     Signed(String),
 }
 
@@ -843,12 +848,19 @@ pub(crate) fn bring_in_one(
     // with its last places promised to deals waiting to register or to seniors out on loan — keeps
     // the youngster in the academy and looks to the free agents instead (who are refused too when
     // there is no place). Before this guard the depth pass could register a 31st senior.
-    if crate::transfers::signing_place_refusal(game, &team.id, "").is_none()
-        && let Some(index) = best_academy_player(game, &team.id, group)
-    {
-        game.players[index].squad_role = SquadRole::Senior;
-        context.club_changed();
-        return Some(BroughtIn::Promoted(game.players[index].id.clone()));
+    if crate::transfers::signing_place_refusal(game, &team.id, "").is_none() {
+        // A contracted professional the club left off its list costs it nothing to register: his
+        // wage is already paid, and he is the better player of the two as a rule.
+        if let Some(index) = best_unregistered_player(game, &team.id, group) {
+            game.players[index].squad_role = SquadRole::Senior;
+            context.club_changed();
+            return Some(BroughtIn::Registered(game.players[index].id.clone()));
+        }
+        if let Some(index) = best_academy_player(game, &team.id, group) {
+            game.players[index].squad_role = SquadRole::Senior;
+            context.club_changed();
+            return Some(BroughtIn::Promoted(game.players[index].id.clone()));
+        }
     }
     sign_free_agent_for(game, team, group, required, None, context)
 }
@@ -1072,6 +1084,25 @@ pub(crate) fn promote_successor(
     game.players[index].squad_role = SquadRole::Senior;
     context.club_changed();
     Some(game.players[index].id.clone())
+}
+
+/// The club's own player of this group whom it left off its senior list and would register first:
+/// the best rated, then the lowest id, so the answer does not depend on the order players are
+/// stored in. Not a loanee, who belongs to the club that holds his contract.
+fn best_unregistered_player(game: &Game, team_id: &str, group: &Position) -> Option<usize> {
+    game.players
+        .iter()
+        .enumerate()
+        .filter(|(_, player)| player.team_id.as_deref() == Some(team_id))
+        .filter(|(_, player)| player.squad_role == SquadRole::Unregistered && !player.retired)
+        .filter(|(_, player)| player.active_loan.is_none())
+        .filter(|(_, player)| player.position.to_group_position() == *group)
+        .max_by(|(_, left), (_, right)| {
+            left.ovr
+                .cmp(&right.ovr)
+                .then_with(|| right.id.cmp(&left.id))
+        })
+        .map(|(index, _)| index)
 }
 
 /// The club's academy player of this group it would promote first: the best
@@ -1435,6 +1466,53 @@ mod tests {
         assert_eq!(role_of(&game, "academy_keeper"), SquadRole::Senior);
     }
 
+    /// Given a club at its senior limit with a contracted keeper it left off the list
+    /// When the depth pass asks for a keeper
+    /// Then nobody is registered; with one place free the same call registers him, and no free
+    ///   agent is signed: the club uses the player it already pays before it buys another.
+    #[test]
+    fn a_club_registers_its_own_unregistered_keeper_before_signing_anyone() {
+        let mut game = club_with([3, 9, 12, 6]);
+        let mut left_off = academy_player("left_off_keeper", Position::Goalkeeper);
+        left_off.squad_role = SquadRole::Unregistered;
+        game.players.push(left_off);
+        let team = game.teams[0].clone();
+        let mut context = SigningContext::default();
+
+        assert!(
+            bring_in_one(&mut game, &team, &Position::Goalkeeper, false, &mut context).is_none(),
+            "the club has no senior place"
+        );
+        assert_eq!(role_of(&game, "left_off_keeper"), SquadRole::Unregistered);
+
+        game.players.retain(|player| player.id != "Forward5");
+        let players_before = game.players.len();
+        let brought = bring_in_one(&mut game, &team, &Position::Goalkeeper, false, &mut context);
+        assert!(matches!(brought, Some(BroughtIn::Registered(id)) if id == "left_off_keeper"));
+        assert_eq!(role_of(&game, "left_off_keeper"), SquadRole::Senior);
+        assert_eq!(game.players.len(), players_before, "nobody was signed");
+    }
+
+    /// Given a club with a place free, an unregistered keeper and an academy keeper
+    /// When the depth pass asks for a keeper
+    /// Then the contracted professional is registered and the academy keeper stays in the academy.
+    #[test]
+    fn an_unregistered_professional_comes_before_an_academy_player() {
+        let mut game = club_with([3, 9, 12, 5]);
+        let mut left_off = academy_player("left_off_keeper", Position::Goalkeeper);
+        left_off.squad_role = SquadRole::Unregistered;
+        game.players.push(left_off);
+        game.players
+            .push(academy_player("academy_keeper", Position::Goalkeeper));
+        let team = game.teams[0].clone();
+        let mut context = SigningContext::default();
+
+        bring_in_one(&mut game, &team, &Position::Goalkeeper, false, &mut context)
+            .expect("a place is free");
+        assert_eq!(role_of(&game, "left_off_keeper"), SquadRole::Senior);
+        assert_eq!(role_of(&game, "academy_keeper"), SquadRole::Youth);
+    }
+
     /// Given a club with a place free and a keeper on loan from another club as its only academy
     ///   keeper
     /// When the depth pass asks for a keeper
@@ -1456,6 +1534,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         game.players.push(borrowed);
         let team = game.teams[0].clone();

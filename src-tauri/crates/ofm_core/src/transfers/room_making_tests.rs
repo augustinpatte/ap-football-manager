@@ -362,6 +362,7 @@ pub(super) fn lend(game: &mut Game, player_id: &str, parent: &str, borrower: &st
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: LoanTermsSource::default(),
+        return_place_held: true,
     });
 }
 

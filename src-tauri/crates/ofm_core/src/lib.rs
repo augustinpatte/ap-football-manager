@@ -72,6 +72,7 @@ pub mod messages;
 pub mod national_team;
 pub mod nations;
 pub mod news;
+pub mod opening_registration;
 pub mod player_events;
 pub mod player_identity;
 pub mod player_knowledge;

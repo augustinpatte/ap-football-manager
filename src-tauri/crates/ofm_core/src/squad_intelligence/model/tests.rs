@@ -105,6 +105,7 @@ fn a_loaned_player_is_read_as_the_signing_he_would_be() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     let mut owned = loaned.clone();
     owned.active_loan = None;
@@ -909,6 +910,7 @@ fn on_loan_until(mut signing: domain::player::Player, days_left: i64) -> domain:
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     signing.team_id = Some("club".to_string());
     signing

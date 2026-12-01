@@ -352,11 +352,23 @@ pub enum Footedness {
     Both,
 }
 
+/// How a player at a club stands with its lists. Contractual ownership, the club he plays for and
+/// an active loan are separate facts (`contract_club_id`, `team_id`, `active_loan`); this is only
+/// which list the club has put him on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum SquadRole {
+    /// On the club's registered senior list: at most 30 places, held against signings. He is the
+    /// match-day pool, and the squad floor and the planning model count him.
     #[default]
     Senior,
+    /// In the club's academy: held to the academy's age limit, outside the senior list.
     Youth,
+    /// Under contract with the club and part of it, but not on its registered senior list: a
+    /// player of senior age whom the club's 30 places leave out. He keeps his contract, his wage
+    /// and his value, and the club still owns him, so he can be sold, loaned or re-registered; what
+    /// he cannot do is play for the first team until a place is free. He is not an academy player
+    /// and never becomes one: the academy's age limit applies to the academy only.
+    Unregistered,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -885,6 +897,22 @@ pub struct ActiveLoan {
     /// existed, which read as `Unrecorded`.
     #[serde(default)]
     pub terms_source: LoanTermsSource,
+    /// Whether the parent club holds a place on its senior list for his return. It does, as a rule:
+    /// a senior's place is kept while he is away, so the club cannot fill it and be over the limit
+    /// the day he comes back. A club whose list could not hold every place it had promised (a world
+    /// that opened over the limit) gives up the weakest of them here instead of cancelling the loan
+    /// or touching his registration with the borrower: he comes back as a senior if a place is free
+    /// then, unregistered if not. Absent in older saves, which read as held.
+    #[serde(default = "return_place_is_held", skip_serializing_if = "is_true")]
+    pub return_place_held: bool,
+}
+
+fn return_place_is_held() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
 /// How much is known about a loan's terms. A profile must not present an estimate as a contract.
@@ -1321,6 +1349,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: LoanTermsSource::Estimated,
+            return_place_held: true,
         });
 
         let json = serde_json::to_value(&player).expect("serialises");
@@ -1354,5 +1383,28 @@ mod tests {
             player.active_loan.expect("the loan loads").terms_source,
             LoanTermsSource::Unrecorded
         );
+    }
+
+    /// Given a loan saved before a club could give up the place held for its loanee
+    /// When it is read
+    /// Then the place reads as held, and a held place is not written, so older saves load as they
+    ///      always meant and new ones stay as small as before.
+    #[test]
+    fn a_loan_saved_before_return_places_could_be_given_up_reads_as_held() {
+        let old = r#"{"parent_team_id":"a","loan_team_id":"b","start_date":"2026-08-01","end_date":"2027-06-30","wage_contribution_pct":50}"#;
+        let loan: ActiveLoan = serde_json::from_str(old).expect("an old loan loads");
+        assert!(loan.return_place_held);
+        assert!(
+            !serde_json::to_string(&loan)
+                .unwrap()
+                .contains("return_place_held")
+        );
+        let given_up = ActiveLoan {
+            return_place_held: false,
+            ..loan
+        };
+        let written = serde_json::to_string(&given_up).unwrap();
+        let read: ActiveLoan = serde_json::from_str(&written).unwrap();
+        assert!(!read.return_place_held);
     }
 }

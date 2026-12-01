@@ -40,7 +40,9 @@ import {
   canDelegateToYouthAcademy,
   isFirstTeamSquadPlayer,
   isMatchDayEligible,
+  isUnregisteredPlayer,
 } from "../../lib/playerSquad";
+import { seniorListMenuItems } from "./seniorListActions";
 import { getInjurySeverity, resolveInjuryName } from "../../lib/injury";
 import { useTranslation } from "react-i18next";
 import { userErrorText } from "../../utils/errorMessage";
@@ -147,8 +149,10 @@ export default function SquadRosterView({
   const menuRefs = useRef<Map<string, ContextMenuHandle>>(new Map());
   const [openMenuPlayerId, setOpenMenuPlayerId] = useState<string | null>(null);
 
+  // Players the club has left off its senior list stay in the table (they are under contract and
+  // can be registered or sold) but are not match-day eligible, so no lineup logic picks them.
   const roster = players
-    .filter((player) => isFirstTeamSquadPlayer(player))
+    .filter((player) => isFirstTeamSquadPlayer(player) || isUnregisteredPlayer(player))
     .sort(
       (a, b) =>
         positionGroupRank(a.position) - positionGroupRank(b.position) ||
@@ -738,6 +742,15 @@ export default function SquadRosterView({
                       return;
                     }
                   }),
+                  ...seniorListMenuItems(t, player, (role) => {
+                    void (async () => {
+                      try {
+                        onMutationComplete?.(await setPlayerSquadRole(player.id, role));
+                      } catch (error) {
+                        setContractActionError(userErrorText(error, t));
+                      }
+                    })();
+                  }),
                   ...(canDelegateToYouthAcademy(player)
                     ? [
                         buildDelegateToYouthAcademyMenuItem(t, async () => {
@@ -808,6 +821,13 @@ export default function SquadRosterView({
                               code={player.nationality}
                               className="text-sm leading-none shrink-0"
                             />
+                            {isUnregisteredPlayer(player) && (
+                              <span title={t("squad.notRegisteredHint")}>
+                                <Badge variant="neutral" size="sm">
+                                  {t("squad.notRegistered")}
+                                </Badge>
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>

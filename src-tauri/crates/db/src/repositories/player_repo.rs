@@ -256,6 +256,7 @@ fn parse_footedness(s: &str) -> Footedness {
 fn parse_squad_role(s: &str) -> SquadRole {
     match s {
         "Youth" => SquadRole::Youth,
+        "Unregistered" => SquadRole::Unregistered,
         _ => SquadRole::Senior,
     }
 }
@@ -538,7 +539,11 @@ mod tests {
         use SquadRole as R;
         crate::stored_text::assert_stored_as(
             &crate::stored_text::stored_text_cases!(
-                R::Senior; [("Senior", R::Senior), ("Youth", R::Youth)]
+                R::Senior; [
+                    ("Senior", R::Senior),
+                    ("Youth", R::Youth),
+                    ("Unregistered", R::Unregistered),
+                ]
             ),
             |value| format!("{value:?}"),
             parse_squad_role,
@@ -976,6 +981,22 @@ mod tests {
         assert_eq!(loaded[0].squad_role, SquadRole::Youth);
     }
 
+    /// Given a contracted player the club has left off its senior list (DATA8)
+    /// When he is saved to SQLite and read by a fresh connection's loader
+    /// Then he is still unregistered, not a senior and not an academy player.
+    #[test]
+    fn an_unregistered_player_survives_sqlite_save_and_load() {
+        let db = test_db();
+        let mut player = sample_player("p-unregistered", Some("team-001"));
+        player.squad_role = SquadRole::Unregistered;
+
+        upsert_player(db.conn(), &player).unwrap();
+        let loaded = load_all_players(db.conn()).unwrap();
+
+        assert_eq!(loaded[0].squad_role, SquadRole::Unregistered);
+        assert_eq!(loaded[0].team_id.as_deref(), Some("team-001"));
+    }
+
     #[test]
     fn test_player_ovr_potential_roundtrip() {
         let db = test_db();
@@ -1091,6 +1112,7 @@ mod tests {
             development_reported_minutes: 360,
             development_reported_appearances: 4,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
 
         upsert_player(db.conn(), &player).unwrap();
@@ -1455,6 +1477,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Estimated,
+            return_place_held: true,
         });
 
         upsert_player(db.conn(), &outside).unwrap();
@@ -2003,6 +2026,40 @@ mod tests {
         assert_eq!(
             loaded.suspended_matches, 0,
             "a save from before suspensions has no ban"
+        );
+    }
+
+    /// Given a loan whose owner gave up the place held for the player's return
+    /// When he is saved to SQLite and read back
+    /// Then the place is still given up, so a reload cannot hand a club a reservation it dropped.
+    #[test]
+    fn a_given_up_return_place_survives_sqlite_save_and_load() {
+        let db = test_db();
+        let mut player = sample_player("p-away", Some("team-loan"));
+        player.active_loan = Some(ActiveLoan {
+            parent_team_id: "team-parent".to_string(),
+            loan_team_id: "team-loan".to_string(),
+            loan_team_name: None,
+            start_date: "2026-08-01".to_string(),
+            end_date: "2027-06-30".to_string(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: false,
+        });
+        upsert_player(db.conn(), &player).unwrap();
+        let loaded = load_all_players(db.conn()).unwrap();
+        let stored = loaded.iter().find(|p| p.id == "p-away").expect("stored");
+        assert_eq!(
+            stored
+                .active_loan
+                .as_ref()
+                .map(|loan| loan.return_place_held),
+            Some(false)
         );
     }
 }

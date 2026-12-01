@@ -700,6 +700,7 @@ fn the_market_scope_leaves_out_own_loaned_and_already_agreed_players() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     let mut agreed = PlayerSpec::new("agreed", "Agreed", Some("other")).build();
     agreed.transfer_offers.push(TransferOffer {
@@ -907,6 +908,7 @@ fn the_user_listed_scope_leaves_out_a_player_out_on_loan() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     let game = game_managing_mine(0, 0, vec![away]);
     let mut q = baseline_query();

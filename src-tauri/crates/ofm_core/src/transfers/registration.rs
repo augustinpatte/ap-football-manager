@@ -113,7 +113,7 @@ pub(crate) fn loaned_out_seniors(game: &Game, team_id: &str, except_player_id: &
             player
                 .active_loan
                 .as_ref()
-                .is_some_and(|loan| loan.parent_team_id == team_id)
+                .is_some_and(|loan| loan.parent_team_id == team_id && loan.return_place_held)
         })
         .count()
 }
@@ -248,19 +248,26 @@ pub(super) fn senior_places_short(game: &Game) -> std::collections::HashMap<Stri
 /// on loan, the place he returns to. Each counts one. The incoming player's own exception is the
 /// caller's.
 fn places_reserved_by(player: &domain::player::Player, team_id: &str) -> usize {
+    let loaned_out_senior = !player.retired
+        && player.squad_role == domain::player::SquadRole::Senior
+        && player
+            .active_loan
+            .as_ref()
+            .is_some_and(|loan| loan.parent_team_id == team_id && loan.return_place_held);
+    pending_places_reserved_by(player, team_id) + usize::from(loaned_out_senior)
+}
+
+/// The places `player` holds for `team_id` in deals agreed and waiting to register: a purchase and a
+/// loan each count one. Shared with the opening registration, which must leave exactly the places
+/// the gate will count.
+pub(crate) fn pending_places_reserved_by(player: &domain::player::Player, team_id: &str) -> usize {
     let pending_purchase = player.transfer_offers.iter().any(|offer| {
         offer.status == TransferOfferStatus::PendingRegistration && offer.from_team_id == team_id
     });
     let pending_loan = player.loan_offers.iter().any(|offer| {
         offer.status == LoanOfferStatus::PendingRegistration && offer.from_team_id == team_id
     });
-    let loaned_out_senior = !player.retired
-        && player.squad_role == domain::player::SquadRole::Senior
-        && player
-            .active_loan
-            .as_ref()
-            .is_some_and(|loan| loan.parent_team_id == team_id);
-    usize::from(pending_purchase) + usize::from(pending_loan) + usize::from(loaned_out_senior)
+    usize::from(pending_purchase) + usize::from(pending_loan)
 }
 
 /// The cash and transfer budget `team_id` has agreed to spend in purchases that wait for their

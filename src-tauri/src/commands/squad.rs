@@ -12,6 +12,7 @@ fn parse_squad_role(squad_role: &str) -> Option<domain::player::SquadRole> {
     match squad_role {
         "Senior" => Some(domain::player::SquadRole::Senior),
         "Youth" => Some(domain::player::SquadRole::Youth),
+        "Unregistered" => Some(domain::player::SquadRole::Unregistered),
         _ => None,
     }
 }
@@ -216,6 +217,15 @@ pub fn set_starting_xi_internal(
     mutate_active_game(state, |game| {
         let team_id = user_team_id(game)?;
 
+        // Only the match-day pool can be named: a player the club left off its senior list is not
+        // registered to play, and silently dropping him at kick-off would field a different eleven.
+        let names_an_unregistered_player = game.players.iter().any(|player| {
+            player.squad_role == domain::player::SquadRole::Unregistered
+                && player_ids.contains(&player.id)
+        });
+        if names_an_unregistered_player {
+            return Err("be.error.unregisteredInEleven".to_string());
+        }
         let team = user_team_mut(game)?;
         team.starting_xi_ids = player_ids;
 
@@ -501,7 +511,6 @@ pub fn set_player_squad_role_internal(
         let team_id = user_team_id(game)?;
         let target_role =
             parse_squad_role(squad_role).ok_or("be.error.invalidSquadRole".to_string())?;
-        let current_date = game.clock.current_date.date_naive();
 
         let player_index = game
             .players
@@ -512,32 +521,15 @@ pub fn set_player_squad_role_internal(
         if game.players[player_index].team_id.as_deref() != Some(team_id.as_str()) {
             return Err("be.error.playerNotInSquad".to_string());
         }
-
-        if matches!(target_role, domain::player::SquadRole::Youth) {
-            let age = domain::age::age_on(current_date, &game.players[player_index].date_of_birth)
-                .ok_or("be.error.invalidDateOfBirth".to_string())?;
-            if age > ofm_core::roster::YOUTH_ACADEMY_MAX_AGE {
-                return Err("be.error.youthAcademyOverage".to_string());
-            }
-        }
-
-        // A promotion takes a senior place like any signing: a manager at the 30-player limit
-        // cannot register a 31st through the academy, whatever the screen offered.
-        if target_role == domain::player::SquadRole::Senior
-            && game.players[player_index].squad_role == domain::player::SquadRole::Youth
-        {
-            if let Some(refusal) = ofm_core::academy_review::promotion_place_refusal(game, &team_id)
-            {
-                return Err(refusal);
-            }
-        }
+        ensure_squad_role_change_allowed(game, &team_id, player_index, target_role)?;
 
         // Drop every reference the club holds to the player first (the eleven, his function,
         // his training group, captain and set pieces): the one cleanup a registration with the
         // academy has, the same the market uses when an AI club does it. It is the only step
         // here that can fail, and mutate_active_game mutates the live game, so doing it after
-        // the squad-role write would leave that write in place on an error.
-        if matches!(target_role, domain::player::SquadRole::Youth) {
+        // the squad-role write would leave that write in place on an error. A player off the
+        // senior list is not in the first-team pool either, so he leaves them the same way.
+        if target_role != domain::player::SquadRole::Senior {
             user_team_mut(game)?.remove_player_references(player_id);
         }
 
@@ -545,6 +537,55 @@ pub fn set_player_squad_role_internal(
 
         Ok(())
     })
+}
+
+/// Whether the manager may move this player of his club to `target_role`; the refusal is a
+/// translation key. Nothing is changed.
+///
+/// * the academy takes only players within its age limit, wherever they come from;
+/// * a place on the senior list is taken like any signing's, from the academy or from the
+///   unregistered alike;
+/// * only a registered senior of the club's own can be left off the list, and not one the squad
+///   floor needs; a loanee's registration is his owner's to keep.
+fn ensure_squad_role_change_allowed(
+    game: &Game,
+    team_id: &str,
+    player_index: usize,
+    target_role: domain::player::SquadRole,
+) -> Result<(), String> {
+    use domain::player::SquadRole;
+    let player = &game.players[player_index];
+    match target_role {
+        SquadRole::Youth => {
+            let age =
+                domain::age::age_on(game.clock.current_date.date_naive(), &player.date_of_birth)
+                    .ok_or("be.error.invalidDateOfBirth".to_string())?;
+            if age > ofm_core::roster::YOUTH_ACADEMY_MAX_AGE {
+                return Err("be.error.youthAcademyOverage".to_string());
+            }
+        }
+        SquadRole::Senior => {
+            // A promotion takes a senior place like any signing: a manager at the 30-player limit
+            // cannot register a 31st through the academy, whatever the screen offered.
+            if player.squad_role != SquadRole::Senior {
+                if let Some(refusal) =
+                    ofm_core::academy_review::promotion_place_refusal(game, team_id)
+                {
+                    return Err(refusal);
+                }
+            }
+        }
+        SquadRole::Unregistered => {
+            if player.squad_role != SquadRole::Senior {
+                return Err("be.error.invalidSquadRole".to_string());
+            }
+            if player.active_loan.is_some() {
+                return Err("be.error.unregisterLoanee".to_string());
+            }
+            ofm_core::squad_floor::ensure_departure_keeps_floor(game, &player.id)?;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1829,6 +1870,183 @@ mod tests {
             })
             .expect("game");
         set_player_squad_role_internal(&state, "player-1", "Senior").expect("a place is free");
+    }
+
+    /// A club of twenty seniors with a sound floor (3 keepers, 6 defenders, 6 midfielders, 5
+    /// forwards), the manager's own, so one can be taken off the list without breaking it.
+    fn game_with_a_sound_squad() -> Game {
+        let mut game = make_game(make_player("1998-01-01"));
+        let mut n = 0;
+        for (position, count) in [
+            (Position::Goalkeeper, 3),
+            (Position::Defender, 6),
+            (Position::Midfielder, 6),
+            (Position::Forward, 4),
+        ] {
+            for _ in 0..count {
+                n += 1;
+                let mut player =
+                    make_player_for_team(&format!("squad-{n}"), "team-1", "1998-01-01");
+                player.position = position.clone();
+                player.natural_position = position.clone();
+                game.players.push(player);
+            }
+        }
+        game
+    }
+
+    /// Given a sound squad and a senior who is the captain and in the saved eleven
+    /// When the manager takes him off the senior list
+    /// Then he is unregistered (still the club's player, not an academy one), and every reference
+    ///      the club held to him is gone.
+    #[test]
+    fn the_manager_can_leave_a_senior_off_the_senior_list() {
+        let state = StateManager::new();
+        let mut game = game_with_a_sound_squad();
+        game.teams[0].match_roles.captain = Some("player-1".to_string());
+        state.set_game(game);
+
+        set_player_squad_role_internal(&state, "player-1", "Unregistered").expect("unregistered");
+
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert_eq!(stored.players[0].squad_role, SquadRole::Unregistered);
+        assert_eq!(stored.players[0].team_id.as_deref(), Some("team-1"));
+        assert!(stored.teams[0].starting_xi_ids.is_empty());
+        assert_eq!(stored.teams[0].match_roles.captain, None);
+    }
+
+    /// Given a senior in the club's last place at his position
+    /// When the manager takes him off the list
+    /// Then it is refused: leaving him off would put the club below the squad floor.
+    #[test]
+    fn the_manager_cannot_unregister_a_player_the_squad_floor_needs() {
+        let state = StateManager::new();
+        let mut game = make_game(make_player("1998-01-01"));
+        game.players[0].position = Position::Goalkeeper;
+        state.set_game(game);
+
+        let error =
+            set_player_squad_role_internal(&state, "player-1", "Unregistered").expect_err("floor");
+
+        assert!(error.starts_with("be.error.squadFloor"), "{error}");
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert_eq!(stored.players[0].squad_role, SquadRole::Senior);
+    }
+
+    /// Given an academy player
+    /// When the manager asks to leave him off the senior list
+    /// Then it is refused: only a registered senior can be taken off the list.
+    #[test]
+    fn only_a_registered_senior_can_be_left_off_the_list() {
+        let state = StateManager::new();
+        let mut game = game_with_a_sound_squad();
+        game.players[0].squad_role = SquadRole::Youth;
+        state.set_game(game);
+
+        let error =
+            set_player_squad_role_internal(&state, "player-1", "Unregistered").expect_err("youth");
+
+        assert_eq!(error, "be.error.invalidSquadRole");
+    }
+
+    /// Given a loanee registered with the club, who belongs to another club
+    /// When the manager asks to leave him off the list
+    /// Then it is refused: his registration is the lender's place to keep, not the borrower's.
+    #[test]
+    fn the_manager_cannot_unregister_a_player_on_loan_to_the_club() {
+        let state = StateManager::new();
+        let mut game = game_with_a_sound_squad();
+        game.players[0].active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "team-2".to_string(),
+            loan_team_id: "team-1".to_string(),
+            loan_team_name: None,
+            start_date: "2026-07-01".to_string(),
+            end_date: "2027-06-30".to_string(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        state.set_game(game);
+
+        let error =
+            set_player_squad_role_internal(&state, "player-1", "Unregistered").expect_err("loan");
+
+        assert_eq!(error, "be.error.unregisterLoanee");
+    }
+
+    /// Given a club with thirty seniors and an unregistered player of senior age
+    /// When the manager registers him
+    /// Then it is refused with the squad-full key; with a place free it goes through, and an adult
+    ///      is registered with no academy age limit applied.
+    #[test]
+    fn registering_an_unregistered_player_respects_the_senior_limit() {
+        let state = StateManager::new();
+        let mut game = make_game(make_player("1990-01-01"));
+        game.players[0].squad_role = SquadRole::Unregistered;
+        for n in 0..30 {
+            let mut senior = make_player("1998-01-01");
+            senior.id = format!("senior-{n}");
+            senior.squad_role = SquadRole::Senior;
+            game.players.push(senior);
+        }
+        state.set_game(game);
+
+        let error = set_player_squad_role_internal(&state, "player-1", "Senior").expect_err("full");
+        assert!(
+            error.starts_with("be.error.freeAgents.squadFull"),
+            "{error}"
+        );
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert_eq!(stored.players[0].squad_role, SquadRole::Unregistered);
+
+        state
+            .update_game(|game| game.players.retain(|p| p.id != "senior-0"))
+            .expect("game");
+        set_player_squad_role_internal(&state, "player-1", "Senior").expect("a place is free");
+    }
+
+    /// Given an unregistered player of senior age
+    /// When the manager asks to send him to the academy
+    /// Then it is refused for his age: leaving a man off the list never makes him a youth.
+    #[test]
+    fn an_unregistered_adult_cannot_be_sent_to_the_academy() {
+        let state = StateManager::new();
+        let mut game = make_game(make_player("1990-01-01"));
+        game.players[0].squad_role = SquadRole::Unregistered;
+        state.set_game(game);
+
+        let error = set_player_squad_role_internal(&state, "player-1", "Youth").expect_err("age");
+
+        assert_eq!(error, "be.error.youthAcademyOverage");
+    }
+
+    /// Given an unregistered player
+    /// When the manager names him in the starting eleven
+    /// Then it is refused and the saved eleven is left as it was.
+    #[test]
+    fn an_unregistered_player_cannot_be_named_in_the_starting_eleven() {
+        let state = StateManager::new();
+        let mut game = game_with_a_sound_squad();
+        game.players[1].squad_role = SquadRole::Unregistered;
+        state.set_game(game);
+
+        let error = super::set_starting_xi_internal(
+            &state,
+            vec!["player-1".to_string(), "squad-1".to_string()],
+        )
+        .expect_err("unregistered");
+
+        assert_eq!(error, "be.error.unregisteredInEleven");
+        let stored = state.get_game(|game| game.clone()).expect("stored game");
+        assert_eq!(
+            stored.teams[0].starting_xi_ids,
+            vec!["player-1".to_string()]
+        );
     }
 
     #[test]

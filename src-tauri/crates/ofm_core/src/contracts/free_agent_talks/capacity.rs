@@ -49,6 +49,8 @@ pub(crate) fn squad_capacity_of(players: &[Player], club_id: &str) -> SquadCapac
                     }
                 }
                 SquadRole::Youth => youth += 1,
+                // Contracted but off the senior list: no place held, and not the academy either.
+                SquadRole::Unregistered => {}
             }
         } else if player
             .active_loan
@@ -159,6 +161,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         }
     }
 

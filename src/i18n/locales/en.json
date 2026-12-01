@@ -710,7 +710,11 @@
     "protectFromSale": "Protect from sale",
     "removeSaleProtection": "Allow the assistant to sell",
     "columnsChoose": "Columns",
-    "columnsShowAll": "Show all columns"
+    "columnsShowAll": "Show all columns",
+    "notRegistered": "Not registered",
+    "notRegisteredHint": "Under contract but left off the senior list: he cannot play until a place is free and he is registered",
+    "registerOnSeniorList": "Register on the senior list",
+    "leaveOffSeniorList": "Leave off the senior list"
   },
   "tactics": {
     "formationStyle": "Formation & Style",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "This request was cancelled before it could run. Send it again.",
         "requestIdReused": "This request was already used for a different action. Send it again."
       },
-      "playerNotInLineup": "That player is not in the starting lineup."
+      "playerNotInLineup": "That player is not in the starting lineup.",
+      "unregisterLoanee": "A loanee's registration belongs to his parent club",
+      "unregisteredInEleven": "A player who is not registered cannot be named in the starting eleven"
     },
     "sender": {
       "boardOfDirectors": "Board of Directors",

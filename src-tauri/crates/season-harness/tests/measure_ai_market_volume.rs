@@ -22,6 +22,7 @@ use ofm_core::transfers::{
 use season_harness::driver::{RunOptions, SeasonObserver, run_seasons};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
 use season_harness::invariants::Invariants;
+use season_harness::registration_oracle::{SENIOR_LIMIT, commitments_by_club};
 use season_harness::worlds::WorldSpec;
 
 const LENS: &str = "fm-c-501";
@@ -58,6 +59,20 @@ struct Season {
     academy_reassignments_by_club: BTreeMap<String, u32>,
     /// Ledger entries of an academy reassignment at the manager's own club: the market must make none.
     academy_reassignments_at_the_users_club: u32,
+    /// DATA8, read by the independent oracle (`registration_oracle`), AI clubs of the world only.
+    /// AI-club-days over the limit by full commitments (registered + places held for seniors out on
+    /// loan + purchases and loans waiting to register), the window's days.
+    commitment_club_days_over: u32,
+    /// Times an AI club went from 30 commitments or fewer to more than 30 between two days.
+    commitment_crossings: u32,
+    /// The registration picture on the first window day: (clubs with a place to recruit into,
+    /// places in all, registered seniors, unregistered, full commitments), summed over AI clubs.
+    commitments_at_window_open: Option<(usize, usize, usize, usize, usize)>,
+    /// Unregistered players of AI clubs on the last day read.
+    unregistered_now: usize,
+    /// Permanent transfers of players who were unregistered when the career opened, and the
+    /// registered seniors among them (a left-off professional bought by a club that registered him).
+    permanent_of_opening_unregistered: u32,
 }
 
 /// Whether each AI club meets the squad floor today (`squad_floor`), read in one pass over the world.
@@ -130,6 +145,11 @@ struct Volume {
     seniors_yesterday: HashMap<String, usize>,
     floor_met_yesterday: HashMap<String, bool>,
     senior_ids_yesterday: HashMap<String, HashSet<String>>,
+    /// The AI clubs of the world, by `game.teams` (never by a player's `team_id`).
+    ai_clubs: HashSet<String>,
+    commitments_yesterday: HashMap<String, usize>,
+    /// Players who were `Unregistered` when the career opened.
+    unregistered_at_the_start: HashSet<String>,
 }
 
 impl Volume {
@@ -157,6 +177,19 @@ impl Volume {
             seniors_yesterday: HashMap::new(),
             floor_met_yesterday: HashMap::new(),
             senior_ids_yesterday: HashMap::new(),
+            ai_clubs: game
+                .teams
+                .iter()
+                .filter(|team| Some(team.id.as_str()) != game.manager.team_id.as_deref())
+                .map(|team| team.id.clone())
+                .collect(),
+            commitments_yesterday: HashMap::new(),
+            unregistered_at_the_start: game
+                .players
+                .iter()
+                .filter(|p| format!("{:?}", p.squad_role) == "Unregistered")
+                .map(|p| p.id.clone())
+                .collect(),
         }
     }
 
@@ -276,6 +309,42 @@ impl SeasonObserver for Volume {
         }
         self.floor_met_yesterday = floor_today;
         self.seniors_yesterday = seniors_today;
+        let held = commitments_by_club(&game.players, &self.ai_clubs);
+        for (club, held) in &held {
+            let commitments = held.full_registration_commitments();
+            if commitments > SENIOR_LIMIT {
+                if game.season_context.transfer_window.days_remaining.is_some() {
+                    self.current.commitment_club_days_over += 1;
+                }
+                if self
+                    .commitments_yesterday
+                    .get(club)
+                    .is_some_and(|before| *before <= SENIOR_LIMIT)
+                {
+                    self.current.commitment_crossings += 1;
+                }
+            }
+        }
+        self.current.unregistered_now = held.values().map(|h| h.unregistered).sum();
+        if game.season_context.transfer_window.days_remaining.is_some()
+            && self.current.commitments_at_window_open.is_none()
+        {
+            self.current.commitments_at_window_open = Some((
+                held.values()
+                    .filter(|h| h.recruitment_capacity() > 0)
+                    .count(),
+                held.values().map(|h| h.recruitment_capacity()).sum(),
+                held.values().map(|h| h.registered).sum(),
+                held.values().map(|h| h.unregistered).sum(),
+                held.values()
+                    .map(|h| h.full_registration_commitments())
+                    .sum(),
+            ));
+        }
+        self.commitments_yesterday = held
+            .iter()
+            .map(|(club, held)| (club.clone(), held.full_registration_commitments()))
+            .collect();
         if game.season_context.transfer_window.days_remaining.is_some() {
             self.current.window_open_days += 1;
             let mut seniors: HashMap<&str, usize> = HashMap::new();
@@ -329,6 +398,9 @@ impl SeasonObserver for Volume {
                 match entry.kind {
                     PlayerMovementKind::PermanentTransfer => {
                         self.current.permanent += 1;
+                        if self.unregistered_at_the_start.contains(&player.id) {
+                            self.current.permanent_of_opening_unregistered += 1;
+                        }
                         if let Some(fee) = entry.fee {
                             self.current.permanent_fees.push(fee);
                         }
@@ -377,6 +449,17 @@ impl SeasonObserver for Volume {
             season_row.window_open_days,
             season_row.full_clubs_ever.len(),
             season_row.opening_seniors,
+        );
+        let (capacity_clubs, capacity_places, registered, unregistered_open, commitments) =
+            season_row.commitments_at_window_open.unwrap_or_default();
+        println!(
+            "REGISTRATION seed {} season {season}: AI clubs {}; at window open: clubs with a place to recruit into {capacity_clubs} (places {capacity_places}), registered seniors {registered}, unregistered {unregistered_open}, full commitments {commitments}; club-days over the limit by full commitments {}; new crossings by full commitments {}; unregistered at the end {}; permanent transfers of players unregistered at the opening {}",
+            self.seed,
+            self.ai_clubs.len(),
+            season_row.commitment_club_days_over,
+            season_row.commitment_crossings,
+            season_row.unregistered_now,
+            season_row.permanent_of_opening_unregistered,
         );
         let fee_median = median(&mut season_row.permanent_fees);
         println!(

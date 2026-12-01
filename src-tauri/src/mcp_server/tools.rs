@@ -787,7 +787,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
         build_schema(
             &[
                 ("player_id", "string", "Player entity ID"),
-                ("squad_role", "string", "Squad role: Senior or Youth")
+                ("squad_role", "string", "Squad role: Senior, Youth or Unregistered (contracted but off the 30-place senior list)")
             ],
             &["player_id", "squad_role"]
         ),

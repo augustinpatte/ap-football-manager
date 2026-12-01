@@ -177,10 +177,13 @@ fn list_decisions(
         .collect();
     let mut changes = Vec::new();
     for (index, player) in game.players.iter().enumerate() {
-        let is_senior = player.team_id.as_deref() == Some(team.id.as_str())
-            && player.squad_role == SquadRole::Senior
+        let is_on_the_clubs_books = player.team_id.as_deref() == Some(team.id.as_str())
+            && matches!(
+                player.squad_role,
+                SquadRole::Senior | SquadRole::Unregistered
+            )
             && player.active_loan.is_none();
-        if !is_senior {
+        if !is_on_the_clubs_books {
             continue;
         }
         let should_be_listed = wanted.contains(&index);
@@ -311,6 +314,23 @@ pub(crate) fn ranked_sellable_for(
             })
         })
         .collect();
+    // A player the club has left off its senior list is surplus by its own decision: the side it
+    // fields never had him, so his sale costs it nothing and needs no reason but that.
+    sellable.extend(
+        facts
+            .club()
+            .iter()
+            .copied()
+            .filter(|&index| {
+                let player = &game.players[index];
+                player.squad_role == SquadRole::Unregistered && player.active_loan.is_none()
+            })
+            .map(|index| ListingCandidate {
+                index,
+                reason: Reason::Surplus,
+                net_loss: 0.0,
+            }),
+    );
     // The ones he would most like to see go first: surplus beyond need, then the leaving, then the
     // ones whose sale funds a stronger side, then the dear; within each the one the side misses
     // least, then the lowest rated, then the dearest. Stable on id.
@@ -552,6 +572,53 @@ mod tests {
         ) {
             game.players[index].transfer_listed = flag;
         }
+    }
+
+    /// Given a balanced club that has left two contracted players off its senior list
+    /// When it makes its listing decisions
+    /// Then both are for sale, and the registered players it fields are not: the club never had them
+    /// in its side, so selling them costs it nothing.
+    #[test]
+    fn a_club_lists_the_players_it_left_off_its_senior_list() {
+        let mut game = world([3, 5, 5, 3]);
+        for (id, group) in [
+            ("left-off-1", Position::Midfielder),
+            ("left-off-2", Position::Forward),
+        ] {
+            let mut extra = player(id, group, 55, 27, 900);
+            extra.squad_role = SquadRole::Unregistered;
+            game.players.push(extra);
+        }
+        decide(&mut game);
+        assert_eq!(listed(&game), vec!["left-off-1", "left-off-2"]);
+    }
+
+    /// Given an unregistered player the club has listed, then the club's list shrinks to nobody
+    /// When he is on loan elsewhere
+    /// Then he is not listed (a loanee is the borrower's to field, not the parent's to sell).
+    #[test]
+    fn an_unregistered_player_out_on_loan_is_not_listed_for_sale() {
+        let mut game = world([3, 5, 5, 3]);
+        let mut extra = player("away", Position::Midfielder, 55, 27, 900);
+        extra.squad_role = SquadRole::Unregistered;
+        extra.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "ai".to_string(),
+            loan_team_id: "elsewhere".to_string(),
+            loan_team_name: None,
+            start_date: "2026-07-01".to_string(),
+            end_date: "2027-06-30".to_string(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        game.players.push(extra);
+        decide(&mut game);
+        assert!(listed(&game).is_empty());
     }
 
     /// Given a club with a good midfielder a tenth of its transfer budget is worth, whom selling

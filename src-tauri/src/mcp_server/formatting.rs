@@ -45,7 +45,10 @@ pub fn translate_error(key: &str) -> String {
             "Invalid start phase. Use 'seasonStart' or 'midSeason'.".to_string()
         }
         "be.error.createManager.historyDepthMax" => "History depth exceeds maximum.".to_string(),
-        "be.error.invalidSquadRole" => "Invalid squad role. Use 'Senior' or 'Youth'.".to_string(),
+        "be.error.invalidSquadRole" => {
+            "Invalid squad role. Use 'Senior', 'Youth' or 'Unregistered' (a registered senior only)."
+                .to_string()
+        }
         "be.error.youthAcademyOverage" => {
             "Player is too old for youth academy (must be 21 or under).".to_string()
         }

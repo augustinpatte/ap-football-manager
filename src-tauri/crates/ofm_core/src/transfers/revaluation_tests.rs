@@ -147,6 +147,7 @@ fn a_loan_return_neither_resets_nor_revalues_the_player() {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: LoanTermsSource::Estimated,
+        return_place_held: true,
     });
     apply_seasonal_aging(&mut game, season_end(), 2026);
     let away = &game.players[0];

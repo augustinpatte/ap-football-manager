@@ -710,7 +710,11 @@
     "protectFromSale": "禁止出售",
     "removeSaleProtection": "允许助理出售",
     "columnsChoose": "列",
-    "columnsShowAll": "显示所有列"
+    "columnsShowAll": "显示所有列",
+    "notRegistered": "未注册",
+    "notRegisteredHint": "已签约但未列入一线队名单：在有空位并完成注册前无法出场",
+    "registerOnSeniorList": "注册进一线队名单",
+    "leaveOffSeniorList": "不列入一线队名单"
   },
   "tactics": {
     "formationStyle": "阵型与风格",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "此请求在执行前已被取消。请重新发送。",
         "requestIdReused": "此请求已用于另一项操作。请重新发送。"
       },
-      "playerNotInLineup": "该球员不在首发阵容中。"
+      "playerNotInLineup": "该球员不在首发阵容中。",
+      "unregisterLoanee": "租借球员的注册权属于其母队",
+      "unregisteredInEleven": "未注册的球员不能进入首发十一人"
     },
     "sender": {
       "boardOfDirectors": "董事会",

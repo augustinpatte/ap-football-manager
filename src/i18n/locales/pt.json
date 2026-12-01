@@ -710,7 +710,11 @@
     "protectFromSale": "Proteger da venda",
     "removeSaleProtection": "Permitir que o adjunto o venda",
     "columnsChoose": "Colunas",
-    "columnsShowAll": "Mostrar todas as colunas"
+    "columnsShowAll": "Mostrar todas as colunas",
+    "notRegistered": "Não inscrito",
+    "notRegisteredHint": "Com contrato mas fora da lista sénior: não pode jogar até haver vaga e ser inscrito",
+    "registerOnSeniorList": "Inscrever na lista sénior",
+    "leaveOffSeniorList": "Deixar fora da lista sénior"
   },
   "tactics": {
     "formationStyle": "Formação & Estilo",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "Este pedido foi cancelado antes de poder ser executado. Envia-o novamente.",
         "requestIdReused": "Este pedido já foi usado para outra ação. Envia-o novamente."
       },
-      "playerNotInLineup": "Esse jogador não está no onze inicial."
+      "playerNotInLineup": "Esse jogador não está no onze inicial.",
+      "unregisterLoanee": "A inscrição de um jogador emprestado cabe ao seu clube de origem",
+      "unregisteredInEleven": "Um jogador não inscrito não pode ser indicado no onze inicial"
     },
     "sender": {
       "boardOfDirectors": "Conselho de Administração",

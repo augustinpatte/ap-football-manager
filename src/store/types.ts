@@ -354,7 +354,11 @@ export interface PlayerMoraleCoreData {
   recent_treatment?: unknown;
 }
 
-export type PlayerSquadRole = "Senior" | "Youth";
+/**
+ * Which list the club has put a player on. `Unregistered` is a contracted player the club has left
+ * off its senior list: he is not an academy player and cannot play until he is registered.
+ */
+export type PlayerSquadRole = "Senior" | "Youth" | "Unregistered";
 
 /** Optional media paths for player visuals. resolveLocalMediaPath accepts local paths only. */
 export interface PlayerMediaData {

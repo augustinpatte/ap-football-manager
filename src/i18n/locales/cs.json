@@ -710,7 +710,11 @@
     "protectFromSale": "Chránit před prodejem",
     "removeSaleProtection": "Povolit asistentovi prodej",
     "columnsChoose": "Sloupce",
-    "columnsShowAll": "Zobrazit všechny sloupce"
+    "columnsShowAll": "Zobrazit všechny sloupce",
+    "notRegistered": "Nezaregistrován",
+    "notRegisteredHint": "Má smlouvu, ale není na soupisce A-týmu: nemůže hrát, dokud se neuvolní místo a nebude zaregistrován",
+    "registerOnSeniorList": "Zaregistrovat na soupisku A-týmu",
+    "leaveOffSeniorList": "Nezařadit na soupisku A-týmu"
   },
   "tactics": {
     "formationStyle": "Rozestavení a styl",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "Tento požadavek byl zrušen dříve, než mohl proběhnout. Odešlete ho znovu.",
         "requestIdReused": "Tento požadavek už byl použit pro jinou akci. Odešlete ho znovu."
       },
-      "playerNotInLineup": "Tento hráč není v základní sestavě."
+      "playerNotInLineup": "Tento hráč není v základní sestavě.",
+      "unregisterLoanee": "Registrace hráče na hostování patří jeho mateřskému klubu",
+      "unregisteredInEleven": "Nezaregistrovaného hráče nelze nominovat do základní sestavy"
     },
     "sender": {
       "boardOfDirectors": "Představenstvo",

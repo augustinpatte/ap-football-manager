@@ -406,6 +406,7 @@ fn the_sweeps_full_clubs_are_the_clubs_the_registration_gate_refuses() {
                 development_reported_minutes: 0,
                 development_reported_appearances: 0,
                 terms_source: LoanTermsSource::default(),
+                return_place_held: true,
             });
             game.players.push(lent);
         }
@@ -867,6 +868,7 @@ fn lend_a_senior_out(game: &mut Game, parent: &str, borrower: &str) -> String {
         development_reported_minutes: 0,
         development_reported_appearances: 0,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     let id = player.id.clone();
     game.players.push(player);
@@ -962,6 +964,7 @@ fn the_one_pass_registration_gate_agrees_with_the_four_pass_original() {
                     development_reported_minutes: 0,
                     development_reported_appearances: 0,
                     terms_source: domain::player::LoanTermsSource::Agreed,
+                    return_place_held: true,
                 });
             }
             // Most players promise nothing; one in six holds an offer or two in some state.

@@ -38,6 +38,7 @@ pub mod fm24;
 pub mod invariants;
 pub mod lifecycle;
 pub mod match_study;
+pub mod registration_oracle;
 pub mod reputation;
 pub mod squad_study;
 pub mod world_health;

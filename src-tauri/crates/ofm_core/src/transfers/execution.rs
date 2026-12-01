@@ -111,6 +111,7 @@ pub(super) fn execute_loan(
         development_reported_minutes: player.stats.minutes_played,
         development_reported_appearances: player.stats.appearances,
         terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
     });
     // A loan is a movement, not a contract: he stays on his parent club's agreement.
     record_movement(
@@ -485,6 +486,11 @@ pub(super) fn execute_transfer_with_terms(
         p.jersey_number = resolved_jersey_number;
         p.transfer_listed = false;
         p.loan_listed = false;
+        // The buyer's place for him was checked above (`ensure_place_for`): a player the seller had
+        // left off its list is registered by the club that signed him.
+        if p.squad_role == domain::player::SquadRole::Unregistered {
+            p.squad_role = domain::player::SquadRole::Senior;
+        }
         // Joining a club is signing with it: a new contract on the buyer's terms from
         // the day the move happens. Nothing of the seller's contract is carried over.
         record_movement(
@@ -1041,6 +1047,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         game.players[0].team_id = Some("team1".to_string());
         process_pending_transfer_registrations(&mut game);

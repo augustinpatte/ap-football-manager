@@ -47,6 +47,9 @@ vi.mock("react-i18next", () => ({
       if (key === "transfers.loan") return "Loan";
       if (key === "transfers.transfer") return "Transfer";
       if (key === "youthAcademy.delegateToYouthAcademy") return "Delegate to youth academy";
+      if (key === "squad.notRegistered") return "Not registered";
+      if (key === "squad.registerOnSeniorList") return "Register on the senior list";
+      if (key === "squad.leaveOffSeniorList") return "Leave off the senior list";
       if (key === "playerProfile.yearsRemaining") return "Years Remaining";
       if (key === "finances.contractRisk") return "Contract Risk";
       if (key === "finances.contractRiskCritical") return "Critical";
@@ -515,6 +518,45 @@ describe("SquadTab", () => {
         squadRole: "Youth",
       });
       expect(onGameUpdate).toHaveBeenCalledWith(updatedGameState);
+    });
+  });
+
+  // Given a player the club has left off its senior list, when Squad opens, then the manager can
+  // see him, marked as not registered, and cannot make him a starter.
+  it("shows a player left off the senior list, marked as not registered", async () => {
+    const state = makeGameState();
+    state.players = [
+      makePlayer("gk1", "Goalkeeper"),
+      makePlayer("left", "Forward", {
+        full_name: "Left Off",
+        match_name: "Left Off",
+        squad_role: "Unregistered",
+        match_day_eligible: false,
+      }),
+    ];
+    renderSquadTab(state);
+    const row = await screen.findByRole("row", { name: /Left Off/ });
+    expect(row).toHaveTextContent("Not registered");
+    fireEvent.contextMenu(row);
+    expect(screen.getByRole("menuitem", { name: "Register on the senior list" })).toBeVisible();
+  });
+
+  // Given a registered senior, when the manager leaves him off the senior list from the menu,
+  // then the backend command is asked for the Unregistered role.
+  it("leaves a senior off the senior list from the roster context menu", async () => {
+    const gameState = makeGameState();
+    const onGameUpdate = vi.fn();
+    renderSquadTab(gameState, { onGameUpdate });
+    mockedInvoke.mockResolvedValue(gameState);
+
+    fireEvent.contextMenu(screen.getByText("GK1").closest("tr") as HTMLTableRowElement);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Leave off the senior list" }));
+
+    await waitFor(() => {
+      expect(mockedInvoke).toHaveBeenCalledWith("set_player_squad_role", {
+        playerId: "gk1",
+        squadRole: "Unregistered",
+      });
     });
   });
 

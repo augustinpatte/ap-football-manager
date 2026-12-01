@@ -3,7 +3,15 @@ import type { PlayerSquadRole } from "../store/types";
 import { calcAge } from "./helpers";
 
 export function getPlayerSquadRole(player: Pick<PlayerData, "squad_role">): PlayerSquadRole {
-  return player.squad_role === "Youth" ? "Youth" : "Senior";
+  if (player.squad_role === "Youth" || player.squad_role === "Unregistered") {
+    return player.squad_role;
+  }
+  return "Senior";
+}
+
+/** A contracted player the club left off its senior list: neither a senior nor an academy player. */
+export function isUnregisteredPlayer(player: Pick<PlayerData, "squad_role">): boolean {
+  return getPlayerSquadRole(player) === "Unregistered";
 }
 
 export function isYouthAcademyPlayer(player: Pick<PlayerData, "squad_role">): boolean {

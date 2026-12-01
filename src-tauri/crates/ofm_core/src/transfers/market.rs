@@ -212,6 +212,37 @@ fn player_statuses(
     (statuses, troubled, clubs_with_squad_needs)
 }
 
+/// Whether the seller of `target` can still let one senior of his position go *today*. The shortlist
+/// was filtered on the depth the sweep opened with; a sale made since then has taken the seller a
+/// player nearer its floor, and a second buyer that chose the same seller would be refused by the
+/// executor (`squadFloor.wouldLeaveShort`) and lose its day. Read from the players each club holds
+/// now (`club_players` is kept current by every completed deal). The manager's club is left to
+/// decide for itself, as on the shortlist, and a player who is not a registered senior never held
+/// up a floor.
+fn seller_can_still_spare(
+    game: &Game,
+    club_players: &std::collections::HashMap<String, Vec<usize>>,
+    player_index: &std::collections::HashMap<String, usize>,
+    target: &MarketTarget,
+    user_team_id: Option<&str>,
+) -> bool {
+    if target.is_user_owned || Some(target.owner_team_id.as_str()) == user_team_id {
+        return true;
+    }
+    let (Some(&index), Some(club)) = (
+        player_index.get(&target.player_id),
+        club_players.get(&target.owner_team_id),
+    ) else {
+        return true;
+    };
+    let player = &game.players[index];
+    if player.squad_role != domain::player::SquadRole::Senior {
+        return true;
+    }
+    let depths = crate::squad_floor::senior_counts_among(game, &target.owner_team_id, club);
+    crate::squad_floor::can_spare_one(depths, &player.position)
+}
+
 /// Current squad depth per club and broad position group, computed once so the
 /// market sweep doesn't re-scan every roster. The same count the squad floor
 /// keeps, owned so the sweep can go on to move players.
@@ -995,7 +1026,16 @@ pub fn evaluate_transfer_market(game: &mut Game) {
                 });
                 false
             };
-            if target.owner_team_id == buyer_id || moved_player_ids.contains(&target.player_id) {
+            if target.owner_team_id == buyer_id
+                || moved_player_ids.contains(&target.player_id)
+                || !seller_can_still_spare(
+                    game,
+                    &club_players,
+                    &player_index,
+                    target,
+                    user_team_id.as_deref(),
+                )
+            {
                 return reject(Funnel::RejectedMoved);
             }
             if loan_offer_player_id.as_deref() == Some(target.player_id.as_str()) {

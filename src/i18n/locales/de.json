@@ -710,7 +710,11 @@
     "protectFromSale": "Vor Verkauf schützen",
     "removeSaleProtection": "Verkauf durch den Co-Trainer erlauben",
     "columnsChoose": "Spalten",
-    "columnsShowAll": "Alle Spalten anzeigen"
+    "columnsShowAll": "Alle Spalten anzeigen",
+    "notRegistered": "Nicht gemeldet",
+    "notRegisteredHint": "Unter Vertrag, aber nicht auf der Profiliste: Er kann erst spielen, wenn ein Platz frei und er gemeldet ist",
+    "registerOnSeniorList": "Auf der Profiliste melden",
+    "leaveOffSeniorList": "Nicht auf der Profiliste melden"
   },
   "tactics": {
     "formationStyle": "Formation & Stil",
@@ -3728,7 +3732,9 @@
         "requestAbandoned": "Diese Anfrage wurde abgebrochen, bevor sie ausgeführt werden konnte. Sende sie erneut.",
         "requestIdReused": "Diese Anfrage wurde bereits für eine andere Aktion verwendet. Sende sie erneut."
       },
-      "playerNotInLineup": "Dieser Spieler steht nicht in der Startelf."
+      "playerNotInLineup": "Dieser Spieler steht nicht in der Startelf.",
+      "unregisterLoanee": "Die Meldung eines Leihspielers liegt bei seinem Stammverein",
+      "unregisteredInEleven": "Ein nicht gemeldeter Spieler kann nicht in die Startelf berufen werden"
     },
     "sender": {
       "boardOfDirectors": "Vorstand",

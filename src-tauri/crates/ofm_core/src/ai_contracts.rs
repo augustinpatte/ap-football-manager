@@ -1323,6 +1323,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         game.players.push(borrowed);
         let facts = SquadFacts::of(&game, "ai");
@@ -1592,6 +1593,7 @@ mod tests {
             development_reported_minutes: 0,
             development_reported_appearances: 0,
             terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
         });
         game.players
             .push(player("old_keeper", "ai", Position::Goalkeeper, 50, 34, 90));
@@ -1733,6 +1735,7 @@ mod tests {
                     development_reported_minutes: 0,
                     development_reported_appearances: 0,
                     terms_source: domain::player::LoanTermsSource::Agreed,
+                    return_place_held: true,
                 });
                 youths.push(lent);
                 youths.rotate_left(rotation);
@@ -1759,6 +1762,9 @@ mod tests {
                     match player.squad_role {
                         domain::player::SquadRole::Senior => graduated_somewhere = true,
                         domain::player::SquadRole::Youth => held_back_somewhere = true,
+                        domain::player::SquadRole::Unregistered => {
+                            unreachable!("no player of this fixture is unregistered")
+                        }
                     }
                 }
             }
@@ -2011,6 +2017,7 @@ mod tests {
                 development_reported_minutes: 0,
                 development_reported_appearances: 0,
                 terms_source: domain::player::LoanTermsSource::Agreed,
+                return_place_held: true,
             });
             game.players.push(away);
         }
