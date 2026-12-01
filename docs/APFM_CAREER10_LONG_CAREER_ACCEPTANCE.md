@@ -33,7 +33,7 @@ from the scratch world JSON or a generated world, in scratch folders (`~/apfm-sc
 
 ## 2. Economic stability (B3)
 
-* **Reconciliation:** every club's cash equals its journal at the end of every season of every career (`reconciles=true`, 62 season-reads).
+* **Reconciliation:** every club's cash equals its journal at the end of every season of every career (`reconciles=true`, 75 season-reads).
 * **Insolvency:** none accumulates. Clubs in debt fall from 16–20 in season 2 (the FM24 opening) to 2–4 by season 10; the generated worlds have
   **0** clubs in debt in every season. The wage bill stays at its budget: 95th-percentile wage/budget ratio 1.01–1.05 throughout; clubs over 110% of
   budget 0–7 of 310.
@@ -47,7 +47,7 @@ from the scratch world JSON or a generated world, in scratch folders (`~/apfm-sc
 ## 3. Football ecosystem (B4)
 
 * **Registration:** opening unregistered professionals 1 485–1 488 (FM24 worlds) fall to **0** by season 7–8 in every career; the generated worlds
-  have none. No club ever has more than 30 registered seniors (`over_limit_clubs=0` in all 62 season-reads).
+  have none. No club ever has more than 30 registered seniors (`over_limit_clubs=0` in all 75 season-reads).
 * **Population:** seniors 7 300–7 760 in the FM24 careers after the opening (8 400+ in season 1 before squads settle), youth 1 040–1 230; the
   retired list grows by archive. The free-agent pool **halves** (FM24: 6 700 at season 4 → 2 600–2 800 at season 10; generated 3 250 → 4 300 and
   stable): see 3.1.
@@ -83,7 +83,7 @@ pre-dates this mission**. The market-volume per-day cap is unchanged. Reported a
 Per season and career: every league complete (`leagues_not_complete=0`), 0 duplicate fixture ids, 0 duplicated league pairings, 0 table-versus-results
 mismatches, 0 postponements that moved backward, 0 unplayed clashes inside the three-day rest rule; promotion/relegation, cup completion, the European
 competitions and the archive passed `Lifecycle`/`Invariants` on every rollover (`archive_editions` grows 9 → 85 over five seasons). Cash posts
-exist exactly once (reconcile above). Financial rewards are posted once (journal by kind, `PrizeMoney` rows per season in the logs).
+exist exactly once (reconcile above). Financial rewards: the per-kind journal totals of every season are in the logs; cash reconciling with the journal and no duplicated cash post (the journey test asserts unique post ids) are the checks made, not a per-competition prize audit.
 Division changes carry into the next season's squads and finances (the club-year readers of the harness; no violation).
 
 ## 5. Manager-facing scenarios (B6)

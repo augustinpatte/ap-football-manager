@@ -208,7 +208,23 @@ bucket holds six acceptable options). `SaleView` now holds each club's per-group
 invalidate its cached squads** (completed transfer, AI loan, registration with the academy) say the club moved. Behaviour-neutral by construction:
 every debug and test build compares the held depths with a fresh count on every ask (`debug_assert_eq!`), so the whole suite and every study run in
 debug exercise it; unit tests cover transfer, academy registration, loan out, release and per-club invalidation (`depth_tests`); the same-day
-second-buyer test (`same_day_depth_tests`) passes. Cost: PENDING_A5_MEASUREMENT.
+second-buyer test (`same_day_depth_tests`) passes. 
+**Measurement** (`measure_ai_market_volume`, FM24 world, seeds 1–2 × two seasons, run back to back on a machine at load ~3; old = the 7888b4c6
+binary kept from the previous mission, new = this branch: so the columns include the new windows and winter gate, not the memo alone):
+
+| | old (61 window days) | new (104 window days: summer 72 + winter 31 + 1) |
+|---|---|---|
+| market sweep time, season 1 (seeds 1, 2) | 7.5 s, 7.4 s | 10.9 s, 11.1 s |
+| per window day | 123 ms, 121 ms | **105 ms, 107 ms (−13 to −15%)** |
+| market sweep time, season 2 (seed 1) | 13.1 s | 19.5 s (187 ms against 215 ms per window day, −13%) |
+| permanent transfers per season | 290, 242 / 228 | 308, 263 / 245 (+6 to +9%; **0.67 → 0.37 a window day**) |
+| loans started per season | 118, 117 / 195 | 157, 169 / 280 (+33 to +44%, more window days; 1.9 → 1.5 a window day) |
+| free-agent signings | 455, 485 / 1 322 | 444, 461 / 1 215 |
+
+The annual market cost rises 45–49% because the market is open 43 more days a year (the earlier opening and the January window); each sweep is
+13–15% cheaper. Volume per window day falls; the annual total of permanent transfers rises 6–9%, and loans started 33–44% (loans are the
+winter window's larger share, see CAREER10 §3.1). Both are reported against the instruction not to manufacture volume: neither comes from a raised
+ceiling (none was touched); it is the longer calendar.
 
 ## 6. CAREER10 — see `APFM_CAREER10_LONG_CAREER_ACCEPTANCE.md`
 
