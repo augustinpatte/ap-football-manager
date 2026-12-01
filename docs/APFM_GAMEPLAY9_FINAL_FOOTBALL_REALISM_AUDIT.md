@@ -248,12 +248,59 @@ Not operated. Exact steps for the owner (build, launch against an isolated data 
 "Winter window: deadline day"; the two lines under the summary name the next window and say when an agreed deal registers), 2 (the Squad tab's
 "Register on the senior list" and the new inbox notice), and a January fast-forward. Look at the badge wrapping in zh-CN and at large text.
 
-## 9. Verdicts and reproduction
+## 9. Verdicts, gates, known issues, reproduction
 
-See the final message of the mission and the CAREER10 document; reproduction commands:
+### 9.1 Verdicts
+
+| subsystem | verdict | why |
+|---|---|---|
+| Summer and winter market | **CONDITIONAL GO** | one schedule, one season identity, all eight guarantees tested, real-SQLite persistence, UI/i18n/MCP; condition: in long FM24 careers the winter window converges on the summer one and total volume triples (CAREER10 §3.1), unexplained and not shown to be new |
+| Strategic AI recruitment | **CONDITIONAL GO** | the failing source-backed test is resolved with evidence (single-run line replaced by a pooled, size-bearing assertion, now passing at +8.5 pts / 0.69 y); the one candidate correction did not replicate and was reverted; the preference is real but moderate (+4 to +9 pts, three seeds) |
+| Registration lifecycle | **GO** | review, shield, notice, eligibility audit (mutation-checked), adopt fix, training parity, renewals; nothing found broken |
+| Calendar quality | **CONDITIONAL GO** | ≥30-day delays 70 → 12 and 59 → 16 (same binary), PL 33 → 7 and 22 → 11, no rest or lost-fixture violation; condition: three seeds per set, LaLiga's maximum rose in both sets, saturated tails remain |
+| Long-career stability | **CONDITIONAL GO** | nine careers, invariants and lifecycle clean, cash reconciles, no insolvency, no population explosion; open: market-volume drift, free-agent pool shrinkage, cash accumulation (P1/P2) |
+| Persistence | **GO** | content identical after a real SQLite save and load at every season end and mid-season; v074 round-trips and NULL loads; P2: competition list order differs on the first FM24 reload |
+| Combined gameplay integration | **CONDITIONAL GO** | all gates green; the conditions above |
+
+### 9.2 Commits (in order, `7888b4c6..HEAD`)
+
+`56be552d` windows and pinned calendar · `f12ea0ec` strategy study + deal-pool log · `310c2995` registration review, notice, eligibility audit ·
+`943cf4b0` prospect valuation (reverted by `c994a292`) · `68ff826a` calendar prediction (+ the `career10` example) · `840eaea6` depth memo ·
+`8b670f4b` MCP window text · `9ad4b798` journey tests · `3fc0ed79` reviewer fixes · docs, test-tightening and launcher commits. Initial `7888b4c6`;
+final SHA is the head of the push (see the final message).
+
+### 9.3 Gates
+
+| gate | result |
+|---|---|
+| `cargo fmt --all -- --check` | clean |
+| `cargo clippy --locked --workspace --all-targets -- -D warnings`, default and `--features mcp` | clean (exit 0) |
+| `cargo test --locked --workspace` (default) | 5 896 passed, 0 failed in the run; its one failure (`the_whole_alpha_journey_runs_in_one_career`, a seeded sacking that flipped with the January window) was fixed and the 14 journey tests pass |
+| `cargo test --locked --workspace --features mcp` | **5 985 passed, 0 failed**, 164 ignored (baseline 5 925) |
+| source-backed: `cargo test --release -p fm24-adapter -p season-harness` with the world JSON and a scratch copy of `world.db` | **372 passed, 0 failed**, 104 ignored (baseline 366 + 1 failed); includes `clubs_buy_and_borrow_according_to_their_strategy` and the new pooled test |
+| frontend `npm test` | **3 594 passed**, 4 skipped (baseline 3 588) |
+| `npm run build` (tsc + vite), `npm run lint` (3 infos, no error), `npm run format:check`, `npm run knip` (hints only), i18n tests | pass |
+
+Not rerun after the last two documentation commits: nothing but `.md` files changed.
+
+### 9.4 Known issues
+
+* **P0:** none found.
+* **P1/P2 (open, reproducible):** market-volume drift and free-agent-pool shrinkage in FM24 careers; clubs' cash accumulating about 4–4.5× in ten
+  seasons (no insolvency).
+* **P2:** competition list order on the first reload of an FM24 career; out-of-scope clubs' skeleton squads in season 1; LaLiga maximum
+  postponement up in the calendar study; loans started +33–44% a year from the longer calendar; the strategic study and the calendar study ran three
+  seeds, not six; process-global measurement switch `set_legacy_cup_prediction`; `evaluate_transfer_market` length debt (+25 lines); five
+  duplicated predicates for #589.
+
+### 9.5 Reproduction
 
 * A2: `scripts/gameplay9/run_a2_a4_studies.sh <out> <world.json>`, `python3 scripts/gameplay9/analyse_strategy.py <log>…`; logs
-  `~/apfm-scratch/gameplay9/studies/strat-{dev,eval}-{legacy,new}.log`.
-* A4: same script; `cal-{dev,eval}-{legacy,new}.log`; `calendar-table.md`.
+  `~/apfm-scratch/gameplay9/studies/strat-{dev,eval}-{legacy,new}.log` (the legacy runs use `APFM_LEGACY_PROSPECT`, a switch that no longer exists in
+  the code: the mechanism was reverted, so the legacy column is the current code).
+* A4: same script; `cal-{dev,eval}-{legacy,new}.log`; `calendar-table.md`; the legacy column uses `APFM_LEGACY_CUP_PREDICTION=1`.
+* A5: `measure_ai_market_volume` old vs new binary; `market-{old,new}.log`.
 * Mutations: `~/apfm-scratch/gameplay9/mutation/*.sh`.
-* Careers: `scripts/gameplay9/run_career10.sh`, `summarise_career10.py`; `~/apfm-scratch/gameplay9/career10/`.
+* Careers: `scripts/gameplay9/run_career10.sh`, `summarise_career10.py`; `~/apfm-scratch/gameplay9/career10/*.stdout` (complete; the `.log`
+  files of the first six runs lost their early seasons to a handle bug fixed afterwards).
+* Gates: logs `ws-final-default.log`, `ws-final-mcp.log`, `source-backed-final.log`, `clippy-*-final.log` in the same folder.
