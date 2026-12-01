@@ -4,6 +4,7 @@ use crate::calendar_booking::{Booking, Layer, Occupancy};
 use crate::knockout_dates::knockout_round_date;
 use chrono::{Days, NaiveDate};
 use domain::league::{CompetitionFormat, League};
+use domain::league_phase::LeaguePhaseState;
 use std::collections::{BTreeSet, HashMap};
 
 /// Clubs that can still play in `cup`: every entrant before a bracket exists, then the clubs of
@@ -106,5 +107,94 @@ pub(super) fn book_cup_shadows<'a>(
             }
         }
         previous_last = first.checked_add_days(Days::new(span - 1)).unwrap_or(first);
+    }
+}
+
+/// Clubs that can still play in the knockout rounds of a league-phase competition: before the
+/// league phase has an outcome every participant, afterwards the clubs that went through, less the
+/// losers of the ties already decided.
+fn league_phase_alive<'a>(competition: &'a League, state: &'a LeaguePhaseState) -> Vec<&'a str> {
+    let mut clubs: Vec<&str> = match &state.outcome {
+        Some(outcome) => outcome
+            .direct
+            .iter()
+            .chain(&outcome.playoff)
+            .map(String::as_str)
+            .collect(),
+        None => competition
+            .participant_ids
+            .iter()
+            .map(String::as_str)
+            .collect(),
+    };
+    let losers: std::collections::HashSet<&str> = state
+        .ties
+        .iter()
+        .filter_map(|tie| {
+            let winner = tie.winner_id()?;
+            Some(if tie.seeded_team_id == winner {
+                tie.unseeded_team_id.as_str()
+            } else {
+                tie.seeded_team_id.as_str()
+            })
+        })
+        .collect();
+    clubs.retain(|club| !losers.contains(club));
+    clubs
+}
+
+/// How many undrawn knockout rounds are reserved at a time: the next two. A club that has not
+/// been knocked out is as likely as not to play the next round and far less likely the one after;
+/// the semi-finals and the final concern four clubs and two, and holding their windows for every
+/// club alive made the calendars of a league's European clubs impossible for weeks (measured in
+/// CALENDAR8). Each draw reserves the following round for the clubs that are still in.
+const WINDOW_STAGES_AHEAD: usize = 2;
+
+/// Books the knockout windows of a league-phase competition whose ties are not drawn
+/// yet. Their dates are not a secret: the edition's template names every round's window from the
+/// day the edition opens, and a tie falls on one of them whoever is drawn. Without these a league
+/// match postponed in January lands on a date a February draw then claims, is moved again, and
+/// again after the next draw, each time to the earliest date free of what is known.
+pub(super) fn book_league_phase_windows<'a>(
+    occupancy: &mut Occupancy<'a>,
+    competition: &'a League,
+    today: NaiveDate,
+    layer: Layer,
+) {
+    let (Some(rules), Some(state)) = (
+        crate::league_phase::rules_of(competition),
+        competition.league_phase.as_ref(),
+    ) else {
+        return;
+    };
+    let Ok(edition) = crate::league_phase::calendar::edition_dates(
+        &rules.calendar,
+        state.calendar_year,
+        rules.matches_per_club(),
+    ) else {
+        return;
+    };
+    let alive = league_phase_alive(competition, state);
+    for round in edition
+        .knockout
+        .iter()
+        .filter(|round| !state.ties.iter().any(|tie| tie.stage == round.stage))
+        .take(WINDOW_STAGES_AHEAD)
+    {
+        for date in round
+            .first_leg
+            .iter()
+            .chain(&round.second_leg)
+            .filter(|date| **date > today)
+        {
+            for club in &alive {
+                let booking = Booking {
+                    competition_id: &competition.id,
+                    fixture_id: "",
+                    layer,
+                };
+                occupancy.book_window(club, booking, *date);
+            }
+        }
     }
 }

@@ -26,6 +26,9 @@ const TAIL_DAYS: i64 = 14;
 struct Delays {
     seed: u64,
     study: CalendarStudy,
+    /// Where each league fixture stood at the end of the previous day, and the moves seen since.
+    dates_yesterday: HashMap<String, NaiveDate>,
+    moves_seen: HashMap<String, Vec<(NaiveDate, NaiveDate, NaiveDate)>>,
 }
 
 /// The pairs of a club's consecutive scheduled matches that sit closer than the minimum rest in the
@@ -85,6 +88,16 @@ fn raw_clashes(game: &Game, label: &str, seed: u64) {
     );
 }
 
+/// Where every league fixture stands today.
+fn league_dates(game: &Game) -> HashMap<String, NaiveDate> {
+    game.competitions
+        .iter()
+        .flat_map(|competition| &competition.fixtures)
+        .filter(|fixture| fixture.competition == FixtureCompetition::League)
+        .filter_map(|fixture| Some((fixture.id.clone(), date_of(fixture)?)))
+        .collect()
+}
+
 fn date_of(fixture: &Fixture) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(&fixture.date, "%Y-%m-%d").ok()
 }
@@ -138,6 +151,28 @@ fn blocker(
 }
 
 impl SeasonObserver for Delays {
+    fn on_day_end(&mut self, game: &Game, _season: u32, _day: u32) {
+        let today = game.clock.current_date.date_naive();
+        for competition in &game.competitions {
+            for fixture in &competition.fixtures {
+                if fixture.competition != FixtureCompetition::League {
+                    continue;
+                }
+                let Some(date) = date_of(fixture) else {
+                    continue;
+                };
+                if let Some(before) = self.dates_yesterday.insert(fixture.id.clone(), date)
+                    && before != date
+                {
+                    self.moves_seen
+                        .entry(fixture.id.clone())
+                        .or_default()
+                        .push((today, before, date));
+                }
+            }
+        }
+    }
+
     fn on_before_rollover(&mut self, game: &Game, season: u32) {
         let mut matches_of: HashMap<&str, Vec<(NaiveDate, FixtureCompetition, &str)>> =
             HashMap::new();
@@ -309,6 +344,23 @@ impl SeasonObserver for Delays {
             }
         }
         let _ = FixtureStatus::Scheduled;
+        // The chain of moves behind each fixture delayed 40 days or more: on which day the sweep
+        // moved it, from where to where.
+        for rows in leagues.values() {
+            for (delay, fixture, generated, actual) in rows.iter().filter(|r| r.0 >= 40) {
+                println!(
+                    "    CHAIN {} v {} md{} generated {generated} played {actual} (+{delay}d): moves (day swept: from -> to) {:?}",
+                    name(&fixture.home_team_id),
+                    name(&fixture.away_team_id),
+                    fixture.matchday,
+                    self.moves_seen.get(fixture.id.as_str()).map(|moves| moves
+                        .iter()
+                        .map(|(day, from, to)| format!("{day}: {from} -> {to}"))
+                        .collect::<Vec<_>>())
+                );
+            }
+        }
+        self.moves_seen.clear();
     }
 
     fn on_season_end(
@@ -320,6 +372,7 @@ impl SeasonObserver for Delays {
         // The next season's fixtures exist now, generated and not yet moved.
         raw_clashes(game, "after the rollover", self.seed);
         self.study = CalendarStudy::new(game);
+        self.dates_yesterday = league_dates(game);
     }
 }
 
@@ -345,6 +398,8 @@ fn domestic_fixture_delays_per_league_and_season() {
         let mut delays = Delays {
             seed,
             study: CalendarStudy::new(&game),
+            dates_yesterday: league_dates(&game),
+            moves_seen: HashMap::new(),
         };
         run_seasons(&mut game, RunOptions::seasons(seasons), &mut delays).expect("seasons play");
     }

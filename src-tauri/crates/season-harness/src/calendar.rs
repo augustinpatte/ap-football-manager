@@ -112,6 +112,13 @@ impl CalendarStudy {
         Self { planned }
     }
 
+    /// The competition a fixture was generated in, by fixture id.
+    pub fn competition_of(&self, fixture_id: &str) -> Option<&str> {
+        self.planned
+            .get(fixture_id)
+            .map(|(competition, _)| competition.as_str())
+    }
+
     /// The date each fixture was generated for, by fixture id.
     pub fn generated_dates(&self) -> Vec<(&str, NaiveDate)> {
         self.planned

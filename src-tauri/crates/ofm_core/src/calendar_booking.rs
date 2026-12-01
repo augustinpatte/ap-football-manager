@@ -57,6 +57,10 @@ type DayBookings<'a> = BTreeMap<NaiveDate, Vec<Booking<'a>>>;
 pub struct Occupancy<'a> {
     firm: BTreeMap<&'a str, DayBookings<'a>>,
     shadow: BTreeMap<&'a str, DayBookings<'a>>,
+    /// Dates a club may be drawn on in a knockout whose rounds are known only as windows. Unlike a
+    /// shadow they are not a barrier: a placement avoids them while a date clear of them is near, and
+    /// takes one when avoiding it would cost too many days.
+    window: BTreeMap<&'a str, DayBookings<'a>>,
 }
 
 fn nearby<'b, 'a>(
@@ -78,6 +82,22 @@ impl<'a> Occupancy<'a> {
             .entry(date)
             .or_default()
             .push(booking);
+    }
+
+    pub fn book_window(&mut self, club_id: &'a str, booking: Booking<'a>, date: NaiveDate) {
+        self.window
+            .entry(club_id)
+            .or_default()
+            .entry(date)
+            .or_default()
+            .push(booking);
+    }
+
+    /// True when `club_id` has no knockout-window date within the rest window of `date`.
+    pub fn is_free_of_windows(&self, club_id: &str, date: NaiveDate) -> bool {
+        self.window
+            .get(club_id)
+            .is_none_or(|days| nearby(days, date).next().is_none())
     }
 
     pub fn book_shadow(&mut self, club_id: &'a str, booking: Booking<'a>, date: NaiveDate) {

@@ -141,6 +141,136 @@ fn a_reassignment_on_the_day_the_window_opened_counts_this_season() {
     assert_eq!(club_of(&game, SIGNING), Some("seller"));
 }
 
+/// A league whose opening round was published for 10 August, with every match of that round moved
+/// to `moved_to` (an international window took it, say) and recorded as postponed from the 10th.
+fn league_whose_opening_round_was_postponed_to(moved_to: &str) -> domain::league::League {
+    use domain::league::{Fixture, FixtureCompetition, League, Postponement, RescheduleReason};
+    let fixture = |id: &str, home: &str, away: &str| Fixture {
+        id: id.to_string(),
+        competition_id: "league".to_string(),
+        matchday: 1,
+        date: moved_to.to_string(),
+        home_team_id: home.to_string(),
+        away_team_id: away.to_string(),
+        competition: FixtureCompetition::League,
+        postponement: (moved_to != "2026-08-10").then(|| Postponement {
+            original_date: "2026-08-10".to_string(),
+            reason: RescheduleReason::InternationalWindow,
+        }),
+        ..Default::default()
+    };
+    League {
+        id: "league".to_string(),
+        season: 2026,
+        fixtures: vec![fixture("a", BUYER, "seller"), fixture("b", TAKER, "user")],
+        ..Default::default()
+    }
+}
+
+/// Given a club that registered its season's reassignment in July, before its league's opening round
+///       (published for 10 August) was postponed to 30 August
+/// When the season's context is derived again and the club is full with no taker for its youngster
+/// Then it is still a spent allowance: the season began on the published day, so a calendar change
+///      cannot hand the club a second reassignment in the same season.
+#[test]
+fn a_postponed_opening_round_does_not_give_a_club_its_allowance_back() {
+    let mut game = world_with_a_reassignable_youngster();
+    game.league = Some(league_whose_opening_round_was_postponed_to("2026-08-30"));
+    crate::season_context::refresh_game_context(&mut game);
+    assert_eq!(
+        game.season_context.transfer_window.opens_on.as_deref(),
+        Some("2026-07-11"),
+        "the window opens thirty days before the published opening, not the postponed one"
+    );
+    record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
+
+    sweep(&mut game);
+
+    assert_eq!(role_of(&game, SURPLUS_KEEPER), SquadRole::Senior);
+    assert_eq!(club_of(&game, SIGNING), Some("seller"));
+    assert_eq!(reassignments_of(&game, BUYER), 1, "no second move");
+}
+
+/// Given a postponed opening round and a save written after it
+/// When the save is loaded and the season's context is derived from it
+/// Then the window opens on the same day as before the save: the original dates are saved with the
+///      matches, so a reload does not turn a postponement into a new season.
+#[test]
+fn a_reload_after_a_postponement_keeps_the_seasons_boundary() {
+    let mut game = world_with_a_reassignable_youngster();
+    game.league = Some(league_whose_opening_round_was_postponed_to("2026-08-30"));
+    crate::season_context::refresh_game_context(&mut game);
+    let before = game.season_context.transfer_window.clone();
+
+    let mut game = reloaded(&game);
+    crate::season_context::refresh_game_context(&mut game);
+
+    assert_eq!(game.season_context.transfer_window, before);
+    assert_eq!(before.opens_on.as_deref(), Some("2026-07-11"));
+}
+
+/// Given the same club and the same July reassignment but a calendar that never moved
+/// When the window's dates are derived and the club needs room again
+/// Then the allowance is spent just the same: the postponed and the unmoved season agree.
+#[test]
+fn an_unmoved_opening_round_leaves_the_same_allowance_spent() {
+    let mut game = world_with_a_reassignable_youngster();
+    game.league = Some(league_whose_opening_round_was_postponed_to("2026-08-10"));
+    crate::season_context::refresh_game_context(&mut game);
+    assert_eq!(
+        game.season_context.transfer_window.opens_on.as_deref(),
+        Some("2026-07-11")
+    );
+    record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
+
+    sweep(&mut game);
+
+    assert_eq!(reassignments_of(&game, BUYER), 1);
+}
+
+/// Given the allowance spent in one season and the next season's league opening a year later
+/// When the context is derived for the new season
+/// Then the window opens a year on and last season's reassignment no longer counts: the allowance
+///      resets at the genuine season boundary and nowhere else.
+#[test]
+fn the_allowance_resets_at_the_next_seasons_boundary() {
+    let mut game = world_with_a_reassignable_youngster();
+    game.league = Some(league_whose_opening_round_was_postponed_to("2026-08-30"));
+    crate::season_context::refresh_game_context(&mut game);
+    record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
+    let mut next = league_whose_opening_round_was_postponed_to("2027-08-10");
+    for fixture in &mut next.fixtures {
+        fixture.postponement = None;
+        fixture.date = "2027-08-10".to_string();
+    }
+    next.season = 2027;
+    game.league = Some(next);
+    game.clock = crate::clock::GameClock::new(
+        chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2027, 7, 25, 12, 0, 0).unwrap(),
+    );
+    crate::season_context::refresh_game_context(&mut game);
+    assert_eq!(
+        game.season_context.transfer_window.opens_on.as_deref(),
+        Some("2027-07-11")
+    );
+    let since = game.season_context.transfer_window.opens_on.clone();
+    let counted = game
+        .players
+        .iter()
+        .flat_map(|p| p.movement_history.iter())
+        .filter(|e| {
+            e.kind == PlayerMovementKind::AcademyReassignment
+                && since
+                    .as_deref()
+                    .is_none_or(|start| e.date.as_str() >= start)
+        })
+        .count();
+    assert_eq!(
+        counted, 0,
+        "last season's reassignment is not this season's"
+    );
+}
+
 /// Given another club's reassignment earlier this season
 /// When this club needs room and has no taker for its youngster
 /// Then its own allowance is untouched: the limit is per club.

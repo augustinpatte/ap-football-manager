@@ -9,6 +9,8 @@
 mod shadows;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod window_tests;
 
 use crate::calendar_booking::{Booking, Layer, MIN_GAP_DAYS, Occupancy};
 use crate::knockout_dates::SEARCH_CAP_DAYS;
@@ -46,6 +48,11 @@ pub enum ReconcileError {
         fixture_id: String,
     },
 }
+
+/// How many days past the first legal date a match is allowed to wait for a date clear of the
+/// knockout windows of its clubs. Measured (CALENDAR8): at a week the windows' benefit was half
+/// given up, at four weeks the Championship's long postponements were not made worse.
+const WINDOW_HORIZON_DAYS: u64 = 28;
 
 struct Item<'a> {
     competition: &'a League,
@@ -274,6 +281,32 @@ impl<'a> Settling<'a> {
                 .is_free_of_shadows(&item.fixture.away_team_id, date)
     }
 
+    /// Where a fixture that must move goes: the first date from `from` that is legal, or, for a
+    /// league or friendly fixture, the first one within [`WINDOW_HORIZON_DAYS`] after it that is
+    /// also clear of the dates a club's knockout round could be played on (the draw would only
+    /// claim a date the match was moved onto, and move it again). When none is near, the first legal
+    /// date is taken: caution about a round a club may never play costs at most the horizon.
+    fn earliest_from(&self, item: &Item<'a>, from: NaiveDate) -> Option<NaiveDate> {
+        let first = (0..=SEARCH_CAP_DAYS)
+            .filter_map(|offset| from.checked_add_days(Days::new(offset)))
+            .find(|date| self.may_move_to(item, *date))?;
+        if item.layer > Layer::League {
+            return Some(first);
+        }
+        let clear_of_windows = (0..=WINDOW_HORIZON_DAYS)
+            .filter_map(|offset| first.checked_add_days(Days::new(offset)))
+            .find(|date| {
+                self.may_move_to(item, *date)
+                    && self
+                        .occupancy
+                        .is_free_of_windows(&item.fixture.home_team_id, *date)
+                    && self
+                        .occupancy
+                        .is_free_of_windows(&item.fixture.away_team_id, *date)
+            });
+        Some(clear_of_windows.unwrap_or(first))
+    }
+
     fn reason_for_move(&self, item: &Item<'a>) -> RescheduleReason {
         if self.blackout.contains(&item.date) {
             return RescheduleReason::InternationalWindow;
@@ -311,8 +344,50 @@ fn cup_dates_outside(
         .collect()
 }
 
+/// What the planner has done in this process: how often it ran, how long it took altogether, and
+/// how often it found no legal date for a fixture. Measurement only: nothing reads it to decide.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PlannerStats {
+    pub plans: u64,
+    pub nanos: u64,
+    pub failures: u64,
+}
+
+static PLANS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PLAN_NANOS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static PLAN_FAILURES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The planner's totals since the process began.
+pub fn planner_stats() -> PlannerStats {
+    use std::sync::atomic::Ordering::Relaxed;
+    PlannerStats {
+        plans: PLANS.load(Relaxed),
+        nanos: PLAN_NANOS.load(Relaxed),
+        failures: PLAN_FAILURES.load(Relaxed),
+    }
+}
+
 /// Plans every move. Pure: nothing is changed until [`apply`].
 pub fn plan(
+    competitions: &[League],
+    blackout: &BTreeSet<NaiveDate>,
+    today: NaiveDate,
+) -> Result<Plan, ReconcileError> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let started = std::time::Instant::now();
+    let planned = plan_calendar(competitions, blackout, today);
+    PLANS.fetch_add(1, Relaxed);
+    PLAN_NANOS.fetch_add(
+        u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX),
+        Relaxed,
+    );
+    if planned.is_err() {
+        PLAN_FAILURES.fetch_add(1, Relaxed);
+    }
+    planned
+}
+
+fn plan_calendar(
     competitions: &[League],
     blackout: &BTreeSet<NaiveDate>,
     today: NaiveDate,
@@ -351,13 +426,12 @@ pub fn plan(
             continue;
         }
         let reason = settling.reason_for_move(item);
-        let target = (0..=SEARCH_CAP_DAYS)
-            .filter_map(|offset| lower_bound.checked_add_days(Days::new(offset)))
-            .find(|date| settling.may_move_to(item, *date))
-            .ok_or_else(|| ReconcileError::SearchCapExceeded {
+        let target = settling.earliest_from(item, lower_bound).ok_or_else(|| {
+            ReconcileError::SearchCapExceeded {
                 competition_id: item.competition.id.clone(),
                 fixture_id: item.fixture.id.clone(),
-            })?;
+            }
+        })?;
         settling.book(item, target);
         plan.moves.push(Move {
             competition_id: item.competition.id.clone(),
@@ -404,6 +478,14 @@ fn book_all_shadows<'a>(
             blackout,
             &others,
             layer,
+        );
+    }
+    for competition in competitions {
+        shadows::book_league_phase_windows(
+            &mut settling.occupancy,
+            competition,
+            settling.today,
+            Layer::Continental,
         );
     }
 }

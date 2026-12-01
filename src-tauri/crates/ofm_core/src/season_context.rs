@@ -56,7 +56,22 @@ fn league_boundary_date(league: &League, boundary: Boundary) -> Option<NaiveDate
         .fixtures
         .iter()
         .filter(|fixture| fixture.counts_for_league_standings())
-        .filter_map(|fixture| NaiveDate::parse_from_str(&fixture.date, "%Y-%m-%d").ok())
+        .filter_map(|fixture| {
+            let date = NaiveDate::parse_from_str(&fixture.date, "%Y-%m-%d").ok()?;
+            // A season starts on the day its first match was *published* for. A postponement moves
+            // a match, never the season: the transfer window, and every seasonal allowance read from
+            // it (an AI club's academy reassignment, MARKET7.1), hang from this date, and a whole
+            // opening round taken by an international window would otherwise slide them all.
+            // `original_date` is kept from the first move, so this is stable however often the match
+            // is moved again, and a save without the record reads as it always did.
+            Some(match (&boundary, &fixture.postponement) {
+                (Boundary::Start, Some(postponement)) => {
+                    NaiveDate::parse_from_str(&postponement.original_date, "%Y-%m-%d")
+                        .map_or(date, |original| original.min(date))
+                }
+                _ => date,
+            })
+        })
         .reduce(|left, right| match boundary {
             Boundary::Start => left.min(right),
             Boundary::End => left.max(right),
@@ -421,5 +436,84 @@ mod tests {
 
         assert_eq!(context.phase, SeasonPhase::PostSeason);
         assert_eq!(context.season_end.as_deref(), Some("2026-08-08"));
+    }
+
+    /// The opening round of a league on `date`, every match moved to `moved_to` and recorded as
+    /// postponed from `date` (an international window took the whole round, say).
+    fn opening_round_postponed(date: &str, moved_to: &str) -> League {
+        let mut fixtures = vec![
+            make_fixture("a", moved_to, FixtureStatus::Scheduled, 1),
+            make_fixture("b", moved_to, FixtureStatus::Scheduled, 1),
+            make_fixture("c", "2026-09-12", FixtureStatus::Scheduled, 2),
+        ];
+        for fixture in &mut fixtures[..2] {
+            fixture.postponement = Some(domain::league::Postponement {
+                original_date: date.to_string(),
+                reason: domain::league::RescheduleReason::InternationalWindow,
+            });
+        }
+        League {
+            id: "league1".to_string(),
+            season: 2026,
+            fixtures,
+            standings: vec![
+                StandingEntry::new("team1".to_string()),
+                StandingEntry::new("team2".to_string()),
+            ],
+            ..Default::default()
+        }
+    }
+
+    /// Given a league whose whole opening round was postponed two weeks
+    /// When the season's context is derived
+    /// Then the season still starts, and the summer transfer window still opens and closes, on the
+    ///      dates the round was published for: a postponement moves a match, not the season.
+    #[test]
+    fn a_postponed_opening_round_does_not_move_the_season_or_its_transfer_window() {
+        let unmoved = derive_season_context(&make_game(
+            (2026, 7, 20),
+            Some(opening_round_postponed("2026-08-15", "2026-08-15")),
+        ));
+        let postponed = derive_season_context(&make_game(
+            (2026, 7, 20),
+            Some(opening_round_postponed("2026-08-15", "2026-08-29")),
+        ));
+        assert_eq!(postponed.season_start.as_deref(), Some("2026-08-15"));
+        assert_eq!(postponed.transfer_window, unmoved.transfer_window);
+        assert_eq!(
+            postponed.transfer_window.opens_on.as_deref(),
+            Some("2026-07-16")
+        );
+    }
+
+    /// Given the same postponed round and a day in the middle of the season
+    /// When the next window is derived
+    /// Then it opens a year after the published start, not a year after the postponed one.
+    #[test]
+    fn the_next_windows_dates_do_not_follow_a_postponement_either() {
+        let context = derive_season_context(&make_game(
+            (2027, 1, 20),
+            Some(opening_round_postponed("2026-08-15", "2026-08-29")),
+        ));
+        assert_eq!(context.transfer_window.status, TransferWindowStatus::Closed);
+        assert_eq!(
+            context.transfer_window.opens_on.as_deref(),
+            Some("2027-07-16")
+        );
+    }
+
+    /// Given a league saved before postponements were recorded (no original date on any match)
+    /// When its context is derived
+    /// Then the season starts on the earliest date it has, as it always did.
+    #[test]
+    fn a_league_without_postponement_records_starts_on_its_earliest_date() {
+        let context = derive_season_context(&make_game(
+            (2026, 7, 20),
+            Some(make_league(vec![
+                make_fixture("a", "2026-08-29", FixtureStatus::Scheduled, 1),
+                make_fixture("b", "2026-09-12", FixtureStatus::Scheduled, 2),
+            ])),
+        ));
+        assert_eq!(context.season_start.as_deref(), Some("2026-08-29"));
     }
 }
