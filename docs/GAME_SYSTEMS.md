@@ -541,6 +541,32 @@ The player's own club keeps the board's policy; nothing here applies to it. The 
 
 The transfer system provides a market for buying, selling, and loaning players.
 
+### The two transfer windows (GAMEPLAY9)
+
+One schedule (`ofm_core::transfer_windows`) lays out every window of a career; the AI market, the
+manager's negotiations, loans, delegated recruitment, the deadline screen and the dashboard all read
+the `TransferWindowContext` it fills (`season_context::refresh_game_context`). The dates are a
+**model** of a European season, not an official calendar of any association.
+
+* **Summer window**: opens 42 days before the career's pinned season-start date (it opened 30 days
+  before until GAMEPLAY9: a career starting on 1 July now begins inside the window) and closes 30
+  days after it.
+* **Winter window**: the calendar month five months after the month the season starts in (January
+  for an August start), 31 days.
+* The **anchor** is pinned once (`Game::transfer_calendar_anchor`, `game_meta.transfer_calendar_anchor`,
+  migration v074) from the user league's published season start, then carried forward a year at a time.
+  A postponed opening round, a change of managed club to a league on another calendar and a reload
+  cannot move a window. An old save pins itself on its first refresh from its league as before.
+* `season_started_on` is the registration season's first day (its summer opening): the boundary the
+  MARKET7.1 academy-reassignment allowance counts from, so January is not a new season. It moves once
+  a year.
+* A deal agreed while the market is shut registers on the next window's opening day (summer or
+  winter); one agreed inside a window registers within days and never after its last day.
+* **January is a repair window.** AI clubs shop only for a real hole (the squad model's urgent needs,
+  a long injury, thin cover) or when the table puts them under pressure (the top two and bottom three
+  of a domestic league once 35% of it is played, on 35% of days); a balanced mid-table club does
+  nothing, and the market's daily deal ceiling is 0.6 of August's (`transfers::winter`).
+
 ### Player Transfer Status
 
 Each player has:
@@ -744,6 +770,19 @@ A loan return registers the player only if the club has a place: otherwise he co
 `Unregistered`. The manager can leave a registered senior off the list, or register an unregistered
 one, with `set_player_squad_role` (`Senior`, `Youth`, `Unregistered`); the same place gate, the squad
 floor and the loanee rule apply.
+
+**The AI club's list review** (`registration_review`, GAMEPLAY9): every 14 days, on its review
+weekday, an AI club reconsiders who is registered. It changes at most one place, in one of two ways: a
+free place (counting what the gate counts) goes to the best unregistered player if he is no worse than
+the weakest registered player of his group, or on a full list the two exchange places when he is better
+by at least four points of *usefulness* (rating, a young player's ceiling, long injury, age, a contract
+about to end). Same group only, never the saved eleven, a loanee, a deal waiting to register or the
+manager's club. It is a registration change, not a transfer: no club, fee, ledger entry, news or
+academy event, and the margin makes it one-way. The sales sweep does not list for sale an unregistered
+player the review would register. A manager who takes over a club with players off its list gets one
+inbox notice (who, places used, held and free, how to register), keyed through the saved sent ledger.
+Legacy saves are never normalised on load. Unregistered professionals train and develop exactly as
+registered ones (tested) and never appear in a match line (`season_harness::eligibility`).
 
 ## Youth Intake
 
