@@ -351,6 +351,19 @@ impl Probe {
             ),
         );
         if groups_min.contains(&0) {
+            let active = game.active_team_ids();
+            let empty: Vec<String> = groups_by_club
+                .iter()
+                .filter(|(club, groups)| **club != self.user.as_str() && groups.contains(&0))
+                .take(8)
+                .map(|(club, groups)| {
+                    let in_scope = active
+                        .as_ref()
+                        .is_none_or(|ids| ids.contains(&club.to_string()));
+                    format!("{club}{groups:?} in_scope={in_scope}")
+                })
+                .collect();
+            self.log.line("empty_groups", season, &empty.join(" ; "));
             self.log
                 .violation(season, "an AI club has no senior in a position group");
         }
@@ -619,7 +632,12 @@ fn main() {
         .and_then(|i| rest.get(i + 1))
         .and_then(|s| s.parse().ok());
     std::fs::create_dir_all(&out_dir).expect("output folder");
-    let file = std::fs::File::create(out_dir.join(format!("{label}.log"))).expect("log file");
+    let _ = std::fs::remove_file(out_dir.join(format!("{label}.log")));
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(out_dir.join(format!("{label}.log")))
+        .expect("log file");
     let mut log = Log {
         label: label.clone(),
         file,
@@ -785,12 +803,31 @@ fn save_and_reopen(
     let loaded = reopened.load_game(save_id).expect("the save loads");
     let load_s = started.elapsed().as_secs_f64();
     let after = fingerprint(&loaded);
-    let difference = (before != after).then(|| first_difference(&before, &after));
+    // A reload is judged on what the game holds, not on a session diagnostic or on the order the
+    // competitions are listed in: the squad-floor top-up log is never saved (the lifecycle suite
+    // leaves it out too), and the saved competitions come back in a stable order that need not be
+    // the order they were created in. An order difference is reported on its own line.
+    let canonical = |text: &str| {
+        let mut lines: Vec<&str> = text.lines().filter(|l| !l.starts_with("top_up ")).collect();
+        lines.sort_unstable();
+        lines.join("\n")
+    };
+    let (before_c, after_c) = (canonical(&before), canonical(&after));
+    let order_changed = {
+        let order = |text: &str| -> Vec<String> {
+            text.lines()
+                .filter(|l| l.starts_with("competition "))
+                .map(str::to_string)
+                .collect()
+        };
+        order(&before) != order(&after)
+    };
+    let difference = (before_c != after_c).then(|| first_difference(&before_c, &after_c));
     log.line(
         "persistence",
         season,
         &format!(
-            "stage={stage} save_s={save_s:.2} load_s={load_s:.2} identical={} archive_kept={} retired_kept={}",
+            "stage={stage} save_s={save_s:.2} load_s={load_s:.2} identical={} competition_order_changed={order_changed} archive_kept={} retired_kept={}",
             difference.is_none(),
             loaded.edition_archive.len() == edition_archive.len(),
             loaded.retired_players.len() == retired.len(),

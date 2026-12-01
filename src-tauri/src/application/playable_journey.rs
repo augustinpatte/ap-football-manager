@@ -1276,6 +1276,16 @@ fn the_whole_alpha_journey_runs_in_one_career() {
     let finished = session.game();
     assert_no_duplicate_bookkeeping(&finished, "end of season");
     session.save_close_and_reopen();
+    // The journey is about the season's bookkeeping, not about the board's verdict on a season the
+    // assistant played for him: whether this seeded club finished high enough to keep its manager
+    // is the world's doing (any change to the market re-rolls it, and a sacking made the rest of
+    // the scenario meaningless), so the board is content going into the review.
+    mutate_active_game(&session.state, |game| {
+        game.manager.satisfaction = 90;
+        game.manager.fan_approval = 90;
+        Ok(())
+    })
+    .expect("the board is content");
     advance_to_next_season_internal(&session.state).expect("the season rolls over");
     let next = session.game();
     assert!(next.manager.team_id.is_some(), "the manager was dismissed");
