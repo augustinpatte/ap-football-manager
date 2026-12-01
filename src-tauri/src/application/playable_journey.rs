@@ -859,6 +859,12 @@ struct AgreedSigning {
 
 /// Bids for listed players, answering a contract demand, until one is accepted.
 fn agree_a_signing(session: &Session) -> AgreedSigning {
+    agree_a_signing_from(session, true)
+}
+
+/// [`agree_a_signing`], optionally over any player of another club (a window late in the season
+/// has sold most of the listed ones).
+fn agree_a_signing_from(session: &Session, listed_only: bool) -> AgreedSigning {
     use domain::transfer_terms::TransferTerms;
     use ofm_core::transfers::TransferNegotiationDecision as Decision;
 
@@ -873,10 +879,12 @@ fn agree_a_signing(session: &Session) -> AgreedSigning {
     let targets: Vec<_> = game
         .players
         .iter()
-        .filter(|p| p.team_id.as_deref().is_some_and(|t| t != user) && p.transfer_listed)
+        .filter(|p| {
+            p.team_id.as_deref().is_some_and(|t| t != user) && (p.transfer_listed || !listed_only)
+        })
         .map(|p| (p.id.clone(), p.market_value.max(100_000) * 13 / 10))
         .filter(|(_, fee)| (*fee as i64) <= budget)
-        .take(15)
+        .take(if listed_only { 15 } else { 80 })
         .collect();
     assert!(
         !targets.is_empty(),
@@ -1283,4 +1291,298 @@ fn the_whole_alpha_journey_runs_in_one_career() {
     }
     session.save_close_and_reopen();
     assert_no_duplicate_bookkeeping(&session.game(), "next season after a reload");
+}
+
+// ---------------------------------------------------------------------------------------------
+// GAMEPLAY9 / CAREER10: the two windows of a season, and the senior list, through the commands.
+// ---------------------------------------------------------------------------------------------
+
+fn window(game: &Game) -> domain::season::TransferWindowContext {
+    game.season_context.transfer_window.clone()
+}
+
+/// Advances one delegated day at a time until `done` holds for the game.
+fn advance_until(session: &Session, what: &str, done: impl Fn(&Game) -> bool) {
+    for _ in 0..DAY_GUARD {
+        if done(&session.game()) {
+            return;
+        }
+        advance_time_with_mode(&session.state, "delegate").expect("a day advances");
+    }
+    panic!("{what} did not happen in {DAY_GUARD} days");
+}
+
+/// A manager with money to spend: the scenario is about the windows, not about what the club can
+/// afford after a summer of delegated spending.
+fn fund_the_club(session: &Session) {
+    mutate_active_game(&session.state, |game| {
+        let user = user_team_id(game);
+        let team = game.teams.iter_mut().find(|t| t.id == user).unwrap();
+        // The budget only: cash is the sum of the club's journal and is never set by hand.
+        team.transfer_budget = team.transfer_budget.max(60_000_000);
+        Ok(())
+    })
+    .expect("the club is funded");
+}
+
+fn transfer_fee_posts(game: &Game, club: &str) -> usize {
+    count_posts(game, club, domain::finance::CashKind::TransferFeeOut)
+}
+
+/// Given a career at the start of its first summer
+/// When the manager lets the summer window close, agrees a signing while the market is shut (a
+///      duplicate click on the same bid included), saves and reopens the game before the winter
+///      window, and plays through January
+/// Then the deal is dated for the day the winter window opens, one agreement waits (not two), the
+///      player joins once on that day and the fee is paid once, the reloaded career keeps the same
+///      windows, a bid made after the winter deadline waits for the next summer, and the season
+///      that follows begins with one new registration season, not two.
+#[test]
+fn a_manager_crosses_the_summer_deadline_and_the_winter_window_without_a_duplicated_payment() {
+    use domain::season::{TransferWindowKind, TransferWindowStatus};
+    use domain::transfer_terms::TransferTerms;
+
+    let mut session = Session::begin();
+    let opening = window(&session.game());
+    assert_eq!(opening.kind, Some(TransferWindowKind::Summer));
+    assert_eq!(opening.status, TransferWindowStatus::Open);
+    let anchor = session.game().transfer_calendar_anchor.clone();
+    assert!(
+        anchor.is_some(),
+        "the career pinned its calendar at the start"
+    );
+    let first_season_began = opening.season_started_on.clone();
+
+    // The summer deadline passes: the market is shut and the next window is the winter one.
+    advance_until(&session, "the summer window to close", |g| {
+        window(g).status == TransferWindowStatus::Closed
+    });
+    let shut = window(&session.game());
+    assert_eq!(shut.kind, Some(TransferWindowKind::Winter));
+    assert_eq!(shut.following_kind, Some(TransferWindowKind::Summer));
+    assert_eq!(
+        shut.season_started_on, first_season_began,
+        "the summer deadline does not start a new registration season"
+    );
+    let winter_opens = shut
+        .opens_on
+        .clone()
+        .expect("the winter window has an opening day");
+
+    // A signing is agreed with the market shut: it waits for the winter window.
+    let user = user_team_id(&session.game());
+    fund_the_club(&session);
+    let fees_before = transfer_fee_posts(&session.game(), &user);
+    let agreed = agree_a_signing_from(&session, false);
+    assert_eq!(
+        agreed.registration_date, winter_opens,
+        "an agreement made in the shut market registers when the next window opens"
+    );
+    let pending = |g: &Game| {
+        g.players
+            .iter()
+            .find(|p| p.id == agreed.player_id)
+            .map_or(0, |p| {
+                p.transfer_offers
+                    .iter()
+                    .filter(|o| {
+                        o.status == domain::player::TransferOfferStatus::PendingRegistration
+                    })
+                    .count()
+            })
+    };
+    assert_eq!(pending(&session.game()), 1);
+    // The same click again (a stale screen, a double click): nothing is agreed twice.
+    let again = make_transfer_bid_internal(
+        &session.state,
+        None,
+        &agreed.player_id,
+        agreed.fee,
+        TransferTerms::default(),
+    );
+    let _ = again;
+    assert_eq!(
+        pending(&session.game()),
+        1,
+        "a duplicate click created a second agreement"
+    );
+    assert_eq!(
+        transfer_fee_posts(&session.game(), &user),
+        fees_before,
+        "no money moved at agreement"
+    );
+
+    // Save, close and reopen: the agreement and the calendar are what they were.
+    session.save_close_and_reopen();
+    assert_eq!(session.game().transfer_calendar_anchor, anchor);
+    assert_eq!(pending(&session.game()), 1);
+    assert_eq!(window(&session.game()).opens_on, shut.opens_on);
+
+    // January: the player joins on the day the window opens, once.
+    advance_until(&session, "the winter window to open", |g| {
+        window(g).status != TransferWindowStatus::Closed
+    });
+    advance_until(&session, "the signing to register", |g| {
+        user_squad(g).iter().any(|p| p.id == agreed.player_id)
+    });
+    let joined = session.game();
+    let joined_on = joined.clock.current_date.format("%Y-%m-%d").to_string();
+    assert!(
+        joined_on >= winter_opens && joined_on <= window(&joined).closes_on.clone().unwrap(),
+        "he joined on {joined_on}, outside the winter window"
+    );
+    assert_eq!(window(&joined).kind, Some(TransferWindowKind::Winter));
+    assert_eq!(
+        transfer_fee_posts(&joined, &user),
+        fees_before + 1,
+        "the fee is paid once"
+    );
+    assert_no_duplicate_bookkeeping(&joined, "after the winter signing");
+
+    // The winter deadline passes; a bid now waits for the next summer, and nothing else moves.
+    advance_until(&session, "the winter window to close", |g| {
+        window(g).status == TransferWindowStatus::Closed
+    });
+    let after_deadline = session.game();
+    assert_eq!(
+        window(&after_deadline).kind,
+        Some(TransferWindowKind::Summer)
+    );
+    let next_summer = window(&after_deadline).opens_on.clone().unwrap();
+    fund_the_club(&session);
+    let second = agree_a_signing_from(&session, false);
+    assert_eq!(second.registration_date, next_summer);
+    assert_eq!(
+        transfer_fee_posts(&session.game(), &user),
+        fees_before + 1,
+        "an agreement after the deadline moved no money"
+    );
+    assert_eq!(
+        window(&session.game()).season_started_on,
+        first_season_began,
+        "the registration season is still the first one"
+    );
+
+    // Complete the season, roll over: exactly one new registration season begins, and the saved
+    // agreement for the new summer survives.
+    play_season_delegated(&session.state);
+    advance_to_next_season_internal(&session.state).expect("the season rolls over");
+    let next = session.game();
+    assert_no_duplicate_bookkeeping(&next, "after the rollover");
+    advance_until(&session, "the next summer window to open", |g| {
+        window(g).status != TransferWindowStatus::Closed
+    });
+    let summer = window(&session.game());
+    assert_eq!(summer.kind, Some(TransferWindowKind::Summer));
+    assert_ne!(
+        summer.season_started_on, first_season_began,
+        "a new registration season began"
+    );
+    assert_eq!(
+        summer.opens_on,
+        Some(next_summer),
+        "the summer window opened on the date it promised"
+    );
+}
+
+/// Given the manager's own senior list
+/// When he leaves a spare outfield player off it, registers him again, and keeps leaving
+///      goalkeepers off until the squad floor refuses
+/// Then each accepted change takes effect once, the refusal is a translation key that changes
+///      nothing, and the unregistered player is out of his saved eleven.
+#[test]
+fn the_manager_can_leave_a_player_off_the_list_register_him_again_and_is_refused_at_the_floor() {
+    use domain::player::SquadRole;
+
+    let session = Session::begin();
+    let game = session.game();
+    let user = user_team_id(&game);
+    let roles_of = |g: &Game| -> Vec<(String, SquadRole)> {
+        user_squad(g)
+            .iter()
+            .map(|p| (p.id.clone(), p.squad_role))
+            .collect()
+    };
+    let spare = user_squad(&game)
+        .iter()
+        .filter(|p| {
+            p.squad_role == SquadRole::Senior
+                && p.position.to_group_position() != domain::player::Position::Goalkeeper
+        })
+        .min_by_key(|p| p.ovr)
+        .map(|p| p.id.clone())
+        .expect("a senior outfield player");
+
+    set_player_squad_role_internal(&session.state, &spare, "Unregistered")
+        .expect("left off the list");
+    let left_off = session.game();
+    assert_eq!(
+        left_off
+            .players
+            .iter()
+            .find(|p| p.id == spare)
+            .unwrap()
+            .squad_role,
+        SquadRole::Unregistered
+    );
+    assert!(
+        !left_off
+            .teams
+            .iter()
+            .find(|t| t.id == user)
+            .unwrap()
+            .starting_xi_ids
+            .contains(&spare),
+        "an unregistered player cannot stay in the saved eleven"
+    );
+    // Registering a second time is not a second change, and he is registered again afterwards.
+    set_player_squad_role_internal(&session.state, &spare, "Senior").expect("registered again");
+    let back = session.game();
+    assert_eq!(
+        back.players
+            .iter()
+            .find(|p| p.id == spare)
+            .unwrap()
+            .squad_role,
+        SquadRole::Senior
+    );
+
+    // Keep leaving goalkeepers off the list: the floor refuses before the club has none.
+    let keepers: Vec<String> = user_squad(&back)
+        .iter()
+        .filter(|p| {
+            p.squad_role == SquadRole::Senior
+                && p.position.to_group_position() == domain::player::Position::Goalkeeper
+        })
+        .map(|p| p.id.clone())
+        .collect();
+    let mut refusal = None;
+    for keeper in &keepers {
+        let before = roles_of(&session.game());
+        match set_player_squad_role_internal(&session.state, keeper, "Unregistered") {
+            Ok(_) => {}
+            Err(error) => {
+                assert!(error.starts_with("be.error."), "{error}");
+                assert_eq!(
+                    roles_of(&session.game()),
+                    before,
+                    "a refused change altered the list"
+                );
+                refusal = Some(error);
+                break;
+            }
+        }
+    }
+    assert!(
+        refusal.is_some(),
+        "the floor never refused: the club ended with no goalkeeper"
+    );
+    let seniors_keepers = user_squad(&session.game())
+        .iter()
+        .filter(|p| {
+            p.squad_role == SquadRole::Senior
+                && p.position.to_group_position() == domain::player::Position::Goalkeeper
+        })
+        .count();
+    assert!(seniors_keepers >= ofm_core::squad_floor::MIN_PLAYERS_PER_GROUP[0].1);
 }
