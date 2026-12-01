@@ -221,6 +221,7 @@ fn player_statuses(
 /// up a floor.
 fn seller_can_still_spare(
     game: &Game,
+    sale_view: &sale_view::SaleView,
     club_players: &std::collections::HashMap<String, Vec<usize>>,
     player_index: &std::collections::HashMap<String, usize>,
     target: &MarketTarget,
@@ -239,7 +240,7 @@ fn seller_can_still_spare(
     if player.squad_role != domain::player::SquadRole::Senior {
         return true;
     }
-    let depths = crate::squad_floor::senior_counts_among(game, &target.owner_team_id, club);
+    let depths = sale_view.senior_depths(game, &target.owner_team_id, club);
     crate::squad_floor::can_spare_one(depths, &player.position)
 }
 
@@ -1054,6 +1055,7 @@ pub fn evaluate_transfer_market(game: &mut Game) {
                 || moved_player_ids.contains(&target.player_id)
                 || !seller_can_still_spare(
                     game,
+                    &sale_view,
                     &club_players,
                     &player_index,
                     target,

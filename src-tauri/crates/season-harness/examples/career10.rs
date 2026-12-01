@@ -768,6 +768,16 @@ fn save_and_reopen(
     stage: &str,
 ) -> Game {
     let before = fingerprint(&game);
+    // One number per season to compare two builds of the game on the same seed: equal numbers
+    // mean the careers were identical (FNV-1a over the fingerprint text).
+    let hash = before.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    log.line(
+        "fingerprint",
+        season,
+        &format!("stage={stage} fnv={hash:016x}"),
+    );
     let edition_archive = game.edition_archive.clone();
     let retired = game.retired_players.clone();
     let archived = game.archived_messages.clone();
