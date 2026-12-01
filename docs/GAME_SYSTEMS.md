@@ -17,6 +17,7 @@ This document describes the major gameplay systems in OpenFoot Manager beyond ma
 - [Finances](#finances)
 - [Transfers](#transfers)
 - [The Squad Floor](#the-squad-floor)
+- [The Senior List and Unregistered Players](#the-senior-list-and-unregistered-players)
 - [Youth Intake](#youth-intake)
 
 ---
@@ -709,6 +710,40 @@ The board's wage policy yields in exactly one case (`contract_wage_policy::wage_
 when the club would be below the floor without the player. That rule is shared by the manager's
 renewals and free-agent signings, the assistant's delegated renewals, AI renewals and planning, and
 the top-up; the manager is told when it applied.
+
+## The Senior List and Unregistered Players
+
+A club registers at most **30 seniors** (`MAX_SENIOR_SQUAD`). The registration gate
+(`transfers::registration::signing_place_refusal`) counts a club's registered seniors (loanees from
+other clubs included), the places it holds for **its own seniors out on loan**
+(`ActiveLoan::return_place_held`) and the places promised to purchases and loans **agreed and
+waiting to register**. Every route that takes a senior place asks it: a purchase, a free-agent
+signing, an academy promotion, a loan, a loan return.
+
+These are different facts and the game keeps them apart: contractual ownership
+(`Player::contract_club_id`), the club he plays for (`team_id`), his place on the senior list
+(`squad_role`), an active loan, the place held for his return, and a deal waiting to register.
+
+`SquadRole` has three values. `Senior` is on the list. `Youth` is in the academy, under its age
+limit (`roster::YOUTH_ACADEMY_MAX_AGE`). **`Unregistered`** is a contracted player of senior age the
+club's 30 places leave out: he keeps his contract, wage and value, the club still owns him, and he
+is visible in the squad table (marked *Not registered*), but he is not in the match-day pool (nor an
+emergency call-up), the squad floor and the squad model do not count him, he can be sold, and the
+club re-registers him ahead of an academy player or a free agent when it needs depth and has a place.
+He never becomes an academy player.
+
+**Opening registration** (`opening_registration`) settles a world's lists once, when a career is
+built from an imported world (`normalize_imported_world_for_career_start`), never on a save load: a
+source squad that does not fit leaves its weakest players `Unregistered`, protecting the saved eleven,
+the squad floor's depth in every position group, the strongest eighteen, the places held for
+loan returns and then the depth a club plans for; ties are broken by rating, ceiling and id. A club
+that cannot hold every return place gives up the weakest *places*, not a loan or a registration. It
+is not a movement: no fee, news item, ledger entry or academy-reassignment allowance.
+
+A loan return registers the player only if the club has a place: otherwise he comes home
+`Unregistered`. The manager can leave a registered senior off the list, or register an unregistered
+one, with `set_player_squad_role` (`Senior`, `Youth`, `Unregistered`); the same place gate, the squad
+floor and the loanee rule apply.
 
 ## Youth Intake
 
