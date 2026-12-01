@@ -169,6 +169,6 @@ mod tests {
             .filter(|draw| shops_without_a_hole(true, *draw))
             .count();
         assert_eq!(comfortable, 0);
-        assert_eq!(pressed, PRESSED_CLUB_SHOPS_PCT as usize);
+        assert_eq!(pressed, 35, "a pressed club shops on 35 days in a hundred");
     }
 }

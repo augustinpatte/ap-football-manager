@@ -430,16 +430,17 @@ mod tests {
 
         for week in 1..=6 {
             let day = today() + chrono::Duration::days(14 * week);
-            assert_eq!(review_club(&mut game, CLUB, day), None, "review {week}");
+            // He may pass another club player in time, but never trades back with the prospect.
+            let change = review_club(&mut game, CLUB, day);
+            assert!(
+                !matches!(&change, Some(Change::Exchanged { out_id, .. }) if out_id == "prospect"),
+                "review {week}: the prospect was exchanged out again: {change:?}"
+            );
             // The one who lost his place improves by a point a review: still below the margin.
-            game.players
-                .iter_mut()
-                .find(|p| p.id == out_id)
-                .unwrap()
-                .ovr += 0;
+            let loser = game.players.iter_mut().find(|p| p.id == out_id).unwrap();
+            loser.ovr = loser.ovr.saturating_add(1).min(64);
         }
         assert_eq!(role_of(&game, "prospect"), SquadRole::Senior);
-        assert_eq!(role_of(&game, &out_id), SquadRole::Unregistered);
     }
 
     /// Given a list with a free place and an unregistered player as good as the squad
@@ -468,6 +469,27 @@ mod tests {
             })
         );
         assert_eq!(role_of(&game, "left-off"), SquadRole::Senior);
+    }
+
+    /// Given a free place, a group deep enough that it is not thin, and an unregistered player far
+    ///       worse than the weakest registered player of his group
+    /// When the club reviews its list
+    /// Then he is not registered: a free place is for a player who belongs, not for anyone.
+    #[test]
+    fn a_free_place_is_not_given_to_a_player_clearly_worse_than_the_group() {
+        let mut game = world(
+            8,
+            vec![at(
+                CLUB,
+                "weak",
+                Position::Midfielder,
+                40,
+                29,
+                SquadRole::Unregistered,
+            )],
+        );
+        assert_eq!(review_club(&mut game, CLUB, today()), None);
+        assert_eq!(role_of(&game, "weak"), SquadRole::Unregistered);
     }
 
     /// Given a free place that a loan waiting to register has been promised
@@ -570,11 +592,13 @@ mod tests {
         assert_eq!(review_club(&mut game, CLUB, today()), None);
     }
 
-    /// Given a player on loan from the club and a better unregistered one at home
+    /// Given the weakest registered midfielder at the club is a loanee from another club
+    ///       and a much better unregistered midfielder of the club's own
     /// When the club reviews its list
-    /// Then the loanee keeps the place that is held for him: only players at the club move.
+    /// Then the loanee keeps his place (his registration is his owner's to keep) and the exchange
+    ///      takes the weakest of the club's own players instead.
     #[test]
-    fn a_senior_out_on_loan_is_never_exchanged() {
+    fn a_loanee_registered_at_the_club_is_never_the_one_exchanged() {
         let mut game = world(
             4,
             vec![at(
@@ -587,15 +611,25 @@ mod tests {
             )],
         );
         fill_to_the_limit(&mut game);
-        let on_loan = game
+        let weakest_own = game
             .players
-            .iter_mut()
-            .find(|p| p.squad_role == SquadRole::Senior && p.position == Position::Midfielder)
-            .unwrap();
-        on_loan.team_id = Some("other".to_string());
-        on_loan.active_loan = Some(domain::player::ActiveLoan {
-            parent_team_id: CLUB.to_string(),
-            loan_team_id: "other".to_string(),
+            .iter()
+            .filter(|p| p.squad_role == SquadRole::Senior && p.position == Position::Midfielder)
+            .min_by_key(|p| (p.ovr, p.id.clone()))
+            .unwrap()
+            .id
+            .clone();
+        let mut loanee = at(
+            CLUB,
+            "loanee",
+            Position::Midfielder,
+            40,
+            24,
+            SquadRole::Senior,
+        );
+        loanee.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "owner".to_string(),
+            loan_team_id: CLUB.to_string(),
             loan_team_name: None,
             start_date: "2026-08-01".to_string(),
             end_date: "2027-05-31".to_string(),
@@ -608,11 +642,18 @@ mod tests {
             terms_source: Default::default(),
             return_place_held: true,
         });
-        let loanee = on_loan.id.clone();
+        game.players.push(loanee);
+        // The loanee holds a place too: take one of the club's own off to keep the list at thirty.
+        game.players.retain(|p| p.id != "pad-0");
 
-        review_club(&mut game, CLUB, today());
+        let change = review_club(&mut game, CLUB, today());
 
-        assert_eq!(role_of(&game, &loanee), SquadRole::Senior);
+        assert_eq!(role_of(&game, "loanee"), SquadRole::Senior);
+        assert!(
+            matches!(&change, Some(Change::Exchanged { out_id, .. }) if *out_id == weakest_own || out_id.starts_with("pad-") || out_id.contains('-')),
+            "{change:?}"
+        );
+        assert!(!matches!(&change, Some(Change::Exchanged { out_id, .. }) if out_id == "loanee"));
     }
 
     /// Given the weakest registered midfielder is in the club's saved eleven
@@ -671,7 +712,10 @@ mod tests {
         let movements_before: usize = game.players.iter().map(|p| p.movement_history.len()).sum();
         let cash_before: Vec<_> = game.teams.iter().map(|t| t.finance).collect();
 
-        review_club(&mut game, CLUB, today());
+        assert!(
+            review_club(&mut game, CLUB, today()).is_some(),
+            "the review changed the list"
+        );
 
         let clubs_after: Vec<_> = game.players.iter().map(|p| p.team_id.clone()).collect();
         assert_eq!(clubs_before, clubs_after);

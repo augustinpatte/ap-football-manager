@@ -483,8 +483,8 @@ const CAREER_SEEDS: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 /// Given the generated career, a real assistant manager, a transfer budget and an open market,
 ///       with every duty handed over (Total)
 /// When ninety days are played through the real daily turn on eight seeds
-/// Then on every seed the assistant lists a player nobody needs and the club sells him, names a
-///      position and signs a player of it who arrives, makes each deal once, and the squad and the
+/// Then across the careers the assistant lists a player nobody needs and the club sells him, names
+///      a position and signs a player of it who arrives, makes each deal once, and the squad and the
 ///      books stay inside their limits throughout.
 #[test]
 fn ninety_days_of_total_delegation_list_sell_recruit_and_stay_inside_the_limits() {
@@ -521,10 +521,10 @@ fn ninety_days_of_total_delegation_list_sell_recruit_and_stay_inside_the_limits(
         );
     }
     // The rates over thirty seeds are 3 in 4 for a signing and 3 in 10 for a sale; these floors sit
-    // well under them (half the careers, one career) and above "never happens".
+    // under them (half the careers, two careers of eight) and well above "never happens".
     assert!(
-        seeds_with_a_sale >= 1,
-        "no career of {} listed a player and sold him",
+        seeds_with_a_sale >= 2,
+        "fewer than two careers of {} listed a player and sold him",
         CAREER_SEEDS.len()
     );
     assert!(

@@ -18,6 +18,7 @@ use ofm_core::game::Game;
 use ofm_core::transfers::{ClubStrategyReport, strategy_reports};
 use season_harness::driver::{RunOptions, SeasonObserver, run_seasons};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
+use season_harness::strategy_study::{StrategyWatch, pooled_gap};
 
 const LENS: &str = "fm-c-501";
 
@@ -212,10 +213,11 @@ fn clubs_buy_and_borrow_according_to_their_strategy() {
         per_club(constrained.buys, n_constrained) < per_club(comfortable.buys, n_comfortable),
         "clubs short of money buy fewer players than comfortable ones"
     );
-    assert!(
-        most_youthful.young_share() > least_youthful.young_share() + 0.10,
-        "youth-built clubs sign clearly more young players"
-    );
+    // The share of young signings is asserted by
+    // `youth_built_clubs_sign_clearly_younger_players_over_many_runs`: one run of one season has
+    // some twenty youth-built and some twenty least youth-built signings, and the gap it shows
+    // varies with a standard deviation of about seven points around an effect of about seven
+    // (GAMEPLAY9 A2), so a ten-point line on one run failed seven runs in ten under a real effect.
     assert!(
         most_youthful.mean_age() < least_youthful.mean_age(),
         "and their signings are younger on average"
@@ -243,5 +245,51 @@ fn clubs_buy_and_borrow_according_to_their_strategy() {
     assert_eq!(
         below_the_floor, 0,
         "no strategy leaves a club below the squad floor"
+    );
+}
+
+/// The seeds, seasons and thresholds of the pooled youth assertion, fixed before any evaluation
+/// result was read (docs/APFM_GAMEPLAY9_FINAL_FOOTBALL_REALISM_AUDIT.md, section A2): from the
+/// development seeds the youth-built third signed 6.8 points more players aged 22 or under than the
+/// least youth-built third (95% interval 3.4 to 10.1) and 0.85 years younger players; over eight
+/// seed-seasons the pooled gap has a standard deviation of about 2.4 points, so four points and
+/// three tenths of a year are about a standard deviation below the effect: a requirement of size,
+/// not of sign, that the real effect clears.
+const POOLED_SEEDS: [u64; 4] = [1, 2, 3, 4];
+const POOLED_SEASONS: u32 = 2;
+const MIN_YOUNG_SHARE_GAP: f64 = 0.04;
+const MIN_YEARS_YOUNGER: f64 = 0.3;
+
+/// Given the FM24 world played for two seasons on each of four seeds with every league active
+/// When the signings of AI clubs are grouped by the youth focus their club had when its season
+///      opened
+/// Then the most youth-built third signed at least four points more players aged 22 or under, and
+///      players at least three tenths of a year younger, than the least youth-built third.
+#[test]
+fn youth_built_clubs_sign_clearly_younger_players_over_many_runs() {
+    let Some(path) = world_path_from_env() else {
+        return;
+    };
+    let mut buys = Vec::new();
+    let mut club_seasons = Vec::new();
+    for seed in POOLED_SEEDS {
+        let mut game = build_fm24_career(&path, LENS, seed).expect("the career builds");
+        game.active_region_ids.clear();
+        game.active_competition_ids.clear();
+        let mut watch = StrategyWatch::new(&game, seed);
+        run_seasons(&mut game, RunOptions::seasons(POOLED_SEASONS), &mut watch)
+            .expect("seasons play");
+        buys.extend(watch.buys);
+        club_seasons.extend(watch.club_seasons);
+    }
+    let gap = pooled_gap(&buys, &club_seasons).expect("both thirds signed players");
+    println!("pooled youth gap over {} signings: {gap:?}", buys.len());
+    assert!(
+        gap.young_share() >= MIN_YOUNG_SHARE_GAP,
+        "youth-built clubs sign clearly more young players: {gap:?}"
+    );
+    assert!(
+        gap.years_younger() >= MIN_YEARS_YOUNGER,
+        "and their signings are clearly younger on average: {gap:?}"
     );
 }

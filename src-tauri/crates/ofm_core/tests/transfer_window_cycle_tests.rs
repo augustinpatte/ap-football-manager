@@ -2,7 +2,7 @@
 //! is shut registers on the day the next window opens, once, and never past a window's last day.
 //!
 //! The context is derived by the real refresh from the career's pinned calendar (anchor 12 August
-//! 2026: the summer window is 1 July to 2 September, the winter window the whole of January), not
+//! 2026: the summer window is 1 July to 11 September, the winter window the whole of January), not
 //! assembled by hand, so what these tests see is what a played career sees.
 
 #[expect(

@@ -155,7 +155,29 @@ fn a_league_match_is_not_moved_onto_the_day_the_next_round_will_be_drawn_on() {
     play_the_round(&mut world[0]);
     let drawn_on = latest_round_first_date(&world[0]);
     assert_eq!(drawn_on, day(2026, 12, 15));
-    // The quarter-finals involve c01 or not, depending on the draw; make c01 play them.
+    // The quarter-finals must involve c01, or the assertion below would say nothing.
+    assert!(
+        world[0]
+            .knockout_rounds
+            .last()
+            .unwrap()
+            .fixture_ids
+            .iter()
+            .any(|id| {
+                world[0]
+                    .fixtures
+                    .iter()
+                    .any(|f| &f.id == id && (f.home_team_id == "c01" || f.away_team_id == "c01"))
+            })
+            || world[0]
+                .knockout_rounds
+                .last()
+                .unwrap()
+                .bye_team_ids
+                .iter()
+                .any(|c| c == "c01"),
+        "c01 was knocked out: the fixture proves nothing"
+    );
     let plan = plan(&world, &blackout, today).unwrap();
     let moved_again = plan
         .moves
