@@ -580,6 +580,23 @@ pub fn advance_knockout_round_with(
 /// (counted back from the final) when it sets one.
 fn next_round_start(cup: &League, last_round_date: &str, field_size: usize) -> DateTime<Utc> {
     let last = date_str_to_utc(last_round_date).unwrap_or_else(Utc::now);
+    let start = round_start_after(cup, last.date_naive(), field_size);
+    start.and_hms_opt(0, 0, 0).map_or(last, |naive| {
+        DateTime::<Utc>::from_naive_utc_and_offset(naive, Utc)
+    })
+}
+
+/// The date a round of `field_size` clubs of `cup` starts when the round before it ended on `last`,
+/// before the calendar sweep moves it off an international window or a clash: the cup's round gap
+/// after `last`, and no earlier than the cup's authored date for a round of that size. The one
+/// statement of the rule, read by the draw that dates a round and by the calendar sweep's
+/// prediction of the rounds not yet drawn, so the dates the sweep holds clear are the dates the
+/// draw will claim.
+pub(crate) fn round_start_after(
+    cup: &League,
+    last: chrono::NaiveDate,
+    field_size: usize,
+) -> chrono::NaiveDate {
     let after_gap = last + Duration::days(cup.rules.knockout_round_gap_days as i64);
     let rounds_to_go = usize::BITS - field_size.saturating_sub(1).leading_zeros();
     let from_final = (rounds_to_go as usize).saturating_sub(1);
@@ -594,13 +611,8 @@ fn next_round_start(cup: &League, last_round_date: &str, field_size: usize) -> D
     let date = chrono::NaiveDate::from_ymd_opt(year, target.month.into(), target.day.into())
         .or_else(|| {
             chrono::NaiveDate::from_ymd_opt(year, target.month.into(), target.day as u32 - 1)
-        })
-        .and_then(|date| date.and_hms_opt(0, 0, 0))
-        .map(|naive| DateTime::<Utc>::from_naive_utc_and_offset(naive, Utc));
-    match date {
-        Some(date) => date.max(after_gap),
-        None => after_gap,
-    }
+        });
+    date.map_or(after_gap, |date| date.max(after_gap))
 }
 
 /// Parse a stored `%Y-%m-%d` fixture date into a UTC midnight timestamp.

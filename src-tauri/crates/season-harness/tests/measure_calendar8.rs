@@ -258,6 +258,11 @@ fn calendar8_per_league_and_season() {
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(3);
+    // GAMEPLAY9 A4: `APFM_LEGACY_CUP_PREDICTION=1` dates the undrawn cup rounds by the rule before
+    // the correction, so one binary measures both.
+    ofm_core::calendar_reconcile::set_legacy_cup_prediction(
+        std::env::var_os("APFM_LEGACY_CUP_PREDICTION").is_some(),
+    );
     for seed in seeds {
         let mut game = build_fm24_career(&path, LENS, seed).expect("the career builds");
         let stats = ofm_core::calendar_reconcile::planner_stats();

@@ -37,19 +37,43 @@ pub(super) fn alive_clubs(cup: &League) -> Vec<&str> {
     }
 }
 
-/// Books shadows for every round `cup` has not seeded yet, predicted one round after another
-/// from the latest settled date of its current round.
-pub(super) fn book_cup_shadows<'a>(
-    occupancy: &mut Occupancy<'a>,
+static LEGACY_PREDICTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Measurement only: date the undrawn rounds of a cup by the rule before GAMEPLAY9 A4 (the previous
+/// round's last day plus the gap, ignoring the cup's authored dates), so a study can set the
+/// correction against the code it replaced in one binary. Never set in the game.
+pub fn set_legacy_cup_prediction(on: bool) {
+    LEGACY_PREDICTION.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn legacy_prediction() -> bool {
+    LEGACY_PREDICTION.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// One round of a cup that has not been drawn, as the draw will date it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct PredictedRound {
+    /// The first day its matches are played.
+    pub first: NaiveDate,
+    /// How many days they take (`knockout_matches_per_day` ties a day).
+    pub span: u64,
+}
+
+/// The rounds `cup` has not seeded yet, predicted one after another from the latest settled date of
+/// its current round, each dated by the rule the draw dates it by
+/// ([`crate::schedule::round_start_after`]: the cup's gap after the round before and its authored
+/// date for a round of that size) and then, as the sweep does to a drawn round, off the blackout and
+/// the rest window of the other cups the same clubs play.
+pub(super) fn predicted_rounds<'a>(
     cup: &'a League,
     settled: &HashMap<(&'a str, &'a str), NaiveDate>,
     blackout: &BTreeSet<NaiveDate>,
     other_cup_dates: &BTreeSet<NaiveDate>,
-    layer: Layer,
-) {
+) -> Vec<PredictedRound> {
     let alive = alive_clubs(cup);
+    let mut rounds = Vec::new();
     if alive.len() < 2 {
-        return;
+        return rounds;
     }
     let Some(mut previous_last) = cup
         .fixtures
@@ -62,7 +86,7 @@ pub(super) fn book_cup_shadows<'a>(
         .max()
         .or_else(|| NaiveDate::parse_from_str(&cup.fixtures.first()?.date, "%Y-%m-%d").ok())
     else {
-        return;
+        return rounds;
     };
     let per_day = cup.rules.knockout_matches_per_day.max(1) as usize;
     // Byes go straight into the next round: only the clubs that play halve.
@@ -77,21 +101,42 @@ pub(super) fn book_cup_shadows<'a>(
         remaining = remaining.saturating_sub(byes).div_ceil(2) + byes;
         byes = 0;
         if remaining < 2 {
-            return;
+            return rounds;
         }
         let ties = remaining / 2;
+        let drawn_on = if legacy_prediction() {
+            previous_last
+        } else {
+            crate::schedule::round_start_after(cup, previous_last, remaining)
+        };
         let Some(first) = knockout_round_date(
-            previous_last,
+            drawn_on,
             Some(previous_last),
             cup.rules.knockout_round_gap_days,
             blackout,
             other_cup_dates,
         ) else {
-            return;
+            return rounds;
         };
         let span = ties.div_ceil(per_day).max(1) as u64;
-        for offset in 0..span {
-            let Some(date) = first.checked_add_days(Days::new(offset)) else {
+        rounds.push(PredictedRound { first, span });
+        previous_last = first.checked_add_days(Days::new(span - 1)).unwrap_or(first);
+    }
+}
+
+/// Books shadows for every round `cup` has not seeded yet, on the dates [`predicted_rounds`] gives.
+pub(super) fn book_cup_shadows<'a>(
+    occupancy: &mut Occupancy<'a>,
+    cup: &'a League,
+    settled: &HashMap<(&'a str, &'a str), NaiveDate>,
+    blackout: &BTreeSet<NaiveDate>,
+    other_cup_dates: &BTreeSet<NaiveDate>,
+    layer: Layer,
+) {
+    let alive = alive_clubs(cup);
+    for round in predicted_rounds(cup, settled, blackout, other_cup_dates) {
+        for offset in 0..round.span {
+            let Some(date) = round.first.checked_add_days(Days::new(offset)) else {
                 continue;
             };
             for club in &alive {
@@ -106,7 +151,6 @@ pub(super) fn book_cup_shadows<'a>(
                 );
             }
         }
-        previous_last = first.checked_add_days(Days::new(span - 1)).unwrap_or(first);
     }
 }
 

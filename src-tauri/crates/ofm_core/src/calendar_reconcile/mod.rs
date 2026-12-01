@@ -7,6 +7,9 @@
 //! another, and the result is the same whatever order the competitions arrive in.
 
 mod shadows;
+pub use shadows::set_legacy_cup_prediction;
+#[cfg(test)]
+mod cup_prediction_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
