@@ -670,6 +670,12 @@ pub fn evaluate_transfer_market(game: &mut Game) {
     // Clubs that may shop although their senior list is full, to make room for what they choose
     // (`room_making`): those with a real need, on their review day, that are short of exactly one place.
     let mut room_seekers: HashSet<String> = HashSet::new();
+    let winter = winter::is_winter(game);
+    let pressed = if winter {
+        winter::pressed_clubs(game)
+    } else {
+        HashSet::new()
+    };
     let mut buyer_ids: Vec<String> = game
         .teams
         .iter()
@@ -683,13 +689,18 @@ pub fn evaluate_transfer_market(game: &mut Game) {
             let squad_need = clubs_with_squad_needs.contains(&team.id);
             let loan_need = clubs_with_loan_needs.contains(team.id.as_str());
             let unmet_need = positional_need || squad_need || loan_need;
-            // A club with nothing pressing may wait: early in the window most do.
-            let patient = !unmet_need
-                && !promoted_clubs.contains(team.id.as_str())
-                && !shops_without_pressing_need(
-                    phase,
-                    crate::stable_hash::stable_hash(team.id.as_bytes(), day_number),
-                );
+            let draw = crate::stable_hash::stable_hash(team.id.as_bytes(), day_number);
+            // A club with nothing pressing may wait: early in the summer window most do, and in
+            // January (a repair window) every club does unless the table has put it under
+            // pressure.
+            let patient = if winter {
+                !unmet_need
+                    && !winter::shops_without_a_hole(pressed.contains(team.id.as_str()), draw)
+            } else {
+                !unmet_need
+                    && !promoted_clubs.contains(team.id.as_str())
+                    && !shops_without_pressing_need(phase, draw)
+            };
             let in_scope = active_team_ids
                 .as_ref()
                 .is_none_or(|ids| ids.contains(&team.id));
@@ -766,7 +777,12 @@ pub fn evaluate_transfer_market(game: &mut Game) {
     let max_completed_ai_transfers = ((MAX_COMPLETED_AI_TRANSFERS_PER_DAY
         .max(clubs_that_wanted_to_shop / BUYERS_PER_COMPLETED_AI_TRANSFER_PER_DAY)
         as f64)
-        * phase.activity_factor())
+        * phase.activity_factor()
+        * if winter {
+            winter::WINTER_ACTIVITY_SHARE
+        } else {
+            1.0
+        })
     .round() as usize;
     let mut completed_ai_transfers = 0_usize;
     let mut moved_player_ids: HashSet<String> = HashSet::new();

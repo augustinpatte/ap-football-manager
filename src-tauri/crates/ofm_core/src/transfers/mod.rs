@@ -47,6 +47,7 @@ mod room_making;
 mod sale_view;
 mod strategy;
 mod terms;
+mod winter;
 
 pub(crate) use affordability::{
     FeeBlock, can_afford_fee, fee_and_bonus_block_after_pending, transfer_fee_ceiling,

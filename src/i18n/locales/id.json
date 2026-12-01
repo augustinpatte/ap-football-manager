@@ -297,7 +297,18 @@
       "Closed": "Jendela Ditutup",
       "Open": "Jendela Terbuka",
       "DeadlineDay": "Hari Penutupan"
-    }
+    },
+    "windowKind": {
+      "Summer": "Jendela transfer musim panas",
+      "Winter": "Jendela transfer musim dingin"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: dibuka",
+      "DeadlineDay": "{{window}}: hari terakhir"
+    },
+    "windowNext": "Jendela berikutnya: {{window}}, dibuka pada {{date}}",
+    "windowDealsRegisterBy": "Kesepakatan yang disetujui didaftarkan dalam beberapa hari, selalu sebelum jendela ditutup pada {{date}}.",
+    "windowDealsRegisterOn": "Kesepakatan yang disetujui sekarang didaftarkan pada {{date}}, saat {{window}} dibuka."
   },
   "teamSelect": {
     "title": "Pilih Klub",

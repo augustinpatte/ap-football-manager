@@ -297,7 +297,18 @@
       "Closed": "Mercado Cerrado",
       "Open": "Mercado Abierto",
       "DeadlineDay": "Día de Cierre"
-    }
+    },
+    "windowKind": {
+      "Summer": "Mercado de verano",
+      "Winter": "Mercado de invierno"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: abierto",
+      "DeadlineDay": "{{window}}: último día"
+    },
+    "windowNext": "Próximo mercado: {{window}}, abre el {{date}}",
+    "windowDealsRegisterBy": "Los traspasos acordados se registran en pocos días, siempre antes de que el mercado cierre el {{date}}.",
+    "windowDealsRegisterOn": "Los traspasos acordados ahora se registrarán el {{date}}, cuando abra el {{window}}."
   },
   "teamSelect": {
     "title": "Elige Tu Club",

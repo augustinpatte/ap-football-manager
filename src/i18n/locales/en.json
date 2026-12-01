@@ -297,7 +297,18 @@
       "Closed": "Window Closed",
       "Open": "Window Open",
       "DeadlineDay": "Deadline Day"
-    }
+    },
+    "windowKind": {
+      "Summer": "Summer window",
+      "Winter": "Winter window"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: open",
+      "DeadlineDay": "{{window}}: deadline day"
+    },
+    "windowNext": "Next window: {{window}}, opens {{date}}",
+    "windowDealsRegisterBy": "Agreed deals are registered within a few days, always before the window closes on {{date}}.",
+    "windowDealsRegisterOn": "Deals agreed now are registered on {{date}}, when the {{window}} opens."
   },
   "teamSelect": {
     "title": "Choose Your Club",

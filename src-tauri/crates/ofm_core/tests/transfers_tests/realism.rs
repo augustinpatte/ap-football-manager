@@ -137,6 +137,106 @@ fn a_big_english_club_signs_a_clear_upgrade_in_france() {
     assert_ne!(owner(&game, "home-option").as_deref(), Some("eng-big"));
 }
 
+/// Marks the open window as the winter one, with `days` left in it.
+fn make_it_january(game: &mut Game, days: i64) {
+    set_days_left(game, days);
+    game.season_context.transfer_window.kind = Some(domain::season::TransferWindowKind::Winter);
+}
+
+/// The world of test A (a rich club with no hole and a far better player on offer abroad).
+fn rich_club_and_a_far_better_player() -> Game {
+    let mut game = world(
+        vec![
+            club("eng-big", "England", 900, 90_000_000),
+            club("eng-seller", "England", 700, 0),
+            club("fra-seller", "France", 800, 0),
+        ],
+        vec![
+            forward("home-option", "eng-seller", 66, 6_000_000),
+            forward("french-star", "fra-seller", 88, 12_000_000),
+        ],
+    );
+    // A sound squad of seventy-rated players: no hole, only a far better player on offer.
+    for (index, position) in [
+        (0, Position::Goalkeeper),
+        (1, Position::LeftBack),
+        (2, Position::CenterBack),
+        (3, Position::CenterBack),
+        (4, Position::RightBack),
+        (5, Position::LeftMidfielder),
+        (6, Position::CentralMidfielder),
+        (7, Position::CentralMidfielder),
+        (8, Position::RightMidfielder),
+        (9, Position::Striker),
+        (10, Position::Striker),
+        (11, Position::Forward),
+    ] {
+        let mut starter = make_player(&format!("eng-big-starter-{index}"));
+        starter.team_id = Some("eng-big".to_string());
+        starter.position = position;
+        starter.date_of_birth = "1997-01-01".to_string();
+        starter.market_value = 0;
+        starter.transfer_listed = false;
+        game.players.push(starter);
+    }
+    for player in &mut game.players {
+        if player.team_id.as_deref() == Some("eng-big") {
+            rate(player, 70);
+        }
+    }
+    only_buyer_funded(&mut game, "eng-big");
+    game
+}
+
+/// A club in the summer window with no hole in its squad shops for a clear upgrade; the same club
+/// in January, mid-table, does not: the winter window is for repairs, and a balanced club may do
+/// nothing.
+#[test]
+fn a_balanced_club_does_nothing_in_january_where_it_would_shop_in_august() {
+    let mut summer = rich_club_and_a_far_better_player();
+    set_days_left(&mut summer, 20);
+    evaluate_transfer_market(&mut summer);
+    assert_eq!(owner(&summer, "french-star").as_deref(), Some("eng-big"));
+
+    let mut winter = rich_club_and_a_far_better_player();
+    make_it_january(&mut winter, 20);
+    evaluate_transfer_market(&mut winter);
+    assert_eq!(
+        owner(&winter, "french-star").as_deref(),
+        Some("fra-seller"),
+        "no hole, no pressure: nothing is bought in January"
+    );
+}
+
+/// A club that has lost its goalkeepers still signs one in January: a real hole is what the
+/// winter window is for.
+#[test]
+fn a_club_with_a_hole_still_repairs_it_in_january() {
+    let mut keeper = make_player("keeper");
+    keeper.position = Position::Goalkeeper;
+    keeper.team_id = Some("seller".to_string());
+    keeper.transfer_listed = true;
+    keeper.ovr = 62;
+    keeper.market_value = 1_000_000;
+    keeper.date_of_birth = "1998-01-01".to_string();
+    let mut game = world(
+        vec![
+            club("needy", "England", 600, 50_000_000),
+            club("seller", "England", 600, 0),
+        ],
+        vec![keeper],
+    );
+    game.players.retain(|player| {
+        !(player.team_id.as_deref() == Some("needy") && player.position == Position::Goalkeeper)
+    });
+    only_buyer_funded(&mut game, "needy");
+    make_it_january(&mut game, 20);
+
+    evaluate_transfer_market(&mut game);
+
+    assert_eq!(owner(&game, "keeper").as_deref(), Some("needy"));
+}
+
 /// B. A small club keeps to its own market when the foreign option is only a little better, and
 /// goes abroad when its own market has nothing and the foreign option is a great deal better:
 /// geography weighs, it does not decide.

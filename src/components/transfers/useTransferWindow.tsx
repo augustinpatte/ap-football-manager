@@ -3,6 +3,11 @@ import type { ComponentProps } from "react";
 import type { Badge } from "../ui";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "../../lib/dateFormatting";
+import {
+  agreedDealsLine,
+  nextWindowLine,
+  transferWindowBadgeText,
+} from "../../lib/transferWindowText";
 function parseDateOnlyMs(value: string | null | undefined): number | null {
   if (!value) {
     return null;
@@ -62,6 +67,9 @@ export function useTransferWindow({ gameState }: Input) {
               count: transferWindow.days_until_opens,
             })
           : t("season.windowClosed");
+  const transferWindowBadge = transferWindowBadgeText(t, transferWindow);
+  const nextTransferWindowLine = nextWindowLine(t, transferWindow, i18n.language);
+  const agreedDealsRegistrationLine = agreedDealsLine(t, transferWindow, i18n.language);
   const isTransferWindowClosed = transferWindow.status === "Closed";
   const transferWindowBlocksRegistration = isTransferWindowClosed && !closedWindowRegistrationDate;
   const transferWindowBlockingTitle = transferWindowBlocksRegistration
@@ -91,6 +99,9 @@ export function useTransferWindow({ gameState }: Input) {
     loanRegistrationDate,
     transferWindowVariant,
     transferWindowSummary,
+    transferWindowBadge,
+    nextTransferWindowLine,
+    agreedDealsRegistrationLine,
     isTransferWindowClosed,
     transferWindowBlocksRegistration,
     transferWindowBlockingTitle,

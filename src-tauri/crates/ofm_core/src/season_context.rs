@@ -1,19 +1,36 @@
 use crate::end_of_season::{is_league_complete, is_season_complete};
 use crate::game::Game;
-use chrono::{Datelike, Duration, NaiveDate};
+use chrono::NaiveDate;
 use domain::league::League;
-use domain::season::{SeasonContext, SeasonPhase, TransferWindowContext, TransferWindowStatus};
-
-const TRANSFER_WINDOW_PRESEASON_DAYS: i64 = 30;
-const TRANSFER_WINDOW_POST_START_DAYS: i64 = 30;
+use domain::season::{SeasonContext, SeasonPhase, TransferWindowContext};
 
 pub fn refresh_game_context(game: &mut Game) {
+    pin_transfer_calendar(game);
     game.season_context = derive_season_context(game);
+}
+
+/// Fixes the world's transfer calendar the first time the user's league has a published season
+/// start, and never touches it again: from then on no fixture, postponement, change of club or
+/// reload can move a window.
+fn pin_transfer_calendar(game: &mut Game) {
+    if game.transfer_calendar_anchor.is_some() {
+        return;
+    }
+    let anchor = game
+        .league
+        .as_ref()
+        .and_then(|league| league_boundary_date(league, Boundary::Start));
+    game.transfer_calendar_anchor = anchor.map(format_date);
 }
 
 pub fn derive_season_context(game: &Game) -> SeasonContext {
     let Some(league) = &game.league else {
-        return SeasonContext::default();
+        // No league to read a season from, but a career that already pinned its calendar still
+        // has windows: they hang from the pinned date, not from the fixtures.
+        return SeasonContext {
+            transfer_window: window_context(game, None, game.clock.current_date.date_naive()),
+            ..SeasonContext::default()
+        };
     };
 
     let season_start = league_boundary_date(league, Boundary::Start);
@@ -33,7 +50,7 @@ pub fn derive_season_context(game: &Game) -> SeasonContext {
         (days >= 0).then_some(days)
     });
 
-    let transfer_window = derive_transfer_window_context(current_date, season_start);
+    let transfer_window = window_context(game, season_start, current_date);
 
     SeasonContext {
         phase,
@@ -86,78 +103,33 @@ fn league_has_started(league: &League) -> bool {
         })
 }
 
-fn derive_transfer_window_context(
-    current_date: NaiveDate,
+/// The date the world's transfer calendar hangs from: the one the career already carries, else
+/// the season start the user's league has published (an old save's first refresh, or a career
+/// whose league has no fixtures yet, which then has no window at all).
+fn calendar_anchor(game: &Game, season_start: Option<NaiveDate>) -> Option<NaiveDate> {
+    game.transfer_calendar_anchor
+        .as_deref()
+        .and_then(|stored| NaiveDate::parse_from_str(stored, "%Y-%m-%d").ok())
+        .or(season_start)
+}
+
+fn window_context(
+    game: &Game,
     season_start: Option<NaiveDate>,
+    current_date: NaiveDate,
 ) -> TransferWindowContext {
-    let Some(mut window_season_start) = season_start else {
-        return TransferWindowContext::default();
-    };
-
-    let mut opens_on = transfer_window_opens_on(window_season_start);
-    let mut closes_on = transfer_window_closes_on(window_season_start);
-
-    while current_date > closes_on {
-        window_season_start = add_year_clamped(window_season_start);
-        opens_on = transfer_window_opens_on(window_season_start);
-        closes_on = transfer_window_closes_on(window_season_start);
-    }
-
-    let (status, days_until_opens, days_remaining) = if current_date < opens_on {
-        (
-            TransferWindowStatus::Closed,
-            Some((opens_on - current_date).num_days()),
-            None,
-        )
-    } else if current_date > closes_on {
-        (TransferWindowStatus::Closed, None, None)
-    } else {
-        let remaining = (closes_on - current_date).num_days();
-        let status = if remaining == 0 {
-            TransferWindowStatus::DeadlineDay
-        } else {
-            TransferWindowStatus::Open
-        };
-        (status, None, Some(remaining))
-    };
-
-    TransferWindowContext {
-        status,
-        opens_on: Some(format_date(opens_on)),
-        closes_on: Some(format_date(closes_on)),
-        days_until_opens,
-        days_remaining,
-    }
+    calendar_anchor(game, season_start).map_or_else(TransferWindowContext::default, |anchor| {
+        crate::transfer_windows::derive_window_context(anchor, current_date)
+    })
 }
 
 fn format_date(date: NaiveDate) -> String {
     date.format("%Y-%m-%d").to_string()
 }
 
-fn transfer_window_opens_on(season_start: NaiveDate) -> NaiveDate {
-    season_start - Duration::days(TRANSFER_WINDOW_PRESEASON_DAYS)
-}
-
-fn transfer_window_closes_on(season_start: NaiveDate) -> NaiveDate {
-    season_start + Duration::days(TRANSFER_WINDOW_POST_START_DAYS)
-}
-
-fn add_year_clamped(date: NaiveDate) -> NaiveDate {
-    let target_year = date.year() + 1;
-    date.with_year(target_year).unwrap_or_else(|| {
-        NaiveDate::from_ymd_opt(target_year, date.month(), 1)
-            .and_then(|first_of_month| {
-                first_of_month
-                    .checked_add_months(chrono::Months::new(1))
-                    .and_then(|next_month| next_month.checked_sub_signed(Duration::days(1)))
-            })
-            .expect("target year and month should produce a valid date")
-    })
-}
-
 #[cfg(test)]
 mod tests {
-    use super::derive_season_context;
+    use super::{derive_season_context, refresh_game_context};
     use crate::clock::GameClock;
     use crate::game::Game;
     use chrono::{TimeZone, Utc};
@@ -370,14 +342,18 @@ mod tests {
 
         assert_eq!(context.transfer_window.status, TransferWindowStatus::Closed);
         assert_eq!(
+            context.transfer_window.kind,
+            Some(domain::season::TransferWindowKind::Winter)
+        );
+        assert_eq!(
             context.transfer_window.opens_on.as_deref(),
-            Some("2027-07-02")
+            Some("2027-01-01")
         );
         assert_eq!(
             context.transfer_window.closes_on.as_deref(),
-            Some("2027-08-31")
+            Some("2027-01-31")
         );
-        assert_eq!(context.transfer_window.days_until_opens, Some(290));
+        assert_eq!(context.transfer_window.days_until_opens, Some(108));
         assert_eq!(context.transfer_window.days_remaining, None);
     }
 
@@ -482,23 +458,79 @@ mod tests {
         assert_eq!(postponed.transfer_window, unmoved.transfer_window);
         assert_eq!(
             postponed.transfer_window.opens_on.as_deref(),
-            Some("2026-07-16")
+            Some("2026-07-04")
         );
     }
 
     /// Given the same postponed round and a day in the middle of the season
-    /// When the next window is derived
+    /// When the next summer window is derived
     /// Then it opens a year after the published start, not a year after the postponed one.
     #[test]
     fn the_next_windows_dates_do_not_follow_a_postponement_either() {
         let context = derive_season_context(&make_game(
-            (2027, 1, 20),
+            (2027, 3, 20),
             Some(opening_round_postponed("2026-08-15", "2026-08-29")),
         ));
         assert_eq!(context.transfer_window.status, TransferWindowStatus::Closed);
         assert_eq!(
             context.transfer_window.opens_on.as_deref(),
-            Some("2027-07-16")
+            Some("2027-07-04")
+        );
+    }
+
+    /// Given a career whose transfer calendar was pinned from its first league
+    /// When the managed club changes to one in a league on another calendar (its fixtures start
+    ///      in March)
+    /// Then the world's windows do not move: the calendar belongs to the career, not to the club.
+    #[test]
+    fn changing_the_managed_clubs_league_does_not_move_the_worlds_windows() {
+        let mut game = make_game(
+            (2026, 7, 10),
+            Some(make_league(vec![make_fixture(
+                "a",
+                "2026-08-15",
+                FixtureStatus::Scheduled,
+                1,
+            )])),
+        );
+        refresh_game_context(&mut game);
+        let before = game.season_context.transfer_window.clone();
+
+        game.league = Some(make_league(vec![make_fixture(
+            "z",
+            "2026-03-08",
+            FixtureStatus::Completed,
+            1,
+        )]));
+        refresh_game_context(&mut game);
+
+        assert_eq!(game.season_context.transfer_window, before);
+        assert_eq!(game.transfer_calendar_anchor.as_deref(), Some("2026-08-15"));
+    }
+
+    /// Given a save from before the anchor was stored (no anchor, a league with fixtures)
+    /// When it is refreshed
+    /// Then the anchor is pinned from the league's published season start, once.
+    #[test]
+    fn an_old_save_pins_its_calendar_from_its_published_season_start() {
+        let mut game = make_game(
+            (2026, 11, 2),
+            Some(make_league(vec![
+                make_fixture("a", "2026-08-15", FixtureStatus::Completed, 1),
+                make_fixture("b", "2026-12-01", FixtureStatus::Scheduled, 2),
+            ])),
+        );
+        assert_eq!(game.transfer_calendar_anchor, None);
+
+        refresh_game_context(&mut game);
+        assert_eq!(game.transfer_calendar_anchor.as_deref(), Some("2026-08-15"));
+
+        game.league = None;
+        refresh_game_context(&mut game);
+        assert_eq!(
+            game.transfer_calendar_anchor.as_deref(),
+            Some("2026-08-15"),
+            "pinned once, never cleared"
         );
     }
 

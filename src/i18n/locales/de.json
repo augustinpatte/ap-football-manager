@@ -297,7 +297,18 @@
       "Closed": "Fenster Geschlossen",
       "Open": "Fenster Offen",
       "DeadlineDay": "Stichtag"
-    }
+    },
+    "windowKind": {
+      "Summer": "Sommerfenster",
+      "Winter": "Winterfenster"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: offen",
+      "DeadlineDay": "{{window}}: Stichtag"
+    },
+    "windowNext": "Nächstes Fenster: {{window}}, öffnet am {{date}}",
+    "windowDealsRegisterBy": "Vereinbarte Transfers werden innerhalb weniger Tage registriert, spätestens vor Fensterschluss am {{date}}.",
+    "windowDealsRegisterOn": "Jetzt vereinbarte Transfers werden am {{date}} registriert, wenn das {{window}} öffnet."
   },
   "teamSelect": {
     "title": "Wähle Deinen Verein",

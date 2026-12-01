@@ -297,7 +297,18 @@
       "Closed": "Mercato Chiuso",
       "Open": "Mercato Aperto",
       "DeadlineDay": "Ultimo Giorno"
-    }
+    },
+    "windowKind": {
+      "Summer": "Mercato estivo",
+      "Winter": "Mercato invernale"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: aperto",
+      "DeadlineDay": "{{window}}: ultimo giorno"
+    },
+    "windowNext": "Prossimo mercato: {{window}}, apre il {{date}}",
+    "windowDealsRegisterBy": "I trasferimenti concordati vengono registrati entro pochi giorni, sempre prima della chiusura del mercato il {{date}}.",
+    "windowDealsRegisterOn": "I trasferimenti concordati ora vengono registrati il {{date}}, all'apertura del {{window}}."
   },
   "endOfSeason": {
     "seasonComplete": "Stagione conclusa",

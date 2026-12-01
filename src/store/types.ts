@@ -1068,12 +1068,21 @@ export type SeasonPhase = "Preseason" | "InSeason" | "PostSeason";
 
 export type TransferWindowStatus = "Closed" | "Open" | "DeadlineDay";
 
+export type TransferWindowKind = "Summer" | "Winter";
+
+/** The window the clock is in, or the next to open when none is. `opens_on`, `closes_on` and
+ *  `kind` always describe the same window; `following_*` describe the one after it. */
 export interface TransferWindowContextData {
   status: TransferWindowStatus;
   opens_on: string | null;
   closes_on: string | null;
   days_until_opens: number | null;
   days_remaining: number | null;
+  kind?: TransferWindowKind | null;
+  following_opens_on?: string | null;
+  following_kind?: TransferWindowKind | null;
+  /** First day of the registration season the clock is in; moves once a year. */
+  season_started_on?: string | null;
 }
 
 export interface SeasonContextData {

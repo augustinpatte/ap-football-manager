@@ -299,16 +299,21 @@ pub(super) fn make_room(
     refused(Refusal::NoTaker, Stat::NoTaker)
 }
 
-/// How many seniors `club_id` has registered with its academy since the transfer window of this
-/// season opened, read from the players' ledgers: the saved record, so a save and a reload, a
-/// second window sweep or a later day cannot reset it. The window opens once a season, so its
-/// opening is the season's start for this purpose; a world that does not say when it opened is
-/// counted from the beginning of every ledger, which can only make the limit stricter.
+/// How many seniors `club_id` has registered with its academy since the registration season began
+/// (the opening of its summer window, `TransferWindowContext::season_started_on`), read from the
+/// players' ledgers: the saved record, so a save and a reload, a second window sweep or a later
+/// day cannot reset it. The boundary is the season's, not the open window's: the winter window
+/// belongs to the same season as the summer one before it and leaves the allowance spent. A world
+/// that does not say when its season began is counted from the beginning of every ledger, which
+/// can only make the limit stricter.
 fn seasons_reassignments(game: &Game, club_id: &str) -> usize {
     reassignments_since(
         game,
         club_id,
-        game.season_context.transfer_window.opens_on.as_deref(),
+        game.season_context
+            .transfer_window
+            .season_started_on
+            .as_deref(),
     )
 }
 

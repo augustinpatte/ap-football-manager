@@ -297,7 +297,18 @@
       "Closed": "Okno uzavřeno",
       "Open": "Okno otevřeno",
       "DeadlineDay": "Uzávěrka přestupů"
-    }
+    },
+    "windowKind": {
+      "Summer": "Letní přestupové okno",
+      "Winter": "Zimní přestupové okno"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: otevřeno",
+      "DeadlineDay": "{{window}}: poslední den"
+    },
+    "windowNext": "Další okno: {{window}}, otevře se {{date}}",
+    "windowDealsRegisterBy": "Dohodnuté přestupy se registrují během několika dní, vždy před uzavřením okna {{date}}.",
+    "windowDealsRegisterOn": "Přestupy dohodnuté nyní se zaregistrují {{date}}, až se otevře okno ({{window}})."
   },
   "teamSelect": {
     "title": "Vyberte si klub",

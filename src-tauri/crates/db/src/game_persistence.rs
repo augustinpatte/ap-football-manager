@@ -157,6 +157,7 @@ fn write_game_to_connection(
             } else {
                 String::new()
             },
+            transfer_calendar_anchor: game.transfer_calendar_anchor.clone(),
             available_staff_market_last_activity_date: game
                 .available_staff_market_last_activity_date
                 .clone(),
@@ -426,6 +427,7 @@ impl GamePersistenceReader {
             scouting_dossier,
             board_objectives,
             season_context: domain::season::SeasonContext::default(),
+            transfer_calendar_anchor: meta.transfer_calendar_anchor.clone(),
             days_since_last_job_offer: meta.days_since_last_job_offer,
             // Unreadable or absent reads as native: a damaged scale never stops a career loading,
             // and an old one is never given a newer world's.
@@ -596,6 +598,7 @@ mod tests {
             legacy_tactics_imported: false,
             days_since_last_job_offer: None,
             value_scale_json: String::new(),
+            transfer_calendar_anchor: None,
         }
     }
 
@@ -704,6 +707,49 @@ mod tests {
                 .value_scale
                 .is_calibrated()
         );
+    }
+
+    /// Given a career whose transfer calendar was pinned from its first season,
+    /// When it is saved and loaded through the real database path,
+    /// Then the anchor and every window derived from it come back identical, so a reload can
+    ///      neither move a window nor hand a club its seasonal allowance back.
+    #[test]
+    fn a_careers_transfer_calendar_survives_a_save_and_load() {
+        let db = GameDatabase::open_in_memory().unwrap();
+        let mut game = sample_game_with_clock(2026, 20);
+        game.transfer_calendar_anchor = Some("2026-08-12".to_string());
+        ofm_core::season_context::refresh_game_context(&mut game);
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(
+            loaded.transfer_calendar_anchor.as_deref(),
+            Some("2026-08-12")
+        );
+        assert_eq!(
+            loaded.season_context.transfer_window,
+            game.season_context.transfer_window
+        );
+        assert!(loaded.season_context.transfer_window.kind.is_some());
+    }
+
+    /// Given a save from before the anchor was stored (NULL),
+    /// When it is loaded,
+    /// Then the career has no pinned calendar yet and pins it on its first day played, instead of
+    ///      failing to open.
+    #[test]
+    fn a_save_without_a_stored_calendar_loads_unpinned() {
+        let db = GameDatabase::open_in_memory().unwrap();
+        let game = sample_game_with_clock(2026, 1);
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+        db.conn()
+            .execute("UPDATE game_meta SET transfer_calendar_anchor = NULL", [])
+            .unwrap();
+
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(loaded.transfer_calendar_anchor, None);
     }
 
     /// Given a save from before scales were stored (NULL) or one whose scale is damaged,

@@ -568,6 +568,7 @@ mod tests {
                 legacy_tactics_imported: false,
                 days_since_last_job_offer: None,
                 value_scale_json: String::new(),
+                transfer_calendar_anchor: None,
             },
         )
         .unwrap();
@@ -697,6 +698,7 @@ mod tests {
                 legacy_tactics_imported: false,
                 days_since_last_job_offer: None,
                 value_scale_json: String::new(),
+                transfer_calendar_anchor: None,
             },
         )
         .unwrap();

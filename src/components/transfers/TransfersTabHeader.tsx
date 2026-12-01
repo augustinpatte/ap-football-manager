@@ -8,8 +8,10 @@ type TransfersBudgetHeaderProps = {
     | "myTeam"
     | "t"
     | "transferWindowVariant"
-    | "transferWindow"
+    | "transferWindowBadge"
     | "transferWindowSummary"
+    | "nextTransferWindowLine"
+    | "agreedDealsRegistrationLine"
     | "weeklyWageBudget"
     | "myListedPlayers"
   >;
@@ -23,8 +25,10 @@ export function TransfersBudgetHeader({ state }: TransfersBudgetHeaderProps) {
     myTeam,
     t,
     transferWindowVariant,
-    transferWindow,
+    transferWindowBadge,
     transferWindowSummary,
+    nextTransferWindowLine,
+    agreedDealsRegistrationLine,
     weeklyWageBudget,
     myListedPlayers,
   } = state;
@@ -39,13 +43,19 @@ export function TransfersBudgetHeader({ state }: TransfersBudgetHeaderProps) {
                 {t("transfers.centre")}
               </h2>
               <Badge variant={transferWindowVariant} size="sm">
-                {t(`season.transferWindowStatus.${transferWindow.status}`)}
+                {transferWindowBadge}
               </Badge>
             </div>
             <p className="text-gray-300 dark:text-gray-300 text-xs mt-0.5">
               {t("transfers.transferWindow", { team: myTeam.name })}
             </p>
             <p className="text-gray-500 text-xs mt-1">{transferWindowSummary}</p>
+            {nextTransferWindowLine && (
+              <p className="text-gray-400 text-xs mt-0.5">{nextTransferWindowLine}</p>
+            )}
+            {agreedDealsRegistrationLine && (
+              <p className="text-gray-400 text-xs mt-0.5">{agreedDealsRegistrationLine}</p>
+            )}
           </div>
           <div className="hidden md:flex gap-4">
             <div className="bg-white/5 rounded-xl px-4 py-2 text-center">

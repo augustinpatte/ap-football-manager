@@ -1438,11 +1438,15 @@ mod tests {
     }
 
     fn contract_end_loan_game(user_is_parent: bool) -> Game {
+        contract_loan_game_ending(user_is_parent, "2026-04-12")
+    }
+
+    fn contract_loan_game_ending(user_is_parent: bool, contract_end: &str) -> Game {
         let mut game = make_game();
         let player = &mut game.players[0];
         player.team_id = Some(if user_is_parent { "team1" } else { "team2" }.to_string());
         player.loan_listed = true;
-        player.stage_contract_end(Some("2026-04-12".to_string()));
+        player.stage_contract_end(Some(contract_end.to_string()));
         player.stage_wage(1_000);
         player.adopt_legacy_contract();
 
@@ -1603,6 +1607,50 @@ mod tests {
                 .filter(|entry| { entry.kind == domain::player::PlayerMovementKind::LoanStart })
                 .count(),
             1,
+        );
+    }
+
+    /// Given a career whose calendar is pinned and a loan agreed in December, with the market shut
+    /// When the winter window opens on 1 January and the days of January pass
+    /// Then the loan registers on the first day, once, ending on the agreed date: the next window
+    ///      is the winter one, not next summer's.
+    #[test]
+    fn a_loan_agreed_in_december_registers_when_the_winter_window_opens() {
+        let mut game = contract_loan_game_ending(false, "2027-06-30");
+        game.transfer_calendar_anchor = Some("2026-08-12".to_string());
+        game.clock.current_date = Utc.with_ymd_and_hms(2026, 12, 10, 12, 0, 0).unwrap();
+        crate::season_context::refresh_game_context(&mut game);
+        assert_eq!(
+            game.season_context.transfer_window.status,
+            TransferWindowStatus::Closed
+        );
+
+        super::make_loan_offer(&mut game, "player-award", "2027-05-31", 100, None).unwrap();
+        assert!(game.players[0].active_loan.is_none());
+        game.clock.current_date = Utc.with_ymd_and_hms(2026, 12, 31, 12, 0, 0).unwrap();
+        crate::season_context::refresh_game_context(&mut game);
+        super::process_pending_loan_registrations(&mut game);
+        assert!(game.players[0].active_loan.is_none(), "the market is shut");
+
+        for day in 1..=5 {
+            game.clock.current_date = Utc.with_ymd_and_hms(2027, 1, day, 12, 0, 0).unwrap();
+            crate::season_context::refresh_game_context(&mut game);
+            super::process_pending_loan_registrations(&mut game);
+        }
+
+        assert_eq!(game.players[0].team_id.as_deref(), Some("team1"));
+        assert_eq!(
+            game.players[0].active_loan.as_ref().unwrap().end_date,
+            "2027-05-31"
+        );
+        assert_eq!(
+            game.players[0]
+                .movement_history
+                .iter()
+                .filter(|entry| entry.kind == domain::player::PlayerMovementKind::LoanStart)
+                .count(),
+            1,
+            "registered once"
         );
     }
 

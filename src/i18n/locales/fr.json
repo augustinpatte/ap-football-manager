@@ -297,7 +297,18 @@
       "Closed": "Mercato Fermé",
       "Open": "Mercato Ouvert",
       "DeadlineDay": "Dernier Jour"
-    }
+    },
+    "windowKind": {
+      "Summer": "Mercato d'été",
+      "Winter": "Mercato d'hiver"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}} : ouvert",
+      "DeadlineDay": "{{window}} : dernier jour"
+    },
+    "windowNext": "Prochain mercato : {{window}}, ouverture le {{date}}",
+    "windowDealsRegisterBy": "Les transferts convenus sont enregistrés en quelques jours, toujours avant la fermeture du mercato le {{date}}.",
+    "windowDealsRegisterOn": "Les transferts convenus maintenant seront enregistrés le {{date}}, à l'ouverture du {{window}}."
   },
   "teamSelect": {
     "title": "Choisissez Votre Club",

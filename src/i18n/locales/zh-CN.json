@@ -297,7 +297,18 @@
       "Closed": "窗口关闭",
       "Open": "窗口开启",
       "DeadlineDay": "截止日"
-    }
+    },
+    "windowKind": {
+      "Summer": "夏季转会窗口",
+      "Winter": "冬季转会窗口"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}：开放",
+      "DeadlineDay": "{{window}}：截止日"
+    },
+    "windowNext": "下一个窗口：{{window}}，{{date}} 开启",
+    "windowDealsRegisterBy": "已达成的交易会在几天内登记，且一定在窗口于 {{date}} 关闭之前完成。",
+    "windowDealsRegisterOn": "现在达成的交易将在 {{date}} {{window}}开启时登记。"
   },
   "teamSelect": {
     "title": "选择您的俱乐部",

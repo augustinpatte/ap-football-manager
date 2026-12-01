@@ -297,7 +297,18 @@
       "Closed": "Окно закрыто",
       "Open": "Окно открыто",
       "DeadlineDay": "День дедлайна"
-    }
+    },
+    "windowKind": {
+      "Summer": "Летнее окно",
+      "Winter": "Зимнее окно"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: открыто",
+      "DeadlineDay": "{{window}}: последний день"
+    },
+    "windowNext": "Следующее окно: {{window}}, откроется {{date}}",
+    "windowDealsRegisterBy": "Согласованные сделки оформляются в течение нескольких дней и всегда до закрытия окна {{date}}.",
+    "windowDealsRegisterOn": "Сделки, согласованные сейчас, будут оформлены {{date}}, с открытием окна ({{window}})."
   },
   "teamSelect": {
     "title": "Выберите клуб",

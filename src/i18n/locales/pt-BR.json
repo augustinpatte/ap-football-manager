@@ -297,7 +297,18 @@
       "Closed": "Janela Fechada",
       "Open": "Janela Aberta",
       "DeadlineDay": "Dia Final"
-    }
+    },
+    "windowKind": {
+      "Summer": "Janela de verão",
+      "Winter": "Janela de inverno"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: aberta",
+      "DeadlineDay": "{{window}}: dia final"
+    },
+    "windowNext": "Próxima janela: {{window}}, abre em {{date}}",
+    "windowDealsRegisterBy": "Negócios acordados são registrados em poucos dias, sempre antes do fechamento da janela em {{date}}.",
+    "windowDealsRegisterOn": "Negócios acordados agora são registrados em {{date}}, quando a {{window}} abrir."
   },
   "teamSelect": {
     "title": "Escolha Seu Clube",

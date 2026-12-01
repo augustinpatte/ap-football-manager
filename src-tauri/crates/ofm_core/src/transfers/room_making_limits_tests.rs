@@ -23,7 +23,7 @@ const WINDOW_OPENED: &str = "2026-07-04";
 /// academy, with the planned depth of three keepers left once he goes.
 fn world_with_a_reassignable_youngster() -> Game {
     let mut game = world();
-    game.season_context.transfer_window.opens_on = Some(WINDOW_OPENED.to_string());
+    game.season_context.transfer_window.season_started_on = Some(WINDOW_OPENED.to_string());
     // Nobody wants a keeper: the taker's list is full.
     pad(&mut game, TAKER, 30);
     game.players
@@ -179,8 +179,8 @@ fn a_postponed_opening_round_does_not_give_a_club_its_allowance_back() {
     crate::season_context::refresh_game_context(&mut game);
     assert_eq!(
         game.season_context.transfer_window.opens_on.as_deref(),
-        Some("2026-07-11"),
-        "the window opens thirty days before the published opening, not the postponed one"
+        Some("2026-06-29"),
+        "the window opens forty-two days before the published opening, not the postponed one"
     );
     record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
 
@@ -206,7 +206,7 @@ fn a_reload_after_a_postponement_keeps_the_seasons_boundary() {
     crate::season_context::refresh_game_context(&mut game);
 
     assert_eq!(game.season_context.transfer_window, before);
-    assert_eq!(before.opens_on.as_deref(), Some("2026-07-11"));
+    assert_eq!(before.opens_on.as_deref(), Some("2026-06-29"));
 }
 
 /// Given the same club and the same July reassignment but a calendar that never moved
@@ -219,13 +219,50 @@ fn an_unmoved_opening_round_leaves_the_same_allowance_spent() {
     crate::season_context::refresh_game_context(&mut game);
     assert_eq!(
         game.season_context.transfer_window.opens_on.as_deref(),
-        Some("2026-07-11")
+        Some("2026-06-29")
     );
     record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
 
     sweep(&mut game);
 
     assert_eq!(reassignments_of(&game, BUYER), 1);
+}
+
+/// Given a club that registered its season's reassignment in the summer window
+/// When the winter window opens in January and the full club again needs room with no taker
+/// Then the allowance is still spent: a season has one summer and one winter window and one
+///      allowance, and the window that opens in January must not read as a new season.
+#[test]
+fn the_winter_window_does_not_give_a_club_its_allowance_back() {
+    let mut game = world_with_a_reassignable_youngster();
+    game.league = Some(league_whose_opening_round_was_postponed_to("2026-08-10"));
+    crate::season_context::refresh_game_context(&mut game);
+    record_reassignment(&mut game, "buyer-bench-2", BUYER, "2026-07-20");
+    game.clock = crate::clock::GameClock::new(
+        chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2027, 1, 12, 12, 0, 0).unwrap(),
+    );
+    crate::season_context::refresh_game_context(&mut game);
+    let window = &game.season_context.transfer_window;
+    assert_eq!(
+        window.kind,
+        Some(domain::season::TransferWindowKind::Winter)
+    );
+    assert_eq!(window.opens_on.as_deref(), Some("2027-01-01"));
+    assert_eq!(
+        window.season_started_on.as_deref(),
+        Some("2026-06-29"),
+        "the season began in the summer, not when the winter window opened"
+    );
+
+    sweep(&mut game);
+
+    assert_eq!(role_of(&game, SURPLUS_KEEPER), SquadRole::Senior);
+    assert_eq!(club_of(&game, SIGNING), Some("seller"));
+    assert_eq!(
+        reassignments_of(&game, BUYER),
+        1,
+        "no second move in January"
+    );
 }
 
 /// Given the allowance spent in one season and the next season's league opening a year later
@@ -251,9 +288,13 @@ fn the_allowance_resets_at_the_next_seasons_boundary() {
     crate::season_context::refresh_game_context(&mut game);
     assert_eq!(
         game.season_context.transfer_window.opens_on.as_deref(),
-        Some("2027-07-11")
+        Some("2027-06-29")
     );
-    let since = game.season_context.transfer_window.opens_on.clone();
+    let since = game
+        .season_context
+        .transfer_window
+        .season_started_on
+        .clone();
     let counted = game
         .players
         .iter()
@@ -335,7 +376,7 @@ fn the_limit_survives_a_save_and_reload() {
 #[test]
 fn a_reassignment_is_not_made_while_a_sale_is_possible() {
     let mut game = world();
-    game.season_context.transfer_window.opens_on = Some(WINDOW_OPENED.to_string());
+    game.season_context.transfer_window.season_started_on = Some(WINDOW_OPENED.to_string());
     // A fourth keeper, so the planned depth would let the club register him with the academy: only
     // the order (sale first) keeps him out of it.
     game.players
@@ -374,7 +415,7 @@ fn a_reassignment_is_not_made_while_a_sale_is_possible() {
 #[test]
 fn a_reassignment_never_takes_a_group_below_the_depth_the_club_plans_for() {
     let mut game = world();
-    game.season_context.transfer_window.opens_on = Some(WINDOW_OPENED.to_string());
+    game.season_context.transfer_window.season_started_on = Some(WINDOW_OPENED.to_string());
     pad(&mut game, TAKER, 30);
     player_mut(&mut game, SURPLUS_KEEPER).date_of_birth = "2006-03-01".to_string();
 
@@ -472,7 +513,7 @@ const LEFT_BACK: &str = "seller-lb-80";
 /// spends two) no longer fits under the cap.
 fn world_in_which_a_rival_buys_first() -> Game {
     let mut game = world();
-    game.season_context.transfer_window.opens_on = Some(WINDOW_OPENED.to_string());
+    game.season_context.transfer_window.season_started_on = Some(WINDOW_OPENED.to_string());
     let day = u64::try_from(chrono::Datelike::num_days_from_ce(
         &game.clock.current_date.date_naive(),
     ))
@@ -577,7 +618,7 @@ const STRIKER_SIGNING: &str = "seller-st-new";
 /// club could register with the academy to make the place.
 fn one_striker_world(signing_ovr: u8) -> Game {
     let mut game = world();
-    game.season_context.transfer_window.opens_on = Some(WINDOW_OPENED.to_string());
+    game.season_context.transfer_window.season_started_on = Some(WINDOW_OPENED.to_string());
     game.players.retain(|player| {
         player.id != SIGNING
             && !(player.team_id.as_deref() == Some(BUYER)

@@ -128,6 +128,12 @@ pub struct Game {
     pub board_objectives: Vec<BoardObjective>,
     #[serde(default)]
     pub season_context: SeasonContext,
+    /// The season-start date the world's transfer windows are laid out from
+    /// (`transfer_windows`), `YYYY-MM-DD`. Pinned once, by the first refresh that finds a
+    /// published season start, and carried forward a year at a time; `None` until then, which an
+    /// old save also reads as. Persistence is `game_meta.transfer_calendar_anchor`.
+    #[serde(default)]
+    pub transfer_calendar_anchor: Option<String>,
     #[serde(default)]
     pub days_since_last_job_offer: Option<u32>,
     #[serde(default)]
@@ -321,6 +327,7 @@ impl Game {
             scouting_dossier: Default::default(),
             board_objectives: vec![],
             season_context: SeasonContext::default(),
+            transfer_calendar_anchor: None,
             days_since_last_job_offer: None,
             available_staff_market_last_activity_date: None,
             delegation: domain::delegation::DelegationState::default(),

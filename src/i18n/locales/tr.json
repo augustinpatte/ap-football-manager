@@ -297,7 +297,18 @@
       "Closed": "Dönem Kapalı",
       "Open": "Dönem Açık",
       "DeadlineDay": "Son Gün"
-    }
+    },
+    "windowKind": {
+      "Summer": "Yaz transfer dönemi",
+      "Winter": "Kış transfer dönemi"
+    },
+    "transferWindowKindStatus": {
+      "Open": "{{window}}: açık",
+      "DeadlineDay": "{{window}}: son gün"
+    },
+    "windowNext": "Sonraki dönem: {{window}}, {{date}} tarihinde açılıyor",
+    "windowDealsRegisterBy": "Anlaşılan transferler birkaç gün içinde, her zaman dönem {{date}} tarihinde kapanmadan önce tescil edilir.",
+    "windowDealsRegisterOn": "Şimdi anlaşılan transferler, {{window}} açıldığında, {{date}} tarihinde tescil edilir."
   },
   "teamSelect": {
     "title": "Kulübünü Seç",

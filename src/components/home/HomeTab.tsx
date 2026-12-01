@@ -23,6 +23,7 @@ import HomeRecentMessagesCard from "./HomeRecentMessagesCard";
 import HomeSquadOverviewCard from "./HomeSquadOverviewCard";
 import HomeSeasonStatusCard from "./HomeSeasonStatusCard";
 import HomeUnavailablePlayersCard from "./HomeUnavailablePlayersCard";
+import { nextWindowLine, transferWindowBadgeText } from "../../lib/transferWindowText";
 import { isMessageVisible } from "../../utils/newsVisibility";
 import {
   Dumbbell,
@@ -215,6 +216,8 @@ export default function HomeTab({
           seasonStartLabel={seasonStartLabel}
           daysUntilSeasonStart={seasonContext.days_until_season_start}
           transferWindowStatus={transferWindow.status}
+          transferWindowBadge={transferWindowBadgeText(t, transferWindow)}
+          nextTransferWindowLine={nextWindowLine(t, transferWindow, lang)}
           transferWindowVariant={transferWindowVariant}
           transferWindowSummary={transferWindowSummary}
           transferWindowOpensOn={transferWindow.opens_on}

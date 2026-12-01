@@ -9,6 +9,8 @@ interface HomeSeasonStatusCardProps {
   seasonStartLabel: string | null;
   daysUntilSeasonStart: number | null;
   transferWindowStatus: string;
+  transferWindowBadge: string;
+  nextTransferWindowLine: string | null;
   transferWindowVariant: "danger" | "success" | "neutral";
   transferWindowSummary: string;
   transferWindowOpensOn: string | null;
@@ -21,6 +23,8 @@ export default function HomeSeasonStatusCard({
   seasonStartLabel,
   daysUntilSeasonStart,
   transferWindowStatus,
+  transferWindowBadge,
+  nextTransferWindowLine,
   transferWindowVariant,
   transferWindowSummary,
   transferWindowOpensOn,
@@ -47,7 +51,7 @@ export default function HomeSeasonStatusCard({
                 {t(`season.phases.${phase}`)}
               </Badge>
               <Badge variant={transferWindowVariant} size="sm">
-                {t(`season.transferWindowStatus.${transferWindowStatus}`)}
+                {transferWindowBadge}
               </Badge>
             </div>
             <p className="text-sm text-gray-700 dark:text-gray-300">{t("season.preseasonFocus")}</p>
@@ -88,6 +92,11 @@ export default function HomeSeasonStatusCard({
                           date: formatDateShort(transferWindowClosesOn, lang),
                         })
                       : transferWindowSummary}
+                </p>
+              )}
+              {nextTransferWindowLine && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {nextTransferWindowLine}
                 </p>
               )}
             </div>
