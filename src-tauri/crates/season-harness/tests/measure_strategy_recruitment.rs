@@ -27,9 +27,7 @@ use std::collections::{HashMap, HashSet};
 
 use domain::player::{PlayerMovementKind, SquadRole};
 use ofm_core::game::Game;
-use ofm_core::transfers::{
-    enable_deal_log, set_legacy_prospect_valuation, strategy_reports, take_deal_log,
-};
+use ofm_core::transfers::{enable_deal_log, strategy_reports, take_deal_log};
 use season_harness::driver::{RunOptions, SeasonObserver, run_seasons};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
 
@@ -280,9 +278,6 @@ fn strategy_recruitment_lines() {
         "STRATDEAL|seed|season|buyer|youth_focus|age|potential_gap|pool_size|pool_young|shortlist_size|shortlist_young"
     );
     println!("STRATCLUB|seed|season|club|youth_focus|means|ambition|reputation|seniors|loans");
-    // `APFM_LEGACY_PROSPECT=1` values a prospect's ceiling as clubs did before the correction, so
-    // one binary measures both.
-    set_legacy_prospect_valuation(std::env::var_os("APFM_LEGACY_PROSPECT").is_some());
     for seed in seeds_from_env() {
         let mut game = build_fm24_career(&path, LENS, seed).expect("the career builds");
         game.active_region_ids.clear();

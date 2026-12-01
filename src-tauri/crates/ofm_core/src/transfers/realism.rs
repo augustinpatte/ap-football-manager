@@ -288,19 +288,6 @@ const UNWANTED_CLOSING_DISCOUNT: f64 = 0.36;
 pub(crate) const ASKING_MIN: f64 = 0.50;
 pub(crate) const ASKING_MAX: f64 = 1.60;
 
-/// The premium on a young player whose ceiling is well above his rating, as a multiple of his value:
-/// what a seller adds to its price for the player he may become (up to a tenth at a gap of twenty),
-/// and the most a club that builds around its young players adds to its own valuation of one
-/// (`CeilingFacts::prospect_valued`). One rule, so a club's valuation of a ceiling and the price
-/// asked for it are measured the same way.
-pub(crate) fn prospect_premium(age: i32, potential_gap: i32) -> f64 {
-    if age <= 23 && potential_gap >= 8 {
-        f64::from(potential_gap.min(20)) / 200.0
-    } else {
-        0.0
-    }
-}
-
 /// What the seller wants, as a multiple of the value, bounded to [`ASKING_MIN`]..[`ASKING_MAX`].
 pub(crate) fn asking_multiplier(facts: &AskingFacts) -> f64 {
     let pressure = facts.phase.pressure();
@@ -336,7 +323,9 @@ pub(crate) fn asking_multiplier(facts: &AskingFacts) -> f64 {
             0.0
         };
     }
-    m += prospect_premium(facts.age, facts.potential_gap);
+    if facts.age <= 23 && facts.potential_gap >= 8 {
+        m += f64::from(facts.potential_gap.min(20)) / 200.0;
+    }
     if facts.morale <= 40 {
         m -= 0.04;
     }
@@ -389,12 +378,6 @@ pub(crate) struct CeilingFacts {
     /// What the board adds to a valuation for a club that has just come up and must be ready for
     /// its new division (0 for everybody else).
     pub ambition: f64,
-    /// What a club built around its young players adds for the ceiling of a young target: the
-    /// sellers' premium for it (`prospect_premium`) scaled by the club's youth focus; 0 for a club
-    /// with no such lean and for any target who is not a prospect. Without it the valuation read
-    /// only his rating today while the seller priced his ceiling, so a prospect was priced out of
-    /// exactly the clubs that wanted him (GAMEPLAY9 A2).
-    pub prospect_valued: f64,
 }
 
 pub(crate) const CEILING_MIN: f64 = 0.60;
@@ -416,7 +399,7 @@ pub(crate) fn ceiling_multiplier(facts: &CeilingFacts) -> f64 {
     if facts.thin {
         m += 0.10 + 0.10 * pressure;
     }
-    m += facts.ambition + facts.prospect_valued;
+    m += facts.ambition;
     if facts.age >= 30 {
         m -= (0.03 * f64::from(facts.age - 29)).min(0.20);
     }
@@ -724,7 +707,6 @@ mod tests {
             alternatives: 0,
             budget: i64::MAX,
             ambition: 0.0,
-            prospect_valued: 0.0,
         };
         let m = ceiling_multiplier(&facts);
         assert!((CEILING_MIN..=CEILING_MAX).contains(&m));
@@ -1065,7 +1047,6 @@ mod mission12_tests {
             alternatives: 1,
             budget: i64::MAX,
             ambition: 0.0,
-            prospect_valued: 0.0,
         };
         let promoted = CeilingFacts {
             ambition: 0.04,
