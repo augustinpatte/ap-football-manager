@@ -97,6 +97,18 @@ impl Log {
     }
 }
 
+/// A European competition's state, as the probe compares it day to day: fixtures, stage, champion,
+/// prize payments posted, season, the draw's refusal, how many draws were refused.
+type EuroState = (
+    usize,
+    String,
+    Option<String>,
+    usize,
+    u32,
+    Option<String>,
+    u32,
+);
+
 /// Reads the season's picture just before the rollover, and times the days.
 struct Probe {
     log: Log,
@@ -121,20 +133,9 @@ struct Probe {
     rollover_started: Option<Instant>,
     rollover_secs: Vec<f64>,
     rss_mb: Vec<f64>,
+    /// The European competitions as of the previous day.
+    euro_seen: BTreeMap<String, EuroState>,
     /// `market_participation()` at the end of the previous day, and the season's days summed by calendar window.
-    /// The European competitions as of the previous day: (fixtures, stage, champion, payments posted, season).
-    euro_seen: BTreeMap<
-        String,
-        (
-            usize,
-            String,
-            Option<String>,
-            usize,
-            u32,
-            Option<String>,
-            u32,
-        ),
-    >,
     participation_seen: [u64; ofm_core::transfers::PARTICIPATION_COUNTERS],
     participation_by_window:
         BTreeMap<&'static str, [u64; ofm_core::transfers::PARTICIPATION_COUNTERS]>,
