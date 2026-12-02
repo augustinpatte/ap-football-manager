@@ -5199,7 +5199,11 @@
     "refusalTitle": "Tidak bisa dilakukan",
     "nothingChanged": "Tidak ada yang berubah.",
     "unexpected": "Game tidak dapat menyelesaikan tindakan ini dan tidak dapat memastikan apakah tindakan itu berhasil. Periksa halaman tempat Anda berada dan kotak masuk Anda sebelum mencoba lagi. Referensi: {{reference}}.",
-    "unexpectedRead": "Informasi ini tidak dapat dimuat. Tidak ada yang diubah. Coba lagi atau muat ulang halaman. Referensi: {{reference}}."
+    "unexpectedRead": "Informasi ini tidak dapat dimuat. Tidak ada yang diubah. Coba lagi atau muat ulang halaman. Referensi: {{reference}}.",
+    "refreshFailedTitle": "Layar ini tidak dapat diperbarui",
+    "refreshFailedBody": "Anda melihat informasi terakhir yang berhasil dimuat. Informasi ini mungkin sudah usang. Tidak ada yang diubah.",
+    "refreshFailedRetry": "Coba lagi",
+    "refreshFailedReference": "Referensi: {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Laporkan bug",

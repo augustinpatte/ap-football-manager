@@ -5199,7 +5199,11 @@
     "refusalTitle": "Não é possível",
     "nothingChanged": "Nada foi alterado.",
     "unexpected": "O jogo não conseguiu concluir esta ação e não consegue confirmar se ela foi realizada. Confira a página em que você estava e sua caixa de entrada antes de tentar de novo. Referência: {{reference}}.",
-    "unexpectedRead": "Não foi possível carregar esta informação. Nada foi alterado. Tente novamente ou recarregue a página. Referência: {{reference}}."
+    "unexpectedRead": "Não foi possível carregar esta informação. Nada foi alterado. Tente novamente ou recarregue a página. Referência: {{reference}}.",
+    "refreshFailedTitle": "Não foi possível atualizar esta tela",
+    "refreshFailedBody": "Você está vendo a última informação carregada. Ela pode estar desatualizada. Nada foi alterado.",
+    "refreshFailedRetry": "Tentar novamente",
+    "refreshFailedReference": "Referência: {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Relatar um bug",

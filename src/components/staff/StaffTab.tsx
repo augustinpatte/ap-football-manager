@@ -14,7 +14,17 @@ import {
 import { resolveBackendKeyError } from "../../utils/backendI18n";
 import OfferDialog from "./OfferDialog";
 import StaffManagementPanel from "./StaffManagementPanel";
-import { Button, Card, CardBody, Badge, CountryFlag, Dialog, ProgressBar } from "../ui";
+import {
+  Button,
+  Card,
+  CardBody,
+  Badge,
+  CountryFlag,
+  Dialog,
+  ProgressBar,
+  RefreshFailedNotice,
+} from "../ui";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import {
   UserCog,
   Search,
@@ -123,6 +133,8 @@ function ovrRating(s: StaffData): number {
 export default function StaffTab({ gameState, onGameUpdate, onNavigate }: StaffTabProps) {
   const { t, i18n } = useTranslation();
   const { sessionState } = useGameStore();
+  const refresh = useRefreshFailure();
+  const { reportFailure, reportSuccess, attempt } = refresh;
   const [fetchedStaff, setFetchedStaff] = useState<StaffSlice | null>(null);
   // The dashboard alert for waiting proposals sends the manager here; the answers live on the
   // management view, so that is where the tab opens while any are pending.
@@ -149,10 +161,17 @@ export default function StaffTab({ gameState, onGameUpdate, onNavigate }: StaffT
   useEffect(() => {
     if (!teamId) return;
     void getStaff(teamId)
-      .then(setFetchedStaff)
-      // The game state the tab was given already carries the staff, so the lists still draw.
-      .catch((error: unknown) => console.error("Failed to read the staff:", error));
-  }, [teamId]);
+      .then((slice) => {
+        setFetchedStaff(slice);
+        reportSuccess("staff");
+      })
+      // The game state the tab was given already carries the staff, so the lists still draw; the
+      // notice says they may be out of date.
+      .catch((error: unknown) => {
+        console.error("Failed to read the staff:", error);
+        reportFailure("staff", error);
+      });
+  }, [teamId, attempt, reportFailure, reportSuccess]);
 
   // The seats, budget, contract terms and delegation, and the asking wages of free agents: all of
   // it comes from the backend, so it is read again after every change to the game.
@@ -163,18 +182,27 @@ export default function StaffTab({ gameState, onGameUpdate, onNavigate }: StaffT
       .then((fresh) => {
         setOverview(fresh);
         setOverviewError(null);
+        reportSuccess("overview");
       })
       .catch((error: unknown) => {
         console.error("Failed to read the staff overview:", error);
         setOverviewError(resolveBackendKeyError(error, t("staff.mgmt.loadFailed")));
+        reportFailure("overview", error);
       })
       .finally(() => setOverviewPending(false));
     void searchStaffCandidates(null, 0)
-      .then((found) => setCandidates(Object.fromEntries(found.map((c) => [c.staff.id, c]))))
+      .then((found) => {
+        setCandidates(Object.fromEntries(found.map((c) => [c.staff.id, c])));
+        reportSuccess("candidates");
+      })
       // Without asking wages the free agents still list; only the "asks" line is missing.
-      .catch((error: unknown) => console.error("Failed to read the staff candidates:", error));
+      .catch((error: unknown) => {
+        console.error("Failed to read the staff candidates:", error);
+        reportFailure("candidates", error);
+      });
   };
-  useEffect(refreshManagement, [teamId]);
+  // `attempt` is the notice's retry: it asks for everything again.
+  useEffect(refreshManagement, [teamId, attempt]);
   useEffect(() => {
     if (retried && overview) {
       managementRegion.current?.focus();
@@ -249,6 +277,14 @@ export default function StaffTab({ gameState, onGameUpdate, onNavigate }: StaffT
 
   return (
     <div>
+      {/* The management view shows its own, more specific, panel for a failed overview. */}
+      {refresh.failed && !(view === "management" && overviewError) ? (
+        <RefreshFailedNotice
+          className="mb-4"
+          onRetry={refresh.retry}
+          reference={refresh.reference}
+        />
+      ) : null}
       {/* View toggle */}
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <div className="flex gap-2">

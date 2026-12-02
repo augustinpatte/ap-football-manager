@@ -5199,7 +5199,11 @@
     "refusalTitle": "Action impossible",
     "nothingChanged": "Rien n’a été modifié.",
     "unexpected": "Le jeu n’a pas pu terminer cette action et ne peut pas confirmer si elle a abouti. Vérifiez la page où vous étiez et votre boîte de réception avant de réessayer. Référence : {{reference}}.",
-    "unexpectedRead": "Ces informations n’ont pas pu être chargées. Rien n’a été modifié. Réessayez ou rechargez la page. Référence : {{reference}}."
+    "unexpectedRead": "Ces informations n’ont pas pu être chargées. Rien n’a été modifié. Réessayez ou rechargez la page. Référence : {{reference}}.",
+    "refreshFailedTitle": "Actualisation impossible",
+    "refreshFailedBody": "Vous voyez les dernières informations chargées. Elles peuvent être périmées. Rien n’a été modifié.",
+    "refreshFailedRetry": "Réessayer",
+    "refreshFailedReference": "Référence : {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Signaler un bug",

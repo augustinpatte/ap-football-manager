@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { getSquad } from "../services/squadService";
 import type { PlayerData } from "../store/gameStore";
+import type { RefreshFailure } from "./useRefreshFailure";
 
 /**
  * Fetches a team's squad and refetches whenever the team OR the game clock
@@ -13,11 +14,15 @@ import type { PlayerData } from "../store/gameStore";
  * Returns a `[squad, setSquad]` tuple (like `useState`) so callers can also
  * patch the cached squad optimistically after a mutation. `squad` is `null`
  * until the first fetch resolves.
+ *
+ * A fetch that fails keeps the last squad and says so through `refresh` (when the screen passes
+ * one), which also lets the player ask again.
  */
 export function useFetchedSquad(
   teamId: string | null,
   clockDate: string,
   revision?: unknown,
+  refresh?: RefreshFailure,
 ): [PlayerData[] | null, Dispatch<SetStateAction<PlayerData[] | null>>] {
   const [fetchedSquad, setFetchedSquad] = useState<PlayerData[] | null>(null);
   // The team the cached squad belongs to. Used to scope the cache so switching
@@ -49,6 +54,10 @@ export function useFetchedSquad(
     });
   };
 
+  const reportFailure = refresh?.reportFailure;
+  const reportSuccess = refresh?.reportSuccess;
+  const attempt = refresh?.attempt;
+
   useEffect(() => {
     if (!teamId) {
       setFetchedTeamId(null);
@@ -61,13 +70,17 @@ export function useFetchedSquad(
         if (!cancelled) {
           setFetchedTeamId(teamId);
           setFetchedSquad(squad);
+          reportSuccess?.("squad");
         }
       })
-      .catch((error: unknown) => console.error("Failed to fetch squad", error));
+      .catch((error: unknown) => {
+        console.error("Failed to fetch squad", error);
+        if (!cancelled) reportFailure?.("squad", error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [teamId, clockDate, revision]);
+  }, [teamId, clockDate, revision, attempt, reportFailure, reportSuccess]);
 
   // Only serve the cache for the team currently requested.
   return [fetchedTeamId === teamId ? fetchedSquad : null, setSquadForCurrentTeam];

@@ -1,5 +1,6 @@
 import { orderStandings } from "../../lib/standings";
 import { useState } from "react";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import CompetitionsOverview from "./CompetitionsOverview";
 import TournamentsAwardsGrid from "./TournamentsAwardsGrid";
 import {
@@ -21,7 +22,7 @@ import TournamentsStandingsView from "./TournamentsStandingsView";
 import TournamentsViewTabs, { type TournamentsView } from "./TournamentsViewTabs";
 import type { TournamentsTeamLookup } from "./teamLookup";
 import { nationalTeamDisplayName } from "../../lib/nationalTeams";
-import { Card, CardBody, Badge } from "../ui";
+import { Card, CardBody, Badge, RefreshFailedNotice } from "../ui";
 import { Trophy } from "lucide-react";
 import {
   getCompetitiveFixtures,
@@ -43,6 +44,7 @@ export default function TournamentsTab({
   onSelectPlayer,
 }: TournamentsTabProps) {
   const { t } = useTranslation();
+  const refresh = useRefreshFailure();
   const {
     teamNames,
     nationalTeamNames,
@@ -57,7 +59,7 @@ export default function TournamentsTab({
     currentSeason,
     worldCupChampion,
     history,
-  } = useTournamentsData(gameState);
+  } = useTournamentsData(gameState, refresh);
 
   const [view, setView] = useState<TournamentsView>("overview");
   const { awards, awardsLoadState, retryAwards } = useSeasonAwards(
@@ -127,6 +129,13 @@ export default function TournamentsTab({
 
   return (
     <div>
+      {refresh.failed ? (
+        <RefreshFailedNotice
+          className="mb-5"
+          onRetry={refresh.retry}
+          reference={refresh.reference}
+        />
+      ) : null}
       {isPreseason && (
         <Card accent="accent" className="mb-5">
           <CardBody>

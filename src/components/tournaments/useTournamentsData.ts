@@ -11,6 +11,7 @@ import {
   type CompetitionsView,
   type PlayerNameEntry,
 } from "../../services/competitionsService";
+import type { RefreshFailure } from "../../hooks/useRefreshFailure";
 
 interface UseTournamentsDataResult {
   teamNames: Record<string, string>;
@@ -36,26 +37,36 @@ interface UseTournamentsDataResult {
  * field falls back to the equivalent on `gameState` while it loads. That keeps
  * the screen populated on first paint instead of flashing an empty table.
  */
-export function useTournamentsData(gameState: GameStateData): UseTournamentsDataResult {
+export function useTournamentsData(
+  gameState: GameStateData,
+  refresh?: RefreshFailure,
+): UseTournamentsDataResult {
   const [competitionsView, setCompetitionsView] = useState<CompetitionsView | null>(null);
   const [selectedCompetitionId, setSelectedCompetitionId] = useState<string | null>(null);
 
   const currentDate = gameState.clock?.current_date;
+  const reportFailure = refresh?.reportFailure;
+  const reportSuccess = refresh?.reportSuccess;
+  const attempt = refresh?.attempt;
 
   useEffect(() => {
     let cancelled = false;
     fetchCompetitionsView()
       .then((view) => {
-        if (!cancelled) setCompetitionsView(view);
+        if (cancelled) return;
+        setCompetitionsView(view);
+        reportSuccess?.("competitions");
       })
       // A failed slice fetch is not fatal: every field below falls back to
       // gameState, so the screen still renders from the world already in
-      // memory. Worth surfacing once the screen has somewhere to show it.
-      .catch(() => {});
+      // memory. The screen says so through `refresh`, because that world may be out of date.
+      .catch((error: unknown) => {
+        if (!cancelled) reportFailure?.("competitions", error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [currentDate]);
+  }, [currentDate, attempt, reportFailure, reportSuccess]);
 
   // Fall back to name maps built from gameState while the slice loads. Each is
   // a separate binding, so its initializer runs on every render whether or not

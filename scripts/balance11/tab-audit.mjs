@@ -79,7 +79,17 @@ const KNOWN_GAPS = {
   playerProfile: ["get_player_stats_overview"],
   staff: ["get_staff_overview", "search_staff_candidates"],
 };
-const FAILED_READ_IS_SILENT = new Set(["home", "inbox", "playerProfile", "settings", "mainMenu"]);
+// `manager` is drawn from the game snapshot in memory and makes no backend read of its own (pinned by
+// ManagerTab.reads.test.tsx), so there is no failed read for it to announce. Every other screen that
+// reads must say a failed refresh (RefreshFailedNotice), and the audit holds it to that.
+const FAILED_READ_IS_SILENT = new Set([
+  "home",
+  "inbox",
+  "playerProfile",
+  "settings",
+  "mainMenu",
+  "manager",
+]);
 
 const MEASURE = `(async () => {
   const t0 = performance.now();

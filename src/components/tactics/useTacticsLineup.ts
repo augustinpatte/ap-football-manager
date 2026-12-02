@@ -39,21 +39,24 @@ import {
   resolveEffectiveMatchRoles,
 } from "./TacticsRoles.helpers";
 import { isMatchDayEligible } from "../../lib/playerSquad";
+import type { RefreshFailure } from "../../hooks/useRefreshFailure";
 
 interface UseTacticsLineupArgs {
   gameState: GameStateData | null;
   onGameUpdate: (g: GameStateData) => void;
+  /** Where a failed read of the squad is reported, so the screen can say its squad may be stale. */
+  refresh?: RefreshFailure;
 }
 
 function isPlayerEligibleForLineup(player: PlayerData | null | undefined): boolean {
   return Boolean(player && isMatchDayEligible(player));
 }
 
-export function useTacticsLineup({ gameState, onGameUpdate }: UseTacticsLineupArgs) {
+export function useTacticsLineup({ gameState, onGameUpdate, refresh }: UseTacticsLineupArgs) {
   const { sessionState } = useGameStore();
   const teamId = sessionState?.manager?.team_id ?? gameState?.manager?.team_id ?? null;
   const clockDate = sessionState?.clock.current_date ?? gameState?.clock.current_date ?? "";
-  const [fetchedSquad] = useFetchedSquad(teamId, clockDate, sessionState ?? gameState);
+  const [fetchedSquad] = useFetchedSquad(teamId, clockDate, sessionState ?? gameState, refresh);
   const initialTeam = sessionState?.team ?? gameState?.teams?.find((t) => t.id === teamId) ?? null;
   const initialPreset = initialTeam
     ? findTacticsPresetBySetup(

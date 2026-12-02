@@ -18,7 +18,8 @@ import { resolveNewsArticle } from "../../utils/backendI18n";
 import ContextMenu, { type ContextMenuItem } from "../ContextMenu";
 import { buildViewTeamMenuItem } from "../playerActions/playerContextMenuItems";
 import AwardsCeremonyScreen from "../season/AwardsCeremonyScreen";
-import { Select } from "../ui";
+import { RefreshFailedNotice, Select } from "../ui";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import { fetchNewsFeed, type NewsFeed } from "../../services/newsService";
 import { isNewsArticleVisible } from "../../utils/newsVisibility";
 import { formatMatchDate as fmtMatchDate } from "../../lib/helpers";
@@ -107,18 +108,24 @@ export default function NewsTab({ gameState, onSelectTeam }: NewsTabProps) {
   const [feed, setFeed] = useState<NewsFeed | null>(null);
 
   const currentDate = gameState.clock?.current_date;
+  const refresh = useRefreshFailure();
+  const { reportFailure, reportSuccess, attempt } = refresh;
 
   useEffect(() => {
     let cancelled = false;
     fetchNewsFeed()
       .then((result) => {
-        if (!cancelled) setFeed(result);
+        if (cancelled) return;
+        setFeed(result);
+        reportSuccess("news");
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (!cancelled) reportFailure("news", error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [currentDate]);
+  }, [currentDate, attempt, reportFailure, reportSuccess]);
 
   // Use slice data when available; fall back to gameState while loading. The
   // fallback is unfiltered, so drop future-dated articles (e.g. a World Cup
@@ -159,6 +166,13 @@ export default function NewsTab({ gameState, onSelectTeam }: NewsTabProps) {
   if (sortedNews.length === 0) {
     return (
       <div className="text-center py-16">
+        {refresh.failed ? (
+          <RefreshFailedNotice
+            className="mb-6 text-left"
+            onRetry={refresh.retry}
+            reference={refresh.reference}
+          />
+        ) : null}
         <Newspaper className="w-12 h-12 text-gray-300 dark:text-navy-600 mx-auto mb-3" />
         <p className="text-gray-500 dark:text-gray-400 text-sm">{t("news.noNews")}</p>
         <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">{t("news.newsWillAppear")}</p>
@@ -193,6 +207,9 @@ export default function NewsTab({ gameState, onSelectTeam }: NewsTabProps) {
 
   return (
     <div className="flex flex-col gap-5">
+      {refresh.failed ? (
+        <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+      ) : null}
       {/* Filters row */}
       <div className="flex items-center gap-2 flex-wrap">
         {/* Category pills */}

@@ -1,3 +1,4 @@
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import { useSquadFitness } from "../../hooks/useSquadFitness";
 import { useTrainingOutlook } from "../../hooks/useTrainingOutlook";
 import { useState, type ReactNode } from "react";
@@ -23,7 +24,7 @@ import { useFetchedSquad } from "../../hooks/useFetchedSquad";
 import { useTrainingFocusAttributes } from "../../hooks/useTrainingFocusAttributes";
 import { setTraining, setTrainingSchedule } from "../../services/trainingService";
 import type { FitnessStatus } from "../../services/squadService";
-import { Card, CardBody, CardHeader, ProgressBar } from "../ui";
+import { Card, CardBody, CardHeader, ProgressBar, RefreshFailedNotice } from "../ui";
 import TrainingGroupsCard from "./TrainingGroupsCard";
 import TrainingOutlookCard from "./TrainingOutlookCard";
 import TrainingSettingsPanel from "./TrainingSettingsPanel";
@@ -92,14 +93,16 @@ export default function TrainingTab({ gameState, onGameUpdate }: TrainingTabProp
   const [isSaving, setIsSaving] = useState(false);
   const teamId = sessionState?.manager?.team_id ?? gameState?.manager?.team_id ?? null;
   const clockDate = sessionState?.clock.current_date ?? gameState?.clock.current_date ?? "";
+  const refresh = useRefreshFailure();
   const [fetchedSquad, setFetchedSquad] = useFetchedSquad(
     teamId,
     clockDate,
     sessionState ?? gameState,
+    refresh,
   );
-  const focusAttributes = useTrainingFocusAttributes();
-  const fitness = useSquadFitness(sessionState ?? gameState);
-  const outlook = useTrainingOutlook(sessionState ?? gameState);
+  const focusAttributes = useTrainingFocusAttributes(refresh);
+  const fitness = useSquadFitness(sessionState ?? gameState, refresh);
+  const outlook = useTrainingOutlook(sessionState ?? gameState, refresh);
 
   const team = sessionState?.team ?? gameState?.teams.find((t) => t.id === teamId) ?? null;
 
@@ -165,164 +168,169 @@ export default function TrainingTab({ gameState, onGameUpdate }: TrainingTabProp
       : null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <div className="lg:col-span-2 flex flex-col gap-5">
-        {staffAdvice ? (
-          <div
-            className={`flex items-start gap-3 p-4 rounded-xl border-2 ${
-              staffAdvice.level === "critical"
-                ? "bg-red-50 dark:bg-red-500/10 border-red-300 dark:border-red-500/40"
-                : staffAdvice.level === "warn"
-                  ? "bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/40"
-                  : "bg-blue-50 dark:bg-blue-500/10 border-blue-300 dark:border-blue-500/40"
-            }`}
-          >
-            {staffAdvice.level === "critical" ? (
-              <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            ) : staffAdvice.level === "warn" ? (
-              <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
-            ) : (
-              <Info className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
-            )}
-            <div>
-              <p
-                className={`text-xs font-heading font-bold uppercase tracking-wider mb-0.5 ${
-                  staffAdvice.level === "critical"
-                    ? "text-red-600 dark:text-red-400"
-                    : staffAdvice.level === "warn"
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-blue-600 dark:text-blue-400"
-                }`}
-              >
-                {staffAdvice.level === "critical"
-                  ? t("training.staffAlert")
+    <div className="flex flex-col gap-5">
+      {refresh.failed ? (
+        <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+      ) : null}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 flex flex-col gap-5">
+          {staffAdvice ? (
+            <div
+              className={`flex items-start gap-3 p-4 rounded-xl border-2 ${
+                staffAdvice.level === "critical"
+                  ? "bg-red-50 dark:bg-red-500/10 border-red-300 dark:border-red-500/40"
                   : staffAdvice.level === "warn"
-                    ? t("training.staffWarning")
-                    : t("training.staffSuggestion")}
-              </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300">{staffAdvice.message}</p>
-            </div>
-          </div>
-        ) : null}
-
-        <TrainingSettingsPanel
-          currentFocus={currentFocus}
-          currentIntensity={currentIntensity}
-          currentSchedule={currentSchedule}
-          isSaving={isSaving}
-          todayWeekday={todayWeekday}
-          isTodayTraining={isTodayTraining}
-          onSetTraining={handleSetTraining}
-          onSetSchedule={handleSetSchedule}
-          scheduleIds={SCHEDULE_IDS}
-          scheduleIcons={SCHEDULE_ICONS}
-          scheduleColors={SCHEDULE_COLORS}
-          dayKeys={DAY_KEYS}
-          trainingFocusIds={TRAINING_FOCUS_IDS}
-          trainingFocusIcons={TRAINING_FOCUS_ICONS}
-          focusAttributes={focusAttributes}
-          intensityIds={INTENSITY_IDS}
-          intensityColors={INTENSITY_COLORS}
-        />
-
-        <TrainingGroupsCard
-          team={team}
-          onGameUpdate={(game) => {
-            onGameUpdate?.(game);
-            // Patch the useFetchedSquad cache so per-player mutations
-            // (individual training_focus) reflect in the roster without a
-            // clock-advance or remount. Same pattern the youth-promote fix
-            // uses (PR #308).
-            if (teamId) {
-              setFetchedSquad(game.players.filter((p) => p.team_id === teamId));
-            }
-          }}
-          roster={roster}
-          isSaving={isSaving}
-          setIsSaving={setIsSaving}
-          trainingFocusIds={TRAINING_FOCUS_IDS}
-          trainingFocusIcons={TRAINING_FOCUS_ICONS}
-        />
-      </div>
-
-      <div className="flex flex-col gap-5">
-        {outlook ? (
-          <TrainingOutlookCard outlook={outlook} plannedIntensity={currentIntensity} />
-        ) : null}
-        <Card accent="accent">
-          <CardHeader>{t("training.squadFitness")}</CardHeader>
-          <CardBody>
-            <div className="flex flex-col gap-3">
+                    ? "bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/40"
+                    : "bg-blue-50 dark:bg-blue-500/10 border-blue-300 dark:border-blue-500/40"
+              }`}
+            >
+              {staffAdvice.level === "critical" ? (
+                <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              ) : staffAdvice.level === "warn" ? (
+                <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+              ) : (
+                <Info className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+              )}
               <div>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-gray-600 dark:text-gray-400">
-                    {t("training.avgCondition")}
-                  </span>
-                  <span className="font-heading font-bold text-gray-800 dark:text-gray-100">
-                    {avgCondition !== null ? `${avgCondition}%` : "—"}
-                  </span>
-                </div>
-                <ProgressBar value={avgCondition ?? 0} variant="auto" size="md" />
+                <p
+                  className={`text-xs font-heading font-bold uppercase tracking-wider mb-0.5 ${
+                    staffAdvice.level === "critical"
+                      ? "text-red-600 dark:text-red-400"
+                      : staffAdvice.level === "warn"
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-blue-600 dark:text-blue-400"
+                  }`}
+                >
+                  {staffAdvice.level === "critical"
+                    ? t("training.staffAlert")
+                    : staffAdvice.level === "warn"
+                      ? t("training.staffWarning")
+                      : t("training.staffSuggestion")}
+                </p>
+                <p className="text-sm text-gray-700 dark:text-gray-300">{staffAdvice.message}</p>
               </div>
-              <div>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-gray-600 dark:text-gray-400">
-                    {t("training.avgMorale")}
-                  </span>
-                  <span className="font-heading font-bold text-gray-800 dark:text-gray-100">
-                    {avgMorale}%
-                  </span>
-                </div>
-                <ProgressBar value={avgMorale} variant="auto" size="md" />
-              </div>
-              {exhaustedCount > 0 || criticalCount > 0 ? (
-                <div className="mt-1 pt-2 border-t border-gray-100 dark:border-navy-700">
-                  {criticalCount > 0 ? (
-                    <p className="text-xs text-red-500 dark:text-red-400 flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" />{" "}
-                      {t("training.criticalCondition", { count: criticalCount })}
-                    </p>
-                  ) : null}
-                  {exhaustedCount > 0 ? (
-                    <p className="text-xs text-amber-500 dark:text-amber-400 flex items-center gap-1 mt-0.5">
-                      <AlertTriangle className="w-3 h-3" />{" "}
-                      {t("training.exhaustedPlayers", { count: exhaustedCount })}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
             </div>
-          </CardBody>
-        </Card>
+          ) : null}
 
-        <Card>
-          <CardHeader>{t("training.playerFitness")}</CardHeader>
-          <CardBody className="p-0 max-h-64 overflow-y-auto">
-            <div className="divide-y divide-gray-100 dark:divide-navy-600">
-              {[...roster]
-                .sort((left, right) => left.condition - right.condition)
-                .map((player) => (
-                  <div key={player.id} className="flex items-center px-4 py-2 gap-3">
-                    <span
-                      className={`text-sm font-medium flex-1 truncate ${
-                        FITNESS_NAME_CLASS[fitness?.statuses[player.id] ?? "Fit"]
-                      }`}
-                    >
-                      {player.match_name}
-                      {player.jersey_number != null ? ` (#${player.jersey_number})` : ""}
+          <TrainingSettingsPanel
+            currentFocus={currentFocus}
+            currentIntensity={currentIntensity}
+            currentSchedule={currentSchedule}
+            isSaving={isSaving}
+            todayWeekday={todayWeekday}
+            isTodayTraining={isTodayTraining}
+            onSetTraining={handleSetTraining}
+            onSetSchedule={handleSetSchedule}
+            scheduleIds={SCHEDULE_IDS}
+            scheduleIcons={SCHEDULE_ICONS}
+            scheduleColors={SCHEDULE_COLORS}
+            dayKeys={DAY_KEYS}
+            trainingFocusIds={TRAINING_FOCUS_IDS}
+            trainingFocusIcons={TRAINING_FOCUS_ICONS}
+            focusAttributes={focusAttributes}
+            intensityIds={INTENSITY_IDS}
+            intensityColors={INTENSITY_COLORS}
+          />
+
+          <TrainingGroupsCard
+            team={team}
+            onGameUpdate={(game) => {
+              onGameUpdate?.(game);
+              // Patch the useFetchedSquad cache so per-player mutations
+              // (individual training_focus) reflect in the roster without a
+              // clock-advance or remount. Same pattern the youth-promote fix
+              // uses (PR #308).
+              if (teamId) {
+                setFetchedSquad(game.players.filter((p) => p.team_id === teamId));
+              }
+            }}
+            roster={roster}
+            isSaving={isSaving}
+            setIsSaving={setIsSaving}
+            trainingFocusIds={TRAINING_FOCUS_IDS}
+            trainingFocusIcons={TRAINING_FOCUS_ICONS}
+          />
+        </div>
+
+        <div className="flex flex-col gap-5">
+          {outlook ? (
+            <TrainingOutlookCard outlook={outlook} plannedIntensity={currentIntensity} />
+          ) : null}
+          <Card accent="accent">
+            <CardHeader>{t("training.squadFitness")}</CardHeader>
+            <CardBody>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-gray-600 dark:text-gray-400">
+                      {t("training.avgCondition")}
                     </span>
-                    <ProgressBar
-                      value={player.condition}
-                      variant="auto"
-                      size="sm"
-                      showLabel
-                      className="w-24"
-                    />
+                    <span className="font-heading font-bold text-gray-800 dark:text-gray-100">
+                      {avgCondition !== null ? `${avgCondition}%` : "—"}
+                    </span>
                   </div>
-                ))}
-            </div>
-          </CardBody>
-        </Card>
+                  <ProgressBar value={avgCondition ?? 0} variant="auto" size="md" />
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-gray-600 dark:text-gray-400">
+                      {t("training.avgMorale")}
+                    </span>
+                    <span className="font-heading font-bold text-gray-800 dark:text-gray-100">
+                      {avgMorale}%
+                    </span>
+                  </div>
+                  <ProgressBar value={avgMorale} variant="auto" size="md" />
+                </div>
+                {exhaustedCount > 0 || criticalCount > 0 ? (
+                  <div className="mt-1 pt-2 border-t border-gray-100 dark:border-navy-700">
+                    {criticalCount > 0 ? (
+                      <p className="text-xs text-red-500 dark:text-red-400 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />{" "}
+                        {t("training.criticalCondition", { count: criticalCount })}
+                      </p>
+                    ) : null}
+                    {exhaustedCount > 0 ? (
+                      <p className="text-xs text-amber-500 dark:text-amber-400 flex items-center gap-1 mt-0.5">
+                        <AlertTriangle className="w-3 h-3" />{" "}
+                        {t("training.exhaustedPlayers", { count: exhaustedCount })}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>{t("training.playerFitness")}</CardHeader>
+            <CardBody className="p-0 max-h-64 overflow-y-auto">
+              <div className="divide-y divide-gray-100 dark:divide-navy-600">
+                {[...roster]
+                  .sort((left, right) => left.condition - right.condition)
+                  .map((player) => (
+                    <div key={player.id} className="flex items-center px-4 py-2 gap-3">
+                      <span
+                        className={`text-sm font-medium flex-1 truncate ${
+                          FITNESS_NAME_CLASS[fitness?.statuses[player.id] ?? "Fit"]
+                        }`}
+                      >
+                        {player.match_name}
+                        {player.jersey_number != null ? ` (#${player.jersey_number})` : ""}
+                      </span>
+                      <ProgressBar
+                        value={player.condition}
+                        variant="auto"
+                        size="sm"
+                        showLabel
+                        className="w-24"
+                      />
+                    </div>
+                  ))}
+              </div>
+            </CardBody>
+          </Card>
+        </div>
       </div>
     </div>
   );

@@ -5199,7 +5199,11 @@
     "refusalTitle": "Das ist nicht möglich",
     "nothingChanged": "Es wurde nichts verändert.",
     "unexpected": "Das Spiel konnte diese Aktion nicht abschließen und kann nicht bestätigen, ob sie ausgeführt wurde. Prüfe die Seite, auf der du warst, und deinen Posteingang, bevor du es erneut versuchst. Referenz: {{reference}}.",
-    "unexpectedRead": "Diese Informationen konnten nicht geladen werden. Es wurde nichts geändert. Versuche es erneut oder lade die Seite neu. Referenz: {{reference}}."
+    "unexpectedRead": "Diese Informationen konnten nicht geladen werden. Es wurde nichts geändert. Versuche es erneut oder lade die Seite neu. Referenz: {{reference}}.",
+    "refreshFailedTitle": "Diese Ansicht konnte nicht aktualisiert werden",
+    "refreshFailedBody": "Du siehst die zuletzt geladenen Informationen. Sie können veraltet sein. Es wurde nichts verändert.",
+    "refreshFailedRetry": "Erneut versuchen",
+    "refreshFailedReference": "Referenz: {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Fehler melden",

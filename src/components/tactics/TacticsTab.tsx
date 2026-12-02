@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import type { GameStateData, PlayerSelectionOptions } from "../../store/gameStore";
 import { useTranslation } from "react-i18next";
 import { setOutOfPossessionFormation, setPlayerRole } from "../../services/squadService";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
+import { RefreshFailedNotice } from "../ui";
 
 import TacticsPitch from "./TacticsPitch";
 import TacticsPlayerList from "./TacticsPlayerList";
@@ -24,6 +26,7 @@ export default function TacticsTab({
   onGameUpdate,
 }: TacticsTabProps): JSX.Element {
   const { t } = useTranslation();
+  const refresh = useRefreshFailure();
 
   const {
     team,
@@ -63,7 +66,7 @@ export default function TacticsTab({
     resetDragState,
     handleAssignMatchRole,
     handleTacticsPhaseChange,
-  } = useTacticsLineup({ gameState, onGameUpdate });
+  } = useTacticsLineup({ gameState, onGameUpdate, refresh });
 
   const {
     playerSearch,
@@ -98,6 +101,7 @@ export default function TacticsTab({
     onPlayStyleChange: handlePlayStyleChange,
     onApplyPreset: handleApplyTacticPreset,
     onApplyCustomTactic: handleApplyCustomTactic,
+    refresh,
   });
 
   if (!team) {
@@ -111,6 +115,9 @@ export default function TacticsTab({
         aria-hidden="true"
         className="pointer-events-none fixed -left-20 top-0 h-8 w-8 rounded-full border border-white/15 bg-navy-900/90 shadow-lg"
       />
+      {refresh.failed ? (
+        <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+      ) : null}
       <TacticsCommandBar
         activeTactic={activeTactic}
         activePlayStyle={activePlayStyle}

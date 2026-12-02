@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { type GameStateData, useGameStore } from "../../store/gameStore";
 import type { PlayerSelectionOptions } from "../../store/gameStore";
 import { useFetchedSquad } from "../../hooks/useFetchedSquad";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
+import { RefreshFailedNotice } from "../ui";
 import SquadRosterView from "./SquadRosterView";
 import type { SquadListFilters, SquadListSortState } from "./SquadRosterView.state";
 
@@ -31,10 +33,12 @@ export default function SquadTab({
 
   const teamId = sessionState?.manager?.team_id ?? gameState?.manager?.team_id ?? null;
   const clockDate = sessionState?.clock.current_date ?? gameState?.clock.current_date ?? "";
+  const refresh = useRefreshFailure();
   const [fetchedSquad, setFetchedSquad] = useFetchedSquad(
     teamId,
     clockDate,
     sessionState ?? gameState,
+    refresh,
   );
 
   const team =
@@ -53,17 +57,26 @@ export default function SquadTab({
   }
 
   return (
-    <SquadRosterView
-      players={players}
-      team={team}
-      clockDate={clockDate}
-      onSelectPlayer={onSelectPlayer}
-      onMutationComplete={handleMutationComplete}
-      sortState={sortState}
-      onSortStateChange={onSortStateChange}
-      filters={filters}
-      onFiltersChange={onFiltersChange}
-      protectedPlayerIds={gameState?.delegation?.protected_players}
-    />
+    <>
+      {refresh.failed ? (
+        <RefreshFailedNotice
+          className="mb-3"
+          onRetry={refresh.retry}
+          reference={refresh.reference}
+        />
+      ) : null}
+      <SquadRosterView
+        players={players}
+        team={team}
+        clockDate={clockDate}
+        onSelectPlayer={onSelectPlayer}
+        onMutationComplete={handleMutationComplete}
+        sortState={sortState}
+        onSortStateChange={onSortStateChange}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        protectedPlayerIds={gameState?.delegation?.protected_players}
+      />
+    </>
   );
 }

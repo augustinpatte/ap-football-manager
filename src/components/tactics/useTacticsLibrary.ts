@@ -11,6 +11,7 @@ import {
   saveCustomTactic,
 } from "../../services/customTacticsService";
 import { getTacticsBlueprintStatus } from "../../services/squadService";
+import type { RefreshFailure } from "../../hooks/useRefreshFailure";
 import type { TacticsPhaseSettings } from "../../store/types";
 import {
   TACTICS_PRESETS,
@@ -40,6 +41,8 @@ interface UseTacticsLibraryArgs {
     outOfPossessionFormation?: string,
   ) => Promise<boolean>;
   onApplyCustomTactic?: (id: string) => Promise<boolean>;
+  /** Where a failed read of the saved library or of the blueprint check is reported. */
+  refresh?: RefreshFailure;
 }
 
 export function useTacticsLibrary({
@@ -53,8 +56,12 @@ export function useTacticsLibrary({
   onPlayStyleChange,
   onApplyPreset,
   onApplyCustomTactic,
+  refresh,
 }: UseTacticsLibraryArgs) {
   const { t } = useTranslation();
+  const reportFailure = refresh?.reportFailure;
+  const reportSuccess = refresh?.reportSuccess;
+  const attempt = refresh?.attempt;
   // The library is the career's, kept in the save: it follows a change of club and a reload. It
   // starts empty and is filled from the save (and from an old browser library, once) below.
   const [customTactics, setCustomTactics] = useState<TacticsLibraryEntry[]>([]);
@@ -90,15 +97,19 @@ export function useTacticsLibrary({
     let cancelled = false;
     getTacticsBlueprintStatus()
       .then(({ modified }) => {
-        if (!cancelled) setBlueprintModified(modified);
+        if (cancelled) return;
+        setBlueprintModified(modified);
+        reportSuccess?.("blueprint");
       })
-      .catch(() => {
-        if (!cancelled) setBlueprintModified(false);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setBlueprintModified(false);
+        reportFailure?.("blueprint", error);
       });
     return () => {
       cancelled = true;
     };
-  }, [blueprintKey, hasClub]);
+  }, [blueprintKey, hasClub, attempt, reportFailure, reportSuccess]);
 
   // Everything that talks to the save about the library runs one step at a time, in the order it
   // was asked: the first load, the import of an old browser library, and every save. Replies from
@@ -137,10 +148,14 @@ export function useTacticsLibrary({
           tactics = imported.tactics;
           if (imported.complete && !stale()) await markLegacyTacticsImported(careerToken);
         }
-        if (!stale()) setCustomTactics(toLibraryEntries(tactics));
+        if (stale()) return;
+        setCustomTactics(toLibraryEntries(tactics));
+        reportSuccess?.("library");
       })
-      .catch(() => {});
-  }, [managerId, careerStartDate, careerEpoch, careerToken]);
+      .catch((error: unknown) => {
+        if (!stale()) reportFailure?.("library", error);
+      });
+  }, [managerId, careerStartDate, careerEpoch, careerToken, attempt, reportFailure, reportSuccess]);
 
   // The screen answers at once; the save's own list then replaces it, or, if the save refused the
   // change (a shape the game cannot lay out, an id that is already gone), puts the library back as

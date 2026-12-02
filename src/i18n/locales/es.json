@@ -5199,7 +5199,11 @@
     "refusalTitle": "No se puede hacer",
     "nothingChanged": "No se ha cambiado nada.",
     "unexpected": "El juego no pudo completar esta acción y no puede confirmar si se realizó. Revisa la página en la que estabas y tu bandeja de entrada antes de volver a intentarlo. Referencia: {{reference}}.",
-    "unexpectedRead": "No se pudo cargar esta información. No se ha cambiado nada. Inténtalo de nuevo o recarga la página. Referencia: {{reference}}."
+    "unexpectedRead": "No se pudo cargar esta información. No se ha cambiado nada. Inténtalo de nuevo o recarga la página. Referencia: {{reference}}.",
+    "refreshFailedTitle": "No se pudo actualizar esta pantalla",
+    "refreshFailedBody": "Estás viendo la última información cargada. Puede estar desactualizada. No se ha cambiado nada.",
+    "refreshFailedRetry": "Reintentar",
+    "refreshFailedReference": "Referencia: {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Informar de un fallo",

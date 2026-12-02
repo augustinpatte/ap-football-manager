@@ -5199,7 +5199,11 @@
     "refusalTitle": "Non è possibile",
     "nothingChanged": "Non è stato modificato nulla.",
     "unexpected": "Il gioco non è riuscito a completare questa azione e non può confermare se sia andata a buon fine. Controlla la pagina in cui ti trovavi e la posta in arrivo prima di riprovare. Riferimento: {{reference}}.",
-    "unexpectedRead": "Non è stato possibile caricare queste informazioni. Non è cambiato nulla. Riprova o ricarica la pagina. Riferimento: {{reference}}."
+    "unexpectedRead": "Non è stato possibile caricare queste informazioni. Non è cambiato nulla. Riprova o ricarica la pagina. Riferimento: {{reference}}.",
+    "refreshFailedTitle": "Impossibile aggiornare questa schermata",
+    "refreshFailedBody": "Stai vedendo le ultime informazioni caricate. Potrebbero non essere aggiornate. Non è stato modificato nulla.",
+    "refreshFailedRetry": "Riprova",
+    "refreshFailedReference": "Riferimento: {{reference}}"
   },
   "reportBug": {
     "describeTitle": "Segnala un bug",
