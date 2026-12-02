@@ -53,6 +53,7 @@ const PAGES = [
   "manager",
   "playerProfile",
   "matchPrep",
+  "teamSelection",
   "settings",
   "mainMenu",
 ].filter((p) => !only || only.includes(p));
@@ -92,7 +93,10 @@ const KNOWN_GAPS = {};
 // read or restored the app returns to the dashboard with an error dialog (MatchSimulation, covered by its own
 // tests), so only the populated state is a screen to look at.
 const POPULATED_ONLY = new Set(["matchPrep"]);
+// `teamSelection` is drawn from the world in memory; its only backend call is the select_team write on confirm
+// (useTeamSelection.ts), so it has no read to fail.
 const FAILED_READ_IS_SILENT = new Set([
+  "teamSelection",
   "inbox",
   "playerProfile",
   "settings",

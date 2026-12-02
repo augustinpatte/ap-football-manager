@@ -7,6 +7,7 @@ import Settings from "../../pages/Settings";
 import { useGameStore } from "../../store/gameStore";
 import { HARNESS_PAGES, type HarnessPage, ROUTE_PAGES } from "./harnessPage";
 import MatchSimulation from "../../pages/MatchSimulation";
+import TeamSelection from "../../pages/TeamSelection";
 import { invoke } from "@tauri-apps/api/core";
 import type { GameStateData } from "../../store/gameStore";
 import { matchRoute, matchSnapshot } from "./fixture.commands.generated";
@@ -33,6 +34,9 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
     useGameStore.getState().setGameActive(true, managerName);
   }, [managerName]);
 
+  if (page === "teamSelection") {
+    return <TeamSelectionHarness />;
+  }
   if (page === "matchPrep") {
     // The match screen as the dashboard opens it: the career in the store, the engine's own snapshot
     // of the club's next fixture in the route state (fixture.commands.generated.ts).
@@ -85,6 +89,26 @@ function MatchPrepHarness() {
     >
       <Routes>
         <Route path="/match" element={<MatchSimulation />} />
+        <Route path="*" element={<LeftTheDashboard />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+/** Career creation: the world as the new-game screen holds it while the player picks a club, none chosen yet. */
+function TeamSelectionHarness() {
+  const setGameState = useGameStore((state) => state.setGameState);
+  const gameState = useGameStore((state) => state.gameState);
+  useEffect(() => {
+    void invoke<GameStateData>("get_active_game").then((game) =>
+      setGameState({ ...game, manager: { ...game.manager, team_id: null } }),
+    );
+  }, [setGameState]);
+  if (!gameState) return null;
+  return (
+    <MemoryRouter initialEntries={["/team-selection"]}>
+      <Routes>
+        <Route path="/team-selection" element={<TeamSelection />} />
         <Route path="*" element={<LeftTheDashboard />} />
       </Routes>
     </MemoryRouter>

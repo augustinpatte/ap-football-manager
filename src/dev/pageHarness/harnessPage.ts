@@ -30,6 +30,7 @@ export const ROUTE_PAGES = {
   mainMenu: "/",
   liveMatch: "/live-match",
   matchPrep: "/match",
+  teamSelection: "/team-selection",
 } as const;
 export type HarnessPage = keyof typeof HARNESS_PAGES | keyof typeof ROUTE_PAGES;
 
