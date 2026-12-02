@@ -26,11 +26,14 @@ export function CareerCreationStatus() {
       <CardBody className="flex items-start gap-3 py-3">
         <Loader2
           aria-hidden="true"
-          className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-fg-muted"
+          className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none text-fg-muted"
         />
-        <div role="status" className="min-w-0">
-          <p className="font-heading text-body font-bold">{t("teamSelect.preparingTitle")}</p>
-          <p className="text-body text-fg-muted">{t("teamSelect.preparingBody")}</p>
+        <div className="min-w-0">
+          {/* Only the explanation is a live region: a counter inside it would be read out every second. */}
+          <div role="status">
+            <p className="font-heading text-body font-bold">{t("teamSelect.preparingTitle")}</p>
+            <p className="text-body text-fg-muted">{t("teamSelect.preparingBody")}</p>
+          </div>
           <p className="text-caption text-fg-subtle">
             {t("teamSelect.preparingElapsed", { seconds })}
           </p>
