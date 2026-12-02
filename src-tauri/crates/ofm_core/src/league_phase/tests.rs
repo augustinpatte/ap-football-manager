@@ -474,8 +474,10 @@ fn a_failed_draw_is_an_error_not_a_calendar() {
         Some(error.key.as_str())
     );
     // Never started, so renewable: the daily renewal retries the draw instead of leaving the
-    // competition dead for the career.
-    assert!(edition_is_completed(&league));
+    // competition dead for the career. Renewable is not completed: a refused draw never counts as a
+    // competition that was played.
+    assert!(edition_is_renewable(&league));
+    assert!(!edition_is_completed(&league));
 }
 
 /// Given a draw that was refused and is retried by the daily renewal
