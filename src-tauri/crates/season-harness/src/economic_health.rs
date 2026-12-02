@@ -188,7 +188,7 @@ impl RiseKind {
     }
 }
 
-/// One rise of an AI club's weekly wage commitment on one day.
+/// One rise of an AI club's weekly wage commitment on one day, on a day the club's whole bill grew.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WageRise {
     pub date: NaiveDate,
@@ -317,7 +317,7 @@ fn classify(
 }
 
 /// Diffs every club's wage commitments from one day to the next and reports each rise at an AI
-/// club, naming its cause. The manager's club is never judged: its manager chooses.
+/// club whose bill grew that day (net of what left), naming its cause. The manager's club is never judged: its manager chooses.
 pub struct WageWatch {
     previous: Commitments,
     /// Each club's cash as the previous day left it: the cash it had when it decided, before a
@@ -347,6 +347,12 @@ impl WageWatch {
         for ((_, club), weekly) in &self.previous {
             *bill_before.entry(club.as_str()).or_default() += weekly;
         }
+        // What the day did to each club's whole bill: a club that signs a replacement the day a
+        // contract ends has not raised its bill, and the rule is about the bill, not about arrivals.
+        let mut bill_after: HashMap<&str, i64> = HashMap::new();
+        for ((_, club), weekly) in &now {
+            *bill_after.entry(club.as_str()).or_default() += weekly;
+        }
         let floor_clubs: HashSet<&str> = game
             .squad_floor_top_ups
             .iter()
@@ -370,7 +376,9 @@ impl WageWatch {
         for ((player_id, club), weekly) in &now {
             let before = self.previous.get(&(player_id.clone(), club.clone()));
             let added = weekly - before.copied().unwrap_or(0);
-            if added <= 0 || *club == self.user_club {
+            let net = bill_after.get(club.as_str()).copied().unwrap_or(0)
+                - bill_before.get(club.as_str()).copied().unwrap_or(0);
+            if added <= 0 || net <= 0 || *club == self.user_club {
                 continue;
             }
             let Some(player) = players.get(player_id.as_str()) else {

@@ -3,7 +3,7 @@
 //! from the strongest national pools in the world; nations without enough
 //! players get squads synthesised as free agents, so any world can stage it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::{DateTime, Datelike, Utc};
 use domain::league::{
@@ -278,6 +278,13 @@ fn group_admits(group: &[String], code: &str, regions: &HashMap<String, String>)
 /// Place each team of one pot into a distinct group (one per group) without
 /// breaching the confederation cap, by backtracking. Returns whether it found a
 /// full assignment.
+///
+/// What a group admits depends only on what it already holds, so whether the groups from
+/// `group_index` on can be filled depends only on `(group_index, which teams are used)`.
+/// A state that failed once fails every time; remembering it keeps a pot with no assignment from
+/// costing every ordering of its teams (twelve factorial for a twelve-group draw, which was 99 %
+/// of the two minutes creating an FM24 career took). The first assignment found is the same one
+/// the exhaustive search found, so the draw and its random stream are unchanged.
 fn place_pot(
     pot: &[String],
     used: &mut [bool],
@@ -285,8 +292,33 @@ fn place_pot(
     groups: &mut [Vec<String>],
     regions: &HashMap<String, String>,
 ) -> bool {
+    // A pot too large for the bit set (never a real field) is searched without memory.
+    let mut failed = (pot.len() <= u64::BITS as usize).then(HashSet::new);
+    place_pot_from(pot, used, group_index, groups, regions, &mut failed)
+}
+
+fn place_pot_from(
+    pot: &[String],
+    used: &mut [bool],
+    group_index: usize,
+    groups: &mut [Vec<String>],
+    regions: &HashMap<String, String>,
+    failed: &mut Option<HashSet<(usize, u64)>>,
+) -> bool {
     if group_index == groups.len() {
         return true;
+    }
+    let state = failed.as_ref().map(|_| {
+        let mask = used
+            .iter()
+            .enumerate()
+            .fold(0u64, |mask, (i, taken)| mask | (u64::from(*taken) << i));
+        (group_index, mask)
+    });
+    if let (Some(known), Some(state)) = (failed.as_ref(), state)
+        && known.contains(&state)
+    {
+        return false;
     }
     for (i, code) in pot.iter().enumerate() {
         if used[i] || !group_admits(&groups[group_index], code, regions) {
@@ -294,11 +326,14 @@ fn place_pot(
         }
         groups[group_index].push(code.clone());
         used[i] = true;
-        if place_pot(pot, used, group_index + 1, groups, regions) {
+        if place_pot_from(pot, used, group_index + 1, groups, regions, failed) {
             return true;
         }
         used[i] = false;
         groups[group_index].pop();
+    }
+    if let (Some(known), Some(state)) = (failed.as_mut(), state) {
+        known.insert(state);
     }
     false
 }
@@ -1963,6 +1998,124 @@ fn award_next_world_cup_host(game: &mut Game, played_year: u32, today: &str, rng
 
 #[cfg(test)]
 mod tests {
+    /// The pot search as it was before failed states were remembered: exhaustive backtracking,
+    /// kept as the reference the memoised search must agree with.
+    fn place_pot_reference(
+        pot: &[String],
+        used: &mut [bool],
+        group_index: usize,
+        groups: &mut [Vec<String>],
+        regions: &HashMap<String, String>,
+    ) -> bool {
+        if group_index == groups.len() {
+            return true;
+        }
+        for (i, code) in pot.iter().enumerate() {
+            if used[i] || !group_admits(&groups[group_index], code, regions) {
+                continue;
+            }
+            groups[group_index].push(code.clone());
+            used[i] = true;
+            if place_pot_reference(pot, used, group_index + 1, groups, regions) {
+                return true;
+            }
+            used[i] = false;
+            groups[group_index].pop();
+        }
+        false
+    }
+
+    fn regions_of(codes: &[(&str, &str)]) -> HashMap<String, String> {
+        codes
+            .iter()
+            .map(|(code, region)| ((*code).to_string(), (*region).to_string()))
+            .collect()
+    }
+
+    /// Given twelve groups, the last of which already holds an African side, and a pot of twelve
+    ///       African sides (one per confederation per group is the cap): no assignment exists, and
+    ///       the failure is only discovered at the last group
+    /// When the pot is placed
+    /// Then it reports failure at once. The exhaustive search tried every ordering of the first
+    ///      eleven groups (twelve factorial paths, minutes) and the draw repeats it for each of its
+    ///      64 reshuffles: creating an FM24 career spent 99 % of its two minutes here.
+    #[test]
+    fn an_impossible_pot_is_refused_without_trying_every_ordering() {
+        let pot: Vec<String> = (0..12).map(|i| format!("caf-{i}")).collect();
+        let mut table: Vec<(&str, &str)> =
+            pot.iter().map(|code| (code.as_str(), "africa")).collect();
+        table.push(("holder", "africa"));
+        let regions = regions_of(&table);
+        let mut groups: Vec<Vec<String>> = vec![Vec::new(); 12];
+        groups[11].push("holder".to_string());
+        let mut used = vec![false; pot.len()];
+
+        let started = std::time::Instant::now();
+        let placed = place_pot(&pot, &mut used, 0, &mut groups, &regions);
+
+        assert!(!placed);
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "took {:?}",
+            started.elapsed()
+        );
+    }
+
+    /// Given many small pots, some placeable and some not, over groups with a varied history
+    /// When the memoised search and the exhaustive reference place them
+    /// Then they agree on whether it can be done and, when it can, on the exact assignment (the
+    ///      first one the search order finds), so a draw's result and its random stream are the
+    ///      same as before.
+    #[test]
+    fn the_memoised_search_finds_exactly_what_the_exhaustive_one_found() {
+        use rand::{Rng, SeedableRng};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(0x57_0C);
+        let confederations = ["europe", "africa", "asia"];
+        let mut feasible = 0;
+        let mut infeasible = 0;
+        for _ in 0..400 {
+            let groups_n = rng.random_range(2..=6usize);
+            let pot: Vec<String> = (0..groups_n).map(|i| format!("t{i}")).collect();
+            let mut table: Vec<(String, &str)> = pot
+                .iter()
+                .map(|code| (code.clone(), confederations[rng.random_range(0..3usize)]))
+                .collect();
+            let mut groups: Vec<Vec<String>> = vec![Vec::new(); groups_n];
+            for (g, group) in groups.iter_mut().enumerate() {
+                for k in 0..rng.random_range(0..4usize) {
+                    let holder = format!("h{g}-{k}");
+                    table.push((holder.clone(), confederations[rng.random_range(0..3usize)]));
+                    group.push(holder);
+                }
+            }
+            let regions: HashMap<String, String> = table
+                .iter()
+                .map(|(code, region)| (code.clone(), (*region).to_string()))
+                .collect();
+            let mut reference = groups.clone();
+            let mut tried = groups.clone();
+            let by_reference = place_pot_reference(
+                &pot,
+                &mut vec![false; groups_n],
+                0,
+                &mut reference,
+                &regions,
+            );
+            let by_memo = place_pot(&pot, &mut vec![false; groups_n], 0, &mut tried, &regions);
+            assert_eq!(by_memo, by_reference);
+            if by_reference {
+                feasible += 1;
+                assert_eq!(tried, reference);
+            } else {
+                infeasible += 1;
+            }
+        }
+        assert!(
+            feasible > 50 && infeasible > 50,
+            "{feasible} / {infeasible}"
+        );
+    }
+
     use super::*;
     use crate::clock::GameClock;
     use chrono::TimeZone;
