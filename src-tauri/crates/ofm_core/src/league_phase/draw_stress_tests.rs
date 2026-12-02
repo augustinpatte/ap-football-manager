@@ -3,7 +3,7 @@
 //! a field draws, so none is played here.
 
 use super::*;
-use rand::{Rng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use std::time::Instant;
 
 const CL_2026_27: [usize; 16] = [5, 5, 4, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1];
@@ -49,6 +49,13 @@ fn random_sizes(seed: u64, largest: usize) -> Vec<usize> {
     sizes
 }
 
+/// The pots drawn from, the draw and the trades that were recorded to make it possible.
+type Drawn = (
+    Vec<Vec<String>>,
+    draw::LeagueGraph,
+    Vec<domain::league_phase::PotAdjustment>,
+);
+
 fn champions_league_rules() -> domain::league_phase::LeaguePhaseRules {
     let mut rules = profiles::champions_league_2026();
     rules.max_clubs_per_association = 0;
@@ -57,17 +64,7 @@ fn champions_league_rules() -> domain::league_phase::LeaguePhaseRules {
 
 /// What the edition builder does with `field`: the pot relaxation, then the draw with its
 /// recovery. Returns the pots it drew from, the graph and the trades it recorded.
-fn attempt(
-    field: &Field,
-    attempt: u32,
-) -> Result<
-    (
-        Vec<Vec<String>>,
-        draw::LeagueGraph,
-        Vec<domain::league_phase::PotAdjustment>,
-    ),
-    draw::DrawError,
-> {
+fn attempt(field: &Field, attempt: u32) -> Result<Drawn, draw::DrawError> {
     let rules = champions_league_rules();
     let (mut seeding, mut adjustments) = pots::relax(&field.seeding, &field.associations, &rules);
     draw_relieving_crowded_pots(
@@ -83,15 +80,7 @@ fn attempt(
 /// Everything a recovered draw must still satisfy, derived from the rules and not from the code
 /// that made it: independent verification, every qualified club kept exactly once, and only
 /// recorded trades between neighbouring pots separating the pots from the ranking.
-fn assert_sound(
-    field: &Field,
-    drawn: &(
-        Vec<Vec<String>>,
-        draw::LeagueGraph,
-        Vec<domain::league_phase::PotAdjustment>,
-    ),
-    label: &str,
-) {
+fn assert_sound(field: &Field, drawn: &Drawn, label: &str) {
     let (drawn_pots, graph, trades) = drawn;
     let rules = champions_league_rules();
     let input = draw::DrawInput {
