@@ -1,153 +1,114 @@
-# APFM manual GUI acceptance checklist
+# APFM owner acceptance guide (PLAYTEST12)
 
-**Status: nothing on this page has been performed.** (P5 added section 11.) (P3 added rows 2.7-2.10, 4.8, 7.7, 7.8 and sharpened 2.3, 4.6, 7.5, 10.2; see `APFM_P3_MANAGEMENT_UX_REPORT.md`.) No graphical session has been run by the
-agent that wrote it, in this or any earlier APFM session. Every "Result" cell is empty on purpose.
-Until a person has filled them in, the career journey is **not** verified from the window; see
-`APFM_PLAYABLE_CAREER_IMPLEMENTATION_REPORT.md` for what the automated tests do and do not cover.
+Written for: the owner, who has not yet driven the game from its window. Replaces the 2026-10 row-by-row
+checklist with journeys. The audit behind it is `docs/APFM_PLAYTEST12_FINAL_2D_EXPERIENCE_AUDIT.md`.
 
-## What an agent did instead
+**Native GUI status: NOT VERIFIED.** No native macOS window was operated by any agent in this or an earlier
+mission: the sessions that built this had no display or assistive access. Every "Native" cell below is empty
+on purpose. What *was* checked is marked in the other three columns, and means exactly this:
 
-On this branch an agent ran a **launch smoke test** only: `scripts/gui-validation/run-isolated.sh --no-build --smoke 25` against a fresh debug build. The binary started, wrote only into the isolated root, left real saves and `world.db` untouched. No screen was opened or clicked. It replaces none of the rows below.
+| Mark | Means |
+|---|---|
+| **A** automated | A named test in the repository (vitest or cargo) passes and would fail if the behaviour were absent. |
+| **H** headless | The real React components were rendered in a real Chrome (headless) against a mocked backend (`scripts/balance11/tab-audit.mjs`, `scripts/page-layout-check.mjs`), or the real Rust commands were driven through `src-tauri/src/application/playable_journey.rs`. It is not the Tauri window and not the real IPC. |
+| **N** native | A person (or an agent with display access) operated the built application and saw it. **Nothing is marked N.** |
+| **O** owner | Still to be validated by you. Everything is, until you tick it. |
 
-## How to run
+## 0. Build and isolated launch
 
 ```bash
-npm ci
+npm ci                                        # never `npx biome`: see CLAUDE.md
 scripts/gui-validation/run-isolated.sh --world-db ~/apfootballmanager/data/world.db
 ```
 
-The script uses an isolated data root, so it cannot touch your real saves (details in
-`docs/GUI_VALIDATION.md`). Do the whole checklist **four times**: light and dark theme, English and
-French (Settings). Record each defect with a screenshot and the step number; a ticked box means the
-step did what "Expect" says, not that it was merely reachable.
+The script points every persistent write at a throw-away folder, builds the real M12 engine, launches the
+app, and afterwards proves nothing outside the folder changed (fingerprints of the real saves and of
+`world.db`). It cannot touch your personal saves. A launch without a click takes `--smoke 25`.
 
-Fill the Result cell with `OK`, or `DEFECT #n`, or `BLOCKED` (could not reach it).
+Do the journeys below **four times**: light and dark theme, English and French. At the 1280×800 default window
+and once at the 960×640 minimum. Record each defect with a screenshot and the step number.
 
-## 1. Career
+## 1. Recommended scratch careers
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 1.1 | Launch; main menu shows | Menu renders, no console error dialog | |
-| 1.2 | New career: fill the manager form, choose a world | Labels focus their field; Start is disabled until the form is valid | |
-| 1.3 | Choose a club | Dashboard opens on that club; sidebar visible and stays visible on every tab | |
-| 1.4 | Open every sidebar tab in turn | Each opens without a blank page or error; switching is quick (no full-page reload flash) | |
+| Club | Why | World |
+|---|---|---|
+| Manchester City (rep 900) | Elite: European football, a full squad, big money; best for the match-day and tactics journeys | FM24 |
+| West Bromwich Albion (Championship, rep 647) | Mid-table: promotion and relegation matter, both transfer windows are live | FM24 |
+| Thionville Lusitanos (Ligue 3, rep 100, 0.2 M) | Constrained: the registration limit, the wage budget and refusals are what you will meet | FM24 |
+| Any club of the shipped generated world | Control: no external registry, nothing imported | Generated |
 
-## 2. Squad
+## 2. First session (15 minutes)
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 2.1 | Squad tab | Players, positions, key attributes, contract, fitness, availability (injury/suspension) shown | |
-| 2.2 | Sort by each column header | Order changes and the sort indicator moves | |
-| 2.3 | Type a search, pick a position and a status filter, sort by a column, open a player profile and go back | Back returns to the Squad tab with the **same search, filters and sort** (held since P3). **Scroll position is not kept** (known gap): note whether the jump to the top is a nuisance | |
-| 2.4 | Choose a formation | Pitch redraws with that shape | |
-| 2.5 | Swap a bench player into the eleven | The player takes **the vacated slot**, not the end of the list | |
-| 2.7 | Click **Columns** on the squad filter bar | A panel lists nine optional columns (not the name), all ticked. Unticking Age removes the Age header and its cells at once; Show all columns brings everything back | |
-| 2.8 | Hide a few columns, close the game window completely, relaunch, open Squad | The same columns are still hidden (the choice is saved in the settings file) | |
-| 2.9 | Sort by Age, then hide Age | The table falls back to the default order (by position); no column you cannot see orders the rows | |
-| 2.10 | Keyboard only: Tab to a player's name and press Enter | That player's profile opens (the name is now a button). In the Columns panel Space toggles a box and Esc closes the panel and returns focus to the button | |
-| 2.6 | Place a left-back at right-back, save, close to menu, load the save | The eleven is **identical** before and after: the inverted pair is kept (fixed in `3ce15a34`). Only a save written before format 9 is repaired, once, on its first load. Report any reordering as a defect | |
+| # | Do | Expect | A | H | N | O |
+|---|---|---|---|---|---|---|
+| 2.1 | Launch; choose a career; pick the club | Dashboard opens on that club; the sidebar stays on every tab; the sidebar's "manager's competition" is the **domestic league**, not a cup | `gameStoreSession.test.ts` | squad/home pages rendered | | |
+| 2.2 | Open every sidebar tab once | Each renders a screen, never blank, never a raw `be.error.*` key | page tests per tab | Home, Squad, Finances, Manager, Global Market rendered at 3 sizes × 2 themes × 2 languages (`tab-audit.mjs`) | | |
+| 2.3 | Resize to 960×640 on Squad | No sideways scroll of the page (the table scrolls inside its box) | `page-layout-check.mjs` | yes: squad passes at 960×640 en | | |
+| 2.4 | Switch English ↔ French on Finances at 1024 wide | No clipped text | | **fails** (a French label past the edge at 1024: P2, see audit §6) | | |
+| 2.5 | Save, exit to menu, load | Same date, club, squad, eleven, table, inbox, finances | `game_persistence` real-SQLite tests; nine ten-season careers saved and reloaded every season | | | |
 
-## 3. Tactics
+## 3. Match day (one complete journey)
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 3.1 | Tactics tab, first open | Formation, play style and presets visible; the nine phase dials are **folded** | |
-| 3.2 | Apply a preset | Style and shape change; confirmed by reopening the tab | |
-| 3.3 | Unfold the phase blueprint, change a dial | Value persists after leaving and returning to the tab | |
-| 3.4 | Set a role on a token | Role shows and survives a tab change | |
-| 3.5 | Play a match after changing style to High press and again to Defensive (live viewer) | The two matches look different in shape/pressing. This is the only human-visible check that tactics reach the simulation; the claim rests on the F4 report otherwise | |
+| # | Do | Expect | A | N | O |
+|---|---|---|---|---|---|
+| 3.1 | Inbox: open the match-day message; Squad: inspect the opponent | Message action lands on the right tab | inbox tests | | |
+| 3.2 | Choose a legal eleven; change formation; set a role | The player takes the **vacated slot**; the pitch redraws | `SquadTab.helpers`, `FormationSubstitutionsPanel` tests | | |
+| 3.3 | Start the match (interactive) | Starts once; Continue is blocked while it is open | `a_live_match_cannot_be_advanced_past_or_finalised_twice` | | |
+| 3.4 | Pause. Try the substitution panel while the match **runs** | Controls are disabled and a note says why ("pause to act"); after pausing they work | `says_why_its_controls_are_disabled_while_orders_cannot_be_given` | | |
+| 3.5 | Make a substitution; change the tactical approach; confirm | The change appears in the lineup and the match log; the bench player is in the slot you left | `FormationSubstitutionsPanel.test.tsx` (20 tests) | | |
+| 3.6 | Play to a dismissal and an injury | The sent-off player is listed as gone; an injured player can be replaced | formation panel tests (ten men, injury) | | |
+| 3.7 | Full time: post-match report; Continue | Score, scorers, ratings; back on the dashboard | `PostMatchScreen.test.tsx` | | |
+| 3.8 | Table, Schedule, player stats | The result appears **exactly once** | journey test `the_whole_alpha_journey…` | | |
+| 3.9 | Repeat in spectator and delegated modes | Both finish and report one result | `a_delegated_match_day_finalises_the_match_once` | | |
 
-## 4. Calendar and inbox
+Known by design: interactive and spectator matches use the live engine; "quick simulation" uses the batch engine. Their
+scores need not agree; each is authoritative for its own result and is finalised once.
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 4.1 | Continue (one day) | Date moves one day; nothing else happens on a day without a fixture | |
-| 4.2 | Fast-forward several days | Stops at the user's match day or at a decision; the report lists why | |
-| 4.3 | Double-click Continue quickly | One day advances, not two; no duplicate simulation | |
-| 4.4 | Schedule tab | Upcoming matches, past results, other events | |
-| 4.5 | Inbox: open a message, use its action button | Lands on the relevant tab/modal for that message | |
-| 4.6 | Alerts and sidebar badges | Unread/urgent count agrees with the Inbox; an alert click goes to the tab it names, and with a screen reader or keyboard the focus lands on the opened screen (not on the alert); a new alert is announced politely | |
-| 4.8 | Inbox: make an action fail if you can (for example answer a message whose situation has changed) | A red notice in your language says why; the button stays; it clears on the next attempt. No silent dead button | |
-| 4.7 | Leave the XI incomplete on a match day | Blocker modal appears before the match and names what to fix | |
+## 4. Scouting and recruitment
 
-## 5. Match
+| # | Do | Expect | A | N | O |
+|---|---|---|---|---|---|
+| 4.1 | Scouting tab: see what your scouts are doing now | Each assignment, its progress and when it finishes | `scoutingService`, scouting tests | | |
+| 4.2 | Find a player, request a report, assign a scout | The request appears in the scout's list | scouting tests | | |
+| 4.3 | Read the finished report | Facts are shown as facts; estimated attributes as **ranges**; nothing hidden is revealed to make it easier | `rating_view` projection tests (MISSION 2) | | |
+| 4.4 | Shortlist, compare, start a negotiation | The recommendation is explained; the shortlist survives a tab change | | | |
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 5.1 | Match day: confirm lineup, start | Match starts once; Continue is blocked while it is open | |
-| 5.2 | Make a substitution and a tactical change mid-match (interactive path) | Takes effect; appears in the report | |
-| 5.3 | Finish | Post-match screen shows score, scorers, ratings; Continue returns to the dashboard | |
-| 5.4 | Table / Schedule after the match | The result appears exactly once | |
-| 5.5 | Spectator and delegate modes | Both finish and report a result | |
+## 5. Transfers: summer and winter
 
-## 6. Transfers and contracts
+| # | Do | Expect | A | N | O |
+|---|---|---|---|---|---|
+| 5.1 | Summer window: bid above your transfer budget | Refused with a readable reason in the current language | `a_bid_above_the_transfer_budget_is_refused_and_changes_nothing` | | |
+| 5.2 | Bid within budget; answer a counter-offer | The status names who must answer next | transfer tests | | |
+| 5.3 | Agree a signing with the window closed | Says **when** he registers; the squad and finances change once, on the registration date | `a_transfer_is_scheduled_on_acceptance…` | | |
+| 5.4 | Cross the summer deadline, then the January window (Continue / fast-forward) | The dashboard names the open window and the next one; a duplicate click moves no money twice | `a_manager_crosses_the_summer_deadline_and_the_winter_window_without_a_duplicated_payment` | | |
+| 5.5 | Sell a player to an AI bid; leave a player off the senior list and register him again | A refusal at the floor of the list is explained | `the_manager_can_leave_a_player_off_the_list…` | | |
+| 5.6 | Thionville: try to sign a 31st senior | Refused: "list full", with the number of places free | registration tests | | |
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 6.1 | Search and filter the market | Filters narrow the list; empty result shows an empty state | |
-| 6.2 | Open a profile and bid above your transfer budget | Refused with a readable message in the current language (not a raw key) | |
-| 6.3 | Bid within budget | A response (accept/counter/reject/player talks); counter offer can be answered | |
-| 6.4 | Complete a signing | **Expect the player to join on the registration date, not instantly.** Squad and finances change once | |
-| 6.5 | Renew a contract; offer a free agent a contract; make a loan offer | Each answers and the squad/finances reflect the result | |
+## 6. Save/load mid-career
 
-## 7. Delegation
+| # | Do | Expect | A | N | O |
+|---|---|---|---|---|---|
+| 6.1 | Save during a window with a deal waiting to register; exit; load | The deal is still waiting, once | `a_careers_transfer_calendar_survives_a_save_and_load` | | |
+| 6.2 | Save in the middle of an interactive match; load | The match resumes, or a notice says why not | | | |
+| 6.3 | Click Save twice quickly; click Load while a day is simulating | One save; the load waits or is refused with a reason | `careerSession.test.ts` (one operation at a time) | | |
+| 6.4 | Leave the career for the menu while a slow action is pending | The late answer does **not** bring the old career back, and old mail never appears in a new career | `gameStoreCareerBoundary.test.ts`, `InboxTab.ordering.test.tsx` | | |
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 7.1 | Staff tab without an assistant, ask for Approval mode | Refused with a readable message; Manual always available | |
-| 7.2 | With an assistant: set Approval, then Full, then back to Manual | Mode shows each time; duty toggles agree | |
-| 7.3 | Advance days until a proposal appears | **Dashboard shows an alert "N staff proposal(s) waiting…"** even on a single-day advance. On a match day with an unfit XI, the lineup alert is listed above it | |
-| 7.4 | Click that alert | Opens the Staff tab **already on the Management view**, with Accept and Decline visible without another click (fixed in `a64e30a8`) | |
-| 7.5 | Accept one proposal and reject another | The action happens or not; alert count drops and disappears at zero. Each proposal shows its duty and date under the reason | |
-| 7.7 | Accept a proposal whose conditions have since changed (for example the budget dropped) | The reason is shown, **and the proposal leaves the list and the dashboard count** (it no longer lingers to fail twice) | |
-| 7.8 | Open Staff > Management with a slow or failing backend if you can | It says Loading, or why it failed with a Retry button; never a blank panel | |
-| 7.6 | Protect a player from sale | The assistant does not list or propose selling them | |
+## 7. One season
 
-## 8. Save, quit, reload
+Play a whole season with whatever mix you like (live, spectator, delegated, fast-forward), crossing both
+windows. Expect: the end-of-season screen, awards, a new calendar, aged squads, no stuck Continue, the manager
+still employed. Note how long a day takes; report anything over a minute. (Automated: nine ten-season careers
+and `a_reloaded_career_completes_two_seasons`; native: none.)
 
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 8.1 | Save from the header | Confirmation shown | |
-| 8.2 | Exit to menu, then load the save | Same date, club, squad, eleven, formation, table, inbox, finances, pending proposals | |
-| 8.3 | Quit the app, relaunch, load | As 8.2 | |
-| 8.4 | Save in the middle of an interactive match, reload | Match resumes, or a notice explains why not | |
+## 8. How to report a defect so it can be reproduced
 
-## 9. Two seasons
-
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 9.1 | Play (any mix of live, spectator, delegate) to the last matchday | End-of-season screen appears; awards ceremony works | |
-| 9.2 | Start the next season | New fixtures, empty table, squad aged a year, contracts processed | |
-| 9.3 | Reload at this point | Same as 8.2 | |
-| 9.4 | Play the second season to its end and roll over again | No error, no stuck Continue, manager not unexpectedly without a club | |
-| 9.5 | Time check | Note how long one season takes to advance in the window; report anything over a minute per day | |
-
-## 10. Cross-cutting
-
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 10.1 | Switch English ↔ French on every tab above | No raw `be.error.*` or `dashboard.alerts.*` key visible; no English left in French | |
-| 10.2 | Keyboard only through a tab, a modal and a table | Focus ring visible; Esc closes modals; nothing traps focus. Staff tab: the three view buttons and role filters say pressed/not pressed to a screen reader | |
-| 10.3 | Resize to a small window | Sidebar and tables remain usable | |
-
-## 11. P5 additions (match engines, saved eleven, deals waiting to register)
-
-Not performed. Added by P5 (`docs/APFM_P5_MATCH_REALISM_AND_FINAL_AI.md`) for behaviour that now has automated tests but that
-no person has seen in the window. Use a career whose club has a veteran aged 35 or over who starts.
-
-| # | Do | Expect | Result |
-|---|---|---|---|
-| 11.1 | Pick a manual career, note the saved eleven (Squad tab), play to the end of the season and through the rollover (Continue) | A starter who retired is **replaced in his own slot** by a bench player; the eleven is still eleven and nobody else has moved a position. Before P5 the eleven fell to ten and every later starter slid up a slot | |
-| 11.2 | Same, in a **fully delegated** career (Staff tab, Full mode) | The eleven stays eleven after every day; no day-end error | |
-| 11.3 | Release a starter (Squad > player > Release) or sell one to an AI bid | The slot is filled at once by a healthy player; the eleven is still eleven | |
-| 11.4 | In the closed transfer window, agree a signing that takes most of your transfer budget, then bid for a second player | The second bid is **refused** with a readable budget or cash message; the projection panel shows the budget overdrawn before you send it | |
-| 11.5 | In the closed window, agree one signing, then open the projection for a second | The projected **wage bill already includes the agreed player**; when the window opens and the first registers, the wage and the fee are counted **once** (not twice) | |
-| 11.6 | Change formation in Tactics, Save, exit to menu, Load | The same formation shows, and the eleven is unchanged; start the match and the viewer shows that shape | |
-| 11.7 | Play one league match with **Quick simulation** (spectator or delegate) and the next with the **M12 viewer** | Both name the same eleven for your club and the same formation as the Tactics tab; neither fields an injured or suspended player. Scores need not agree | |
-| 11.8 | Watch several AI v AI results over a month | Goals a match are **about 2.5 to 3.5**, with some 0-0 draws and the odd 5-goal match; a week of 5+ goal matches is a defect (before P5 the engine averaged 3.9) | |
-| 11.9 | In a match where one of your players is injured (interactive path, no substitution made by you) | The injury is shown in the match; the AI opponent **replaces its own injured player** with a bench player of the same position | |
+1. The commit: `git rev-parse HEAD` and whether the build is dev or release.
+2. The world (FM24 or generated), the club, the **seed** if you know it, the date in the game.
+3. The exact clicks from a fresh launch of `run-isolated.sh` (a scratch career is cheap).
+4. A screenshot, and the console (`Cmd+Option+I` in a dev build) if a toast or a blank screen appeared.
+5. Save the career *before* the step if you can; do not send your personal save. The scratch folder's save is enough.
 
 ## Sign-off
 
-A person fills in: name, date, commit (`git rev-parse HEAD`), platform, theme/language combinations
-covered, list of defects filed. Only then may the journey be described as manually verified.
+A person fills in: name, date, commit, platform, theme/language combinations covered, list of defects filed.
+Only then may the journey be described as natively verified.
