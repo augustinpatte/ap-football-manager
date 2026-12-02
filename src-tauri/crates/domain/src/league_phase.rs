@@ -462,6 +462,11 @@ pub struct LeaguePhaseState {
     pub champion_id: Option<String>,
     /// Why the draw could not be made, as a stable key. Present only while it is unmade.
     pub draw_error: Option<String>,
+    /// How many times the draw of this edition has been refused. The daily retry draws from a new
+    /// stream each time (a retry from the same stream fails the same way for ever: the search is
+    /// seeded), and the count is what tells it which stream it is on.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub draw_attempts: u32,
     /// The field the next edition will be drawn from, recorded at a rollover that found this
     /// edition still being played. Empty when none is waiting.
     pub next_entrants: Vec<String>,
@@ -473,6 +478,10 @@ pub struct LeaguePhaseState {
     /// pots stand as ranked, which is every normal edition. See `ofm_core::league_phase::pots`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pot_adjustments: Vec<PotAdjustment>,
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 
 /// One swap of two clubs between adjacent pots, recorded so the departure from the strict

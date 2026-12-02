@@ -355,6 +355,7 @@ mod tests {
             rules,
             seed,
             tag: "md",
+            attempt: 0,
         })
         .unwrap()
     }

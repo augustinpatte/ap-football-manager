@@ -86,6 +86,7 @@ fn main() {
                     rules,
                     seed,
                     tag: "study",
+                    attempt: 0,
                 };
                 match draw(&input) {
                     Ok(graph) => {

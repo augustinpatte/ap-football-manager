@@ -122,6 +122,10 @@ pub struct DrawInput<'a> {
     pub seed: u64,
     /// Names the stream, so two competitions drawn from one seed do not draw alike.
     pub tag: &'a str,
+    /// Which try of this edition's draw this is: 0 the first. A refused draw is retried every day by
+    /// the renewal, and a seeded search that was exhausted once is exhausted again from the same
+    /// stream, so each retry draws from its own (try 0 keeps the stream every draw has always used).
+    pub attempt: u32,
 }
 
 struct Field {
@@ -507,7 +511,12 @@ fn initial_block<R: Rng>(
 
 fn try_draw(field: &Field, input: &DrawInput, restart: u32) -> (Option<Vec<DrawnEdge>>, u64) {
     let rules = input.rules;
-    let mut rng = crate::seed::rng_for_seed(input.seed, input.tag, &restart.to_string());
+    let stream = if input.attempt == 0 {
+        restart.to_string()
+    } else {
+        format!("retry{}/{restart}", input.attempt)
+    };
+    let mut rng = crate::seed::rng_for_seed(input.seed, input.tag, &stream);
     let count = field.pot_of.len();
     let mut repair = Repair {
         field,
@@ -744,6 +753,7 @@ mod tests {
             rules,
             seed,
             tag: "test",
+            attempt: 0,
         })
     }
 
@@ -910,6 +920,7 @@ mod tests {
                 rules: &rules,
                 seed: 1,
                 tag: "t",
+                attempt: 0,
             })
         };
 
@@ -1052,6 +1063,7 @@ mod tests {
                     rules: &rules,
                     seed: shuffle_seed,
                     tag: "test",
+                    attempt: 0,
                 };
                 assert_eq!(verify(&graph, &input), Ok(()));
                 assert!(trades.len() <= 2, "{trades:?}");

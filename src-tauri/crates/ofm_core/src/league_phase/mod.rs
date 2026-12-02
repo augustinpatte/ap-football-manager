@@ -51,7 +51,7 @@ pub struct BuildError {
     pub key: String,
 }
 
-fn fail(league: &mut League, key: &str) -> BuildError {
+fn fail(league: &mut League, key: &str, attempts: u32) -> BuildError {
     league.fixtures.clear();
     league.knockout_rounds.clear();
     let state = league
@@ -59,6 +59,8 @@ fn fail(league: &mut League, key: &str) -> BuildError {
         .get_or_insert_with(LeaguePhaseState::default);
     state.stage = CompetitionStage::Created;
     state.draw_error = Some(key.to_string());
+    // Counted so the next try (the daily renewal retries a refused draw) draws from another stream.
+    state.draw_attempts = attempts.saturating_add(1);
     BuildError {
         key: key.to_string(),
     }
@@ -75,6 +77,12 @@ pub fn regenerate_for_season(
     start: DateTime<Utc>,
 ) -> Result<(), BuildError> {
     league.season = season;
+    // Read before the edition is cleared: how many times this one has already been refused.
+    let attempts = league
+        .league_phase
+        .as_ref()
+        .filter(|state| state.draw_error.is_some())
+        .map_or(0, |state| state.draw_attempts);
     crate::calendar_identity::record_regenerated_calendar(league, start);
     league.standings.clear();
     league.groups.clear();
@@ -83,13 +91,17 @@ pub fn regenerate_for_season(
     league.league_phase = None;
 
     let Some(rules) = league.rules.league_phase.clone() else {
-        return Err(fail(league, "be.error.leaguePhase.rulesMissing"));
+        return Err(fail(league, "be.error.leaguePhase.rulesMissing", attempts));
     };
     if let Err(key) = rules.validate() {
-        return Err(fail(league, key));
+        return Err(fail(league, key, attempts));
     }
     if field.seeding.len() != rules.field_size() {
-        return Err(fail(league, "be.error.leaguePhase.draw.fieldShape"));
+        return Err(fail(
+            league,
+            "be.error.leaguePhase.draw.fieldShape",
+            attempts,
+        ));
     }
     // Rounds follow each other as the regulations date them, a rest window apart at least; the
     // generic cup gap (two weeks) would push every round past its published window.
@@ -109,9 +121,10 @@ pub fn regenerate_for_season(
         rules: &rules,
         seed: field.salt,
         tag: &tag,
+        attempt: attempts,
     }) {
         Ok(graph) => graph,
-        Err(error) => return Err(fail(league, error.key())),
+        Err(error) => return Err(fail(league, error.key(), attempts)),
     };
     let plan = match matchdays::schedule(
         &graph,
@@ -121,13 +134,19 @@ pub fn regenerate_for_season(
         &tag,
     ) {
         Ok(plan) => plan,
-        Err(_) => return Err(fail(league, "be.error.leaguePhase.schedule.noColouring")),
+        Err(_) => {
+            return Err(fail(
+                league,
+                "be.error.leaguePhase.schedule.noColouring",
+                attempts,
+            ));
+        }
     };
     let calendar_year = start.year();
     let dates =
         match calendar::edition_dates(&rules.calendar, calendar_year, rules.matches_per_club()) {
             Ok(dates) => dates,
-            Err(error) => return Err(fail(league, error.key())),
+            Err(error) => return Err(fail(league, error.key(), attempts)),
         };
     league.fixtures = league_fixtures(league, &plan, &seeding, &dates, season);
     league.league_phase = Some(LeaguePhaseState {

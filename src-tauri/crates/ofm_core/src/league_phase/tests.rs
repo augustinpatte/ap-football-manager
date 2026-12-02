@@ -478,6 +478,56 @@ fn a_failed_draw_is_an_error_not_a_calendar() {
     assert!(edition_is_finished(&league));
 }
 
+/// Given a draw that was refused and is retried by the daily renewal
+/// When it is refused again, and then the field is made feasible
+/// Then each refusal is counted, each retry draws from its own stream, and the edition that finally
+///      draws starts with a clean count: a seeded search that was exhausted once is exhausted again
+///      from the same stream, so a retry from it could never succeed (the Champions League of a
+///      whole season was never drawn that way).
+#[test]
+fn a_refused_draw_is_retried_from_a_new_stream_each_time() {
+    let mut league = competition(profiles::champions_league_2026());
+    let mut bad = field(1);
+    for (i, club) in bad.seeding.iter().enumerate() {
+        bad.associations
+            .insert(club.clone(), format!("assoc-{}", i % 3));
+    }
+
+    for expected in 1..=3_u32 {
+        regenerate_for_season(&mut league, &bad, 2026, start()).unwrap_err();
+        assert_eq!(state(&league).draw_attempts, expected);
+    }
+
+    regenerate_for_season(&mut league, &field(1), 2026, start()).expect("a feasible field draws");
+    assert_eq!(state(&league).draw_attempts, 0);
+    assert!(state(&league).draw_error.is_none());
+}
+
+/// Given the same field and seed
+/// When it is drawn as the first try and as a retry
+/// Then the first is the stream every draw has always used, and a retry is a different draw.
+#[test]
+fn a_retry_draws_differently_from_the_first_try() {
+    let first = drawn(profiles::champions_league_2026(), 5);
+    let mut retried = competition(profiles::champions_league_2026());
+    // A refused first try, as the renewal leaves it.
+    retried.league_phase = Some(LeaguePhaseState {
+        draw_error: Some("be.error.leaguePhase.draw.searchExhausted".to_string()),
+        draw_attempts: 1,
+        ..Default::default()
+    });
+    regenerate_for_season(&mut retried, &field(5), 2026, start()).expect("a feasible field draws");
+
+    let pairings = |league: &League| {
+        league
+            .fixtures
+            .iter()
+            .map(|f| (f.home_team_id.clone(), f.away_team_id.clone()))
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_ne!(pairings(&first), pairings(&retried));
+}
+
 /// Given a field of the wrong size, or a competition without rules
 /// When the edition is built
 /// Then each is refused with its own key.
