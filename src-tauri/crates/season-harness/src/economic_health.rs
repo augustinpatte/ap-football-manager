@@ -229,6 +229,13 @@ fn commitments(game: &Game) -> Commitments {
     all
 }
 
+fn club_budgets(game: &Game) -> HashMap<String, i64> {
+    game.teams
+        .iter()
+        .map(|team| (team.id.clone(), team.wage_budget))
+        .collect()
+}
+
 fn club_cash(game: &Game) -> HashMap<String, i64> {
     game.teams
         .iter()
@@ -316,6 +323,9 @@ pub struct WageWatch {
     /// Each club's cash as the previous day left it: the cash it had when it decided, before a
     /// signing's fee left it.
     previous_cash: HashMap<String, i64>,
+    /// Each club's wage budget as the previous day left it: the budget it decided under. A budget
+    /// rebased during the day is not one the club's decision could have known.
+    previous_budget: HashMap<String, i64>,
     user_club: String,
 }
 
@@ -324,6 +334,7 @@ impl WageWatch {
         Self {
             previous: commitments(game),
             previous_cash: club_cash(game),
+            previous_budget: club_budgets(game),
             user_club: game.manager.team_id.clone().unwrap_or_default(),
         }
     }
@@ -350,10 +361,10 @@ impl WageWatch {
             .iter()
             .map(|player| (player.id.as_str(), player))
             .collect();
-        let teams: HashMap<&str, (i64, i64)> = game
+        let teams: HashMap<&str, i64> = game
             .teams
             .iter()
-            .map(|team| (team.id.as_str(), (team.wage_budget, team.finance)))
+            .map(|team| (team.id.as_str(), team.wage_budget))
             .collect();
         let mut rises = Vec::new();
         for ((player_id, club), weekly) in &now {
@@ -362,8 +373,14 @@ impl WageWatch {
             if added <= 0 || *club == self.user_club {
                 continue;
             }
-            let (Some(player), Some((budget, _))) =
-                (players.get(player_id.as_str()), teams.get(club.as_str()))
+            let Some(player) = players.get(player_id.as_str()) else {
+                continue;
+            };
+            // The budget the club decided under; one it did not yet have is read as today's.
+            let Some(budget) = self
+                .previous_budget
+                .get(club.as_str())
+                .or_else(|| teams.get(club.as_str()))
             else {
                 continue;
             };
@@ -389,6 +406,7 @@ impl WageWatch {
         }
         self.previous = now;
         self.previous_cash = club_cash(game);
+        self.previous_budget = club_budgets(game);
         rises
     }
 }
