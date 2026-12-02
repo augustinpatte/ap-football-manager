@@ -111,7 +111,7 @@ export function TransfersMarketTable({ state }: TransfersMarketTableProps) {
     filteredList.length > 0 && (
       <Card>
         <CardBody className="p-0">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-50 dark:bg-navy-800 border-b border-gray-200 dark:border-navy-600 text-xs">
