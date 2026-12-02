@@ -108,24 +108,44 @@ pub fn regenerate_for_season(
     league.rules.knockout_round_gap_days = crate::calendar_booking::MIN_GAP_DAYS as u32;
     // The pots are the ranking, unless the ranking leaves no possible draw: then the smallest
     // trade across a pot boundary (recorded, never silent) makes one possible.
-    let (seeding, pot_adjustments) = pots::relax(&field.seeding, &field.associations, &rules);
-    league.participant_ids = seeding.clone();
-    let pots: Vec<Vec<String>> = seeding
-        .chunks(rules.pot_size())
-        .map(<[String]>::to_vec)
-        .collect();
+    let (mut seeding, mut pot_adjustments) =
+        pots::relax(&field.seeding, &field.associations, &rules);
     let tag = format!("league-phase/draw/{}/{season}", league.id);
-    let graph = match draw::draw(&draw::DrawInput {
-        pots: &pots,
-        associations: &field.associations,
-        rules: &rules,
-        seed: field.salt,
-        tag: &tag,
-        attempt: attempts,
-    }) {
-        Ok(graph) => graph,
-        Err(error) => return Err(fail(league, error.key(), attempts)),
+    // The draw is tried on the pots as ranked (or as `relax` traded them). When the search is
+    // exhausted though the pots pass the counts, the most crowded pot sheds a club (recorded) and
+    // the draw is tried again, a few times at most: a competition is not lost to a pot with four
+    // clubs of one association (an FM24 Champions League of a whole season was).
+    let mut escalations = 0;
+    let (pots, graph) = loop {
+        let pots: Vec<Vec<String>> = seeding
+            .chunks(rules.pot_size())
+            .map(<[String]>::to_vec)
+            .collect();
+        match draw::draw(&draw::DrawInput {
+            pots: &pots,
+            associations: &field.associations,
+            rules: &rules,
+            seed: field.salt,
+            tag: &tag,
+            attempt: attempts,
+        }) {
+            Ok(graph) => break (pots, graph),
+            Err(error) => {
+                let exhausted = matches!(error, draw::DrawError::SearchExhausted { .. });
+                let trade = (exhausted && escalations < pots::MAX_ESCALATING_TRADES)
+                    .then(|| pots::crowded_trade(&seeding, &field.associations, &rules))
+                    .flatten();
+                let Some((traded, adjustment)) = trade else {
+                    league.participant_ids = seeding.clone();
+                    return Err(fail(league, error.key(), attempts));
+                };
+                seeding = traded;
+                pot_adjustments.push(adjustment);
+                escalations += 1;
+            }
+        }
     };
+    league.participant_ids = seeding.clone();
     let plan = match matchdays::schedule(
         &graph,
         seeding.len(),

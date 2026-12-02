@@ -409,6 +409,177 @@ fn pending_editions_are_drawn_once_and_old_careers_are_left_alone() {
     assert!(old_career.edition_archive.is_empty());
 }
 
+/// An edition the rollover renewed but could not draw: the competition already carries the new
+/// season, holds no fixtures and says why. Its opener is 9 September of that season.
+fn refused_for(season: u32) -> League {
+    let mut refused = competition(profiles::champions_league_2026());
+    refused.season_start_month = 9;
+    refused.season_start_day = 9;
+    let mut bad_field = field(1);
+    for club in bad_field.seeding.clone() {
+        bad_field
+            .associations
+            .insert(club, "one-association".into());
+    }
+    let start = chrono::TimeZone::with_ymd_and_hms(&Utc, season as i32, 9, 9, 0, 0, 0).unwrap();
+    regenerate_for_season(&mut refused, &bad_field, season, start).unwrap_err();
+    refused
+}
+
+/// Given an edition whose draw was refused at the rollover (the competition already carries the new
+///       season, so "its next edition" is the one after)
+/// When the daily hook runs in the weeks before that edition's own opener
+/// Then the SAME season is drawn again, so the Champions League of a whole season is not lost: the
+///      hook used to look only for the edition after (a year away), retried nothing, and the
+///      season passed without the competition (no football, no prize money).
+#[test]
+fn a_refused_edition_is_drawn_again_for_its_own_season_before_its_opener() {
+    let mut game = world_with(refused_for(2027));
+
+    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-06-11");
+
+    assert_eq!(retried, 1);
+    let edition = &game.competitions[0];
+    assert_eq!(edition.season, 2027, "the same season, not the next");
+    assert_eq!(edition.fixtures.len(), 144);
+    let state = edition.league_phase.as_ref().unwrap();
+    assert_eq!(
+        (state.stage, state.draw_error.clone(), state.draw_attempts),
+        (CompetitionStage::LeaguePhaseScheduled, None, 0)
+    );
+}
+
+/// Given the same refused edition, and a day after its opener has passed
+/// When the daily hook runs
+/// Then it is left alone: an edition cannot start in the past, and the following edition is the
+///      renewal's business (nothing is drawn, nothing is counted).
+#[test]
+fn a_refused_edition_is_not_drawn_after_its_opener_has_passed() {
+    let mut game = world_with(refused_for(2027));
+
+    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-09-09");
+
+    assert_eq!(retried, 0);
+    let edition = &game.competitions[0];
+    assert!(edition.fixtures.is_empty());
+    assert_eq!(edition.league_phase.as_ref().unwrap().draw_attempts, 1);
+}
+
+/// Given a played edition, a drawn one and a competition with no league phase
+/// When the daily hook looks for refused editions
+/// Then none is touched.
+#[test]
+fn only_a_refused_edition_is_retried() {
+    let mut game = world_with(finished(31));
+    let before = serde_json::to_string(&game.competitions).unwrap();
+
+    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-06-11");
+
+    assert_eq!(retried, 0);
+    assert_eq!(serde_json::to_string(&game.competitions).unwrap(), before);
+}
+
+/// The thirty-six clubs of the Champions League edition a Thionville career (FM24 world, seed 13)
+/// could not draw for 2027: club, football nation, reputation, in the order the draw was fed them.
+/// Six Italian clubs, five English, five Spanish and four German ones. Recorded by the career probe
+/// (`refused_field`), not invented.
+const REFUSED_2027_FIELD: [(&str, &str, u32); 36] = [
+    ("fm-c-689", "IT", 769),
+    ("fm-c-962", "PT", 765),
+    ("fm-c-389", "ENG", 888),
+    ("fm-c-1207", "TR", 758),
+    ("fm-c-387", "ENG", 898),
+    ("fm-c-358", "ENG", 876),
+    ("fm-c-1119", "ES", 766),
+    ("fm-c-1206", "TR", 741),
+    ("fm-c-528", "DE", 871),
+    ("fm-c-563", "GR", 679),
+    ("fm-c-1113", "ES", 900),
+    ("fm-c-699", "IT", 886),
+    ("fm-c-57", "BE", 681),
+    ("fm-c-813", "NO", 647),
+    ("fm-c-498", "FR", 899),
+    ("fm-c-952", "PT", 824),
+    ("fm-c-1099", "ES", 920),
+    ("fm-c-321", "ENG", 872),
+    ("fm-c-34313", "DE", 869),
+    ("fm-c-501", "FR", 885),
+    ("fm-c-614", "NL", 767),
+    ("fm-c-1221", "UA", 650),
+    ("fm-c-1088", "ES", 878),
+    ("fm-c-38", "AT", 682),
+    ("fm-c-466", "FR", 922),
+    ("fm-c-601", "NL", 753),
+    ("fm-c-921", "NO", 623),
+    ("fm-c-238", "CZ", 672),
+    ("fm-c-675", "IT", 873),
+    ("fm-c-347", "ENG", 862),
+    ("fm-c-1445", "IT", 935),
+    ("fm-c-697", "IT", 869),
+    ("fm-c-703", "IT", 843),
+    ("fm-c-1075", "ES", 868),
+    ("fm-c-532", "DE", 927),
+    ("fm-c-526", "DE", 817),
+];
+
+/// Given the field a real career's Champions League draw refused (`searchExhausted`: no draw was
+///       found from any of the search's restarts, in any of 93 daily retries from other streams)
+/// When the edition is built
+/// Then the crowded pot (four Italian clubs among nine) sheds one, the trade is recorded, and the
+///      league phase is drawn: 144 fixtures, every rule verified independently of the search. If a
+///      better search ever draws this field with no trade, the second assertion is the one to relax.
+#[test]
+fn a_field_the_search_could_not_draw_is_drawn_after_one_recorded_trade() {
+    let teams: Vec<Team> = REFUSED_2027_FIELD
+        .iter()
+        .map(|(id, nation, reputation)| {
+            let mut team = Team::new(
+                (*id).into(),
+                (*id).into(),
+                (*id).into(),
+                "ENG".into(),
+                "City".into(),
+                "Ground".into(),
+                10_000,
+            );
+            team.football_nation = (*nation).into();
+            team.reputation = *reputation;
+            team
+        })
+        .collect();
+    let mut league = competition(profiles::champions_league_2026());
+    league.participant_ids = REFUSED_2027_FIELD
+        .iter()
+        .map(|(id, _, _)| (*id).into())
+        .collect();
+    let opener = chrono::TimeZone::with_ymd_and_hms(&Utc, 2027, 9, 9, 0, 0, 0).unwrap();
+    // The career seeded the field by its European coefficients; the recorded order is that seeding,
+    // so coefficients that descend along it reproduce the pots the draw was fed.
+    let coefficients: std::collections::BTreeMap<String, u32> = REFUSED_2027_FIELD
+        .iter()
+        .enumerate()
+        .map(|(rank, (id, _, _))| ((*id).to_string(), 1_000 - rank as u32))
+        .collect();
+
+    renew_with_coefficients(&mut league, &teams, &coefficients, 13, 2027, opener)
+        .expect("the crowded pot is relieved and the field draws");
+
+    assert_eq!(league.fixtures.len(), 144);
+    let state = league.league_phase.as_ref().unwrap();
+    assert_eq!(state.stage, CompetitionStage::LeaguePhaseScheduled);
+    assert_eq!(state.draw_error, None);
+    let trades: Vec<(&str, u8, u8)> = state
+        .pot_adjustments
+        .iter()
+        .map(|t| (t.moved_club_id.as_str(), t.from_pot, t.to_pot))
+        .collect();
+    assert_eq!(
+        trades,
+        [("fm-c-675", 3, 2)],
+        "the Italian club nearest the boundary of the pot that held four moves up a pot"
+    );
+}
+
 /// Given an edition whose draw was refused because the world's clubs were not fit to draw
 /// When the world has since been fixed and the next edition is near
 /// Then the daily renewal draws it (nothing is archived: nothing was played), instead of leaving

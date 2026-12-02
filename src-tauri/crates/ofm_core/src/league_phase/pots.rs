@@ -153,6 +153,57 @@ pub fn relax(
     }
 }
 
+/// Trades tried after a refused draw, on top of the ones [`relax`] made.
+pub const MAX_ESCALATING_TRADES: usize = 4;
+
+/// One more trade for pots that [`relax`] left alone because they pass the pot-level counts, when the
+/// draw was refused all the same (`searchExhausted`: no draw was found from any of its restarts). The
+/// counts are necessary, not sufficient: a pot with four clubs of one association among nine leaves
+/// them only five others to meet, which the counts allow and the search cannot satisfy. The trade
+/// moves the club of the most crowded association-in-a-pot that is nearest the boundary with the
+/// neighbouring pot holding fewer of its association (the nearest club of another association comes
+/// the other way, exactly as [`relax`]'s trades go), so the displacement in rank is the smallest the
+/// crowding allows. It is recorded like every other trade. `None` when no pot holds more than two clubs of one association: nothing is
+/// crowded, and the refusal stands.
+pub fn crowded_trade(
+    seeding: &[String],
+    associations: &BTreeMap<String, String>,
+    rules: &LeaguePhaseRules,
+) -> Option<(Vec<String>, PotAdjustment)> {
+    let pot_size = rules.pot_size();
+    let pot_count = usize::from(rules.pot_count);
+    if rules.allow_same_association || seeding.len() != rules.field_size() {
+        return None;
+    }
+    let of = |club: &String| associations.get(club).map_or("", String::as_str);
+    let mut members: BTreeMap<(&str, usize), usize> = BTreeMap::new();
+    for (index, club) in seeding.iter().enumerate() {
+        *members.entry((of(club), index / pot_size)).or_default() += 1;
+    }
+    // The most crowded association in a pot; the stronger pot and the association's name break ties,
+    // so the choice is the same on every machine.
+    let (&(association, pot), &count) = members.iter().max_by(|(a, ca), (b, cb)| {
+        ca.cmp(cb)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| b.0.cmp(a.0))
+    })?;
+    if count <= 2 {
+        return None;
+    }
+    let in_pot =
+        |association: &str, pot: usize| members.get(&(association, pot)).copied().unwrap_or(0);
+    let neighbour = [pot.checked_sub(1), (pot + 1 < pot_count).then_some(pot + 1)]
+        .into_iter()
+        .flatten()
+        .min_by_key(|&candidate| {
+            (
+                in_pot(association, candidate),
+                candidate.abs_diff(pot_count / 2),
+            )
+        })?;
+    trade(seeding, pot_size, associations, association, pot, neighbour)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,5 +301,35 @@ mod tests {
 
         assert!(trades.is_empty());
         assert_eq!(relaxed, seeding);
+    }
+
+    /// Given pots that pass the counts but hold four clubs of one association in a single pot
+    /// When a refused draw asks for one more trade
+    /// Then the one nearest the pot boundary (the highest-ranked, as the pot trades upward) trades
+    ///      with the nearest club of another association in the neighbouring pot, as `relax`
+    ///      trades, and a field with nothing
+    ///      crowded (no pot holds three of one association) gets none.
+    #[test]
+    fn a_pot_with_four_of_one_association_sheds_one_when_the_draw_is_refused() {
+        let mut layout: Vec<String> = (0..36).map(|i| format!("u{i}")).collect();
+        for slot in [27, 28, 29, 30] {
+            layout[slot] = "E".to_string();
+        }
+        let refs: Vec<&str> = layout.iter().map(String::as_str).collect();
+        let (seeding, associations) = field(&refs);
+
+        let (traded, adjustment) = crowded_trade(&seeding, &associations, &four_pots())
+            .expect("four of one association in a pot is crowded");
+
+        assert_eq!(adjustment.moved_club_id, "c27");
+        assert_eq!((adjustment.from_pot, adjustment.to_pot), (3, 2));
+        assert_eq!(adjustment.exchanged_club_id, "c26");
+        assert_eq!(traded[27], "c26");
+        assert_eq!(traded[26], "c27");
+
+        let calm: Vec<String> = (0..36).map(|i| format!("u{}", i / 2)).collect();
+        let refs: Vec<&str> = calm.iter().map(String::as_str).collect();
+        let (seeding, associations) = field(&refs);
+        assert!(crowded_trade(&seeding, &associations, &four_pots()).is_none());
     }
 }

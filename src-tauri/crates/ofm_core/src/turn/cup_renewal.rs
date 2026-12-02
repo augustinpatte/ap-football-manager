@@ -239,6 +239,70 @@ pub(crate) fn renew_finished_league_phases(game: &mut Game, today: &str) -> usiz
     renewed
 }
 
+/// Draws again an edition the rollover renewed but could not draw (the competition already carries
+/// the new season, holds no fixtures, and says why in `draw_error`), and returns how many it drew.
+///
+/// The hook above looks for the edition *after* a finished one, which for this competition is a year
+/// away, so a refused draw was never retried inside its own season: the Champions League of that
+/// season was simply not played (no football and no prize money), and the next rollover drew the
+/// following edition. Each retry draws from a new stream ([`regenerate_for_season`] counts the
+/// refusals), and it stops the day the edition's authored opener comes: it cannot start in the past.
+pub(crate) fn retry_unmade_league_phases(game: &mut Game, today: &str) -> usize {
+    let Some(tomorrow) = NaiveDate::parse_from_str(today, "%Y-%m-%d")
+        .ok()
+        .and_then(|day| day.checked_add_days(Days::new(1)))
+        .and_then(|day| day.and_hms_opt(0, 0, 0))
+        .map(|day| DateTime::<Utc>::from_naive_utc_and_offset(day, Utc))
+    else {
+        return 0;
+    };
+    let mut retried = 0;
+    let mut coefficients = None;
+    for index in 0..game.competitions.len() {
+        let competition = &game.competitions[index];
+        let unmade = crate::league_phase::rules_of(competition).is_some()
+            && competition.fixtures.is_empty()
+            && competition.league_phase.as_ref().is_some_and(|state| {
+                state.stage == domain::league_phase::CompetitionStage::Created
+                    && state.draw_error.is_some()
+            });
+        if !unmade || competition.season_start_month == 0 {
+            continue;
+        }
+        let Some(opener) =
+            crate::end_of_season::season_calendar::authored_opener(competition, competition.season)
+        else {
+            continue;
+        };
+        if opener < tomorrow {
+            continue;
+        }
+        let season = competition.season;
+        let seed = game.seed;
+        let coefficients = coefficients
+            .get_or_insert_with(|| crate::league_phase::coefficient::european_coefficients(game));
+        let competition = &mut game.competitions[index];
+        match crate::league_phase::renew_with_coefficients(
+            competition,
+            &game.teams,
+            coefficients,
+            seed,
+            season,
+            opener,
+        ) {
+            Ok(()) => retried += 1,
+            Err(error) => debug!(
+                "[league-phase-retry] {} season {season} still cannot be drawn: {}",
+                competition.id, error.key
+            ),
+        }
+    }
+    if retried > 0 {
+        crate::end_of_season::refresh_user_competition_scope(game);
+    }
+    retried
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

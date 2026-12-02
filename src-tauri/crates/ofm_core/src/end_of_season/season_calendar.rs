@@ -58,7 +58,7 @@ pub(crate) fn next_edition(
 }
 
 /// The authored opener of `season`, clamped into a real date.
-fn authored_opener(competition: &League, season: u32) -> Option<DateTime<Utc>> {
+pub(crate) fn authored_opener(competition: &League, season: u32) -> Option<DateTime<Utc>> {
     let year = i32::try_from(season).ok()?;
     let year_start = NaiveDate::from_ymd_opt(year, 1, 1)?
         .and_hms_opt(0, 0, 0)?

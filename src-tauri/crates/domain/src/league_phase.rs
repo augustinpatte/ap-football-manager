@@ -658,6 +658,7 @@ mod tests {
             ties: vec![],
             champion_id: Some("a".into()),
             draw_error: Some("be.error.leaguePhase.draw.infeasible".into()),
+            draw_attempts: 3,
             next_entrants: vec!["b".into(), "a".into()],
             payments_posted: vec!["champion:a".into()],
             pot_adjustments: vec![PotAdjustment {
@@ -672,6 +673,17 @@ mod tests {
             serde_json::from_value(serde_json::to_value(&state).unwrap()).unwrap();
 
         assert_eq!(back, state);
+    }
+
+    /// Given a state saved before the draw's attempts were counted (no `draw_attempts` key)
+    /// When it is read
+    /// Then it loads with no attempts counted, and a state with none counted does not write the key.
+    #[test]
+    fn a_state_saved_before_attempts_were_counted_loads_with_none() {
+        let written = serde_json::to_value(LeaguePhaseState::default()).unwrap();
+        assert!(written.get("draw_attempts").is_none());
+        let state: LeaguePhaseState = serde_json::from_value(written).unwrap();
+        assert_eq!(state.draw_attempts, 0);
     }
 
     /// Given a league-phase state saved before pot adjustments existed (no such key)

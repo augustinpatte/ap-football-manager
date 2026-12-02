@@ -291,6 +291,7 @@ where
     crate::league_phase::announce::announce(game, today);
     cup_renewal::renew_finished_cups(game, today);
     cup_renewal::renew_finished_league_phases(game, today);
+    cup_renewal::retry_unmade_league_phases(game, today);
 
     // Last, so a round drawn or a postponement caused by today's results is settled before the
     // next day's fixtures are looked up.
