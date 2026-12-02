@@ -6,6 +6,7 @@ import MainMenu from "../../pages/MainMenu";
 import Settings from "../../pages/Settings";
 import { useGameStore } from "../../store/gameStore";
 import { HARNESS_PAGES, type HarnessPage, ROUTE_PAGES } from "./harnessPage";
+import { ReplayHarness } from "./ReplayHarness";
 
 /** Shown when the page navigates away, which a failed load does, so a capture can't pass blank. */
 function LeftTheDashboard() {
@@ -35,6 +36,7 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
         <Routes>
           <Route path="/settings" element={<Settings />} />
           <Route path="/" element={<MainMenu />} />
+          <Route path="/live-match" element={<ReplayHarness />} />
           <Route path="*" element={<LeftTheDashboard />} />
         </Routes>
       </MemoryRouter>

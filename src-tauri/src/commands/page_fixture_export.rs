@@ -161,3 +161,42 @@ fn export_the_command_answers_for_the_page_harness() {
     );
     std::fs::write(OUTPUT, module).expect("the fixture is written");
 }
+
+/// The next match of the harness career's own club, played by the real M12 engine, as a replay
+/// document: the document the live 2D viewer plays, with the career's real player ids, so the
+/// page harness can check the names the viewer shows. Written to `APFM_REPLAY_OUT` (outside the
+/// repository: it is large).
+#[test]
+#[ignore = "writes a file: set APFM_REPLAY_OUT to the destination"]
+fn export_a_real_match_of_the_harness_career() {
+    let Some(out) = std::env::var_os("APFM_REPLAY_OUT") else {
+        return;
+    };
+    let game = fixture_game();
+    let club = game.manager.team_id.clone().expect("a club");
+    let (competition_index, fixture_index) = game
+        .competitions
+        .iter()
+        .enumerate()
+        .find_map(|(competition_index, competition)| {
+            competition
+                .fixtures
+                .iter()
+                .position(|fixture| {
+                    fixture.status == domain::league::FixtureStatus::Scheduled
+                        && (fixture.home_team_id == club || fixture.away_team_id == club)
+                })
+                .map(|fixture_index| (competition_index, fixture_index))
+        })
+        .expect("the club has a scheduled match");
+    let competition = &game.competitions[competition_index];
+    let fixture = &competition.fixtures[fixture_index];
+    let replay = ofm_core::spatial_runner::build_selected_fixture_replay(
+        &game,
+        fixture_index,
+        &competition.id,
+        &fixture.id,
+    )
+    .expect("the real M12 engine plays the match");
+    std::fs::write(out, replay.replay_json).expect("the replay is written");
+}

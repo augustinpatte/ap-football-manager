@@ -25,7 +25,11 @@ export const HARNESS_PAGES = {
   manager: "Manager",
 } as const;
 /** Pages that are routes of their own (no dashboard around them), mounted at their own path. */
-export const ROUTE_PAGES = { settings: "/settings", mainMenu: "/" } as const;
+export const ROUTE_PAGES = {
+  settings: "/settings",
+  mainMenu: "/",
+  liveMatch: "/live-match",
+} as const;
 export type HarnessPage = keyof typeof HARNESS_PAGES | keyof typeof ROUTE_PAGES;
 
 /** `?page=<name>` for any key of {@link HARNESS_PAGES}; anything else is the style guide itself. */
