@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GameStateData, LeagueData } from "../store/gameStore";
@@ -122,5 +123,25 @@ describe("TeamSelection", () => {
 
     expect(navigateMock).toHaveBeenCalledWith("/");
     expect(hasLeftCareerOnPurpose()).toBe(true);
+  });
+
+  /**
+   * Given a club is selected and the backend is still building the career
+   * When the player confirms the club
+   * Then the screen says what is happening in a status region while the single backend call is
+   *      pending, and shows no such message before the player confirms.
+   */
+  it("tells the player the career is being built while the backend call is pending", async () => {
+    vi.mocked(invoke).mockReturnValue(new Promise(() => {}));
+    render(
+      <ThemeProvider>
+        <TeamSelection />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("teamSelect.manage"));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("teamSelect.preparingTitle");
   });
 });

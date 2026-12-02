@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 //! FINAL15 B: an agreed transfer waiting to register must not lose its funding because the board
 //! renews its annual transfer envelope in between.
 //!

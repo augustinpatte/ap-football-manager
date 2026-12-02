@@ -701,6 +701,92 @@ mod tests {
         assert_eq!(found[0].rule, "aggregate-cash-draining");
     }
 
+    /// Given a median wage ratio exactly at, and just above, the overrun threshold
+    /// When the series is judged over the required number of seasons
+    /// Then only a run of the full length strictly above it fires: N-1 seasons, or a ratio at the
+    ///      threshold, does not.
+    #[test]
+    fn the_wage_overrun_rule_fires_on_exactly_its_run_length_and_threshold() {
+        let run = |ratio: f64, len: u32| -> Vec<SeasonBooks> {
+            (0..len)
+                .map(|i| books(i + 1, ratio, 0, 5_000 + 100 * i as i64))
+                .collect()
+        };
+        let fires = |series: &[SeasonBooks]| {
+            systemic_deterioration(series)
+                .iter()
+                .any(|d| d.rule == "median-club-wage-overrun")
+        };
+        assert!(fires(&run(
+            WAGE_OVERRUN_RATIO + 0.01,
+            WAGE_OVERRUN_SEASONS as u32
+        )));
+        assert!(!fires(&run(
+            WAGE_OVERRUN_RATIO + 0.01,
+            WAGE_OVERRUN_SEASONS as u32 - 1
+        )));
+        assert!(!fires(&run(
+            WAGE_OVERRUN_RATIO,
+            WAGE_OVERRUN_SEASONS as u32 + 3
+        )));
+    }
+
+    /// Given a share of clubs in debt exactly at, and just below, the widespread-debt threshold
+    /// When it persists for the required seasons
+    /// Then the threshold is inclusive and the run length exact.
+    #[test]
+    fn the_debt_rule_is_inclusive_at_its_share_and_exact_in_its_run() {
+        let at = (WIDESPREAD_DEBT_SHARE * 440.0).ceil() as usize;
+        let series = |debt: usize, len: u32| -> Vec<SeasonBooks> {
+            (0..len)
+                .map(|i| books(i + 1, 1.0, debt, 5_000 + 100 * i as i64))
+                .collect()
+        };
+        let fires = |s: &[SeasonBooks]| {
+            systemic_deterioration(s)
+                .iter()
+                .any(|d| d.rule == "widespread-debt")
+        };
+        assert!(fires(&series(at, WIDESPREAD_DEBT_SEASONS as u32)));
+        assert!(!fires(&series(at - 1, WIDESPREAD_DEBT_SEASONS as u32 + 2)));
+        assert!(!fires(&series(at, WIDESPREAD_DEBT_SEASONS as u32 - 1)));
+    }
+
+    /// Given cash that falls at exactly the required number of consecutive season ends (and one fewer)
+    /// When judged
+    /// Then the drain is named at the required length and not before; a cash of exactly zero is not negative.
+    #[test]
+    fn the_cash_rule_needs_its_full_run_and_only_negative_cash_is_negative() {
+        let falling = |len: usize| -> Vec<SeasonBooks> {
+            (0..len)
+                .map(|i| books(i as u32 + 1, 1.0, 0, 9_000 - 100 * i as i64))
+                .collect()
+        };
+        let drains = |s: &[SeasonBooks]| {
+            systemic_deterioration(s)
+                .iter()
+                .any(|d| d.rule == "aggregate-cash-draining")
+        };
+        assert!(drains(&falling(CASH_DECLINE_SEASONS + 1)));
+        assert!(!drains(&falling(CASH_DECLINE_SEASONS)));
+        let zero = vec![books(1, 1.0, 0, 0)];
+        assert!(systemic_deterioration(&zero).is_empty());
+        let below = vec![books(1, 1.0, 0, -1)];
+        assert_eq!(
+            systemic_deterioration(&below)[0].rule,
+            "aggregate-cash-negative"
+        );
+    }
+
+    /// Given a club with no wage budget at all
+    /// When it adds a wage while in credit
+    /// Then it is no breach: with nothing to exceed, only debt counts.
+    #[test]
+    fn a_club_with_no_wage_budget_breaks_the_rule_only_in_debt() {
+        assert!(!rise(RiseKind::Signing, 500, 0, 5).broke_the_rule());
+        assert!(rise(RiseKind::Signing, 500, 0, -1).broke_the_rule());
+    }
+
     fn rise(kind: RiseKind, bill: i64, budget: i64, cash: i64) -> WageRise {
         WageRise {
             date: NaiveDate::from_ymd_opt(2033, 8, 1).unwrap(),

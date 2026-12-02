@@ -21,6 +21,9 @@ vi.mock("react-i18next", () => ({
       if (key === "transfers.bidImpactTransferBudget") {
         return `Transfer budget ${params?.before} -> ${params?.after}`;
       }
+      if (key === "transfers.bidImpactCommitted") {
+        return `Committed budget ${params?.budget} cash ${params?.cash}`;
+      }
       if (key === "transfers.bidImpactBalance") {
         return `Club balance ${params?.before} -> ${params?.after}`;
       }
@@ -269,20 +272,23 @@ describe("TransferBidModal", () => {
       onSubmit: vi.fn(),
       onClose: vi.fn(),
     };
-    const { unmount } = render(
-      <TransferBidModal
-        {...props}
-        bidProjection={createProjection({
-          pending_commitments_budget: 800000,
-          pending_commitments_cash: 800000,
-        })}
-      />,
-    );
-    expect(screen.getByText(/transfers\.bidImpactCommitted/)).toBeInTheDocument();
-    unmount();
+    const committed = (overrides: Parameters<typeof createProjection>[0]) => {
+      const { unmount } = render(
+        <TransferBidModal {...props} bidProjection={createProjection(overrides)} />,
+      );
+      const line = screen.queryByText(/^Committed budget/);
+      const text = line?.textContent ?? null;
+      unmount();
+      return text;
+    };
 
-    render(<TransferBidModal {...props} bidProjection={createProjection()} />);
-    expect(screen.queryByText(/transfers\.bidImpactCommitted/)).not.toBeInTheDocument();
+    expect(committed({})).toBeNull();
+    // Budget only, cash only, and both: each is named, with its own amount.
+    expect(committed({ pending_commitments_budget: 800000 })).toMatch(/budget .*800.*cash .*0/);
+    expect(committed({ pending_commitments_cash: 650000 })).toMatch(/budget .*0.*cash .*650/);
+    expect(
+      committed({ pending_commitments_budget: 800000, pending_commitments_cash: 650000 }),
+    ).toMatch(/budget .*800.*cash .*650/);
   });
 
   /**

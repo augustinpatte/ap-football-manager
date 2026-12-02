@@ -1659,10 +1659,9 @@ mod tests {
     /// use — but not for the raise to his value's wage that a rich club would also give him: the
     /// club's only wage is his own, so that raise is far beyond its scale, and the waiver does not
     /// cover it. The club offers what it can carry, which is the wage he is paid (its room under
-    /// its ceiling is nil), so his wage never rises: whether he stays at that wage is his
-    /// decision, never a raise the club cannot pay. (This once asserted that he was left to go,
-    /// which was the outcome of a game whose scope sets are empty, where the club did not
-    /// renegotiate at all; the property is the wage, and it holds in every scope.)
+    /// its ceiling is nil): he is renewed at that wage and not raised. (This once asserted that he
+    /// was left to go, which was the outcome of a game whose scope sets are empty, where the club
+    /// did not renegotiate at all; a game with a scope already renewed him at his wage.)
     #[test]
     fn a_club_does_not_pay_a_floor_player_beyond_its_pay_scale() {
         use crate::contract_wage_policy::WagePolicyVerdict;
@@ -1672,13 +1671,18 @@ mod tests {
             WagePolicyVerdict::OverPolicyToKeepSquadFloor
         );
         let paid = wage_of(&game, "costly_fwd");
+        let before = contract_end(&game, "costly_fwd");
 
         apply_ai_contract_decisions(&mut game, review_day());
 
+        assert_eq!(
+            wage_of(&game, "costly_fwd"),
+            paid,
+            "renewed at a wage other than the one he is paid"
+        );
         assert!(
-            wage_of(&game, "costly_fwd") <= paid,
-            "renewed at a wage beyond the club's scale: {}",
-            wage_of(&game, "costly_fwd")
+            contract_end(&game, "costly_fwd") > before,
+            "the club offers what it can carry and keeps him at his wage"
         );
     }
 
