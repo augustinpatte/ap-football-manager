@@ -1718,7 +1718,8 @@
       "openPlayer": "Abrir {{name}}",
       "playerTermsNote": "Um valor acordado com um clube mas ainda não com o jogador não fica guardado: a janela da proposta mantém-se aberta até lhe apresentares um contrato.",
       "needsAnswer": "Aguardam a tua resposta: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Já comprometido em transferências acordadas à espera de registo: {{budget}} de orçamento de transferências e {{cash}} de caixa. Ambos já estão contados nos valores acima."
   },
   "transferCentreWorld": {
     "title": "Centro de transferências",

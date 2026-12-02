@@ -1718,7 +1718,8 @@
       "openPlayer": "{{name}} oyuncusunu aç",
       "playerTermsNote": "Kulüple anlaşılan ancak oyuncuyla henüz anlaşılmayan bedel kaydedilmez: sözleşme şartlarını oyuncuya sunana kadar teklif penceresi açık kalır.",
       "needsAnswer": "Yanıtınızı bekleyen: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Kayıt bekleyen anlaşmalı transferlere zaten bağlanmış tutar: {{budget}} transfer bütçesi ve {{cash}} nakit. İkisi de yukarıdaki rakamlara dahildir."
   },
   "transferCentreWorld": {
     "title": "Transfer Merkezi",

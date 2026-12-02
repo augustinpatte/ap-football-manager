@@ -1718,7 +1718,8 @@
       "openPlayer": "打开 {{name}}",
       "playerTermsNote": "与俱乐部谈妥但尚未与球员谈妥的转会费不会被保存：报价窗口会一直保持打开，直到你向球员提出合同条款。",
       "needsAnswer": "等待你答复：{{count}}"
-    }
+    },
+    "bidImpactCommitted": "已承诺给等待注册的已谈妥转会：转会预算 {{budget}}，现金 {{cash}}。这两项已计入上方数字。"
   },
   "transferCentreWorld": {
     "title": "转会中心",

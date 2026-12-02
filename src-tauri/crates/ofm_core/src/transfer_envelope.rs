@@ -30,6 +30,14 @@
 //!
 //! The yearly renewal runs once per club per rollover, after promotion and relegation, and never
 //! while a season is in progress, so no budget the manager already agreed is altered mid-season.
+//!
+//! **Agreed deals cross the rollover intact.** A purchase agreed and waiting to register has reserved
+//! its fee and bonus from the transfer budget (`transfers::pending_fee_commitments`; a bid is judged
+//! against the budget *less* that reservation). The renewal keeps that reservation: the new budget is
+//! the discretionary envelope above *plus* what the agreed deals reserved. The 20 % ceiling bounds the
+//! new discretionary allocation only; a deal agreed under last season's envelope is paid from it. A
+//! deal that is cancelled or fails leaves its reservation in the budget, exactly as it does when it
+//! fails in mid-season (the budget was never deducted), so nothing is created or destroyed.
 
 use std::collections::HashMap;
 
@@ -145,12 +153,16 @@ pub(crate) fn renew_envelopes(game: &mut Game, club_ids: &[String]) {
                 }
                 income_after_move(own, median(&mut peers), Some(change))
             });
-            // Cash already promised to deals agreed and waiting to register is not cash the board can
-            // plan a new season's spending on: counting it would spend it twice.
-            let committed = crate::transfers::pending_fee_commitments(game, club_id).cash;
+            // Money already promised to deals agreed and waiting to register belongs to those deals,
+            // in both of the club's books: the cash is not cash the board can plan a new season's
+            // spending on (counting it would spend it twice), and the transfer budget those deals
+            // reserved is carried over on top of the new allowance, so the allowance renewal cannot
+            // take it back. Registration then deducts it, leaving exactly the allowance.
+            let promised = crate::transfers::pending_fee_commitments(game, club_id);
             Some((
                 club_id.clone(),
-                envelope(team.finance.saturating_sub(committed), planned),
+                envelope(team.finance.saturating_sub(promised.cash), planned)
+                    .saturating_add(promised.budget),
             ))
         })
         .collect();

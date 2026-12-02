@@ -1718,7 +1718,8 @@
       "openPlayer": "Ouvrir {{name}}",
       "playerTermsNote": "Un montant convenu avec un club mais pas encore avec le joueur n’est pas enregistré : la fenêtre de l’offre reste ouverte jusqu’à ce que vous lui proposiez un contrat.",
       "needsAnswer": "En attente de votre réponse : {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Déjà engagé dans des transferts convenus en attente d’enregistrement : {{budget}} de budget de transferts et {{cash}} de trésorerie. Les deux sont déjà comptés dans les chiffres ci-dessus."
   },
   "transferCentreWorld": {
     "title": "Centre des transferts",

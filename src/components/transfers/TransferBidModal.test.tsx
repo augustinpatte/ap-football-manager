@@ -246,6 +246,46 @@ describe("TransferBidModal", () => {
   });
 
   /**
+   * Given a club with money already committed to agreed deals that wait to register
+   * When the bid form shows the projection
+   * Then it says how much budget and cash those deals hold, and says nothing when there are none.
+   */
+  it("names what is already committed to agreed deals, only when something is", () => {
+    const props = {
+      bidTarget: createPlayer(),
+      teams: [createTeam(), createTeam({ id: "team-2", name: "Seller FC" })],
+      bidAmount: "1.0",
+      onBidAmountChange: vi.fn(),
+      bidTerms: DEFAULT_BID_TERMS,
+      onBidTermsChange: vi.fn(),
+      myTeam: createTeam(),
+      bidFee: 1000000,
+      bidFeedback: null,
+      activeBidOffer: null,
+      hasExistingOffer: false,
+      bidResult: null,
+      bidLoading: false,
+      bidSubmitDisabled: false,
+      onSubmit: vi.fn(),
+      onClose: vi.fn(),
+    };
+    const { unmount } = render(
+      <TransferBidModal
+        {...props}
+        bidProjection={createProjection({
+          pending_commitments_budget: 800000,
+          pending_commitments_cash: 800000,
+        })}
+      />,
+    );
+    expect(screen.getByText(/transfers\.bidImpactCommitted/)).toBeInTheDocument();
+    unmount();
+
+    render(<TransferBidModal {...props} bidProjection={createProjection()} />);
+    expect(screen.queryByText(/transfers\.bidImpactCommitted/)).not.toBeInTheDocument();
+  });
+
+  /**
    * Given a bid form with deal terms wired in, for a player who would value a promise
    * When the manager changes the payment plan, the clause and the bonus, and ticks the promise
    * Then each change reaches the parent whole, and the promise option exists only for him.

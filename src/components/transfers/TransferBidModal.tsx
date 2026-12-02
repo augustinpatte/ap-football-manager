@@ -372,6 +372,15 @@ export function TransferBidForm({
                   },
                 )}
               </p>
+              {(bidProjection.pending_commitments_budget ?? 0) > 0 ||
+              (bidProjection.pending_commitments_cash ?? 0) > 0 ? (
+                <p className="text-caption text-fg-muted">
+                  {t("transfers.bidImpactCommitted", {
+                    budget: formatExactMoney(bidProjection.pending_commitments_budget ?? 0),
+                    cash: formatExactMoney(bidProjection.pending_commitments_cash ?? 0),
+                  })}
+                </p>
+              ) : null}
               <p className="text-xs text-gray-600 dark:text-gray-300">
                 {t(
                   bidProjection.pending_registration_date

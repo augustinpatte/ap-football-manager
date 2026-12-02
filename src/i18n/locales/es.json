@@ -1718,7 +1718,8 @@
       "openPlayer": "Abrir a {{name}}",
       "playerTermsNote": "Una tarifa acordada con un club pero aún no con el jugador no se guarda: la ventana de la oferta sigue abierta hasta que le propongas un contrato.",
       "needsAnswer": "Esperan tu respuesta: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Ya comprometido en traspasos acordados pendientes de inscripción: {{budget}} de presupuesto de fichajes y {{cash}} de caja. Ambos están ya incluidos en las cifras anteriores."
   },
   "transferCentreWorld": {
     "title": "Centro de fichajes",

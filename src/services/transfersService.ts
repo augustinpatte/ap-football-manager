@@ -45,6 +45,9 @@ export interface TransferBidProjectionData {
   projection: {
     transfer_budget_before: number;
     transfer_budget_after: number;
+    /** Transfer budget and cash promised to agreed deals that wait to register; already in the figures. */
+    pending_commitments_budget?: number;
+    pending_commitments_cash?: number;
     finance_before: number;
     finance_after: number;
     annual_wage_bill_before: number;

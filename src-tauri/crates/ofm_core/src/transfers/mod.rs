@@ -138,6 +138,13 @@ pub struct PlayerDemand {
 pub struct TransferBidFinancialProjection {
     pub transfer_budget_before: i64,
     pub transfer_budget_after: i64,
+    /// Transfer budget and cash already promised to agreed deals that wait to register. Both are
+    /// already taken off the `after` figures; they are shown so the owner can see why the
+    /// available money is less than the budget.
+    #[serde(default)]
+    pub pending_commitments_budget: i64,
+    #[serde(default)]
+    pub pending_commitments_cash: i64,
     pub finance_before: i64,
     pub finance_after: i64,
     pub annual_wage_bill_before: i64,
@@ -269,6 +276,8 @@ pub(crate) struct LoanMarketCandidate {
     score: i32,
 }
 
+#[cfg(test)]
+mod envelope_rollover_tests;
 #[cfg(test)]
 mod revaluation_tests;
 #[cfg(test)]

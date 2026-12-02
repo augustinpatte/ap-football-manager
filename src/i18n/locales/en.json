@@ -1718,7 +1718,8 @@
       "openPlayer": "Open {{name}}",
       "playerTermsNote": "A fee agreed with a club but not yet with the player is not stored: the bid window stays open until you put contract terms to him.",
       "needsAnswer": "Waiting for your answer: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Already committed to agreed deals waiting to register: {{budget}} of transfer budget and {{cash}} of cash. Both are counted in the figures above."
   },
   "transferCentreWorld": {
     "title": "Transfer Centre",

@@ -1718,7 +1718,8 @@
       "openPlayer": "Buka {{name}}",
       "playerTermsNote": "Biaya yang disepakati dengan klub tetapi belum dengan pemain tidak disimpan: jendela tawaran tetap terbuka sampai Anda mengajukan syarat kontrak kepadanya.",
       "needsAnswer": "Menunggu jawaban Anda: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Sudah terikat pada transfer yang disepakati dan menunggu pendaftaran: {{budget}} dari anggaran transfer dan {{cash}} kas. Keduanya sudah dihitung dalam angka di atas."
   },
   "transferCentreWorld": {
     "title": "Pusat Transfer",

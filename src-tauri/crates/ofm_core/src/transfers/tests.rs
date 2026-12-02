@@ -1081,8 +1081,9 @@ fn the_one_pass_registration_gate_agrees_with_the_four_pass_original() {
 /// Given a club with 100 M of cash, 40 M of it already promised to a purchase it agreed and that
 ///       waits to register
 /// When the board renews its transfer envelope
-/// Then the allowance is 15 % of the 60 M still free, not of the 100 M: the promised money is not
-///      counted twice.
+/// Then the allowance is 15 % of the 60 M still free, not of the 100 M (the promised money is not
+///      counted twice), and the budget the deal reserved stays on top of it, so the deal can still
+///      register (`envelope_rollover_tests` follows it to registration).
 #[test]
 fn cash_already_promised_to_a_deal_waiting_to_register_is_not_planned_on_twice() {
     let mut game = make_game();
@@ -1108,5 +1109,11 @@ fn cash_already_promised_to_a_deal_waiting_to_register_is_not_planned_on_twice()
 
     crate::transfer_envelope::renew_envelopes(&mut game, std::slice::from_ref(&buyer));
 
-    assert_eq!(game.teams[0].transfer_budget, 9_000_000);
+    let pending = crate::transfers::pending_fee_commitments(&game, &buyer);
+    assert_eq!(pending.budget, 40_000_000);
+    assert_eq!(
+        game.teams[0].transfer_budget - pending.budget,
+        9_000_000,
+        "the discretionary part is 15 % of the 60 M that is still free"
+    );
 }

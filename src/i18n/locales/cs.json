@@ -1718,7 +1718,8 @@
       "openPlayer": "Otevřít {{name}}",
       "playerTermsNote": "Poplatek dohodnutý s klubem, ale ještě ne s hráčem, se neukládá: okno nabídky zůstane otevřené, dokud hráči nenavrhnete smlouvu.",
       "needsAnswer": "Čeká na vaši odpověď: {{count}}"
-    }
+    },
+    "bidImpactCommitted": "Již vázáno ve sjednaných přestupech čekajících na registraci: {{budget}} z přestupového rozpočtu a {{cash}} hotovosti. Obojí je už zahrnuto v číslech výše."
   },
   "transferCentreWorld": {
     "title": "Přestupové centrum",

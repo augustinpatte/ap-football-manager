@@ -473,6 +473,8 @@ pub fn project_transfer_bid_financial_impact_with_terms(
     Ok(TransferBidFinancialProjection {
         transfer_budget_before: team.transfer_budget,
         transfer_budget_after,
+        pending_commitments_budget: reserved_fees.budget,
+        pending_commitments_cash: reserved_fees.cash,
         finance_before: team.finance,
         finance_after,
         annual_wage_bill_before,
