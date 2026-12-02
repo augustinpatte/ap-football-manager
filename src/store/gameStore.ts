@@ -60,9 +60,14 @@ function deriveSessionState(state: GameStateData): SessionState {
   const teamId = state.manager.team_id;
   const team = teamId ? (state.teams.find((t) => t.id === teamId) ?? null) : null;
 
-  const userComp = teamId
-    ? (state.competitions ?? []).find((c) => (c.participant_ids ?? []).includes(teamId))
-    : undefined;
+  // The backend's rule (`Game::user_competition`): the domestic league the club plays in, and only
+  // when it plays in none, the first competition it takes part in. Taking the first listed one
+  // showed a cup's empty table for a career that had not been through a save yet, because a new
+  // world lists its cups before its leagues and a reloaded one lists the leagues first.
+  const taking = (state.competitions ?? []).filter(
+    (c) => teamId && (c.participant_ids ?? []).includes(teamId),
+  );
+  const userComp = taking.find((c) => c.kind === "League") ?? taking[0];
 
   let user_competition: UserCompetitionSummary | null = null;
   if (userComp && teamId) {
