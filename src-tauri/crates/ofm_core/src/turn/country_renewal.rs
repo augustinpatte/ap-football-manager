@@ -278,6 +278,7 @@ pub(crate) fn renew_due_countries(game: &mut Game, today: &str) -> usize {
         // ranking and the same payout the rollover uses, so a country the hook renews is never paid
         // twice and never pays a split season twice.
         let split = crate::nations::is_split_season_country(&country);
+        let mut renewed_clubs: Vec<String> = Vec::new();
         if split {
             // Each half renews on its own opener; only the half its season ends on pays.
             if closes_split_season(game, tiers[0]) {
@@ -286,10 +287,12 @@ pub(crate) fn renew_due_countries(game: &mut Game, today: &str) -> usize {
                     split_tier(game, tiers[0]),
                     today,
                 );
+                renewed_clubs.extend(division.club_ids());
                 record_and_pay_finished_division(game, division);
             }
         } else {
             for division in finished_divisions_of_country(game, &country) {
+                renewed_clubs.extend(division.club_ids());
                 record_and_pay_finished_division(game, division);
             }
         }
@@ -333,6 +336,9 @@ pub(crate) fn renew_due_countries(game: &mut Game, today: &str) -> usize {
                 edition.start.format("%Y-%m-%d")
             );
         }
+        // The country's clubs take their transfer envelope for the new season, read against the
+        // division they now play in.
+        crate::transfer_envelope::renew_envelopes(game, &renewed_clubs);
         renewed += 1;
         // A cup opener can fall before the league opener: the cup was renewed earlier, from the
         // rosters of the division the country has just rewritten.

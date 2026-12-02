@@ -116,6 +116,7 @@ pub mod suspension;
 mod test_support;
 pub mod training;
 pub mod transactions;
+pub mod transfer_envelope;
 pub mod transfers;
 pub mod turn;
 pub mod value_scale;

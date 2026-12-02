@@ -411,6 +411,16 @@ pub(crate) struct FinishedDivision {
     pub(crate) finished_on: String,
 }
 
+impl FinishedDivision {
+    /// The clubs of the division, whose transfer envelopes renew once the ladder has moved.
+    pub(crate) fn club_ids(&self) -> Vec<String> {
+        self.standings
+            .iter()
+            .map(|standing| standing.team_id.clone())
+            .collect()
+    }
+}
+
 /// The finished-division record of one played-out table. `fallback` dates it when the table has no
 /// completed fixture to read (an empty or restored edition).
 pub(crate) fn finished_division_of(league: &League, tier: u32, fallback: &str) -> FinishedDivision {
@@ -973,9 +983,10 @@ pub fn apply_season_end_squad_turnover(game: &mut Game, date: chrono::NaiveDate,
     crate::youth_intake::apply_youth_intake(game, date, season);
 }
 
-/// Records a finished division on its clubs' careers, pays its prize money and refreshes the
-/// transfer envelope each club takes into the new season. Returns the clubs whose prize money
-/// actually reached the ledger.
+/// Records a finished division on its clubs' careers and pays its prize money. Returns the clubs
+/// whose prize money actually reached the ledger. The transfer envelope each club takes into the
+/// new season is *not* set here: it is read against the division the club now plays in, which is
+/// only known once the ladder has moved (`transfer_envelope::renew_envelopes`).
 ///
 /// The rollover and the daily country hook share it so a country renewed on its own calendar is
 /// crowned and paid the same way as one the rollover settles, exactly once.
@@ -1042,20 +1053,6 @@ pub(crate) fn record_and_pay_finished_division(
                     kind: FinancialTransactionKind::PrizeMoney,
                 });
             }
-
-            // Refresh the transfer envelope for the new season. Formula
-            // matches worldgen (generator/mod.rs:543): 15% of finance.
-            // Since `execute_transfer` debits the budget on every buy and
-            // no other path adds to it, without this refill the market
-            // would freeze after 2-3 seasons as every club drained to
-            // zero.
-            // Clamp at zero — unlike worldgen (which only ever sees fresh
-            // positive finance), end-of-season runs on live state where a
-            // heavily indebted club can have negative `finance`. A
-            // negative envelope would still be rejected by
-            // `make_transfer_bid`, but showing "€-1.2M transfer budget"
-            // in the UI reads worse than a hard zero.
-            team.transfer_budget = ((team.finance as f64 * 0.15) as i64).max(0);
         }
     }
 
@@ -1173,7 +1170,9 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         .map(|division| division.tier)
         .unwrap_or(0);
     let mut user_prize_posted = false;
+    let mut renewed_clubs: Vec<String> = Vec::new();
     for division in divisions {
+        renewed_clubs.extend(division.club_ids());
         let paid = record_and_pay_finished_division(game, division);
         if paid.contains(&user_team_id) {
             user_prize_posted = true;
@@ -1301,6 +1300,9 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
     regenerate_competitions_for_new_season(game, next_season, rollover_anchor);
     // 7b. The boards of promoted and relegated AI clubs re-base their wage budgets.
     crate::division_move::rebase_wage_budgets(game);
+    // 7c. Every club of the divisions settled above takes its new transfer envelope, read against
+    //     the division it now plays in.
+    crate::transfer_envelope::renew_envelopes(game, &renewed_clubs);
     let division_change = division_change_of(game, user_division_before.as_ref(), &user_team_id);
     notify_user_division_change(game, division_change.as_ref(), &last_fixture_date);
 

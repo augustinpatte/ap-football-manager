@@ -790,6 +790,15 @@ impl Probe {
                     .collect(),
             );
             let in_debt = cash.iter().filter(|c| **c < 0.0).count();
+            // The transfer envelopes the clubs of this class took into the season just starting
+            // (the rollover has renewed them), read against the revenue of the season just ended.
+            let envelope = sorted(
+                game.teams
+                    .iter()
+                    .filter(|t| self.classes.get(&t.id) == Some(&class))
+                    .map(|t| t.transfer_budget as f64 / 1e6)
+                    .collect(),
+            );
             let empty = BTreeMap::new();
             let kinds = table.by_class.get(&class).unwrap_or(&empty);
             let revenue =
@@ -807,7 +816,8 @@ impl Probe {
                 "economy_class",
                 season,
                 &format!(
-                    "class={} clubs={} cash_M[p10={:.1} p50={:.1} p90={:.1} sum={:.0}] in_debt={} per_club_M[revenue={:.1} wages={:.1} upkeep_facilities_terminations_bonuses={:.1} \
+                    "class={} clubs={} cash_M[p10={:.1} p50={:.1} p90={:.1} sum={:.0}] \
+                     envelope_M[p10={:.2} p50={:.2} p90={:.2} sum={:.0}] envelope_to_revenue={:.3} in_debt={} per_club_M[revenue={:.1} wages={:.1} upkeep_facilities_terminations_bonuses={:.1} \
                      operating_result={:.1} transfer_spend={:.1} transfer_income={:.1} board_support={:.2}] wages_to_revenue={:.2} transfer_spend_to_revenue={:.2}",
                     class.name(),
                     members.len(),
@@ -815,6 +825,15 @@ impl Probe {
                     percentile(&cash, 0.5),
                     percentile(&cash, 0.9),
                     cash.iter().sum::<f64>(),
+                    percentile(&envelope, 0.1),
+                    percentile(&envelope, 0.5),
+                    percentile(&envelope, 0.9),
+                    envelope.iter().sum::<f64>(),
+                    if revenue > 0 {
+                        envelope.iter().sum::<f64>() * 1e6 / revenue as f64
+                    } else {
+                        0.0
+                    },
                     in_debt,
                     revenue as f64 / n / 1e6,
                     wages as f64 / n / 1e6,
