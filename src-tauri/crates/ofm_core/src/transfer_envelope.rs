@@ -8,7 +8,8 @@
 //!
 //! `envelope = min(cash allowance, revenue ceiling)`
 //!
-//! - **cash allowance** (15 % of cash, unchanged): a club never plans on money it does not hold,
+//! - **cash allowance** (15 % of the cash not already promised to deals waiting to register): a
+//!   club never plans on money it does not hold,
 //!   and the prize money it was just paid is already in its cash, so prizes reach the envelope
 //!   here and are not counted twice in the ceiling;
 //! - **revenue ceiling** ([`REVENUE_CEILING_PCT`] of the club's yearly recurring income): matchday
@@ -144,7 +145,13 @@ pub(crate) fn renew_envelopes(game: &mut Game, club_ids: &[String]) {
                 }
                 income_after_move(own, median(&mut peers), Some(change))
             });
-            Some((club_id.clone(), envelope(team.finance, planned)))
+            // Cash already promised to deals agreed and waiting to register is not cash the board can
+            // plan a new season's spending on: counting it would spend it twice.
+            let committed = crate::transfers::pending_fee_commitments(game, club_id).cash;
+            Some((
+                club_id.clone(),
+                envelope(team.finance.saturating_sub(committed), planned),
+            ))
         })
         .collect();
     for (club_id, budget) in renewed {

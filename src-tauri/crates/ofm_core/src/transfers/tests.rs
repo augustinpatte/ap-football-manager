@@ -1077,3 +1077,36 @@ fn the_one_pass_registration_gate_agrees_with_the_four_pass_original() {
         "the worlds must exercise both answers: {refused} refused, {allowed} allowed"
     );
 }
+
+/// Given a club with 100 M of cash, 40 M of it already promised to a purchase it agreed and that
+///       waits to register
+/// When the board renews its transfer envelope
+/// Then the allowance is 15 % of the 60 M still free, not of the 100 M: the promised money is not
+///      counted twice.
+#[test]
+fn cash_already_promised_to_a_deal_waiting_to_register_is_not_planned_on_twice() {
+    let mut game = make_game();
+    game.teams[0].finance = 100_000_000;
+    let buyer = game.teams[0].id.clone();
+    let mut target = senior_of("target", "team2");
+    target.transfer_offers.push(domain::player::TransferOffer {
+        id: "offer".to_string(),
+        from_team_id: buyer.clone(),
+        fee: 40_000_000,
+        wage_offered: 1,
+        last_manager_fee: None,
+        negotiation_round: 1,
+        suggested_counter_fee: None,
+        status: TransferOfferStatus::PendingRegistration,
+        date: "2026-01-10".to_string(),
+        registration_date: Some("2026-01-20".to_string()),
+        registration_failure_reason: None,
+        closed_on: None,
+        terms: Default::default(),
+    });
+    game.players.push(target);
+
+    crate::transfer_envelope::renew_envelopes(&mut game, std::slice::from_ref(&buyer));
+
+    assert_eq!(game.teams[0].transfer_budget, 9_000_000);
+}
