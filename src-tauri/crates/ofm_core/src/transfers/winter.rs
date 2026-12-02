@@ -69,6 +69,23 @@ pub(super) fn pressed_clubs(game: &Game) -> HashSet<String> {
     pressed
 }
 
+/// Whether a club waits for the summer window instead of shopping today. Only a *real* hole takes it
+/// to the market in January: a position its depth leaves bare (`positional_need`) or an urgent hole
+/// the squad model reads (`squad_need`). A *loan need* is not one. It is true of a club whenever any
+/// player of a position the club could improve on is listed for loan, which is the case of nearly
+/// every club on nearly every day (measured in the FM24 world: 92 to 98 per cent of club-days in
+/// both windows), so counting it as a reason to shop made the winter gate wait for nobody and a
+/// balanced club bought replacement-level players in January. A pressed club (title race,
+/// relegation fight) still looks on some days, as before.
+pub(super) fn waits_for_summer(
+    positional_need: bool,
+    squad_need: bool,
+    pressed: bool,
+    draw: u64,
+) -> bool {
+    !(positional_need || squad_need) && !shops_without_a_hole(pressed, draw)
+}
+
 /// Whether a club in January with no hole in its squad goes looking today. A pressed club looks on
 /// some days (`draw` is a stable per-club-per-day number); a comfortable one never does.
 pub(super) fn shops_without_a_hole(pressed: bool, draw: u64) -> bool {
@@ -155,6 +172,27 @@ mod tests {
     fn a_small_table_presses_nobody() {
         let league = table(&[("a", 20, 30), ("b", 20, 20), ("c", 20, 10)]);
         assert!(pressed_clubs(&game_with(league)).is_empty());
+    }
+
+    /// Given a club whose only "need" is a loan need (it is true of almost every club)
+    /// When it decides whether to wait for summer
+    /// Then it waits; and a club with a bare position or an urgent squad hole does not, whatever
+    ///      the table says, while a pressed club without a hole shops on its minority of days.
+    #[test]
+    fn only_a_real_hole_or_pressure_takes_a_club_to_the_january_market() {
+        for draw in 0..100 {
+            assert!(waits_for_summer(false, false, false, draw), "balanced");
+            assert!(!waits_for_summer(true, false, false, draw), "bare position");
+            assert!(
+                !waits_for_summer(false, true, false, draw),
+                "urgent squad hole"
+            );
+            assert!(!waits_for_summer(true, true, true, draw));
+        }
+        let pressed_days = (0..100)
+            .filter(|draw| !waits_for_summer(false, false, true, *draw))
+            .count();
+        assert_eq!(pressed_days, 35);
     }
 
     /// Given a pressed club and a comfortable one across every possible daily draw

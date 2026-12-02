@@ -702,8 +702,12 @@ pub fn evaluate_transfer_market(game: &mut Game) {
             // January (a repair window) every club does unless the table has put it under
             // pressure.
             let patient = if winter {
-                !unmet_need
-                    && !winter::shops_without_a_hole(pressed.contains(team.id.as_str()), draw)
+                winter::waits_for_summer(
+                    positional_need,
+                    squad_need,
+                    pressed.contains(team.id.as_str()),
+                    draw,
+                )
             } else {
                 !unmet_need
                     && !promoted_clubs.contains(team.id.as_str())
