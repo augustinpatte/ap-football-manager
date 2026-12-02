@@ -62,7 +62,7 @@ const MEASURE = `(async () => {
   const root = document.getElementById("root");
   const text = root?.innerText ?? "";
   return JSON.stringify({
-    contentMs: Math.round(performance.now() - t0 - 1200),
+    contentMs: window.__firstContentMs ?? -1,
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     unanswered: harness ? harness.unanswered : ["<no harness>"],
@@ -100,6 +100,12 @@ try {
   });
   await call("Runtime.enable");
   await call("Page.enable");
+  // First paint of real content: when #root first holds text, in ms from the navigation start. The
+  // IPC is mocked and the dev server unminified, so this bounds what the components cost to render
+  // the fixture career; it is not the native window's latency.
+  await call("Page.addScriptToEvaluateOnNewDocument", {
+    source: `new MutationObserver((_, obs) => { const r = document.getElementById("root"); if (r && (r.innerText ?? "").length >= 40) { window.__firstContentMs = Math.round(performance.now()); obs.disconnect(); } }).observe(document, { childList: true, subtree: true, characterData: true });`,
+  });
   if (shots) mkdirSync(shots, { recursive: true });
   for (const page of PAGES)
     for (const size of SIZES)
