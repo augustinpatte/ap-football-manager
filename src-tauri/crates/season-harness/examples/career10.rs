@@ -122,8 +122,11 @@ struct Probe {
     rollover_secs: Vec<f64>,
     rss_mb: Vec<f64>,
     /// `market_participation()` at the end of the previous day, and the season's days summed by calendar window.
+    /// The European competitions as of the previous day: (fixtures, stage, champion, payments posted, season).
+    euro_seen: BTreeMap<String, (usize, String, Option<String>, usize, u32, Option<String>)>,
     participation_seen: [u64; ofm_core::transfers::PARTICIPATION_COUNTERS],
-    participation_by_window: BTreeMap<&'static str, [u64; ofm_core::transfers::PARTICIPATION_COUNTERS]>,
+    participation_by_window:
+        BTreeMap<&'static str, [u64; ofm_core::transfers::PARTICIPATION_COUNTERS]>,
     previous_clubs_of_user: usize,
     first_cash: HashMap<String, i64>,
 }
@@ -159,6 +162,7 @@ impl Probe {
             rollover_started: None,
             rollover_secs: Vec::new(),
             rss_mb: Vec::new(),
+            euro_seen: BTreeMap::new(),
             participation_seen: ofm_core::transfers::market_participation(),
             participation_by_window: BTreeMap::new(),
             previous_clubs_of_user: game.teams.len(),
@@ -877,6 +881,37 @@ impl SeasonObserver for Probe {
             slot[index] += total - self.participation_seen[index];
         }
         self.participation_seen = now;
+        // Any change in a European competition's state is an event worth a line: the edition's
+        // fixtures appearing or vanishing, a stage change, a champion, the prize keys posted.
+        for competition in game.competitions.iter().filter(|c| c.id.starts_with("eu-")) {
+            let state = competition.league_phase.as_ref();
+            let now_state = (
+                competition.fixtures.len(),
+                state.map_or_else(|| "none".to_string(), |s| format!("{:?}", s.stage)),
+                state.and_then(|s| s.champion_id.clone()),
+                state.map_or(0, |s| s.payments_posted.len()),
+                competition.season,
+                state.and_then(|s| s.draw_error.clone()),
+            );
+            if self.euro_seen.get(&competition.id) != Some(&now_state) {
+                self.log.line(
+                    "euro_event",
+                    _season,
+                    &format!(
+                        "date={} comp={} season_field={} fixtures={} stage={} champion={:?} payments_posted={} draw_error={:?}",
+                        game.clock.current_date.format("%Y-%m-%d"),
+                        competition.id,
+                        now_state.4,
+                        now_state.0,
+                        now_state.1,
+                        now_state.2,
+                        now_state.3,
+                        now_state.5,
+                    ),
+                );
+                self.euro_seen.insert(competition.id.clone(), now_state);
+            }
+        }
         if game.season_context.transfer_window.status
             != domain::season::TransferWindowStatus::Closed
         {
@@ -903,8 +938,11 @@ impl SeasonObserver for Probe {
             })
             .collect::<Vec<_>>()
             .join(" | ");
-        self.log
-            .line("market_participation", season, &format!("[{participation}]"));
+        self.log.line(
+            "market_participation",
+            season,
+            &format!("[{participation}]"),
+        );
         self.participation_by_window.clear();
         // The stretch since the previous rollover: what happened to the player records in play.
         let retired = Self::retired_ids(game);
