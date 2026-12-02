@@ -333,12 +333,13 @@ function HeroArticle({
     label: t(`news.categories.${article.category}`),
   };
 
+  // The card is not itself a button: its team links are buttons too, and a button inside a button is
+  // invalid HTML (a keyboard or screen-reader user cannot tell the two actions apart). The headline
+  // is the button that opens the article; it stretches over the card, and the team links sit above it.
   const articleButton = (
-    <button
-      type="button"
+    <div
       data-testid={`news-article-${article.id}`}
-      onClick={onSelect}
-      className="w-full text-left bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden hover:shadow-md dark:hover:border-navy-600 transition-all group"
+      className="relative w-full text-left bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden hover:shadow-md dark:hover:border-navy-600 transition-all group focus-within:ring-2 focus-within:ring-focus"
     >
       <div className="p-6">
         <div className="flex items-center gap-2 mb-3">
@@ -355,7 +356,13 @@ function HeroArticle({
         </div>
 
         <h2 className="text-xl font-heading font-bold text-gray-900 dark:text-white leading-tight mb-3 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-          {article.headline}
+          <button
+            type="button"
+            onClick={onSelect}
+            className="text-left after:absolute after:inset-0 after:content-[''] focus:outline-none"
+          >
+            {article.headline}
+          </button>
         </h2>
 
         {/* Match score badge */}
@@ -387,11 +394,8 @@ function HeroArticle({
                 <button
                   type="button"
                   key={tid}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectTeam(tid);
-                  }}
-                  className="text-[10px] font-heading font-bold uppercase tracking-wider text-primary-500 hover:text-primary-600 dark:hover:text-primary-400 bg-primary-500/5 hover:bg-primary-500/10 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+                  onClick={() => onSelectTeam(tid)}
+                  className="relative z-10 text-[10px] font-heading font-bold uppercase tracking-wider text-primary-500 hover:text-primary-600 dark:hover:text-primary-400 bg-primary-500/5 hover:bg-primary-500/10 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
                 >
                   {teamNames[tid] ?? tid}
                 </button>
@@ -400,7 +404,7 @@ function HeroArticle({
           )}
         </div>
       </div>
-    </button>
+    </div>
   );
 
   if (contextItems.length > 0) {

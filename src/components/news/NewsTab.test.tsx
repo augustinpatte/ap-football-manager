@@ -142,6 +142,27 @@ describe("NewsTab", () => {
     expect(onSelectTeam).toHaveBeenCalledWith("team-1");
   });
 
+  /**
+   * Given a lead article linked to teams
+   * When the news list is shown
+   * Then no button is inside another button (invalid HTML: a keyboard or screen-reader user could not
+   *      tell the card's action from the team's), the team links are still reachable, and clicking
+   *      the card's headline still opens the article
+   */
+  it("keeps_the_team_links_of_the_lead_article_out_of_its_open_button", () => {
+    const onSelectTeam = vi.fn();
+    const { container } = render(
+      <NewsTab gameState={createGameState([createNewsArticle()])} onSelectTeam={onSelectTeam} />,
+    );
+
+    expect(container.querySelectorAll("button button")).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Alpha FC" })[0]);
+    expect(onSelectTeam).toHaveBeenCalledWith("team-1");
+    expect(screen.queryByText("Back to news")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /League headline/i }));
+    expect(screen.getByText("Back to news")).toBeInTheDocument();
+  });
+
   it("offers linked-team context menu actions on article cards", () => {
     const onSelectTeam = vi.fn();
 
