@@ -148,7 +148,8 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
       }
     }
     for (const sub of substitutions) {
-      const before = replay.frames.filter((f) => f.t_ms < sub.t_ms).at(-1);
+      const earlier = replay.frames.filter((f) => f.t_ms < sub.t_ms);
+      const before = earlier[earlier.length - 1];
       const after = replay.frames.find((f) => f.t_ms > sub.t_ms);
       const index = (id?: string) => replay.roster.indexOf(id ?? "");
       expect(before?.players[index(sub.player_off)].on_pitch).toBe(true);

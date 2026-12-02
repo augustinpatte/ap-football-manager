@@ -20,6 +20,7 @@ import {
   PitchToken,
   PlayerAvatar,
   ProgressBar,
+  RefreshFailedNotice,
   SegmentedControl,
   Select,
   TabPanel,
@@ -506,6 +507,15 @@ function NavigationSection() {
   );
 }
 
+function RefreshFailedSection() {
+  return (
+    <Section title="Failed refresh">
+      <RefreshFailedNotice onRetry={() => {}} />
+      <RefreshFailedNotice onRetry={() => {}} reference="7Q4K2M" />
+    </Section>
+  );
+}
+
 function DialogSection({ open }: { open: boolean }) {
   const [isOpen, setIsOpen] = useState(open);
   return (
@@ -556,6 +566,7 @@ export function StyleGuide({ options }: { options: StyleGuideOptions }) {
         </header>
         <TokensSection />
         <NavigationSection />
+        <RefreshFailedSection />
         <ControlsSection />
         <DisplaySection />
         <CardsSection />

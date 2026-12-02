@@ -6,6 +6,7 @@ import type {
 import type { SettingsResponse } from "../../store/settingsStore";
 import type { StyleGuideOptions } from "../styleGuide/styleGuideOptions";
 import * as fixture from "./fixture.generated";
+import * as commandFixture from "./fixture.commands.generated";
 import {
   marketFinalize,
   marketNegotiation,
@@ -131,6 +132,16 @@ export function fixtureHandlers(
         : UNANSWERED,
     get_user_schedule: () => fixture.userSchedule,
     get_staff: ({ teamId }) => forUserClub(teamId, () => fixture.staffSlice),
+    // Answered by the Tauri command crate's own projections (fixture.commands.generated.ts).
+    get_staff_overview: () => commandFixture.staffOverview,
+    search_staff_candidates: () => commandFixture.staffCandidates,
+    get_assistant_recommendations: () => commandFixture.assistantRecommendations,
+    get_player_stats_overview: ({ playerId }) => {
+      const overviews: Record<string, unknown> = commandFixture.playerStatsOverviews;
+      return typeof playerId === "string" && playerId in overviews
+        ? overviews[playerId]
+        : UNANSWERED;
+    },
     get_players_page: () => fixture.playersPage,
     // A player profile: ratings and history by player id, for the club's own squad.
     get_player_ratings: ({ playerIds }) => {

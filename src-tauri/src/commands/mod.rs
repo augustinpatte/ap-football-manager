@@ -14,6 +14,8 @@ pub mod messages;
 pub mod package_csv;
 pub mod package_editor;
 #[cfg(test)]
+mod page_fixture_export;
+#[cfg(test)]
 mod perf_baseline;
 pub mod portraits;
 pub mod profiles;

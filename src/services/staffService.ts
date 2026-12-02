@@ -148,6 +148,19 @@ export interface DelegationState {
   limits: DelegationLimits;
   /** Players the manager has said are not to be sold. */
   protected_players?: string[];
+  /**
+   * The assistant's own bookkeeping, sent with the state and not read by any screen: declared so
+   * the typed fixture of the command's answer checks the whole shape (FINAL15 C2).
+   */
+  suspended_settings?: DutySetting[] | null;
+  last_run?: [Duty, string][];
+  next_proposal?: number;
+  last_digest?: string | null;
+  last_proposal_notice?: string | null;
+  recruitment?: Record<string, unknown>;
+  applied?: [Duty, string][];
+  stood_back_until?: [Duty, string][];
+  sales?: Record<string, unknown>;
 }
 
 export interface StaffOverview {
@@ -189,6 +202,8 @@ export interface AssistantRecommendation {
   title_key: string;
   reason_key: string;
   params: [string, string][];
+  /** What accepting it does (the backend looks it up again by id); no screen reads it. */
+  action?: Record<string, unknown>;
 }
 
 export async function getStaffOverview(): Promise<StaffOverview> {

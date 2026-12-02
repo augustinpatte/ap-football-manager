@@ -40,6 +40,8 @@ const PAGES = [
   "tactics",
   "training",
   "staff",
+  "staffAvailable",
+  "staffManagement",
   "scouting",
   "youth",
   "finances",
@@ -68,20 +70,23 @@ const LANGS = flag("--langs")?.split(",") ?? (quick ? ["en"] : ["en", "fr"]);
 // warnings and verdicts are simply absent): a failed read is not asked to show an error there.
 // A screen reached from another one: the harness mounts `base`, the audit then clicks `click`.
 const REACHED_BY_CLICK = {
+  // The staff screen's two other views (its view buttons are the first three aria-pressed buttons).
+  staffAvailable: {
+    base: "staff",
+    click: `(() => { const b = document.querySelectorAll("button[aria-pressed]")[1]; b?.click(); return !!b; })()`,
+  },
+  staffManagement: {
+    base: "staff",
+    click: `(() => { const b = document.querySelectorAll("button[aria-pressed]")[2]; b?.click(); return !!b; })()`,
+  },
   playerProfile: {
     base: "squad",
     click: `(() => { const row = document.querySelector("tbody tr"); const opener = row?.querySelector("button, a") ?? row; opener?.click(); return !!row; })()`,
   },
 };
-// Commands whose projection lives in the Tauri command crate, which the fixture generator cannot
-// call (it is an `ofm_core` example): reported as known gaps, never as a clean pass of the screen.
-const KNOWN_GAPS = {
-  playerProfile: ["get_player_stats_overview"],
-  staff: ["get_staff_overview", "search_staff_candidates"],
-};
-// `manager` is drawn from the game snapshot in memory and makes no backend read of its own (pinned by
-// ManagerTab.reads.test.tsx), so there is no failed read for it to announce. Every other screen that
-// reads must say a failed refresh (RefreshFailedNotice), and the audit holds it to that.
+// Commands the mocked backend could not answer and that are known not to matter: none (the staff overview and
+// the player's advanced statistics are answered from fixture.commands.generated.ts, FINAL15 C2).
+const KNOWN_GAPS = {};
 const FAILED_READ_IS_SILENT = new Set([
   "inbox",
   "playerProfile",
