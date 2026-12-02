@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} simülasyon kapsamından çıkarıldığı için ona bağlı turnuvalar da kapatıldı.",
       "clubCompetitionLocked": "{{competition}}, {{club}} kulübünün programında yer alıyor ve her zaman simüle edilecek.",
       "autoEnabledRegions": "{{competition}} için {{regions}} gerekli olduğundan bu bölgeler otomatik olarak etkinleştirildi."
-    }
+    },
+    "preparingTitle": "Kariyeriniz hazırlanıyor",
+    "preparingBody": "Oyun dünyayı yüklüyor ve müsabakaları ile kadroları oluşturuyor. Büyük bir dünya bir iki dakika sürebilir. Lütfen bu pencereyi açık tutun.",
+    "preparingElapsed": "{{seconds}} sn geçti"
   },
   "youthAcademy": {
     "title": "Altyapı",

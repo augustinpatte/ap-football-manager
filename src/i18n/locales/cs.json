@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "Region {{region}} byl odebrán z rozsahu simulace, takže závislé soutěže byly také vypnuty.",
       "clubCompetitionLocked": "Soutěž {{competition}} je v zápasovém kalendáři klubu {{club}} a bude simulována vždy.",
       "autoEnabledRegions": "Soutěž {{competition}} vyžaduje regiony {{regions}}, proto byly tyto regiony automaticky zapnuty."
-    }
+    },
+    "preparingTitle": "Připravuje se vaše kariéra",
+    "preparingBody": "Hra načítá svět a vytváří soutěže a soupisky. Velký svět může trvat minutu nebo dvě. Nechte toto okno otevřené.",
+    "preparingElapsed": "uplynulo {{seconds}} s"
   },
   "youthAcademy": {
     "title": "Mládežnická akademie",

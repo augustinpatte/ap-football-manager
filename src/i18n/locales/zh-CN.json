@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} 已从模拟范围中移除，因此依赖它的赛事也一并关闭。",
       "clubCompetitionLocked": "{{competition}} 已在 {{club}} 的赛程中，因此始终会被模拟。",
       "autoEnabledRegions": "{{competition}} 需要 {{regions}}，因此这些地区已自动启用。"
-    }
+    },
+    "preparingTitle": "正在准备你的职业生涯",
+    "preparingBody": "游戏正在加载世界并构建赛事与阵容。大型世界可能需要一两分钟。请保持此窗口打开。",
+    "preparingElapsed": "已用时 {{seconds}} 秒"
   },
   "youthAcademy": {
     "title": "青训营",

@@ -1,3 +1,4 @@
+import { CareerCreationStatus } from "./CareerCreationStatus";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -128,6 +129,7 @@ export default function TeamSelection() {
       </header>
 
       <div className="space-y-5 p-6">
+        {isConfirming ? <CareerCreationStatus /> : null}
         {scopeMessage && (
           <Card accent="accent">
             <CardBody className="py-3">

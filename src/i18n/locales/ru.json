@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "Регион {{region}} был убран из области симуляции, поэтому зависимые турниры тоже были отключены.",
       "clubCompetitionLocked": "{{competition}} есть в календаре {{club}} и всегда будет симулироваться.",
       "autoEnabledRegions": "Для {{competition}} нужны регионы {{regions}}, поэтому они были включены автоматически."
-    }
+    },
+    "preparingTitle": "Подготовка вашей карьеры",
+    "preparingBody": "Игра загружает мир и создаёт турниры и составы. Большой мир может занять минуту-две. Не закрывайте это окно.",
+    "preparingElapsed": "прошло {{seconds}} с"
   },
   "youthAcademy": {
     "title": "Молодёжная академия",

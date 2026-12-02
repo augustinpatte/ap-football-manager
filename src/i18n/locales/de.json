@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} wurde aus dem Simulationsumfang entfernt, daher wurden abhängige Wettbewerbe ebenfalls deaktiviert.",
       "clubCompetitionLocked": "{{competition}} steht im Spielplan von {{club}} und wird immer simuliert.",
       "autoEnabledRegions": "{{competition}} benötigt {{regions}}, deshalb wurden diese Regionen automatisch aktiviert."
-    }
+    },
+    "preparingTitle": "Deine Karriere wird vorbereitet",
+    "preparingBody": "Das Spiel lädt die Welt und baut Wettbewerbe und Kader auf. Eine große Welt kann ein bis zwei Minuten dauern. Lass dieses Fenster bitte geöffnet.",
+    "preparingElapsed": "{{seconds}} s vergangen"
   },
   "youthAcademy": {
     "title": "Jugendakademie",

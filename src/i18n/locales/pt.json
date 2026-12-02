@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} foi removida do escopo de simulação, por isso as competições dependentes também foram desativadas.",
       "clubCompetitionLocked": "{{competition}} está no calendário de {{club}} e será sempre simulada.",
       "autoEnabledRegions": "{{competition}} precisa de {{regions}}, por isso essas regiões foram ativadas automaticamente."
-    }
+    },
+    "preparingTitle": "A preparar a tua carreira",
+    "preparingBody": "O jogo está a carregar o mundo e a construir as competições e os plantéis. Um mundo grande pode demorar um ou dois minutos. Mantém esta janela aberta.",
+    "preparingElapsed": "{{seconds}} s decorridos"
   },
   "youthAcademy": {
     "title": "Academia de Jovens",

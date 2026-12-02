@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} was removed from the simulation scope, so dependent competitions were switched off too.",
       "clubCompetitionLocked": "{{competition}} is on {{club}}'s schedule and will always be simulated.",
       "autoEnabledRegions": "{{competition}} needs {{regions}}, so those regions were enabled automatically."
-    }
+    },
+    "preparingTitle": "Setting up your career",
+    "preparingBody": "The game is loading the world and building its competitions and squads. A large world can take a minute or two. Please keep this window open.",
+    "preparingElapsed": "{{seconds}} s elapsed"
   },
   "youthAcademy": {
     "title": "Youth Academy",

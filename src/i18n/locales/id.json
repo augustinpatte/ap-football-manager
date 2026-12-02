@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} dihapus dari cakupan simulasi, sehingga kompetisi yang bergantung padanya ikut dimatikan.",
       "clubCompetitionLocked": "{{competition}} ada di jadwal {{club}} dan akan selalu disimulasikan.",
       "autoEnabledRegions": "{{competition}} membutuhkan {{regions}}, sehingga wilayah tersebut diaktifkan secara otomatis."
-    }
+    },
+    "preparingTitle": "Menyiapkan karier Anda",
+    "preparingBody": "Game sedang memuat dunia dan membangun kompetisi serta skuadnya. Dunia yang besar bisa memakan satu atau dua menit. Biarkan jendela ini tetap terbuka.",
+    "preparingElapsed": "{{seconds}} d berlalu"
   },
   "youthAcademy": {
     "title": "Akademi",

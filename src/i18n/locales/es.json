@@ -379,7 +379,10 @@
       "regionRemovedDisablesCompetitions": "{{region}} salió del alcance de simulación, así que las competiciones dependientes también se desactivaron.",
       "clubCompetitionLocked": "{{competition}} está en el calendario de {{club}} y siempre se simulará.",
       "autoEnabledRegions": "{{competition}} necesita {{regions}}, así que esas regiones se activaron automáticamente."
-    }
+    },
+    "preparingTitle": "Preparando tu carrera",
+    "preparingBody": "El juego está cargando el mundo y construyendo sus competiciones y plantillas. Un mundo grande puede tardar uno o dos minutos. Mantén esta ventana abierta.",
+    "preparingElapsed": "{{seconds}} s transcurridos"
   },
   "youthAcademy": {
     "title": "Cantera",
