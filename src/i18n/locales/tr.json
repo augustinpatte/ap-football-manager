@@ -5206,7 +5206,7 @@
     "unexpectedRead": "Bu bilgiler yüklenemedi. Hiçbir şey değişmedi. Tekrar deneyin veya sayfayı yeniden yükleyin. Referans: {{reference}}.",
     "refreshFailedTitle": "Bu ekran yenilenemedi",
     "refreshFailedBody": "Yüklenen son bilgileri görüyorsunuz. Güncel olmayabilir. Hiçbir şey değişmedi.",
-    "refreshFailedRetry": "Tekrar dene",
+    "refreshFailedRetry": "Tekrar deneyin",
     "refreshFailedReference": "Referans: {{reference}}"
   },
   "reportBug": {

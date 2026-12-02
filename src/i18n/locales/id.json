@@ -381,8 +381,8 @@
       "autoEnabledRegions": "{{competition}} membutuhkan {{regions}}, sehingga wilayah tersebut diaktifkan secara otomatis."
     },
     "preparingTitle": "Menyiapkan karier Anda",
-    "preparingBody": "Game sedang memuat dunia dan membangun kompetisi serta skuadnya. Dunia yang besar bisa memakan satu atau dua menit. Biarkan jendela ini tetap terbuka.",
-    "preparingElapsed": "{{seconds}} d berlalu"
+    "preparingBody": "Game sedang memuat dunia dan membangun kompetisi serta skuad. Dunia yang besar bisa memakan satu atau dua menit. Biarkan jendela ini tetap terbuka.",
+    "preparingElapsed": "{{seconds}} detik berlalu"
   },
   "youthAcademy": {
     "title": "Akademi",
