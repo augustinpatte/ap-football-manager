@@ -25,3 +25,19 @@ export function isStaleSnapshot(shown: Stamp | null | undefined, incoming: Stamp
   if (shownRevision === undefined || incomingRevision === undefined) return false;
   return incomingRevision < shownRevision;
 }
+
+/**
+ * True when `incoming` belongs to a career the screen has already left. `closedCareerToken` is the
+ * token of the newest career the store was cleared of (null when none was); a cleared store has no
+ * shown game to compare with, so without this a slow answer for the career the player just left
+ * would put it back on screen. A new career, or a save opened again, is installed under a higher
+ * token and is never refused; an unstamped answer carries no career and is accepted.
+ */
+export function isFromClosedCareer(
+  closedCareerToken: number | null | undefined,
+  incoming: Pick<GameStateData, "career_token">,
+): boolean {
+  if (closedCareerToken === null || closedCareerToken === undefined) return false;
+  const incomingCareer = incoming.career_token;
+  return incomingCareer !== undefined && incomingCareer <= closedCareerToken;
+}

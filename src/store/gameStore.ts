@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { GameStateData, MessageData } from "./types";
 import type { SessionState, UserCompetitionSummary, StandingRow } from "../services/sessionService";
-import { isStaleSnapshot } from "./gameSnapshotOrder";
+import { isFromClosedCareer, isStaleSnapshot } from "./gameSnapshotOrder";
 import { isMessageVisible, isNewsArticleVisible } from "../utils/newsVisibility";
 
 type FootballIdentityCarrier = {
@@ -165,6 +165,11 @@ interface GameStore {
    * one career compares this before it shows its answer in the next.
    */
   careerEpoch: number;
+  /**
+   * The token of the newest career this window was cleared of (`career_token` of the game it held),
+   * or null. A late answer for that career must not bring it back; see `isFromClosedCareer`.
+   */
+  closedCareerToken: number | null;
   managerName: string | null;
   gameState: GameStateData | null;
   sessionState: SessionState | null;
@@ -172,7 +177,11 @@ interface GameStore {
   showFiredModal: boolean;
   setGameActive: (active: boolean, managerName?: string) => void;
   setGameState: (state: GameStateData) => void;
-  setMessages: (messages: MessageData[]) => void;
+  /**
+   * `askedInCareer` is the `career_token` of the game on screen when the inbox call was made; an
+   * answer asked in another career is dropped.
+   */
+  setMessages: (messages: MessageData[], askedInCareer?: number) => void;
   setSessionState: (state: SessionState) => void;
   markClean: () => void;
   setShowFiredModal: (show: boolean) => void;
@@ -182,6 +191,7 @@ interface GameStore {
 export const useGameStore = create<GameStore>((set, get) => ({
   hasActiveGame: false,
   careerEpoch: 0,
+  closedCareerToken: null,
   managerName: null,
   gameState: null,
   sessionState: null,
@@ -197,6 +207,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // The one gate every answer carrying a whole game passes: an older picture never replaces a
     // newer one, however late it arrives (transactions, refreshes, MCP-driven updates).
     if (isStaleSnapshot(get().gameState, state)) return;
+    if (!get().gameState && isFromClosedCareer(get().closedCareerToken, state)) return;
     const normalized = normalizeGameStateNationalities(state);
     set({ gameState: normalized, sessionState: deriveSessionState(normalized), isDirty: true });
   },
@@ -204,9 +215,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
   // slice (not the whole game). Patching messages here re-derives sessionState
   // so the sidebar unread badge updates immediately, without round-tripping the
   // entire world on every read/delete.
-  setMessages: (messages) => {
+  setMessages: (messages, askedInCareer) => {
     const { gameState } = get();
     if (!gameState) return;
+    // A whole game is ordered by its stamp; a message list has none, so the call carries the career
+    // it was asked in. An answer for another career must not put that career's mail in this one.
+    if (
+      askedInCareer !== undefined &&
+      gameState.career_token !== undefined &&
+      gameState.career_token !== askedInCareer
+    ) {
+      return;
+    }
     const next = { ...gameState, messages };
     set({ gameState: next, sessionState: deriveSessionState(next), isDirty: true });
   },
@@ -216,6 +236,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   clearGame: () =>
     set((state) => ({
       careerEpoch: state.careerEpoch + 1,
+      closedCareerToken: state.gameState?.career_token ?? state.closedCareerToken,
       hasActiveGame: false,
       managerName: null,
       gameState: null,

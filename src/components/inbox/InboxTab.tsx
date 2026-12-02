@@ -35,6 +35,10 @@ import {
 
 const EMPTY_MESSAGES: MessageData[] = [];
 
+/** The career the screen shows now: an inbox-only answer is applied only in the career that asked. */
+const shownCareerToken = (): number | undefined =>
+  useGameStore.getState().gameState?.career_token;
+
 interface InboxTabProps {
   gameState: GameStateData | null;
   onGameUpdate: (g: GameStateData) => void;
@@ -140,11 +144,12 @@ export default function InboxTab({
 
     if (message && !message.read) {
       const seq = ++inboxSeqRef.current;
+      const askedInCareer = shownCareerToken();
       try {
         const updated = await markMessageRead(messageId);
         if (seq !== inboxSeqRef.current) return;
         setFetchedMessages(updated);
-        useGameStore.getState().setMessages(updated);
+        useGameStore.getState().setMessages(updated, askedInCareer);
       } catch (error) {
         // Reading is not something the manager asked to change, so no notice; the message stays unread.
         console.error("Failed to mark the message read:", error);
@@ -200,12 +205,13 @@ export default function InboxTab({
 
   async function handleMarkAllRead(): Promise<void> {
     const seq = ++inboxSeqRef.current;
+    const askedInCareer = shownCareerToken();
     setFailure(null);
     try {
       const updated = await markAllMessagesRead();
       if (seq !== inboxSeqRef.current) return;
       setFetchedMessages(updated);
-      useGameStore.getState().setMessages(updated);
+      useGameStore.getState().setMessages(updated, askedInCareer);
     } catch (error) {
       reportFailure(error);
     }
@@ -213,12 +219,13 @@ export default function InboxTab({
 
   async function handleClearOld(): Promise<void> {
     const seq = ++inboxSeqRef.current;
+    const askedInCareer = shownCareerToken();
     setFailure(null);
     try {
       const updated = await clearOldMessages();
       if (seq !== inboxSeqRef.current) return;
       setFetchedMessages(updated);
-      useGameStore.getState().setMessages(updated);
+      useGameStore.getState().setMessages(updated, askedInCareer);
       setSelectedMessageId(null);
     } catch (error) {
       reportFailure(error);
@@ -233,6 +240,7 @@ export default function InboxTab({
     setIsDeleting(true);
     setFailure(null);
     const seq = ++inboxSeqRef.current;
+    const askedInCareer = shownCareerToken();
 
     try {
       let updatedMessages: MessageData[];
@@ -249,7 +257,7 @@ export default function InboxTab({
 
       if (seq !== inboxSeqRef.current) return;
       setFetchedMessages(updatedMessages);
-      useGameStore.getState().setMessages(updatedMessages);
+      useGameStore.getState().setMessages(updatedMessages, askedInCareer);
       setSelectedMessageIds((currentIds) =>
         currentIds.filter((messageId) => !deletedMessageIds.includes(messageId)),
       );
