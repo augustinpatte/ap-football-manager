@@ -184,6 +184,8 @@ export interface PlayerSeasonStats {
   avg_rating: number;
   rated_appearances?: number;
   minutes_played: number;
+  /** Days spent injured this season; absent in a payload that predates it. */
+  injured_days?: number;
   /** Minutes whose shots, passes and tackles were recorded; absent in a payload that predates it. */
   detail_minutes_played?: number;
   shots?: number;
@@ -368,6 +370,11 @@ export interface PlayerMediaData {
 
 export interface PlayerData {
   provenance?: PlayerProvenanceData;
+  /**
+   * What `market_value` was last set against, for the season's revaluation. Backend bookkeeping the
+   * screens never read; kept loosely typed so a change of its shape is not a frontend change.
+   */
+  value_basis?: Record<string, number>;
   /** Computed by the backend squad projection; never stored in a save. */
   match_day_eligible?: boolean;
   birth_country?: string | null;
@@ -1016,6 +1023,8 @@ export interface LeagueData {
       feeder_ids: string[];
       exclude_reserve_sides: boolean;
       round_dates: { month: number; day: number }[];
+      /** Mixed into the draw so careers from one world draw differently; absent before it existed. */
+      draw_salt?: number;
       note: string;
     };
   };
@@ -1203,12 +1212,24 @@ export interface GameStateData {
   /** Sent by the backend; the frontend reads these through their own commands. */
   custom_tactics?: unknown[];
   scouted_players?: unknown[];
+  /** The scouting dossier's own state; the screen reads it through its own command. */
+  scouting_dossier?: unknown;
+  /** Backend bookkeeping the screens never read (transfer calendar, instalments, valuation scale). */
+  transfer_calendar_anchor?: unknown;
+  transfer_obligations?: unknown;
+  value_scale?: unknown;
   /**
    * What the manager has handed to the staff. `proposals` are the steps the assistant is holding for
    * the manager's answer (the dashboard only counts them); the staff screen reads the rest through
    * its own command.
    */
-  delegation?: { protected_players?: string[]; proposals?: { id: string }[] };
+  delegation?: {
+    protected_players?: string[];
+    proposals?: { id: string }[];
+    /** The rest of the assistant's memory (logs, limits, last run): backend bookkeeping. */
+    [bookkeeping: string]: unknown;
+  };
+
   clock: {
     current_date: string;
     start_date: string;

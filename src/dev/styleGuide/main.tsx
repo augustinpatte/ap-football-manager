@@ -5,6 +5,7 @@ import "../../App.css";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { i18nReady } from "../../i18n";
 import { readHarnessLanguage, readHarnessPage } from "../pageHarness/harnessPage";
+import { readHarnessState } from "../pageHarness/harnessState";
 import { StyleGuide } from "./StyleGuide";
 import {
   applyStyleGuideOptions,
@@ -22,7 +23,13 @@ if (rootElement && page) {
   void i18nReady
     .then(() => import("../pageHarness/mount"))
     .then(({ mountPageHarness }) =>
-      mountPageHarness(rootElement, page, options, readHarnessLanguage(window.location.search)),
+      mountPageHarness(
+        rootElement,
+        page,
+        options,
+        readHarnessLanguage(window.location.search),
+        readHarnessState(window.location.search),
+      ),
     );
 } else if (rootElement) {
   void i18nReady.then(() => {

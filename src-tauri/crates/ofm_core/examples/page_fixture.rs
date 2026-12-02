@@ -124,7 +124,157 @@ fn render_module(game: &Game) -> Result<String, String> {
         "CareerStage",
         &ofm_core::career_stage::career_stage(game),
     )?;
+    export_screens(&mut module, game, &club)?;
     Ok(module)
+}
+
+/// The projections the other management screens read, each the answer of the command the screen
+/// asks, produced by the same `ofm_core` function the command calls. Queries are the screens' own
+/// opening queries (an empty one), so the fixture is what a fresh career would be sent.
+fn export_screens(module: &mut String, game: &Game, club: &str) -> Result<(), String> {
+    use ofm_core::slices::{competitions, inbox, news, players, schedule, staff};
+    let query = |value: Value| value;
+
+    export(
+        module,
+        "messages",
+        "MessageData[]",
+        &inbox::query_messages(
+            game,
+            &serde_json::from_value(query(serde_json::json!({}))).map_err(|e| e.to_string())?,
+        ),
+    )?;
+    export(
+        module,
+        "newsFeed",
+        "NewsFeed",
+        &news::query_news_feed(
+            game,
+            &serde_json::from_value(query(serde_json::json!({}))).map_err(|e| e.to_string())?,
+        ),
+    )?;
+    export(
+        module,
+        "competitionsView",
+        "CompetitionsView",
+        &competitions::query_competitions(
+            game,
+            &serde_json::from_value(query(serde_json::json!({}))).map_err(|e| e.to_string())?,
+        ),
+    )?;
+    let league_id = ofm_core::end_of_season::club_league_table(game, club)
+        .map(|league| league.id.clone())
+        .ok_or("the club plays in no league")?;
+    export(
+        module,
+        "leagueSchedule",
+        "ScheduleSlice | null",
+        &schedule::query_schedule(
+            game,
+            &serde_json::from_value(serde_json::json!({ "competition_id": league_id }))
+                .map_err(|e| e.to_string())?,
+        ),
+    )?;
+    export(
+        module,
+        "userSchedule",
+        "UserSchedule | null",
+        &schedule::query_user_schedule(game),
+    )?;
+    export(
+        module,
+        "staffSlice",
+        "StaffSlice",
+        &staff::query_staff(game, club),
+    )?;
+    export(
+        module,
+        "playersPage",
+        "PlayersPage",
+        &players::query_page(
+            game,
+            &serde_json::from_value(serde_json::json!({
+                "search": null, "position": null, "team_id": null, "scope": "market",
+                "status": "all", "sort_key": "ovr", "sort_asc": false, "page": 0, "page_size": 25
+            }))
+            .map_err(|e| e.to_string())?,
+        ),
+    )?;
+    export(
+        module,
+        "trainingOutlook",
+        "TrainingOutlookData | null",
+        &ofm_core::training::training_outlook(game, club),
+    )?;
+    export(
+        module,
+        "trainingFocusAttributes",
+        "TrainingFocusAttributesData[]",
+        &ofm_core::training::training_focus_attributes(),
+    )?;
+    export(
+        module,
+        "scoutingDossier",
+        "ScoutingDossierView",
+        &ofm_core::scouting_view::dossier_view(game),
+    )?;
+    export(
+        module,
+        "academyReview",
+        "AcademyReview | null",
+        &ofm_core::academy_review::academy_review(game),
+    )?;
+    export(
+        module,
+        "transferDeadlineSummary",
+        "TransferDeadlineSummaryData",
+        &ofm_core::transfers::transfer_deadline_summary(game),
+    )?;
+    let squad_ids: Vec<String> = ofm_core::slices::squad::query_squad(game, club)
+        .iter()
+        .map(|entry| entry.player.id.clone())
+        .collect();
+    let (captain, penalty_taker, free_kick_taker, corner_taker) =
+        ofm_core::live_match_manager::auto_select_set_pieces(game, &squad_ids);
+    export(
+        module,
+        "setPieces",
+        "Record<string, string | null>",
+        &serde_json::json!({
+            "captain": captain,
+            "penalty_taker": penalty_taker,
+            "free_kick_taker": free_kick_taker,
+            "corner_taker": corner_taker,
+        }),
+    )?;
+    export(
+        module,
+        "playerRatings",
+        "Record<string, RatingView>",
+        &ofm_core::rating_view::ratings_view(game, &squad_ids),
+    )?;
+    let histories: std::collections::BTreeMap<String, _> = squad_ids
+        .iter()
+        .map(|id| {
+            (
+                id.clone(),
+                ofm_core::slices::player_history::query_player_history(game, id),
+            )
+        })
+        .collect();
+    export(
+        module,
+        "playerHistories",
+        "Record<string, PlayerHistory | null>",
+        &histories,
+    )?;
+    export(
+        module,
+        "customTactics",
+        "CustomTactic[]",
+        &game.custom_tactics,
+    )?;
+    Ok(())
 }
 
 const HEADER: &str = "\
@@ -137,7 +287,24 @@ import type { CareerStage } from \"../../services/careerService\";
 import type { ContractWarningStage } from \"../../services/contractService\";
 import type { BackendFinanceSnapshotResponseData } from \"../../services/financeService\";
 import type { JobOpportunity } from \"../../services/jobService\";
-import type { GameStateData, PlayerData } from \"../../store/types\";
+import type { AcademyReview } from \"../../services/academyService\";
+import type { CustomTactic } from \"../../services/customTacticsService\";
+import type { CompetitionsView } from \"../../services/competitionsService\";
+import type { NewsFeed } from \"../../services/newsService\";
+import type { PlayersPage } from \"../../services/playersService\";
+import type { ScheduleSlice, UserSchedule } from \"../../services/scheduleService\";
+import type { ScoutingDossierView } from \"../../services/scoutingService\";
+import type { PlayerHistory } from \"../../services/playerHistoryService\";
+import type { RatingView } from \"../../services/playerRatingService\";
+import type { StaffSlice } from \"../../services/staffService\";
+import type { TrainingOutlookData } from \"../../services/trainingService\";
+import type { TransferDeadlineSummaryData } from \"../../services/transfersService\";
+import type {
+  GameStateData,
+  MessageData,
+  PlayerData,
+  TrainingFocusAttributesData,
+} from \"../../store/types\";
 ";
 
 /// Appends `export const name = <value as JSON> satisfies ty;`. A JSON object or array is a

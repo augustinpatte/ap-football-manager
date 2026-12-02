@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import Dashboard from "../../pages/Dashboard";
+import MainMenu from "../../pages/MainMenu";
+import Settings from "../../pages/Settings";
 import { useGameStore } from "../../store/gameStore";
-import { HARNESS_PAGES, type HarnessPage } from "./harnessPage";
+import { HARNESS_PAGES, type HarnessPage, ROUTE_PAGES } from "./harnessPage";
 
 /** Shown when the page navigates away, which a failed load does, so a capture can't pass blank. */
 function LeftTheDashboard() {
@@ -26,11 +28,26 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
     useGameStore.getState().setGameActive(true, managerName);
   }, [managerName]);
 
+  if (page in ROUTE_PAGES) {
+    // A route of its own: the page under test, with the dashboard as the only other place it can go.
+    return (
+      <MemoryRouter initialEntries={[ROUTE_PAGES[page as keyof typeof ROUTE_PAGES]]}>
+        <Routes>
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/" element={<MainMenu />} />
+          <Route path="*" element={<LeftTheDashboard />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
   if (!hasActiveGame) return null;
   return (
     <MemoryRouter initialEntries={["/dashboard"]}>
       <Routes>
-        <Route path="/dashboard" element={<Dashboard initialTab={HARNESS_PAGES[page]} />} />
+        <Route
+          path="/dashboard"
+          element={<Dashboard initialTab={HARNESS_PAGES[page as keyof typeof HARNESS_PAGES]} />}
+        />
         <Route path="*" element={<LeftTheDashboard />} />
       </Routes>
     </MemoryRouter>

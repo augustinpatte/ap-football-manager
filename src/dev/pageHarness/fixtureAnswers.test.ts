@@ -114,4 +114,45 @@ describe("fixture answers", () => {
       UNANSWERED,
     );
   });
+
+  /**
+   * Given every management screen the page harness mounts
+   * When the commands those screens ask for are answered
+   * Then each is answered from the generated career (a real Rust projection), and a command about
+   *      another club or another competition is declined, not passed off.
+   */
+  it("answers the commands the management screens ask for", () => {
+    const answered: Record<string, unknown> = {
+      get_messages_page: handlers.get_messages_page({}),
+      get_news_feed: handlers.get_news_feed({}),
+      get_competitions_view: handlers.get_competitions_view({}),
+      get_user_schedule: handlers.get_user_schedule({}),
+      get_staff: handlers.get_staff({ teamId: club }),
+      get_players_page: handlers.get_players_page({}),
+      get_training_outlook: handlers.get_training_outlook({}),
+      get_training_focus_attributes: handlers.get_training_focus_attributes({}),
+      get_scouting_dossier: handlers.get_scouting_dossier({}),
+      get_academy_review: handlers.get_academy_review({}),
+      get_transfer_deadline_summary: handlers.get_transfer_deadline_summary({}),
+      list_custom_tactics: handlers.list_custom_tactics({}),
+    };
+    for (const [command, answer] of Object.entries(answered)) {
+      expect(answer, command).not.toBe(UNANSWERED);
+      expect(answer, command).not.toBeUndefined();
+    }
+    expect(handlers.get_staff({ teamId: "another-club" })).toBe(UNANSWERED);
+    expect(handlers.get_schedule({ query: { competition_id: "not-a-competition" } })).toBe(
+      UNANSWERED,
+    );
+  });
+
+  /**
+   * Given the user's own league
+   * When its schedule is asked for
+   * Then the generated slice comes back, with fixtures: the screen is not mounted on nothing.
+   */
+  it("answers the league's schedule with its fixtures", () => {
+    const league = handlers.get_user_schedule({}) as { fixtures: unknown[] };
+    expect(league.fixtures.length).toBeGreaterThan(0);
+  });
 });

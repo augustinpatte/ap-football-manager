@@ -62,7 +62,9 @@ export function elementsPastEdge(root: Element, viewportWidth = window.innerWidt
     const rect = element.getBoundingClientRect();
     let inScroller = false;
     for (let parent = element.parentElement; parent && !inScroller; parent = parent.parentElement) {
-      inScroller = scrollsSideways(parent);
+      // Decoration is never content: a backdrop blob that bleeds off the window (pointer-events
+      // off, so nothing can be clicked on it) is not an overflow a player meets.
+      inScroller = scrollsSideways(parent) || getComputedStyle(parent).pointerEvents === "none";
     }
     return {
       label: String(index),

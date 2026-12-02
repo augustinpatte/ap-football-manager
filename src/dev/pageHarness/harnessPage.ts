@@ -24,10 +24,14 @@ export const HARNESS_PAGES = {
   news: "News",
   manager: "Manager",
 } as const;
-export type HarnessPage = keyof typeof HARNESS_PAGES;
+/** Pages that are routes of their own (no dashboard around them), mounted at their own path. */
+export const ROUTE_PAGES = { settings: "/settings", mainMenu: "/" } as const;
+export type HarnessPage = keyof typeof HARNESS_PAGES | keyof typeof ROUTE_PAGES;
 
 /** `?page=<name>` for any key of {@link HARNESS_PAGES}; anything else is the style guide itself. */
 export function readHarnessPage(search: string): HarnessPage | null {
   const page = new URLSearchParams(search).get("page");
-  return page !== null && page in HARNESS_PAGES ? (page as HarnessPage) : null;
+  return page !== null && (page in HARNESS_PAGES || page in ROUTE_PAGES)
+    ? (page as HarnessPage)
+    : null;
 }

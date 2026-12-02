@@ -40,6 +40,51 @@ export function harnessSettings(
 }
 
 /**
+ * What the main menu reads when no career is open: the saves a player would load from. Typed by
+ * hand (the save list is built by the Tauri command crate, which the generator cannot call), with
+ * club and manager names as long as real ones, so the load list is judged at a realistic width.
+ */
+const SAVES = [
+  {
+    id: "harness-save-1",
+    name: "Wolverhampton Wanderers — 2027/28",
+    manager_name: "Alexandros Konstantinidis-Papadopoulos",
+    team_name: "Wolverhampton Wanderers Football Club",
+    db_filename: "harness-save-1.db",
+    checksum: "0".repeat(64),
+    created_at: "2026-11-02T09:15:00Z",
+    last_played_at: "2026-12-01T21:40:00Z",
+  },
+  {
+    id: "harness-save-2",
+    name: "Glasgow FC",
+    manager_name: "Alex Morgan",
+    team_name: "Glasgow FC",
+    db_filename: "harness-save-2.db",
+    checksum: "1".repeat(64),
+    created_at: "2026-10-12T18:00:00Z",
+    last_played_at: "2026-10-30T20:05:00Z",
+  },
+];
+
+/** The menu with no career open: the shell's own answers are replaced, the rest are the menu's. */
+export function menuHandlers(
+  options: StyleGuideOptions,
+  language: SupportedLanguageCode,
+): CommandHandlers {
+  return {
+    get_settings: () => harnessSettings(options, language),
+    get_active_game: () => null,
+    get_active_save_id: () => null,
+    get_career_stage: () => null,
+    get_saves: () => SAVES,
+    get_manager_profiles: () => [],
+    list_installed_packages: () => [],
+    get_resumable_match: () => null,
+  };
+}
+
+/**
  * The answers to every command the dashboard shell, Home and Squad ask for on mount, from the
  * generated career. A page that needs another one shows it in the harness's unanswered list.
  */
@@ -74,6 +119,45 @@ export function fixtureHandlers(
         rating >= 90 ? "S" : rating >= 80 ? "A" : rating >= 60 ? "B" : "Rest",
       ),
     get_available_jobs: () => fixture.availableJobs,
+    // The management screens: each answer is the Rust projection of the same command, generated
+    // from the same career (`npm run fixture:pages`).
+    get_messages_page: () => fixture.messages,
+    get_news_feed: () => fixture.newsFeed,
+    get_competitions_view: () => fixture.competitionsView,
+    get_schedule: ({ query }) =>
+      (query as { competition_id?: string } | undefined)?.competition_id ===
+      fixture.leagueSchedule?.competition_id
+        ? fixture.leagueSchedule
+        : UNANSWERED,
+    get_user_schedule: () => fixture.userSchedule,
+    get_staff: ({ teamId }) => forUserClub(teamId, () => fixture.staffSlice),
+    get_players_page: () => fixture.playersPage,
+    // A player profile: ratings and history by player id, for the club's own squad.
+    get_player_ratings: ({ playerIds }) => {
+      const ratings: Record<string, unknown> = fixture.playerRatings;
+      return Object.fromEntries(
+        (Array.isArray(playerIds) ? playerIds : [])
+          .filter((id): id is string => typeof id === "string" && id in ratings)
+          .map((id) => [id, ratings[id]]),
+      );
+    },
+    get_player_history: ({ playerId }) => {
+      const histories: Record<string, unknown> = fixture.playerHistories;
+      return typeof playerId === "string" && playerId in histories
+        ? histories[playerId]
+        : UNANSWERED;
+    },
+    get_training_outlook: () => fixture.trainingOutlook,
+    get_training_focus_attributes: () => fixture.trainingFocusAttributes,
+    get_scouting_dossier: () => fixture.scoutingDossier,
+    get_academy_review: () => fixture.academyReview,
+    get_transfer_deadline_summary: () => fixture.transferDeadlineSummary,
+    list_custom_tactics: () => fixture.customTactics,
+    // The club has not changed what its play style gives it, as in a new career.
+    get_tactics_blueprint_status: () => ({ modified: false }),
+    // A new career holds no tactics saved by an older version of the game.
+    legacy_tactics_import_pending: () => false,
+    auto_select_set_pieces: () => fixture.setPieces,
     // Only the players asked about; Rust leaves out an id no player has.
     get_contract_warning_stages: ({ playerIds }) => {
       const asked = new Set(Array.isArray(playerIds) ? playerIds : []);
