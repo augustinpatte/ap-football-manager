@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n, { i18nReady } from "../../i18n";
@@ -129,9 +129,11 @@ describe("the Inbox when its answers arrive out of order", () => {
 
     second?.answer([message("m1", "First notice", false), message("m2", "Second notice", true)]);
     await waitFor(() => expect(storedReadFlags()).toEqual({ m1: false, m2: true }));
-    first?.answer([message("m1", "First notice", true), message("m2", "Second notice", false)]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await act(async () => {
+      first?.answer([message("m1", "First notice", true), message("m2", "Second notice", false)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
     expect(storedReadFlags()).toEqual({ m1: false, m2: true });
   });
@@ -147,9 +149,11 @@ describe("the Inbox when its answers arrive out of order", () => {
     await waitFor(() => expect(pending).toHaveLength(1));
 
     useGameStore.getState().setGameState(game(5, 1, [message("new1", "New career mail", false)]));
-    pending[0]?.answer([message("old1", "Old career mail", true)]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await act(async () => {
+      pending[0]?.answer([message("old1", "Old career mail", true)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
     expect(useGameStore.getState().gameState?.career_token).toBe(5);
     expect(storedReadFlags()).toEqual({ new1: false });

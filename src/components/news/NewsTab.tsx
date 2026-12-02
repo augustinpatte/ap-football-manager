@@ -339,7 +339,7 @@ function HeroArticle({
   const articleButton = (
     <div
       data-testid={`news-article-${article.id}`}
-      className="relative w-full text-left bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden hover:shadow-md dark:hover:border-navy-600 transition-all group focus-within:ring-2 focus-within:ring-focus"
+      className="relative w-full text-left bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm overflow-hidden hover:shadow-md dark:hover:border-navy-600 transition-all group has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus"
     >
       <div className="p-6">
         <div className="flex items-center gap-2 mb-3">
@@ -359,7 +359,7 @@ function HeroArticle({
           <button
             type="button"
             onClick={onSelect}
-            className="text-left after:absolute after:inset-0 after:content-[''] focus:outline-none"
+            className="text-left after:absolute after:inset-0 after:content-[''] focus:outline-hidden"
           >
             {article.headline}
           </button>

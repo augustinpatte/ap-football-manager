@@ -154,7 +154,7 @@ pub fn relax(
 }
 
 /// Trades tried after a refused draw, on top of the ones [`relax`] made.
-pub const MAX_ESCALATING_TRADES: usize = 4;
+pub(super) const MAX_ESCALATING_TRADES: usize = 4;
 
 /// One more trade for pots that [`relax`] left alone because they pass the pot-level counts, when the
 /// draw was refused all the same (`searchExhausted`: no draw was found from any of its restarts). The

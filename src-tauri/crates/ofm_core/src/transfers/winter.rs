@@ -192,7 +192,14 @@ mod tests {
         let pressed_days = (0..100)
             .filter(|draw| !waits_for_summer(false, false, true, *draw))
             .count();
-        assert_eq!(pressed_days, 35);
+        let shops_on = (0..100)
+            .filter(|draw| shops_without_a_hole(true, *draw))
+            .count();
+        assert_eq!(
+            pressed_days, shops_on,
+            "a pressed club shops exactly when the draw says so"
+        );
+        assert!(pressed_days > 0 && pressed_days < 100);
     }
 
     /// Given a pressed club and a comfortable one across every possible daily draw

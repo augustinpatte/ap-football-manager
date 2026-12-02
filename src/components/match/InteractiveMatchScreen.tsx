@@ -243,7 +243,8 @@ export default function InteractiveMatchScreen<TFinish>({
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          {controllable && !snapshot.canOrder && (
+          {/* The formation panel carries this sentence itself while it is open: said once, not twice. */}
+          {controllable && !snapshot.canOrder && matchView !== "formation" && (
             <p className="rounded bg-sunken px-3 py-2 text-body text-fg-muted" role="note">
               {snapshot.status === "pausing"
                 ? t("match.liveView.status.pausing")

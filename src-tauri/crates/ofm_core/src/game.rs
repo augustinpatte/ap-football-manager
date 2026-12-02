@@ -587,7 +587,7 @@ impl Game {
 }
 
 /// The order a save store lists competitions in; see [`Game::list_competitions_in_saved_order`].
-pub fn competition_saved_order(a: &League, b: &League) -> std::cmp::Ordering {
+fn competition_saved_order(a: &League, b: &League) -> std::cmp::Ordering {
     a.priority
         .cmp(&b.priority)
         .then_with(|| b.season.cmp(&a.season))
@@ -621,10 +621,6 @@ mod tests {
         game
     }
 
-    /// Given a game whose players each carry a value basis,
-    /// When the copy for the screen is made,
-    /// Then the copy has none (no screen reads it, and it would ride on every payload) and the game
-    /// itself keeps every one: the wire copy is lighter, never the state.
     /// Given competitions built in the order a world lists them (a cup and the continental
     ///       competition before the leagues, as an FM24 world does)
     /// When the game lists them in the saved order
@@ -673,6 +669,10 @@ mod tests {
         game
     }
 
+    /// Given a game whose players each carry a value basis,
+    /// When the copy for the screen is made,
+    /// Then the copy has none (no screen reads it, and it would ride on every payload) and the game
+    /// itself keeps every one: the wire copy is lighter, never the state.
     #[test]
     fn the_screens_copy_leaves_out_the_value_basis_and_the_game_keeps_it() {
         let mut game = game_with_only_a_legacy_league();

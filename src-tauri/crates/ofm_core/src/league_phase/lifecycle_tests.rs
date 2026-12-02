@@ -449,20 +449,24 @@ fn a_refused_edition_is_drawn_again_for_its_own_season_before_its_opener() {
     );
 }
 
-/// Given the same refused edition, and a day after its opener has passed
-/// When the daily hook runs
-/// Then it is left alone: an edition cannot start in the past, and the following edition is the
-///      renewal's business (nothing is drawn, nothing is counted).
+/// Given the same refused edition, whose opener is 9 September
+/// When the daily hook runs on 8 September (the opener is tomorrow), and on 9 and 10 September
+/// Then it is drawn on the 8th, and left alone from the 9th: an edition cannot start today or in the
+///      past, and the following edition is the renewal's business (nothing drawn, nothing counted).
 #[test]
-fn a_refused_edition_is_not_drawn_after_its_opener_has_passed() {
-    let mut game = world_with(refused_for(2027));
+fn a_refused_edition_is_retried_until_the_day_before_its_opener() {
+    for (today, expected) in [("2027-09-08", 1), ("2027-09-09", 0), ("2027-09-10", 0)] {
+        let mut game = world_with(refused_for(2027));
 
-    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-09-09");
+        let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, today);
 
-    assert_eq!(retried, 0);
-    let edition = &game.competitions[0];
-    assert!(edition.fixtures.is_empty());
-    assert_eq!(edition.league_phase.as_ref().unwrap().draw_attempts, 1);
+        assert_eq!(retried, expected, "{today}");
+        let edition = &game.competitions[0];
+        assert_eq!(edition.fixtures.is_empty(), expected == 0, "{today}");
+        if expected == 0 {
+            assert_eq!(edition.league_phase.as_ref().unwrap().draw_attempts, 1);
+        }
+    }
 }
 
 /// Given a played edition, a drawn one and a competition with no league phase
@@ -470,13 +474,17 @@ fn a_refused_edition_is_not_drawn_after_its_opener_has_passed() {
 /// Then none is touched.
 #[test]
 fn only_a_refused_edition_is_retried() {
-    let mut game = world_with(finished(31));
-    let before = serde_json::to_string(&game.competitions).unwrap();
+    let drawn_edition = drawn(profiles::champions_league_2026(), 5);
+    let plain = League::new("domestic".into(), "Domestic".into(), 2026, &[]);
+    for edition in [finished(31), drawn_edition, plain] {
+        let mut game = world_with(edition);
+        let before = serde_json::to_string(&game.competitions).unwrap();
 
-    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-06-11");
+        let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2026-06-11");
 
-    assert_eq!(retried, 0);
-    assert_eq!(serde_json::to_string(&game.competitions).unwrap(), before);
+        assert_eq!(retried, 0);
+        assert_eq!(serde_json::to_string(&game.competitions).unwrap(), before);
+    }
 }
 
 /// The thirty-six clubs of the Champions League edition a Thionville career (FM24 world, seed 13)
@@ -526,7 +534,7 @@ const REFUSED_2027_FIELD: [(&str, &str, u32); 36] = [
 ///       found from any of the search's restarts, in any of 93 daily retries from other streams)
 /// When the edition is built
 /// Then the crowded pot (four Italian clubs among nine) sheds one, the trade is recorded, and the
-///      league phase is drawn: 144 fixtures, every rule verified independently of the search. If a
+///      league phase is drawn: 144 fixtures and the stage scheduled. If a
 ///      better search ever draws this field with no trade, the second assertion is the one to relax.
 #[test]
 fn a_field_the_search_could_not_draw_is_drawn_after_one_recorded_trade() {

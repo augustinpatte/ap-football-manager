@@ -111,38 +111,17 @@ pub fn regenerate_for_season(
     let (mut seeding, mut pot_adjustments) =
         pots::relax(&field.seeding, &field.associations, &rules);
     let tag = format!("league-phase/draw/{}/{season}", league.id);
-    // The draw is tried on the pots as ranked (or as `relax` traded them). When the search is
-    // exhausted though the pots pass the counts, the most crowded pot sheds a club (recorded) and
-    // the draw is tried again, a few times at most: a competition is not lost to a pot with four
-    // clubs of one association (an FM24 Champions League of a whole season was).
-    let mut escalations = 0;
-    let (pots, graph) = loop {
-        let pots: Vec<Vec<String>> = seeding
-            .chunks(rules.pot_size())
-            .map(<[String]>::to_vec)
-            .collect();
-        match draw::draw(&draw::DrawInput {
-            pots: &pots,
-            associations: &field.associations,
-            rules: &rules,
-            seed: field.salt,
-            tag: &tag,
-            attempt: attempts,
-        }) {
-            Ok(graph) => break (pots, graph),
-            Err(error) => {
-                let exhausted = matches!(error, draw::DrawError::SearchExhausted { .. });
-                let trade = (exhausted && escalations < pots::MAX_ESCALATING_TRADES)
-                    .then(|| pots::crowded_trade(&seeding, &field.associations, &rules))
-                    .flatten();
-                let Some((traded, adjustment)) = trade else {
-                    league.participant_ids = seeding.clone();
-                    return Err(fail(league, error.key(), attempts));
-                };
-                seeding = traded;
-                pot_adjustments.push(adjustment);
-                escalations += 1;
-            }
+    let (pots, graph) = match draw_relieving_crowded_pots(
+        &mut seeding,
+        &mut pot_adjustments,
+        field,
+        &rules,
+        (&tag, attempts),
+    ) {
+        Ok(drawn) => drawn,
+        Err(error) => {
+            league.participant_ids = seeding.clone();
+            return Err(fail(league, error.key(), attempts));
         }
     };
     league.participant_ids = seeding.clone();
@@ -182,6 +161,48 @@ pub fn regenerate_for_season(
         ..Default::default()
     });
     Ok(())
+}
+
+/// The draw is tried on the pots as ranked (or as `relax` traded them). When the search is exhausted
+/// though the pots pass the counts, the most crowded pot sheds a club (recorded in `adjustments`, and
+/// `seeding` follows) and the draw is tried again, a few times at most: a competition is not lost to a
+/// pot with four clubs of one association (an FM24 Champions League of a whole season was).
+fn draw_relieving_crowded_pots(
+    seeding: &mut Vec<String>,
+    adjustments: &mut Vec<domain::league_phase::PotAdjustment>,
+    field: &Field,
+    rules: &domain::league_phase::LeaguePhaseRules,
+    (tag, attempt): (&str, u32),
+) -> Result<(Vec<Vec<String>>, draw::LeagueGraph), draw::DrawError> {
+    let mut escalations = 0;
+    loop {
+        let pots: Vec<Vec<String>> = seeding
+            .chunks(rules.pot_size())
+            .map(<[String]>::to_vec)
+            .collect();
+        match draw::draw(&draw::DrawInput {
+            pots: &pots,
+            associations: &field.associations,
+            rules,
+            seed: field.salt,
+            tag,
+            attempt,
+        }) {
+            Ok(graph) => return Ok((pots, graph)),
+            Err(error) => {
+                let exhausted = matches!(error, draw::DrawError::SearchExhausted { .. });
+                let trade = (exhausted && escalations < pots::MAX_ESCALATING_TRADES)
+                    .then(|| pots::crowded_trade(seeding, &field.associations, rules))
+                    .flatten();
+                let Some((traded, adjustment)) = trade else {
+                    return Err(error);
+                };
+                *seeding = traded;
+                adjustments.push(adjustment);
+                escalations += 1;
+            }
+        }
+    }
 }
 
 /// The field of an edition from the world's clubs: seeded by reputation (strongest first, the id

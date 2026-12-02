@@ -24,8 +24,9 @@ fn order(game: &Game) -> Vec<String> {
     game.competitions.iter().map(|c| c.id.clone()).collect()
 }
 
-/// What the frontend's `deriveSessionState` shows as the user's competition (the first listed
-/// competition the club takes part in) and what the backend's own rule picks (the domestic league).
+/// The user's competition as the frontend derived it BEFORE the league-first fix (the first listed
+/// competition the club takes part in, `old rule`) and as the backend's own rule picks it (the domestic
+/// league, `Game::user_competition`).
 fn user_views(game: &Game) -> (Option<String>, Option<String>) {
     let team = game.manager.team_id.clone().unwrap_or_default();
     let frontend = game
