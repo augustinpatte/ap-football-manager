@@ -24,6 +24,8 @@ interface FormationSubstitutionsPanelProps {
   supportedFormations: string[];
   /** False while the picture is behind the engine or the match is over: orders are not accepted. */
   canOrder: boolean;
+  /** Why orders cannot be given now (the match is running), already translated; shown while `canOrder` is false. */
+  blockedReason?: string | null;
   onOrder: (order: UserOrder) => void;
   onBackToLive: () => void;
 }
@@ -41,6 +43,7 @@ export default function FormationSubstitutionsPanel({
   shapes,
   supportedFormations,
   canOrder,
+  blockedReason,
   onOrder,
   onBackToLive,
 }: FormationSubstitutionsPanelProps) {
@@ -128,6 +131,11 @@ export default function FormationSubstitutionsPanel({
         </span>
       </CardHeader>
       <CardBody className="@container">
+        {!canOrder && blockedReason && (
+          <p className="mb-4 rounded bg-sunken px-3 py-2 text-body text-fg-muted" role="note">
+            {blockedReason}
+          </p>
+        )}
         <div className="grid gap-4 @min-[44rem]:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <section aria-label={t("match.formationPanel.pitchLabel", { formation: team.formation })}>
             <FormationPitch

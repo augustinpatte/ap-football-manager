@@ -43,7 +43,7 @@ function message(id: string, subject: string, read: boolean): MessageData {
     priority: "Normal",
     actions: [],
     context: {},
-  } as MessageData;
+  } as unknown as MessageData;
 }
 
 function game(careerToken: number, revision: number, messages: MessageData[]): GameStateData {

@@ -7,7 +7,10 @@ import { SHAPES, matchPlayer, squad } from "./formationPanel.fixtures";
 
 const tr = (key: string, params?: Record<string, string | number>) => i18n.t(key, params);
 
-function show(team: MatchTeamView, overrides: { canOrder?: boolean } = {}) {
+function show(
+  team: MatchTeamView,
+  overrides: { canOrder?: boolean; blockedReason?: string | null } = {},
+) {
   const onOrder = vi.fn<(order: UserOrder) => void>();
   const onBackToLive = vi.fn();
   const view = (next: MatchTeamView, canOrder = overrides.canOrder ?? true) => (
@@ -16,6 +19,7 @@ function show(team: MatchTeamView, overrides: { canOrder?: boolean } = {}) {
       shapes={SHAPES}
       supportedFormations={["4-4-2", "4-3-3", "3-5-2"]}
       canOrder={canOrder}
+      blockedReason={overrides.blockedReason}
       onOrder={onOrder}
       onBackToLive={onBackToLive}
     />
@@ -61,6 +65,25 @@ describe("FormationSubstitutionsPanel", () => {
         screen.getByText(tr("match.formationPanel.currentFormation", { formation })),
       ).toBeInTheDocument();
     });
+  });
+
+  /**
+   * Given the match is running, so orders cannot be given until it is paused
+   * When the panel is open
+   * Then its own controls are disabled AND a note beside them says why (the same sentence the live
+   *      view shows), so the manager never meets a dead control without a reason; and once orders
+   *      are accepted the note goes away
+   */
+  it("says_why_its_controls_are_disabled_while_orders_cannot_be_given", () => {
+    const team = squad("4-4-2");
+    const reason = tr("match.liveView.pauseToAct");
+    const { rerender } = show(team, { canOrder: false, blockedReason: reason });
+
+    expect(screen.getByRole("note")).toHaveTextContent(reason);
+    expect(screen.getByRole("button", { name: tr("match.confirmSubstitution") })).toBeDisabled();
+
+    rerender(team, true);
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   /**

@@ -227,6 +227,13 @@ export default function InteractiveMatchScreen<TFinish>({
                   shapes={view.formation_shapes}
                   supportedFormations={view.supported_formations}
                   canOrder={snapshot.canOrder && !finished}
+                  blockedReason={
+                    finished
+                      ? null
+                      : snapshot.status === "pausing"
+                        ? t("match.liveView.status.pausing")
+                        : t("match.liveView.pauseToAct")
+                  }
                   onOrder={(order) => void live.giveOrder(order)}
                   onBackToLive={() => setMatchView("live")}
                 />
