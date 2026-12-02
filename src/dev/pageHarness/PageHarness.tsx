@@ -6,6 +6,10 @@ import MainMenu from "../../pages/MainMenu";
 import Settings from "../../pages/Settings";
 import { useGameStore } from "../../store/gameStore";
 import { HARNESS_PAGES, type HarnessPage, ROUTE_PAGES } from "./harnessPage";
+import MatchSimulation from "../../pages/MatchSimulation";
+import { invoke } from "@tauri-apps/api/core";
+import type { GameStateData } from "../../store/gameStore";
+import { matchRoute, matchSnapshot } from "./fixture.commands.generated";
 import { ReplayHarness } from "./ReplayHarness";
 
 /** Shown when the page navigates away, which a failed load does, so a capture can't pass blank. */
@@ -29,6 +33,11 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
     useGameStore.getState().setGameActive(true, managerName);
   }, [managerName]);
 
+  if (page === "matchPrep") {
+    // The match screen as the dashboard opens it: the career in the store, the engine's own snapshot
+    // of the club's next fixture in the route state (fixture.commands.generated.ts).
+    return <MatchPrepHarness />;
+  }
   if (page in ROUTE_PAGES) {
     // A route of its own: the page under test, with the dashboard as the only other place it can go.
     return (
@@ -50,6 +59,32 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
           path="/dashboard"
           element={<Dashboard initialTab={HARNESS_PAGES[page as keyof typeof HARNESS_PAGES]} />}
         />
+        <Route path="*" element={<LeftTheDashboard />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+/** The match screen on the fixture career, in the preparation stage before kick-off. */
+function MatchPrepHarness() {
+  const setGameState = useGameStore((state) => state.setGameState);
+  const gameState = useGameStore((state) => state.gameState);
+  useEffect(() => {
+    // The career is read the way the app reads it, through the mocked command.
+    void invoke<GameStateData>("get_active_game").then(setGameState);
+  }, [setGameState]);
+  if (!gameState) return null;
+  return (
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: "/match",
+          state: { ...matchRoute, mode: "live", snapshot: matchSnapshot },
+        },
+      ]}
+    >
+      <Routes>
+        <Route path="/match" element={<MatchSimulation />} />
         <Route path="*" element={<LeftTheDashboard />} />
       </Routes>
     </MemoryRouter>

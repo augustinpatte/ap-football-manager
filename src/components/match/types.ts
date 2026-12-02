@@ -53,6 +53,8 @@ export interface EnginePlayerData {
   aerial: number;
   traits: string[];
   role: string;
+  /** The engine's own fatigue-adjusted fitness reading; sent with the snapshot, read by no screen. */
+  fitness?: number;
 }
 
 export interface EngineTeamData {
@@ -61,6 +63,8 @@ export interface EngineTeamData {
   formation: string;
   play_style: string;
   players: EnginePlayerData[];
+  /** The side's tactical settings as the engine holds them; sent with the snapshot, read by no screen. */
+  tactics?: Record<string, unknown>;
 }
 
 export interface SetPieceTakers {

@@ -99,6 +99,29 @@ fn played_season(index: usize) -> PlayerSeasonStats {
     }
 }
 
+/// The club's next scheduled match as `(competition id, fixture index, fixture id)`.
+fn next_fixture_of(game: &Game, club: &str) -> (String, usize, String) {
+    game.competitions
+        .iter()
+        .find_map(|competition| {
+            competition
+                .fixtures
+                .iter()
+                .position(|fixture| {
+                    fixture.status == domain::league::FixtureStatus::Scheduled
+                        && (fixture.home_team_id == club || fixture.away_team_id == club)
+                })
+                .map(|index| {
+                    (
+                        competition.id.clone(),
+                        index,
+                        competition.fixtures[index].id.clone(),
+                    )
+                })
+        })
+        .expect("the club has a scheduled match")
+}
+
 #[test]
 #[ignore = "writes src/dev/pageHarness/fixture.commands.generated.ts: set APFM_WRITE_COMMAND_FIXTURE"]
 fn export_the_command_answers_for_the_page_harness() {
@@ -122,10 +145,21 @@ fn export_the_command_answers_for_the_page_harness() {
     let overview = super::staff::staff_overview_of(&game).expect("the staff overview");
     let candidates = super::staff::search_candidates_of(&game, None, 0).expect("candidates");
     let recommendations = ofm_core::staff_system::assistant::recommendations(&game, &club);
-    let recommendations = ofm_core::staff_system::assistant::recommendations(&game, &club);
 
+    let (competition_id, fixture_index, fixture_id) = next_fixture_of(&game, &club);
     let state = StateManager::new();
     state.set_game(game);
+    // Match preparation: the engine's own snapshot of the club's next fixture, as the match screen
+    // is handed it when a match is started.
+    let snapshot = super::live_match::start_live_match_internal(
+        &state,
+        fixture_index,
+        "live",
+        false,
+        Some(&competition_id),
+        Some(&fixture_id),
+    )
+    .expect("the match is prepared");
     let mut stats = std::collections::BTreeMap::new();
     for id in &squad_ids {
         let answer = super::stats::get_player_stats_overview_internal(&state, id)
@@ -138,6 +172,7 @@ fn export_the_command_answers_for_the_page_harness() {
          // (src-tauri/src/commands/page_fixture_export.rs) from the same career as fixture.generated.ts.\n\
          // Do not edit: regenerate it. Each value `satisfies` the frontend type its command returns.\n\n\
          import type { AssistantRecommendation, CandidateView, StaffOverview } from \"../../services/staffService\";\n\
+         import type { MatchSnapshot } from \"../../components/match/types\";\n\
          import type { PlayerAdvancedStatsSummary } from \"../../components/playerProfile/PlayerProfile.helpers\";\n",
     );
     write_export(&mut module, "staffOverview", "StaffOverview", &overview);
@@ -152,6 +187,17 @@ fn export_the_command_answers_for_the_page_harness() {
         "assistantRecommendations",
         "AssistantRecommendation[]",
         &recommendations,
+    );
+    write_export(&mut module, "matchSnapshot", "MatchSnapshot", &snapshot);
+    write_export(
+        &mut module,
+        "matchRoute",
+        "{ fixtureIndex: number; competitionId: string; fixtureId: string }",
+        &serde_json::json!({
+            "fixtureIndex": fixture_index,
+            "competitionId": competition_id,
+            "fixtureId": fixture_id,
+        }),
     );
     write_export(
         &mut module,
@@ -174,28 +220,12 @@ fn export_a_real_match_of_the_harness_career() {
     };
     let game = fixture_game();
     let club = game.manager.team_id.clone().expect("a club");
-    let (competition_index, fixture_index) = game
-        .competitions
-        .iter()
-        .enumerate()
-        .find_map(|(competition_index, competition)| {
-            competition
-                .fixtures
-                .iter()
-                .position(|fixture| {
-                    fixture.status == domain::league::FixtureStatus::Scheduled
-                        && (fixture.home_team_id == club || fixture.away_team_id == club)
-                })
-                .map(|fixture_index| (competition_index, fixture_index))
-        })
-        .expect("the club has a scheduled match");
-    let competition = &game.competitions[competition_index];
-    let fixture = &competition.fixtures[fixture_index];
+    let (competition_id, fixture_index, fixture_id) = next_fixture_of(&game, &club);
     let replay = ofm_core::spatial_runner::build_selected_fixture_replay(
         &game,
         fixture_index,
-        &competition.id,
-        &fixture.id,
+        &competition_id,
+        &fixture_id,
     )
     .expect("the real M12 engine plays the match");
     std::fs::write(out, replay.replay_json).expect("the replay is written");

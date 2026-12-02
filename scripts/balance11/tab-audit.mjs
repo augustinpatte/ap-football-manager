@@ -52,6 +52,7 @@ const PAGES = [
   "news",
   "manager",
   "playerProfile",
+  "matchPrep",
   "settings",
   "mainMenu",
 ].filter((p) => !only || only.includes(p));
@@ -87,6 +88,10 @@ const REACHED_BY_CLICK = {
 // Commands the mocked backend could not answer and that are known not to matter: none (the staff overview and
 // the player's advanced statistics are answered from fixture.commands.generated.ts, FINAL15 C2).
 const KNOWN_GAPS = {};
+// Match preparation is opened with the engine's snapshot of the fixture in its route state; when that cannot be
+// read or restored the app returns to the dashboard with an error dialog (MatchSimulation, covered by its own
+// tests), so only the populated state is a screen to look at.
+const POPULATED_ONLY = new Set(["matchPrep"]);
 const FAILED_READ_IS_SILENT = new Set([
   "inbox",
   "playerProfile",
@@ -156,7 +161,7 @@ try {
   });
   if (shots) mkdirSync(shots, { recursive: true });
   for (const page of PAGES)
-    for (const state of STATES)
+    for (const state of STATES.filter((s) => s === "populated" || !POPULATED_ONLY.has(page)))
       for (const size of SIZES)
         for (const theme of THEMES)
           for (const lang of LANGS) {

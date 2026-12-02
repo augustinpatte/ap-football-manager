@@ -142,6 +142,7 @@ export function fixtureHandlers(
         ? overviews[playerId]
         : UNANSWERED;
     },
+    get_match_snapshot: () => commandFixture.matchSnapshot,
     get_players_page: () => fixture.playersPage,
     // A player profile: ratings and history by player id, for the club's own squad.
     get_player_ratings: ({ playerIds }) => {
