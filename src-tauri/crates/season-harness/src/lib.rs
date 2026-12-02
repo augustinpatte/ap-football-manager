@@ -38,6 +38,7 @@ pub mod fingerprint;
 pub mod fm24;
 pub mod invariants;
 pub mod lifecycle;
+pub mod long_career;
 pub mod match_study;
 pub mod registration_oracle;
 pub mod reputation;

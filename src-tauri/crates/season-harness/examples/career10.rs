@@ -17,8 +17,10 @@
 //! The harness decides nothing: it reads public game state, and plays the days with
 //! `season_harness::driver::{play_day, roll_season_over}`, the entry points the game uses.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Write;
+use std::rc::Rc;
 use std::time::Instant;
 
 use chrono::NaiveDate;
@@ -36,6 +38,7 @@ use season_harness::fingerprint::{fingerprint, first_difference};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
 use season_harness::invariants::Invariants;
 use season_harness::lifecycle::{self, Lifecycle};
+use season_harness::long_career::{self, FlowTable, JournalTotals, SizeClass};
 use season_harness::worlds::{Scope, WorldSpec};
 
 fn percentile(sorted: &[f64], p: f64) -> f64 {
@@ -67,22 +70,30 @@ fn date(text: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
 }
 
+/// One sink for the whole run: the driver and the probe write through clones of the same handle.
+/// (Two separately opened handles on one file lost the probe's early seasons in the CAREER10 runs.)
+/// Every line is flushed as it is written, so a killed run keeps what it measured.
+#[derive(Clone)]
 struct Log {
     label: String,
-    file: std::fs::File,
+    file: Rc<RefCell<std::fs::File>>,
 }
 
 impl Log {
-    fn line(&mut self, kind: &str, season: u32, body: &str) {
-        let line = format!("C10|{}|{}|{}|{}", self.label, kind, season, body);
+    fn emit(&self, line: &str) {
         println!("{line}");
-        let _ = writeln!(self.file, "{line}");
+        let mut file = self.file.borrow_mut();
+        if let Err(error) = writeln!(file, "{line}").and_then(|()| file.flush()) {
+            eprintln!("C10 log write failed: {error}");
+        }
     }
 
-    fn violation(&mut self, season: u32, what: &str) {
-        let line = format!("C10_VIOLATION|{}|{}|{}", self.label, season, what);
-        println!("{line}");
-        let _ = writeln!(self.file, "{line}");
+    fn line(&self, kind: &str, season: u32, body: &str) {
+        self.emit(&format!("C10|{}|{}|{}|{}", self.label, kind, season, body));
+    }
+
+    fn violation(&self, season: u32, what: &str) {
+        self.emit(&format!("C10_VIOLATION|{}|{}|{}", self.label, season, what));
     }
 }
 
@@ -96,12 +107,23 @@ struct Probe {
     window_day_times: Vec<f64>,
     last_day: Instant,
     first_day_of_season: Instant,
-    previous_ids: HashSet<String>,
+    /// The player ids after the previous rollover (at the start: the opening world).
+    ids_after_previous_rollover: HashSet<String>,
+    ids_before_rollover: HashSet<String>,
+    /// The authoritative club registry (`Game::teams`) at the start: external borrowers and
+    /// outside clubs are never counted as simulated clubs.
+    registry: HashSet<String>,
+    classes: HashMap<String, SizeClass>,
+    journal_after_previous_rollover: JournalTotals,
+    system_cash_after_previous_rollover: i64,
     seen_moves: HashMap<String, usize>,
     season_start_date: Option<NaiveDate>,
     rollover_started: Option<Instant>,
     rollover_secs: Vec<f64>,
     rss_mb: Vec<f64>,
+    /// `market_participation()` at the end of the previous day, and the season's days summed by calendar window.
+    participation_seen: [u64; ofm_core::transfers::PARTICIPATION_COUNTERS],
+    participation_by_window: BTreeMap<&'static str, [u64; ofm_core::transfers::PARTICIPATION_COUNTERS]>,
     previous_clubs_of_user: usize,
     first_cash: HashMap<String, i64>,
 }
@@ -116,7 +138,18 @@ impl Probe {
             window_day_times: Vec::new(),
             last_day: Instant::now(),
             first_day_of_season: Instant::now(),
-            previous_ids: game.players.iter().map(|p| p.id.clone()).collect(),
+            ids_after_previous_rollover: game.players.iter().map(|p| p.id.clone()).collect(),
+            ids_before_rollover: HashSet::new(),
+            registry: game.teams.iter().map(|t| t.id.clone()).collect(),
+            classes: long_career::size_classes(
+                &game
+                    .teams
+                    .iter()
+                    .map(|t| (t.id.clone(), t.reputation))
+                    .collect::<Vec<_>>(),
+            ),
+            journal_after_previous_rollover: JournalTotals::read(&game.cash_journal),
+            system_cash_after_previous_rollover: game.teams.iter().map(|t| t.finance).sum(),
             seen_moves: game
                 .players
                 .iter()
@@ -126,6 +159,8 @@ impl Probe {
             rollover_started: None,
             rollover_secs: Vec::new(),
             rss_mb: Vec::new(),
+            participation_seen: ofm_core::transfers::market_participation(),
+            participation_by_window: BTreeMap::new(),
             previous_clubs_of_user: game.teams.len(),
             first_cash: game
                 .teams
@@ -257,7 +292,11 @@ impl Probe {
                     &player.date_of_birth,
                 )));
                 ovrs.push(f64::from(player.ovr));
-                if let Some(club) = player.team_id.as_deref() {
+                if let Some(club) = player
+                    .team_id
+                    .as_deref()
+                    .filter(|club| self.registry.contains(*club))
+                {
                     let group = match player.position.to_group_position() {
                         domain::player::Position::Goalkeeper => 0,
                         domain::player::Position::Defender => 1,
@@ -271,40 +310,22 @@ impl Probe {
         let ages = sorted(ages);
         let ovrs = sorted(ovrs);
         let mut groups_min = [usize::MAX; 4];
+        let in_scope = game.active_team_ids();
         for (club, groups) in &groups_by_club {
-            if *club == self.user.as_str() {
+            if *club == self.user.as_str()
+                || in_scope.as_ref().is_some_and(|ids| !ids.contains(*club))
+            {
                 continue;
             }
             for (slot, count) in groups.iter().enumerate() {
                 groups_min[slot] = groups_min[slot].min(*count);
             }
         }
-        let retired_now = game
-            .retired_players
-            .iter()
-            .filter(|r| r.retired_season as i64 == i64::from(end_of_season_year(game)))
-            .count();
-        let new_ids = game
-            .players
-            .iter()
-            .filter(|p| !self.previous_ids.contains(&p.id))
-            .count();
-        let youth_new = game
-            .players
-            .iter()
-            .filter(|p| !self.previous_ids.contains(&p.id) && p.team_id.is_some())
-            .count();
-        self.previous_ids = game.players.iter().map(|p| p.id.clone()).collect();
         let top_ups = game.squad_floor_top_ups.len();
-        // Registration commitments of every club: registered + places held for loanees + pending.
-        let over_limit = game
-            .teams
-            .iter()
-            .filter(|t| {
-                let capacity = ofm_core::contracts::squad_capacity(game, &t.id);
-                capacity.registered_seniors > capacity.senior_limit
-            })
-            .count();
+        // Registered seniors and full registration commitments are different numbers: a club
+        // with 29 registered seniors that holds three return places is over the limit.
+        let registration = long_career::registration_report(&game.players, &self.registry);
+        let over_limit = registration.clubs_over_by_commitments;
         let unreg_clubs = {
             let mut clubs: HashSet<&str> = HashSet::new();
             for p in game
@@ -322,8 +343,8 @@ impl Probe {
             "ecosystem",
             season,
             &format!(
-                "players={} seniors={} youth={} unregistered={} (clubs {}) free_agents={} retired_total={} retired_this_year={} \
-                 new_players={} (with club {}) over_limit_clubs={} age_seniors[p5={:.0} p50={:.0} p95={:.0}] \
+                "players={} seniors={} youth={} unregistered={} (clubs {}) free_agents={} retired_total={} \
+                 over_limit_clubs_by_commitments={} over_limit_clubs_by_registration={} age_seniors[p5={:.0} p50={:.0} p95={:.0}] \
                  ovr_seniors[p5={:.0} p50={:.0} p95={:.0} max={:.0}] min_group_seniors_ai[gk={} def={} mid={} fwd={}] floor_top_ups_total={}",
                 game.players.len(),
                 seniors,
@@ -332,10 +353,8 @@ impl Probe {
                 unreg_clubs,
                 free_agents,
                 game.retired_players.len(),
-                retired_now,
-                new_ids,
-                youth_new,
                 over_limit,
+                registration.clubs_over_by_registration,
                 percentile(&ages, 0.05),
                 percentile(&ages, 0.5),
                 percentile(&ages, 0.95),
@@ -350,33 +369,48 @@ impl Probe {
                 top_ups,
             ),
         );
-        if groups_min.contains(&0) {
-            let active = game.active_team_ids();
-            let empty: Vec<String> = groups_by_club
+        // Thin squads are reported with their scope. Only a club that is simulated in full, or the
+        // manager can meet, is a violation: a dormant club is held at its opening state by design.
+        let thin = long_career::clubs_missing_a_position_group(
+            &game.players,
+            &self.registry,
+            in_scope.as_ref(),
+        );
+        if !thin.is_empty() {
+            let listed: Vec<String> = thin
                 .iter()
-                .filter(|(club, groups)| **club != self.user.as_str() && groups.contains(&0))
-                .take(8)
-                .map(|(club, groups)| {
-                    let in_scope = active
-                        .as_ref()
-                        .is_none_or(|ids| ids.contains(&club.to_string()));
-                    format!("{club}{groups:?} in_scope={in_scope}")
-                })
+                .take(12)
+                .map(|(club, groups, simulated)| format!("{club}{groups:?} in_scope={simulated}"))
                 .collect();
-            self.log.line("empty_groups", season, &empty.join(" ; "));
-            self.log
-                .violation(season, "an AI club has no senior in a position group");
+            let simulated_thin = thin.iter().filter(|(_, _, simulated)| *simulated).count();
+            self.log.line(
+                "empty_groups",
+                season,
+                &format!(
+                    "thin_clubs={} of_which_in_scope={simulated_thin} {}",
+                    thin.len(),
+                    listed.join(" ; ")
+                ),
+            );
+            if simulated_thin > 0 {
+                self.log.violation(
+                    season,
+                    "a club simulated in full has no senior in a position group",
+                );
+            }
         }
         if over_limit > 0 {
             self.log.violation(
                 season,
-                &format!("{over_limit} clubs have more than 30 registered seniors"),
+                &format!("{over_limit} clubs have more than 30 full registration commitments"),
             );
         }
     }
 
     fn market(&mut self, game: &Game, season: u32) {
         let mut per_window: BTreeMap<&str, [usize; 5]> = BTreeMap::new();
+        // transfers, free-agent signings, loans, releases, released-within-180d-of-arriving, sold-within-180d
+        let mut per_month_window: BTreeMap<&str, [usize; 6]> = BTreeMap::new();
         let mut fee_ratios: Vec<f64> = Vec::new();
         let mut cross_border = 0usize;
         let mut permanent = 0usize;
@@ -390,8 +424,33 @@ impl Probe {
         let mut reassignments = 0usize;
         for player in &game.players {
             let before = self.seen_moves.get(&player.id).copied().unwrap_or(0);
-            for entry in player.movement_history.iter().skip(before) {
+            for (index, entry) in player.movement_history.iter().enumerate().skip(before) {
                 let when = date(&entry.date);
+                // Version-agnostic calendar reading, so a baseline build (which has no winter
+                // window) and this one are bucketed identically.
+                let month_window = when.map_or("unknown", month_window_of);
+                let monthly = per_month_window.entry(month_window).or_default();
+                match entry.kind {
+                    PlayerMovementKind::PermanentTransfer => monthly[0] += 1,
+                    PlayerMovementKind::FreeAgentSigning => monthly[1] += 1,
+                    PlayerMovementKind::LoanStart => monthly[2] += 1,
+                    PlayerMovementKind::Released => monthly[3] += 1,
+                    _ => {}
+                }
+                if matches!(
+                    entry.kind,
+                    PlayerMovementKind::Released | PlayerMovementKind::PermanentTransfer
+                ) && let Some(when) = when
+                    && let Some(club) = entry.from_team_id.as_deref()
+                    && arrived_within(&player.movement_history[..index], club, when, 180)
+                {
+                    // A player the club acquired in the last 180 days and is already selling
+                    // or releasing: a purchase that added nothing lasting.
+                    match entry.kind {
+                        PlayerMovementKind::Released => monthly[4] += 1,
+                        _ => monthly[5] += 1,
+                    }
+                }
                 let window = when.map_or("unknown", |d| Self::window_kind_of(game, d));
                 let slot = per_window.entry(window).or_default();
                 match entry.kind {
@@ -439,6 +498,18 @@ impl Probe {
                 .insert(player.id.clone(), player.movement_history.len());
         }
         let fee_ratios = sorted(fee_ratios);
+        let calendar_windows = per_month_window
+            .iter()
+            .map(|(w, c)| {
+                format!(
+                    "{w}:transfers={} free_agent_signings={} loans={} releases={} released_within_180d_of_arriving={} sold_within_180d_of_arriving={}",
+                    c[0], c[1], c[2], c[3], c[4], c[5]
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" | ");
+        self.log
+            .line("market_calendar", season, &format!("[{calendar_windows}]"));
         let windows = per_window
             .iter()
             .map(|(w, c)| {
@@ -541,6 +612,204 @@ impl Probe {
         );
     }
 
+    fn retired_ids(game: &Game) -> HashSet<String> {
+        game.retired_players.iter().map(|r| r.id.clone()).collect()
+    }
+
+    fn population_line(&self, label: &str, season: u32, flow: &long_career::PopulationFlow) {
+        self.log.line(
+            label,
+            season,
+            &format!(
+                "opening={} +newgens={} +promoted_from_registry={} -retired={} -other_removed={} closing={} reconciles={}",
+                flow.opening,
+                flow.newgens,
+                flow.promoted_from_registry,
+                flow.retired,
+                flow.other_removed,
+                flow.closing,
+                flow.reconciles(),
+            ),
+        );
+    }
+
+    fn census_line(&mut self, game: &Game, season: u32) {
+        let in_scope = game.active_team_ids();
+        let census = long_career::census(&game.players, &self.registry, in_scope.as_ref());
+        let registration = long_career::registration_report(&game.players, &self.registry);
+        self.log.line(
+            "census",
+            season,
+            &format!(
+                "registry_clubs={} in_scope_clubs={} dormant_clubs={} in_scope[seniors={} academy={} unregistered={}] \
+                 dormant[seniors={} academy={} unregistered={}] external_borrowers={} external_registry_players={} \
+                 genuine_free_agents={} national_pool={} retired_in_active_list={} retired_archive={}",
+                census.registry_clubs,
+                census.in_scope_clubs,
+                census.dormant_clubs,
+                census.in_scope.seniors,
+                census.in_scope.academy,
+                census.in_scope.unregistered,
+                census.dormant.seniors,
+                census.dormant.academy,
+                census.dormant.unregistered,
+                census.external_borrowers,
+                census.external_registry_players,
+                census.genuine_free_agents,
+                census.national_pool,
+                census.retired_in_active_list,
+                game.retired_players.len(),
+            ),
+        );
+        self.log.line(
+            "registration",
+            season,
+            &format!(
+                "registered_seniors={} held_loan_return_places={} pending_purchases={} pending_loans={} full_commitments={} \
+                 clubs_over_by_registration={} clubs_over_by_commitments={} recruitment_capacity={} clubs_with_capacity={}/{}",
+                registration.registered_seniors,
+                registration.held_loan_return_places,
+                registration.pending_purchases,
+                registration.pending_loans,
+                registration.full_commitments,
+                registration.clubs_over_by_registration,
+                registration.clubs_over_by_commitments,
+                registration.recruitment_capacity,
+                registration.clubs_with_capacity,
+                registration.clubs,
+            ),
+        );
+    }
+
+    /// The career's opening picture: the denominators the rest of the log is read against, and the
+    /// clubs that open without a senior in a position group, with their scope.
+    fn opening(&mut self, game: &Game) {
+        self.census_line(game, 0);
+        let in_scope = game.active_team_ids();
+        let thin = long_career::clubs_missing_a_position_group(
+            &game.players,
+            &self.registry,
+            in_scope.as_ref(),
+        );
+        let simulated = thin.iter().filter(|(_, _, simulated)| *simulated).count();
+        self.log.line(
+            "opening_thin_clubs",
+            0,
+            &format!(
+                "thin_clubs={} in_scope={simulated} dormant={} {}",
+                thin.len(),
+                thin.len() - simulated,
+                thin.iter()
+                    .take(16)
+                    .map(|(club, groups, s)| format!("{club}{groups:?} in_scope={s}"))
+                    .collect::<Vec<_>>()
+                    .join(" ; ")
+            ),
+        );
+    }
+
+    /// Where the season's money came from and went, from the journal's own totals: the cash
+    /// identity of the whole world, and the same by club size. Read after the rollover so the
+    /// season's prize money and end-of-year posts belong to the season they were earned in.
+    fn economy(&mut self, game: &Game, season: u32) {
+        let now = JournalTotals::read(&game.cash_journal);
+        let flows = now.since(&self.journal_after_previous_rollover);
+        self.journal_after_previous_rollover = now;
+        let table = FlowTable::of(&flows, &self.classes);
+        let identity = table.identity();
+        let system_cash: i64 = game.teams.iter().map(|t| t.finance).sum();
+        let cash_change = system_cash - self.system_cash_after_previous_rollover;
+        self.system_cash_after_previous_rollover = system_cash;
+        let m = |v: i64| format!("{:.1}", v as f64 / 1e6);
+        self.log.line(
+            "economy",
+            season,
+            &format!(
+                "flows_M[matchday={} sponsorship={} prize={} board_support={} campaigns_net={} other={} \
+                 player_wages={} staff_wages={} upkeep={} facilities={} signing_bonuses={} terminations={}] \
+                 transfers_and_loans_net_M={} total_change_M={} identity_complete={} system_cash_M={} \
+                 system_cash_change_M={} cash_change_equals_journal={}",
+                m(identity.matchday),
+                m(identity.sponsorship),
+                m(identity.prize_money),
+                m(identity.board_support),
+                m(identity.commercial_campaigns_net),
+                m(identity.other),
+                m(identity.player_wages),
+                m(identity.staff_wages),
+                m(identity.upkeep),
+                m(identity.facilities),
+                m(identity.signing_bonuses),
+                m(identity.terminations),
+                m(identity.transfers_and_loans_net),
+                m(identity.total_change),
+                identity.is_complete(),
+                m(system_cash),
+                m(cash_change),
+                cash_change == identity.total_change,
+            ),
+        );
+        if !identity.is_complete() {
+            self.log
+                .violation(season, "the cash identity does not name every kind posted");
+        }
+        let gross =
+            |kind: &str, class: &BTreeMap<String, i64>| class.get(kind).copied().unwrap_or(0);
+        for class in SizeClass::ALL {
+            let members: Vec<&String> = self
+                .classes
+                .iter()
+                .filter(|(_, c)| **c == class)
+                .map(|(id, _)| id)
+                .collect();
+            let cash = sorted(
+                game.teams
+                    .iter()
+                    .filter(|t| self.classes.get(&t.id) == Some(&class))
+                    .map(|t| t.finance as f64 / 1e6)
+                    .collect(),
+            );
+            let in_debt = cash.iter().filter(|c| **c < 0.0).count();
+            let empty = BTreeMap::new();
+            let kinds = table.by_class.get(&class).unwrap_or(&empty);
+            let revenue =
+                gross("Matchday", kinds) + gross("Sponsorship", kinds) + gross("PrizeMoney", kinds);
+            let wages = -(gross("PlayerWages", kinds) + gross("StaffWages", kinds));
+            let transfer_spend = -gross("TransferFeeOut", kinds);
+            let transfer_in = gross("TransferFeeIn", kinds);
+            let costs_other = -(gross("Upkeep", kinds)
+                + gross("Facilities", kinds)
+                + gross("ContractTermination", kinds)
+                + gross("SigningBonus", kinds));
+            let operating = revenue - wages - costs_other;
+            let n = members.len().max(1) as f64;
+            self.log.line(
+                "economy_class",
+                season,
+                &format!(
+                    "class={} clubs={} cash_M[p10={:.1} p50={:.1} p90={:.1} sum={:.0}] in_debt={} per_club_M[revenue={:.1} wages={:.1} upkeep_facilities_terminations_bonuses={:.1} \
+                     operating_result={:.1} transfer_spend={:.1} transfer_income={:.1} board_support={:.2}] wages_to_revenue={:.2} transfer_spend_to_revenue={:.2}",
+                    class.name(),
+                    members.len(),
+                    percentile(&cash, 0.1),
+                    percentile(&cash, 0.5),
+                    percentile(&cash, 0.9),
+                    cash.iter().sum::<f64>(),
+                    in_debt,
+                    revenue as f64 / n / 1e6,
+                    wages as f64 / n / 1e6,
+                    costs_other as f64 / n / 1e6,
+                    operating as f64 / n / 1e6,
+                    transfer_spend as f64 / n / 1e6,
+                    transfer_in as f64 / n / 1e6,
+                    gross("BoardSupport", kinds) as f64 / n / 1e6,
+                    if revenue > 0 { wages as f64 / revenue as f64 } else { 0.0 },
+                    if revenue > 0 { transfer_spend as f64 / revenue as f64 } else { 0.0 },
+                ),
+            );
+        }
+    }
+
     fn perf(&mut self, season: u32) {
         let times = sorted(self.day_times.clone());
         let windows = sorted(self.window_day_times.clone());
@@ -566,9 +835,34 @@ impl Probe {
     }
 }
 
-fn end_of_season_year(game: &Game) -> i32 {
+/// Summer is June to September, winter December to February: a reading of the calendar that does
+/// not ask the game for its transfer window, so the same bucketing applies to an older build.
+fn month_window_of(when: NaiveDate) -> &'static str {
     use chrono::Datelike;
-    game.clock.current_date.year()
+    match when.month() {
+        6..=9 => "summer",
+        12 | 1 | 2 => "winter",
+        _ => "other",
+    }
+}
+
+/// Whether the player arrived at `club` (by purchase, free signing or loan-to-buy) within `days`
+/// before `when`, reading only the earlier part of his movement history.
+fn arrived_within(
+    earlier: &[domain::player::PlayerMovementEntry],
+    club: &str,
+    when: NaiveDate,
+    days: i64,
+) -> bool {
+    earlier.iter().rev().any(|entry| {
+        matches!(
+            entry.kind,
+            PlayerMovementKind::PermanentTransfer
+                | PlayerMovementKind::FreeAgentSigning
+                | PlayerMovementKind::LoanToBuy
+        ) && entry.to_team_id.as_deref() == Some(club)
+            && date(&entry.date).is_some_and(|d| (when - d).num_days() <= days)
+    })
 }
 
 impl SeasonObserver for Probe {
@@ -576,6 +870,13 @@ impl SeasonObserver for Probe {
         let seconds = self.last_day.elapsed().as_secs_f64();
         self.last_day = Instant::now();
         self.day_times.push(seconds);
+        let now = ofm_core::transfers::market_participation();
+        let window = month_window_of(game.clock.current_date.date_naive());
+        let slot = self.participation_by_window.entry(window).or_default();
+        for (index, total) in now.iter().enumerate() {
+            slot[index] += total - self.participation_seen[index];
+        }
+        self.participation_seen = now;
         if game.season_context.transfer_window.status
             != domain::season::TransferWindowStatus::Closed
         {
@@ -591,6 +892,30 @@ impl SeasonObserver for Probe {
         self.market(game, season);
         self.competitions(game, season);
         self.perf(season);
+        let participation = self
+            .participation_by_window
+            .iter()
+            .map(|(window, c)| {
+                format!(
+                    "{window}:club_days={} positional_need={} squad_need={} loan_need={} selected={} review_day={} closing_need={} whole_market={}",
+                    c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" | ");
+        self.log
+            .line("market_participation", season, &format!("[{participation}]"));
+        self.participation_by_window.clear();
+        // The stretch since the previous rollover: what happened to the player records in play.
+        let retired = Self::retired_ids(game);
+        let flow = long_career::population_flow(
+            &self.ids_after_previous_rollover,
+            &game.players,
+            &retired,
+            |id| id.starts_with("fm-p-"),
+        );
+        self.population_line("population_in_season", season, &flow);
+        self.ids_before_rollover = game.players.iter().map(|p| p.id.clone()).collect();
         self.rollover_started = Some(Instant::now());
         let _ = (
             &self.season_start_date,
@@ -600,7 +925,24 @@ impl SeasonObserver for Probe {
         );
     }
 
-    fn on_season_end(&mut self, _game: &Game, summary: &EndOfSeasonSummary, _season: u32) {
+    fn on_season_end(&mut self, game: &Game, summary: &EndOfSeasonSummary, _season: u32) {
+        // The rollover archives the retired and brings in the youth intake: the flow across it is
+        // read here, where the retirements finally exist (before it, they read zero).
+        let retired = Self::retired_ids(game);
+        let flow = long_career::population_flow(
+            &self.ids_before_rollover,
+            &game.players,
+            &retired,
+            |id| id.starts_with("fm-p-"),
+        );
+        self.population_line("population_rollover", self.season_number, &flow);
+        if !flow.reconciles() {
+            self.log
+                .violation(self.season_number, "the population flow does not reconcile");
+        }
+        self.ids_after_previous_rollover = game.players.iter().map(|p| p.id.clone()).collect();
+        self.census_line(game, self.season_number);
+        self.economy(game, self.season_number);
         if let Some(started) = self.rollover_started.take() {
             let secs = started.elapsed().as_secs_f64();
             self.rollover_secs.push(secs);
@@ -632,15 +974,15 @@ fn main() {
         .and_then(|i| rest.get(i + 1))
         .and_then(|s| s.parse().ok());
     std::fs::create_dir_all(&out_dir).expect("output folder");
-    let _ = std::fs::remove_file(out_dir.join(format!("{label}.log")));
     let file = std::fs::OpenOptions::new()
         .create(true)
-        .append(true)
+        .write(true)
+        .truncate(true)
         .open(out_dir.join(format!("{label}.log")))
         .expect("log file");
-    let mut log = Log {
+    let log = Log {
         label: label.clone(),
-        file,
+        file: Rc::new(RefCell::new(file)),
     };
 
     let started = Instant::now();
@@ -698,16 +1040,8 @@ fn main() {
         .expect("the opening save");
     let mut invariants = Invariants::new(&game);
     let mut lifecycle = Lifecycle::new(&game);
-    let mut probe = Probe::new(
-        &game,
-        Log {
-            label: label.clone(),
-            file: std::fs::OpenOptions::new()
-                .append(true)
-                .open(out_dir.join(format!("{label}.log")))
-                .expect("log file"),
-        },
-    );
+    let mut probe = Probe::new(&game, log.clone());
+    probe.opening(&game);
     let options = RunOptions::seasons(seasons);
 
     for season in 1..=seasons {
@@ -722,7 +1056,7 @@ fn main() {
             let mut watch = (&mut invariants, &mut (&mut lifecycle, &mut probe));
             if let Err(error) = play_day(&mut game, options, season, day, &mut watch) {
                 log.violation(season, &format!("play_day failed: {error}"));
-                return finish(&mut log, &invariants, &lifecycle);
+                return finish(&log, &invariants, &lifecycle);
             }
             if reload_mid == Some(season) && !reloaded_mid && day == 150 {
                 reloaded_mid = true;
@@ -731,7 +1065,7 @@ fn main() {
                     &save_dir,
                     &save_id,
                     game,
-                    &mut log,
+                    &log,
                     season,
                     "mid-season",
                 );
@@ -740,14 +1074,14 @@ fn main() {
         let mut watch = (&mut invariants, &mut (&mut lifecycle, &mut probe));
         if let Err(error) = roll_season_over(&mut game, options, season, &mut watch) {
             log.violation(season, &format!("rollover failed: {error}"));
-            return finish(&mut log, &invariants, &lifecycle);
+            return finish(&log, &invariants, &lifecycle);
         }
         game = save_and_reopen(
             &mut saves,
             &save_dir,
             &save_id,
             game,
-            &mut log,
+            &log,
             season,
             "season-end",
         );
@@ -760,7 +1094,7 @@ fn main() {
         );
         let _ = end_of_season::is_season_complete(&game);
     }
-    finish(&mut log, &invariants, &lifecycle);
+    finish(&log, &invariants, &lifecycle);
     println!(
         "C10_DONE {label} total_s={:.1} rollover_s={:?}",
         started.elapsed().as_secs_f64(),
@@ -775,7 +1109,7 @@ fn save_and_reopen(
     save_dir: &std::path::Path,
     save_id: &str,
     game: Game,
-    log: &mut Log,
+    log: &Log,
     season: u32,
     stage: &str,
 ) -> Game {
@@ -843,7 +1177,7 @@ fn save_and_reopen(
     loaded
 }
 
-fn finish(log: &mut Log, invariants: &Invariants, lifecycle: &Lifecycle) {
+fn finish(log: &Log, invariants: &Invariants, lifecycle: &Lifecycle) {
     log.line(
         "verdict",
         0,
