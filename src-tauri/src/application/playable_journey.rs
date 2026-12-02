@@ -604,11 +604,20 @@ fn old_saves_load_and_play_on() {
         let reopened = saves
             .load_game(&save_id)
             .expect("the new-format save loads");
-        let live = state.get_game(fingerprint).expect("game");
+        // The squad-floor top-up log is a session diagnostic that is never saved
+        // (`Game::squad_floor_top_ups`), and a club with a short squad tops up within sixty days.
+        let persisted = |game: &Game| {
+            fingerprint(game)
+                .lines()
+                .filter(|line| !line.starts_with("top_up "))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let live = state.get_game(persisted).expect("game");
         assert!(
-            live == fingerprint(&reopened),
+            live == persisted(&reopened),
             "{save_id}: reload differs: {}",
-            first_difference(&live, &fingerprint(&reopened))
+            first_difference(&live, &persisted(&reopened))
         );
         println!("  watched match finalised once; save and reload equal");
     }
