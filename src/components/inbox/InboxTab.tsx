@@ -36,8 +36,7 @@ import {
 const EMPTY_MESSAGES: MessageData[] = [];
 
 /** The career the screen shows now: an inbox-only answer is applied only in the career that asked. */
-const shownCareerToken = (): number | undefined =>
-  useGameStore.getState().gameState?.career_token;
+const shownCareerToken = (): number | undefined => useGameStore.getState().gameState?.career_token;
 
 interface InboxTabProps {
   gameState: GameStateData | null;
