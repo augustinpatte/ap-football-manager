@@ -9,12 +9,24 @@ export function readHarnessLanguage(search: string): SupportedLanguageCode {
 /** The pages the harness can mount, by the Dashboard tab each opens on. */
 export const HARNESS_PAGES = {
   home: "Home",
+  inbox: "Inbox",
   squad: "Squad",
+  tactics: "Tactics",
+  training: "Training",
+  staff: "Staff",
+  scouting: "Scouting",
+  youth: "Youth",
+  finances: "Finances",
+  transfers: "Transfers",
   globalMarket: "GlobalMarket",
+  schedule: "Schedule",
+  tournaments: "Tournaments",
+  news: "News",
+  manager: "Manager",
 } as const;
 export type HarnessPage = keyof typeof HARNESS_PAGES;
 
-/** `?page=home`, `?page=squad` or `?page=globalMarket`; anything else is the style guide itself. */
+/** `?page=<name>` for any key of {@link HARNESS_PAGES}; anything else is the style guide itself. */
 export function readHarnessPage(search: string): HarnessPage | null {
   const page = new URLSearchParams(search).get("page");
   return page !== null && page in HARNESS_PAGES ? (page as HarnessPage) : null;

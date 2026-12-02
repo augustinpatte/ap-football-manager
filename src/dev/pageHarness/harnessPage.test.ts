@@ -22,11 +22,12 @@ describe("readHarnessPage", () => {
     expect(readHarnessPage("?theme=dark&page=squad")).toBe("squad");
     expect(readHarnessPage("?page=home")).toBe("home");
     expect(readHarnessPage("?page=globalMarket")).toBe("globalMarket");
+    expect(readHarnessPage("?page=tactics")).toBe("tactics");
   });
 
   /** Given no page, or one the harness doesn't know, then the style guide itself renders. */
   it("leaves the style guide alone otherwise", () => {
     expect(readHarnessPage("?theme=dark")).toBeNull();
-    expect(readHarnessPage("?page=tactics")).toBeNull();
+    expect(readHarnessPage("?page=unknownPage")).toBeNull();
   });
 });
