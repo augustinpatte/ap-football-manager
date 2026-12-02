@@ -4,7 +4,17 @@ import type { GameStateData, PlayerSelectionOptions } from "../../store/gameStor
 import { useGameStore } from "../../store/gameStore";
 import { useFetchedSquad } from "../../hooks/useFetchedSquad";
 import { getStaff, type StaffSlice } from "../../services/staffService";
-import { Card, CardHeader, CardBody, Badge, CountryFlag, Button, PlayerAvatar } from "../ui";
+import {
+  Card,
+  CardHeader,
+  CardBody,
+  Badge,
+  CountryFlag,
+  Button,
+  PlayerAvatar,
+  RefreshFailedNotice,
+} from "../ui";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import { calcAge, positionBadgeVariant } from "../../lib/helpers";
 import { canDelegateToYouthAcademy, isYouthAcademyPlayer } from "../../lib/playerSquad";
 import { TraitList } from "../TraitBadge";
@@ -71,20 +81,26 @@ export default function YouthAcademyTab({
 
   const teamId = sessionState?.manager?.team_id ?? gameState?.manager?.team_id ?? null;
   const clockDate = sessionState?.clock.current_date ?? gameState?.clock.current_date ?? "";
-  const [fetchedSquad, setFetchedSquad] = useFetchedSquad(teamId, clockDate, gameState);
+  const refresh = useRefreshFailure();
+  const { reportFailure, reportSuccess, attempt } = refresh;
+  const [fetchedSquad, setFetchedSquad] = useFetchedSquad(teamId, clockDate, gameState, refresh);
 
   useEffect(() => {
     if (!teamId) return;
     let cancelled = false;
     void getStaff(teamId)
       .then((staff) => {
-        if (!cancelled) setFetchedStaff(staff);
+        if (cancelled) return;
+        setFetchedStaff(staff);
+        reportSuccess("staff");
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (!cancelled) reportFailure("staff", error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [teamId, clockDate]);
+  }, [teamId, clockDate, attempt, reportFailure, reportSuccess]);
 
   const team = sessionState?.team ?? gameState?.teams.find((tm) => tm.id === teamId) ?? null;
   const scouts =
@@ -213,6 +229,9 @@ export default function YouthAcademyTab({
 
   return (
     <div className="flex flex-col gap-5">
+      {refresh.failed ? (
+        <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+      ) : null}
       {/* Header */}
       <div className="flex items-center gap-3">
         <GraduationCap className="w-5 h-5 text-primary-500" />

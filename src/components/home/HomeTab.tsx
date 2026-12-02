@@ -3,6 +3,8 @@ import type { GameStateData } from "../../store/gameStore";
 import { Card, CardHeader, CardBody, Badge } from "../ui";
 import { formatDateShort, getUserCompetition } from "../../lib/helpers";
 import { useFetchedSquad } from "../../hooks/useFetchedSquad";
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
+import { RefreshFailedNotice } from "../ui";
 import { isFirstTeamSquadPlayer } from "../../lib/playerSquad";
 import NextMatchDisplay from "../NextMatchDisplay";
 import { resolveBoardObjective, resolveMessage, resolveNewsArticle } from "../../utils/backendI18n";
@@ -73,10 +75,12 @@ export default function HomeTab({
 }: HomeTabProps) {
   const { t, i18n } = useTranslation();
   const myTeam = gameState.teams.find((tm) => tm.id === gameState.manager.team_id);
+  const refresh = useRefreshFailure();
   const [fetchedSquad] = useFetchedSquad(
     myTeam?.id ?? null,
     gameState.clock.current_date,
     gameState,
+    refresh,
   );
   const league = getUserCompetition(gameState);
   const roster = myTeam
@@ -86,7 +90,7 @@ export default function HomeTab({
     : [];
   const { avgOvr, coldPlayers, hotPlayers, unavailablePlayers } = getHomeRosterOverview(roster);
   // Fitness is the backend's: injured players are not in the squad that can play.
-  const fitness = useSquadFitness(gameState);
+  const fitness = useSquadFitness(gameState, refresh);
   const avgCondition =
     fitness?.average_condition != null ? Math.round(fitness.average_condition) : null;
   const exhaustedCount = fitness?.exhausted_count ?? 0;
@@ -199,6 +203,9 @@ export default function HomeTab({
 
   return (
     <div className="flex flex-col gap-5">
+      {refresh.failed ? (
+        <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+      ) : null}
       {myTeam && isPreseason && (
         <HomeSeasonStatusCard
           phase={seasonContext.phase}

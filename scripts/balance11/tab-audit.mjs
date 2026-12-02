@@ -83,7 +83,6 @@ const KNOWN_GAPS = {
 // ManagerTab.reads.test.tsx), so there is no failed read for it to announce. Every other screen that
 // reads must say a failed refresh (RefreshFailedNotice), and the audit holds it to that.
 const FAILED_READ_IS_SILENT = new Set([
-  "home",
   "inbox",
   "playerProfile",
   "settings",
