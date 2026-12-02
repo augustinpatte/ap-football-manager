@@ -1,5 +1,7 @@
 # APFM owner acceptance guide (PLAYTEST12)
 
+> **Superseded for the final acceptance by §7 of `docs/APFM_RELEASE14_2D_RELEASE_CANDIDATE.md`** (an essential checklist and an extended one, written so that themes and languages are not repeated by hand). This file stays as the row-by-row journey tables.
+
 Written for: the owner, who has not yet driven the game from its window. Replaces the 2026-10 row-by-row
 checklist with journeys. The audit behind it is `docs/APFM_PLAYTEST12_FINAL_2D_EXPERIENCE_AUDIT.md`.
 
