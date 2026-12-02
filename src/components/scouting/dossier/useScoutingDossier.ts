@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getScoutingDossier, type ScoutingDossierView } from "../../../services/scoutingService";
-import { getErrorMessage, resolveTranslatedErrorMessage } from "../../../utils/errorMessage";
+import { resolveTranslatedReadErrorMessage } from "../../../utils/errorMessage";
 
 interface DossierState {
   dossier: ScoutingDossierView | null;
@@ -37,8 +37,7 @@ export function useScoutingDossier(refreshKey: unknown): DossierState {
         setDossier(view ?? null);
         setError(null);
       } catch (err) {
-        if (current)
-          setError(resolveTranslatedErrorMessage(getErrorMessage(err), translate.current));
+        if (current) setError(resolveTranslatedReadErrorMessage(err, translate.current));
       } finally {
         if (current) setLoading(false);
       }

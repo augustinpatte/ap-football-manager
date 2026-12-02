@@ -442,6 +442,21 @@ describe("GlobalMarketTab", () => {
     expect(alert).not.toHaveTextContent("be.error");
   });
 
+  /**
+   * Given a market page with nothing wrong
+   * When a screen reader walks its alerts
+   * Then there are none: an empty `role="alert"` is announced as an alert that says nothing. The
+   *      error still arrives as one, because the assertive live region is in the page beforehand.
+   */
+  it("exposes no alert while nothing has failed, and one when something does", async () => {
+    mockedSearch.mockResolvedValue(page([summary], 1));
+    mockedDetail.mockResolvedValue(detail);
+    render(<GlobalMarketTab gameState={{} as GameStateData} onGameUpdate={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /globalMarket\.openProfile/ }));
+    await screen.findByText("globalMarket.negotiation");
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  });
+
   it("keeps a long player name in the table and the profile without dropping it", async () => {
     const longName =
       "Alexandros Maximilian Konstantinos van der Berg-Whittington-Striker the Third";

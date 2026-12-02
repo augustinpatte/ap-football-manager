@@ -278,6 +278,21 @@ describe("ScheduleTab", () => {
     });
   });
 
+  /**
+   * Given the backend fails unexpectedly while the schedule is being read
+   * When the tab shows the failure
+   * Then it says the information could not be loaded, not that an action may have gone through.
+   */
+  it("describes a failed schedule read as a read, not as an unconfirmed action", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockedInvoke.mockRejectedValue(new Error("database is locked"));
+    render(<ScheduleTab gameState={makeGameState(true)} onSelectTeam={vi.fn()} />);
+    openCalendar();
+    expect(await screen.findByText("errors.unexpectedRead")).toBeInTheDocument();
+    expect(screen.queryByText("errors.unexpected")).not.toBeInTheDocument();
+    spy.mockRestore();
+  });
+
   it("names the date a moved fixture was first scheduled for, and only on moved fixtures", async () => {
     const moved = { ...makeGroup().fixtures[0], id: "moved", rescheduled_from: "2026-09-02" };
     const unmoved = { ...makeGroup().fixtures[0], id: "unmoved", rescheduled_from: null };

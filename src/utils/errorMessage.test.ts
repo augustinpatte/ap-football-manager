@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import i18n, { i18nReady, SUPPORTED_LANGUAGES } from "../i18n";
-import { describeError, resolveTranslatedErrorMessage } from "./errorMessage";
+import {
+  describeError,
+  resolveTranslatedErrorMessage,
+  resolveTranslatedReadErrorMessage,
+} from "./errorMessage";
 
 /**
  * What a player is shown when a command fails. Real translations, every shipped language: the
@@ -186,4 +190,47 @@ describe("resolveTranslatedErrorMessage", () => {
     expect(text).toContain("Goalkeeper");
     expect(text).not.toContain("be.error");
   });
+});
+
+describe("a failed read", () => {
+  /**
+   * Given a command that only reads (a schedule, a dossier, a page of players) fails unexpectedly
+   * When it is described as a read
+   * Then the player is told the information could not be loaded and nothing was changed, never
+   *      that an action may or may not have gone through.
+   */
+  it("says the information could not be loaded, not that an action is unconfirmed", async () => {
+    await i18n.changeLanguage("en");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const text = resolveTranslatedReadErrorMessage(new Error("db is locked"), currentT());
+    spy.mockRestore();
+    expect(text).toMatch(/could not be loaded/i);
+    expect(text).not.toMatch(/went through|this action/i);
+    expect(text).toMatch(/Reference: [0-9A-Z]{6}/);
+  });
+
+  /**
+   * Given the same read fails with a refusal the game has a sentence for
+   * When it is described as a read
+   * Then the sentence is the refusal's own, exactly as for an action.
+   */
+  it("keeps a known refusal's own sentence", async () => {
+    await i18n.changeLanguage("en");
+    const refusal = "be.error.squadFloor.wouldLeaveShort?group=common.positionGroups.Goalkeeper";
+    expect(resolveTranslatedReadErrorMessage(refusal, currentT())).toBe(
+      resolveTranslatedErrorMessage(refusal, currentT()),
+    );
+  });
+
+  for (const { code } of SUPPORTED_LANGUAGES) {
+    /** Every shipped language has the read wording, as a sentence with the reference filled in. */
+    it(`reads as a sentence in ${code}`, async () => {
+      await i18n.changeLanguage(code);
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const text = resolveTranslatedReadErrorMessage(new Error("x"), currentT());
+      spy.mockRestore();
+      expectNoLeaks(text);
+      expect(text).not.toBe(resolveTranslatedErrorMessage(new Error("x"), currentT()));
+    });
+  }
 });

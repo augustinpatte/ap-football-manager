@@ -5,9 +5,9 @@ import {
   type PlayersPage,
   type PlayersPageQuery,
 } from "../services/playersService";
-import { getErrorMessage, resolveTranslatedErrorMessage } from "../utils/errorMessage";
+import { resolveTranslatedReadErrorMessage } from "../utils/errorMessage";
 
-type Translate = Parameters<typeof resolveTranslatedErrorMessage>[1];
+type Translate = Parameters<typeof resolveTranslatedReadErrorMessage>[1];
 
 /**
  * One filtered, sorted, paged list of players, answered by the backend for every screen that
@@ -37,7 +37,7 @@ export function usePlayersPage(initialQuery: PlayersPageQuery, translate: Transl
       })
       .catch((failure) => {
         if (cancelled) return;
-        setError(resolveTranslatedErrorMessage(getErrorMessage(failure), translate));
+        setError(resolveTranslatedReadErrorMessage(failure, translate));
       });
     return () => {
       cancelled = true;

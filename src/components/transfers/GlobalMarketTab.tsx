@@ -86,20 +86,18 @@ export default function GlobalMarketTab({ onGameUpdate }: GlobalMarketTabProps) 
         resultCount={controller.page?.total ?? 0}
       />
 
-      <div
-        role="alert"
-        aria-live="assertive"
-        aria-atomic="true"
-        aria-label={t("globalMarket.title")}
-        className={controller.error ? "" : "sr-only"}
-      >
+      {/* The assertive region is in the page before an error is put into it (so it is announced);
+          the alert role is on the error itself, so a healthy page exposes no empty alert. */}
+      <div aria-live="assertive" aria-atomic="true">
         {controller.error ? (
-          <Card accent="danger">
-            <CardBody className="space-y-3">
-              <p className="text-body text-danger">{marketErrorMessage(controller.error, t)}</p>
-              <Button onClick={controller.reload}>{t("globalMarket.retry")}</Button>
-            </CardBody>
-          </Card>
+          <div role="alert" aria-label={t("globalMarket.title")}>
+            <Card accent="danger">
+              <CardBody className="space-y-3">
+                <p className="text-body text-danger">{marketErrorMessage(controller.error, t)}</p>
+                <Button onClick={controller.reload}>{t("globalMarket.retry")}</Button>
+              </CardBody>
+            </Card>
+          </div>
         ) : null}
       </div>
 

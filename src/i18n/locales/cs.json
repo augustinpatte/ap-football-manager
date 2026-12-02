@@ -5198,7 +5198,8 @@
     "title": "Něco se pokazilo",
     "refusalTitle": "To nelze provést",
     "nothingChanged": "Nic se nezměnilo.",
-    "unexpected": "Hra tuto akci nedokázala dokončit a nemůže potvrdit, zda proběhla. Před dalším pokusem zkontrolujte aktuální stránku a doručenou poštu. Reference: {{reference}}."
+    "unexpected": "Hra tuto akci nedokázala dokončit a nemůže potvrdit, zda proběhla. Před dalším pokusem zkontrolujte aktuální stránku a doručenou poštu. Reference: {{reference}}.",
+    "unexpectedRead": "Tyto informace se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu nebo stránku načtěte znovu. Reference: {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Nahlásit chybu",

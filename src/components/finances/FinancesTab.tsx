@@ -642,8 +642,8 @@ function FinancesTabLoaded({
             </div>
 
             <div className="rounded-xl border border-gray-200 dark:border-navy-600 bg-gray-50 dark:bg-navy-800 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="min-w-0 space-y-1">
                   <p className="text-xs font-heading font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     {t("finances.contractRisk")}
                   </p>
@@ -653,14 +653,14 @@ function FinancesTabLoaded({
                     </p>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                     {t("finances.atRiskWages", {
                       amount: formatExactMoney(atRiskWages),
                     })}
                   </p>
                   {contractRiskPlayers.length > 0 ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button size="sm" variant="outline" onClick={handleToggleAllRiskPlayers}>
                         {t("finances.selectAllAtRisk")}
                       </Button>

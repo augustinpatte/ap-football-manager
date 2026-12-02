@@ -9,6 +9,7 @@ import type { DashboardProfileNavigationState } from "./dashboardProfileNavigati
 import DashboardTabContent from "./DashboardTabContent";
 import type { DashboardTabContentModel } from "./dashboardTabContentModel";
 import { ShieldX } from "lucide-react";
+import { useWorkspaceScroll } from "./useWorkspaceScroll";
 import { useTranslation } from "react-i18next";
 
 interface DashboardWorkspaceContentProps {
@@ -39,6 +40,12 @@ export default function DashboardWorkspaceContent({
 }: DashboardWorkspaceContentProps) {
   const { t } = useTranslation();
   const screenRegion = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const { onScroll } = useWorkspaceScroll(
+    scroller,
+    profileNavigation.activeTab,
+    profileNavigation.selectedPlayerId !== null || profileNavigation.selectedTeamId !== null,
+  );
   const [focusRequests, setFocusRequests] = useState(0);
   // An alert replaces the screen under the manager's focus; without this, focus stays on the alert
   // and a keyboard or screen-reader user has to tab back through everything to reach what opened.
@@ -63,7 +70,7 @@ export default function DashboardWorkspaceContent({
   return (
     // The workspace owns the page's scroll (layout rule L1); min-h-0 lets it shrink inside the column
     // so it scrolls rather than growing past the window.
-    <div className="min-h-0 flex-1 overflow-auto bg-page p-6">
+    <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-auto bg-page p-6">
       {isUnemployed && (
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-line bg-warning-tint px-4 py-3">
           <ShieldX className="h-5 w-5 shrink-0 text-warning" />

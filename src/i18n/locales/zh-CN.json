@@ -5198,7 +5198,8 @@
     "title": "出了点问题",
     "refusalTitle": "无法执行",
     "nothingChanged": "没有任何更改。",
-    "unexpected": "游戏无法完成此操作，也无法确认操作是否已生效。请先查看你所在的页面和收件箱，再决定是否重试。参考编号：{{reference}}。"
+    "unexpected": "游戏无法完成此操作，也无法确认操作是否已生效。请先查看你所在的页面和收件箱，再决定是否重试。参考编号：{{reference}}。",
+    "unexpectedRead": "无法加载此信息，没有任何内容被更改。请重试或重新加载页面。参考编号：{{reference}}。"
   },
   "reportBug": {
     "describeTitle": "报告错误",

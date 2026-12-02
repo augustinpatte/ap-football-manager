@@ -5198,7 +5198,8 @@
     "title": "Something went wrong",
     "refusalTitle": "This can't be done",
     "nothingChanged": "Nothing was changed.",
-    "unexpected": "The game could not complete this action and cannot confirm whether it went through. Check the page you were on and your Inbox before trying again. Reference: {{reference}}."
+    "unexpected": "The game could not complete this action and cannot confirm whether it went through. Check the page you were on and your Inbox before trying again. Reference: {{reference}}.",
+    "unexpectedRead": "This information could not be loaded. Nothing was changed. Try again, or reload the page. Reference: {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Report a bug",

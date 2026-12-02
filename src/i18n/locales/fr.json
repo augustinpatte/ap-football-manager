@@ -5198,7 +5198,8 @@
     "title": "Une erreur est survenue",
     "refusalTitle": "Action impossible",
     "nothingChanged": "Rien n’a été modifié.",
-    "unexpected": "Le jeu n’a pas pu terminer cette action et ne peut pas confirmer si elle a abouti. Vérifiez la page où vous étiez et votre boîte de réception avant de réessayer. Référence : {{reference}}."
+    "unexpected": "Le jeu n’a pas pu terminer cette action et ne peut pas confirmer si elle a abouti. Vérifiez la page où vous étiez et votre boîte de réception avant de réessayer. Référence : {{reference}}.",
+    "unexpectedRead": "Ces informations n’ont pas pu être chargées. Rien n’a été modifié. Réessayez ou rechargez la page. Référence : {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Signaler un bug",

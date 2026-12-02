@@ -73,16 +73,14 @@ export default function GlobalMarketDetail({ controller }: GlobalMarketDetailPro
             </p>
           )}
         </div>
-        <div
-          role="alert"
-          aria-live="assertive"
-          aria-atomic="true"
-          className={
-            actionError ? "rounded-lg border border-danger/40 bg-danger-tint px-3 py-2" : "sr-only"
-          }
-        >
+        <div aria-live="assertive" aria-atomic="true">
           {actionError ? (
-            <p className="text-body text-danger">{marketErrorMessage(actionError, t)}</p>
+            <div
+              role="alert"
+              className="rounded-lg border border-danger/40 bg-danger-tint px-3 py-2"
+            >
+              <p className="text-body text-danger">{marketErrorMessage(actionError, t)}</p>
+            </div>
           ) : null}
         </div>
       </CardBody>

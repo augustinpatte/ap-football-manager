@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getAcademyReview, type AcademyReview } from "../../../services/academyService";
-import { getErrorMessage, resolveTranslatedErrorMessage } from "../../../utils/errorMessage";
+import { resolveTranslatedReadErrorMessage } from "../../../utils/errorMessage";
 
 interface AcademyReviewState {
   review: AcademyReview | null;
@@ -33,8 +33,7 @@ export function useAcademyReview(refreshKey: unknown): AcademyReviewState {
         setReview(answer ?? null);
         setError(null);
       } catch (err) {
-        if (current)
-          setError(resolveTranslatedErrorMessage(getErrorMessage(err), translate.current));
+        if (current) setError(resolveTranslatedReadErrorMessage(err, translate.current));
       } finally {
         if (current) setLoading(false);
       }

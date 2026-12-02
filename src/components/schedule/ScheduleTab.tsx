@@ -18,7 +18,7 @@ import {
   type ScheduleSlice,
   type UserSchedule,
 } from "../../services/scheduleService";
-import { getErrorMessage, resolveTranslatedErrorMessage } from "../../utils/errorMessage";
+import { resolveTranslatedReadErrorMessage } from "../../utils/errorMessage";
 import ContextMenu, { type ContextMenuItem } from "../ContextMenu";
 import { Badge, Card, CardBody, Select } from "../ui";
 import ScheduleCalendarGrid from "./ScheduleCalendarGrid";
@@ -129,7 +129,7 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
       })
       .catch((err) => {
         if (cancelled) return;
-        setFetchError(resolveTranslatedErrorMessage(getErrorMessage(err), t));
+        setFetchError(resolveTranslatedReadErrorMessage(err, t));
       });
     return () => {
       cancelled = true;
@@ -151,7 +151,7 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
         if (!cancelled) setUserSchedule(result ?? null);
       })
       .catch((err) => {
-        if (!cancelled) setFetchError(resolveTranslatedErrorMessage(getErrorMessage(err), t));
+        if (!cancelled) setFetchError(resolveTranslatedReadErrorMessage(err, t));
       });
     return () => {
       cancelled = true;

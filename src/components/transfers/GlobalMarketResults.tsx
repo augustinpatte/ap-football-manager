@@ -80,7 +80,7 @@ export default function GlobalMarketResults({ controller }: GlobalMarketResultsP
           aria-label={pageLabel}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a sideways scroller has to be focusable before the keyboard can scroll it; the region is named
           tabIndex={0}
-          className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+          className="relative overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
         >
           <table className="w-full min-w-[48rem] border-collapse text-left">
             <caption className="sr-only">{pageLabel}</caption>

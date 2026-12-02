@@ -5198,7 +5198,8 @@
     "title": "Ada yang tidak beres",
     "refusalTitle": "Tidak bisa dilakukan",
     "nothingChanged": "Tidak ada yang berubah.",
-    "unexpected": "Game tidak dapat menyelesaikan tindakan ini dan tidak dapat memastikan apakah tindakan itu berhasil. Periksa halaman tempat Anda berada dan kotak masuk Anda sebelum mencoba lagi. Referensi: {{reference}}."
+    "unexpected": "Game tidak dapat menyelesaikan tindakan ini dan tidak dapat memastikan apakah tindakan itu berhasil. Periksa halaman tempat Anda berada dan kotak masuk Anda sebelum mencoba lagi. Referensi: {{reference}}.",
+    "unexpectedRead": "Informasi ini tidak dapat dimuat. Tidak ada yang diubah. Coba lagi atau muat ulang halaman. Referensi: {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Laporkan bug",

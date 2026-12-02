@@ -322,7 +322,7 @@ export default function DashboardHeader({
   }
 
   return (
-    <header className="@container/header z-10 flex items-center gap-3 border-b border-line bg-panel px-6 py-3">
+    <header className="@container/header z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel px-6 py-3">
       <div className="flex min-w-0 items-center gap-3">
         {hasProfileHistory && (
           <button
@@ -386,7 +386,7 @@ export default function DashboardHeader({
         )}
       </search>
 
-      <div className="ml-auto flex shrink-0 items-center gap-3">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         {searchExpanded ? null : (
           <button
             type="button"

@@ -107,6 +107,7 @@ export function describeError(
   error: unknown,
   t: TranslateFn,
   format?: (error: unknown) => string,
+  context: "action" | "read" = "action",
 ): ErrorDescription {
   const raw = extractErrorMessage(error);
   const parsed = parseEncodedErrorMessage(raw);
@@ -130,7 +131,8 @@ export function describeError(
   const reference = referenceFor(raw);
   console.error(`[error ${reference}]`, error);
   return {
-    text: t("errors.unexpected", { reference }),
+    // A read changes nothing, so its failure never says an action may have gone through.
+    text: t(context === "read" ? "errors.unexpectedRead" : "errors.unexpected", { reference }),
     followUp: null,
     kind: "technical",
     reference,
@@ -147,6 +149,15 @@ export function getErrorMessage(error: unknown): string {
  */
 export function resolveTranslatedErrorMessage(error: unknown, t: TranslateFn): string {
   return describeError(error, t).text;
+}
+
+/**
+ * The text of a failed *read* (a schedule, a dossier, a page of players): the same sentences as
+ * [`resolveTranslatedErrorMessage`] for a refusal, but an unexpected failure says the information
+ * could not be loaded rather than that an action's outcome is unknown.
+ */
+export function resolveTranslatedReadErrorMessage(error: unknown, t: TranslateFn): string {
+  return describeError(error, t, undefined, "read").text;
 }
 
 /**

@@ -5198,7 +5198,8 @@
     "title": "Algo correu mal",
     "refusalTitle": "Não é possível",
     "nothingChanged": "Nada foi alterado.",
-    "unexpected": "O jogo não conseguiu concluir esta ação e não consegue confirmar se foi realizada. Verifica a página em que estavas e a tua caixa de entrada antes de tentar novamente. Referência: {{reference}}."
+    "unexpected": "O jogo não conseguiu concluir esta ação e não consegue confirmar se foi realizada. Verifica a página em que estavas e a tua caixa de entrada antes de tentar novamente. Referência: {{reference}}.",
+    "unexpectedRead": "Não foi possível carregar esta informação. Nada foi alterado. Tenta novamente ou recarrega a página. Referência: {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Reportar um erro",
