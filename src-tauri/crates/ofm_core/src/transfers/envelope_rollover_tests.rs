@@ -295,11 +295,16 @@ fn instalment_terms_survive_the_rollover() {
 }
 
 /// Given an agreed deal that is cancelled before registration (the player's club withdraws it)
-/// When the rollover has renewed the envelope
-/// Then the buyer holds no reservation any more: nothing is reserved, and nothing is charged.
+/// When the rollover had already renewed the envelope
+/// Then the buyer holds no reservation any more and nothing is charged, and the budget the deal
+///      reserved stays with the club until the next renewal: exactly what a deal that fails in
+///      mid-season leaves (its budget was never deducted). That is the design's one bounded cost
+///      (at most one fee, once per rollover, only when a carried deal falls through), so it is pinned
+///      here rather than left implicit.
 #[test]
-fn a_cancelled_deal_releases_its_reservation() {
+fn a_cancelled_deal_releases_its_reservation_but_not_its_cash() {
     let mut game = game_with_agreed_deals(1, serde_json::json!({}));
+    let allowance = new_allowance(FEE as i64);
     the_board_renews_the_envelope(&mut game);
     assert_eq!(pending_fee_commitments(&game, BUYER).budget, FEE as i64);
 
@@ -313,6 +318,11 @@ fn a_cancelled_deal_releases_its_reservation() {
 
     assert_eq!(pending_fee_commitments(&game, BUYER), Default::default());
     assert_eq!(buyer(&game).finance, CASH, "a cancelled deal costs nothing");
+    assert_eq!(
+        buyer(&game).transfer_budget,
+        allowance + FEE as i64,
+        "the released reservation stays in the budget until the next renewal"
+    );
 }
 
 /// Given an agreed deal and a rollover, then a save and a reload of the game
