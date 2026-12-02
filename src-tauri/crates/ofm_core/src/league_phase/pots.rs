@@ -6,10 +6,10 @@
 //! draw exists (a pot-level Hall condition). Regulation 16.03 lets UEFA adapt the draw conditions
 //! for such a case; this module is the game's smallest version of that.
 //!
-//! The pots are left as ranked whenever a draw exists. Only when one does not, the crowded
-//! association's lowest-ranked club trades places with the nearest-ranked club of another
-//! association in the neighbouring pot (or its highest-ranked club trades upwards), one trade at a
-//! time, until the draw is possible. No pairing restriction is ever relaxed, and every trade is
+//! The pots are left as ranked whenever a draw exists. Only when one does not, two clubs of
+//! different associations in neighbouring pots exchange places, one exchange at a time (the one that
+//! leaves the fewest pot-block violations, the smallest displacement in rank breaking ties), until
+//! the draw is possible. No pairing restriction is ever relaxed, and every trade is
 //! returned so it can be recorded and shown. A field no sequence of trades can repair is left to
 //! the draw to refuse.
 
@@ -130,7 +130,7 @@ pub fn relax(
                         .as_ref()
                         .is_none_or(|(held, moved, ..)| key < (*held, *moved))
                     {
-                        // The club that sheds is the one of the more crowded association.
+                        // The higher-pot club of the exchange is recorded as the one that moved down.
                         let adjustment = PotAdjustment {
                             moved_club_id: current[upper].clone(),
                             exchanged_club_id: current[lower].clone(),

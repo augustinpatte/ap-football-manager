@@ -5199,7 +5199,7 @@
     "refusalTitle": "Bu yapılamaz",
     "nothingChanged": "Hiçbir şey değişmedi.",
     "unexpected": "Oyun bu işlemi tamamlayamadı ve gerçekleşip gerçekleşmediğini doğrulayamıyor. Tekrar denemeden önce bulunduğunuz sayfaya ve gelen kutunuza bakın. Referans: {{reference}}.",
-    "unexpectedRead": "Bu bilgiler yüklenemedi. Hiçbir şey değişmedi. Tekrar dene veya sayfayı yeniden yükle. Referans: {{reference}}."
+    "unexpectedRead": "Bu bilgiler yüklenemedi. Hiçbir şey değişmedi. Tekrar deneyin veya sayfayı yeniden yükleyin. Referans: {{reference}}."
   },
   "reportBug": {
     "describeTitle": "Hata bildir",

@@ -445,6 +445,7 @@ pub enum EditionPhase {
     Completed,
 }
 
+/// The phase an edition is in, from its state and its fixtures alone (no clock): see [`EditionPhase`].
 pub fn edition_phase(league: &League) -> EditionPhase {
     let Some(state) = &league.league_phase else {
         return if league.fixtures.is_empty() {

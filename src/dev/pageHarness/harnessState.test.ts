@@ -68,7 +68,11 @@ describe("the page harness states", () => {
    */
   it("never settles a read while loading", async () => {
     const pending = handlersForState(handlers, "loading").get_squad({}) as Promise<unknown>;
-    const winner = await Promise.race([pending.then(() => "settled"), Promise.resolve("waiting")]);
-    expect(winner).toBe("waiting");
+    let settled = false;
+    void pending.then(() => {
+      settled = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(settled).toBe(false);
   });
 });

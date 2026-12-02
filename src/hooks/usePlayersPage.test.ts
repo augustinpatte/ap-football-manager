@@ -171,27 +171,4 @@ describe("usePlayersPage", () => {
     expect(result.current.error).toBeNull();
     expect(result.current.slice?.items[0].id).toBe("newer");
   });
-
-  /**
-   * Given a request still pending when its screen is gone (the career was left or switched)
-   * When the answer, or the failure, arrives
-   * Then nothing is stored and nothing is logged against an unmounted screen, and a screen mounted
-   *      for the next career asks again for itself and shows only its own answer.
-   */
-  it("drops an answer that arrives after its screen is gone, and a new screen shows its own", async () => {
-    let answerOld: (value: PlayersPage) => void = () => {};
-    mockedFetch.mockImplementationOnce(
-      () => new Promise<PlayersPage>((resolve) => (answerOld = resolve)),
-    );
-    const previous = renderHook(() => usePlayersPage(baseQuery, translate));
-    previous.unmount();
-
-    mockedFetch.mockResolvedValueOnce(page("new career"));
-    const next = renderHook(() => usePlayersPage(baseQuery, translate));
-    await waitFor(() => expect(next.result.current.slice?.items[0].id).toBe("new career"));
-    await act(async () => answerOld(page("previous career")));
-
-    expect(next.result.current.slice?.items[0].id).toBe("new career");
-    expect(previous.result.current.slice).toBeNull();
-  });
 });

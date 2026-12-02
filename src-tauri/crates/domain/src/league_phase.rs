@@ -503,7 +503,9 @@ fn is_zero(value: &u32) -> bool {
 /// ranking is visible and checkable, never silent.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PotAdjustment {
-    /// The club of the crowded association that moved to `to_pot`.
+    /// The club recorded as leaving `from_pot` for `to_pot`. The pot relaxation records the higher-pot
+    /// club of an exchange between neighbouring pots (so it moves down); the escalation after an
+    /// exhausted search records the club of the most crowded association, in either direction.
     pub moved_club_id: String,
     /// The club of another association that took its place in `from_pot`.
     pub exchanged_club_id: String,

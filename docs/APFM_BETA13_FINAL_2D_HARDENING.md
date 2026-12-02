@@ -210,16 +210,16 @@ Findings of the matrix (P2, not fixed): when a read fails, **Squad, Tactics, Tra
 Driven through the extended harness: scouting, transfers, schedule, competitions, youth, training, staff (partial) and settings render with realistic state in every audited combination. **Not driven end to end in a
 browser:** the scouting → shortlist → negotiation journey, a purchase / sale / loan / renewal, and the live 2D match with pause, tactical change, substitution, injury and dismissal — those need clicks through a backend that answers
 writes consistently, which the harness imitates only as "fails". The backend halves are the 14 `playable_journey` tests and the existing 427 match-component tests (which include the vacated-slot rule, ten men after a dismissal, an injury
-replacement, the queue, the allowance and the disabled-with-a-reason note). Added: a double-clicked formation change sends exactly one Tactics order. No hidden attribute was revealed to make any screen easier.
+replacement, the queue, the allowance and the disabled-with-a-reason note). A double-click test for the formation change was written and removed: the test review showed the button is disabled by the draft reset before the in-flight guard is reached, so it pinned nothing; that guard is covered by `liveDirector.test.ts` only. No hidden attribute was revealed to make any screen easier.
 
 ## 6. A6 — synchronisation
 
 | Case | Status |
 |---|---|
-| scouting / transfer-search / players answers from a previous career | the hook drops an answer whose effect was cleaned up; `usePlayersPage`: a late failure of an older query, and an answer arriving after its screen is gone, change nothing (2 new tests; they pass on the existing code) |
+| scouting / transfer-search / players answers from a previous career | the hook drops an answer whose effect was cleaned up; `usePlayersPage`: a late failure of an older query changes nothing (1 new test, which does fail when the guard is removed; an unmount test written for the "screen is gone" case was removed after the test review showed it could not fail) |
 | save/load while another command is pending | one operation at a time (`careerSession.test.ts`, existing) |
 | refused commands racing accepted ones | inside the backend every update goes through `update_game` (unchanged) |
-| repeated match orders / out-of-order tactical updates | orders are accepted only while no call is in flight (`liveDirector.canOrder`), quoted against the engine's revision; double-click test added |
+| repeated match orders / out-of-order tactical updates | orders are accepted only while no call is in flight (`liveDirector.canOrder`), quoted against the engine's revision; double-click: the button disables itself after the first click (not separately tested) |
 | double-clicked negotiations | backend journey tests (`a_duplicate_click_after_the_deadline_moves_nothing_twice`) |
 | rapid navigation during requests | `cancelled` flags in every read effect; the profile scroll hook is keyed by tab |
 

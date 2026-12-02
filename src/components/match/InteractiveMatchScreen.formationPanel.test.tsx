@@ -201,28 +201,4 @@ describe("the Formation & Substitutions tab of the live match", () => {
 
     expect(backend.state.orders).toEqual([{ Tactics: { formation: "4-3-3" } }]);
   });
-
-  /**
-   * Given a formation change the manager confirms with a double click
-   * When both clicks land before the engine has answered
-   * Then exactly one Tactics order is sent: an order is accepted only while no call is in flight,
-   *      so a second click cannot apply the same change twice.
-   */
-  it("applies_a_double_clicked_formation_change_once", async () => {
-    await opened();
-    openFormationTab();
-    fireEvent.click(
-      screen.getByRole("combobox", {
-        name: tr("match.formationPanel.currentFormation", { formation: "4-4-2" }),
-      }),
-    );
-    fireEvent.click(screen.getByRole("option", { name: "4-3-3" }));
-
-    const change = screen.getByRole("button", { name: tr("match.formationPanel.changeFormation") });
-    fireEvent.click(change);
-    fireEvent.click(change);
-    await wall(150);
-
-    expect(backend.state.orders).toEqual([{ Tactics: { formation: "4-3-3" } }]);
-  });
 });

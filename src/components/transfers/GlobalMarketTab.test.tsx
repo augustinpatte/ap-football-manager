@@ -448,7 +448,7 @@ describe("GlobalMarketTab", () => {
    * Then there are none: an empty `role="alert"` is announced as an alert that says nothing. The
    *      error still arrives as one, because the assertive live region is in the page beforehand.
    */
-  it("exposes no alert while nothing has failed, and one when something does", async () => {
+  it("exposes no alert while nothing has failed", async () => {
     mockedSearch.mockResolvedValue(page([summary], 1));
     mockedDetail.mockResolvedValue(detail);
     render(<GlobalMarketTab gameState={{} as GameStateData} onGameUpdate={vi.fn()} />);

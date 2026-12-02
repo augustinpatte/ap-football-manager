@@ -38,7 +38,7 @@ Companion: `docs/APFM_BETA13_FINAL_2D_HARDENING.md` (what changed and why). **Th
 | `old_saves_load_and_play_on` (ignored; a copy of the saves a build before this mission wrote) | `eec81ab4` | passed after the test was taught to ignore the never-saved top-up log (the first run failed on exactly that, not on the save) |
 | `cargo clippy --locked --workspace --all-targets -- -D warnings` | `11273017`; `eec81ab4` for the root package | clean |
 | `cargo clippy --locked --workspace --all-targets --features mcp -- -D warnings` | `11273017` | clean |
-| `npm test` | `d7023c47` | **407 files passed, 1 skipped; 3 638 tests passed, 4 skipped** |
+| `npm test` | `d7023c47` (two tests removed afterwards, see BETA13 §6) | **407 files passed, 1 skipped; 3 638 tests passed, 4 skipped** |
 | `npm run build` (`tsc && vite build`) | `d7023c47` | clean |
 | `npm run lint` | `d7023c47` | exit 0 (three pre-existing *info* diagnostics, `useSemanticElements`) |
 | `npm run format:check`, `npm run knip` | `d7023c47` | clean |
@@ -49,6 +49,10 @@ Companion: `docs/APFM_BETA13_FINAL_2D_HARDENING.md` (what changed and why). **Th
 
 Between `11273017` and `d7023c47` only scripts changed; between `d7023c47` and `eec81ab4`, one ignored test. After the last functional correction (the pending-cash netting, `8f43daba`) every gate above was rerun except the two clippy runs on the
 non-root crates after `eec81ab4`, which that commit does not touch.
+
+### 1.1b Reviewers (run on `955df143`, read-only)
+
+`i18n-auditor`: one finding (Turkish register of `errors.unexpectedRead`), **fixed**. `ui-accessibility-reviewer`: two nits, **not fixed** (the Settings switch's focus-ring offset uses the page colour on a card; the Settings back button has no token focus ring). `ofm-architecture-reviewer`: no blocking finding; a stale module doc and the `PotAdjustment` field doc were **fixed**; **not changed**: `transfer_envelope` and `EditionPhase` are `pub` where `pub(crate)` would do, the journal is scanned once per due country, `end_of_season/mod.rs` is over the file-length ceiling (pre-existing). `ofm-test-reviewer`: fix-removal runs killed 17 of the new tests; three vacuous tests (the unmount test of `usePlayersPage`, the loading-never-settles test, the double-click test) were **fixed or removed**; **open**: `MAX_TRADES` 6 → 12 is unpinned, the draw stress tests use wall-clock bounds, `renew_envelopes` for a promoted or relegated club is untested above the pure function, nothing asserts the harness rule is registered in `EVERY_DAY`, the fixture test checks presence not shape. `ofm-dedup-reviewer` was not run.
 
 ### 1.2 Ignored, skipped and unavailable tests
 
@@ -215,6 +219,7 @@ A person fills in: name, date, commit, platform, what was covered, the defects f
 * Fields with six or more clubs of one association (never seen in UEFA) can still be refused; they are recorded and bounded (BETA13 §2.4).
 * Paid-transfer volume falls 19–46 % under the new envelope; clubs in debt peak 1–3 higher in the middle seasons (one seed each).
 * The bundle is arm64 only, ad-hoc signed, not notarised, embeds the build machine's home path; the DMG is a plain `hdiutil` image (Tauri's script needs Finder).
+* A deal agreed and waiting to register when the rollover renews the envelope reserves its *cash* from the allowance but not its transfer-budget fee: if the new envelope is smaller than that fee, the deal fails to register for budget (a notified failure, never a silent one). Rare (the rollover is outside the windows), not traced to a test (architecture review).
 * `npm run lint` reports three pre-existing *info* diagnostics (`useSemanticElements` in the Global Market) and exits 0.
 
 **Native macOS validation: NOT VERIFIED** (§6). Anything the owner finds in the window is unknown until then.
