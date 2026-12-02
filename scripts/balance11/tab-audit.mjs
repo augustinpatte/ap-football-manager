@@ -100,7 +100,7 @@ const MEASURE = `(async () => {
     textLength: text.length,
     mainText: ((document.querySelector("main") ?? document.getElementById("root"))?.innerText ?? "").length,
     mainSample: ((document.querySelector("main") ?? document.getElementById("root"))?.innerText ?? "").slice(0, 3000),
-    leakedKeys: [...new Set((text.match(/\b(?:[a-z][A-Za-z0-9]*\.){1,}[A-Za-z][A-Za-z0-9]*\b/g) ?? []).filter((w) => /^(common|dashboard|be|errors|squad|finances|scouting|transfers|tactics|training|staff|schedule|news|inbox|globalMarket|youth|match|settings|tournaments|home|manager|fastForward)\./.test(w)))].slice(0, 4),
+    leakedKeys: [...new Set((text.match(/\\b(?:[a-z][A-Za-z0-9]*\\.)+[A-Za-z][A-Za-z0-9]*\\b/g) ?? []).filter((w) => /^(common|dashboard|be|errors|squad|finances|scouting|transfers|tactics|training|staff|schedule|news|inbox|globalMarket|youth|match|settings|tournaments|home|manager|fastForward)\\./.test(w)))].slice(0, 4),
     hasBusy: !!document.querySelector('[aria-busy="true"], [role="progressbar"], [role="status"], .animate-spin, .animate-pulse'),
     leftDashboard: /left the dashboard/.test(text),
     alerts: [...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim().slice(0, 120)),
@@ -214,7 +214,7 @@ try {
               problems.push(`console: ${[...new Set(consoleErrors)].slice(0, 2).join(" | ")}`);
             rows.push({ label, contentMs: m.contentMs, problems });
             console.log(
-              `${problems.length ? "ISSUE" : "ok   "} ${label} (${m.contentMs} ms)${problems.length ? ": " + problems.join("; ") : ""}`,
+              `${problems.length ? "ISSUE" : "ok   "} ${label} (${m.contentMs} ms)${problems.length ? `: ${problems.join("; ")}` : ""}`,
             );
           }
   socket.close();

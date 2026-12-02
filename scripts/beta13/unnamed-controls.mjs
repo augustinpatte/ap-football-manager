@@ -19,10 +19,21 @@ const profile = mkdtempSync(join(tmpdir(), "unnamed-controls-"));
 const chrome = launchChrome(profile);
 try {
   const { socket, call } = await connect(await devtools(profile, chrome));
-  await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call("Page.navigate", { url: `${base}/style-guide.html?${new URLSearchParams({ theme, scale: "normal", lang, page })}` });
+  await call("Emulation.setDeviceMetricsOverride", {
+    width: 1280,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await call("Page.navigate", {
+    url: `${base}/style-guide.html?${new URLSearchParams({ theme, scale: "normal", lang, page })}`,
+  });
   await new Promise((r) => setTimeout(r, 3000));
-  const reply = await call("Runtime.evaluate", { expression: EXPR, awaitPromise: true, returnByValue: true });
+  const reply = await call("Runtime.evaluate", {
+    expression: EXPR,
+    awaitPromise: true,
+    returnByValue: true,
+  });
   console.log(JSON.parse(reply.result.result.value).join("\n\n"));
   socket.close();
 } finally {

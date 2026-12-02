@@ -4,6 +4,7 @@
     "scripts/*.mjs",
     "scripts/perf/*.mjs",
     "scripts/balance11/*.mjs",
+    "scripts/beta13/*.mjs",
     ".github/scripts/*.mjs",
     "src/dev/styleGuide/main.tsx"
   ],
