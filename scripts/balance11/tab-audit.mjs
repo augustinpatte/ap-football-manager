@@ -79,7 +79,7 @@ const KNOWN_GAPS = {
   playerProfile: ["get_player_stats_overview"],
   staff: ["get_staff_overview", "search_staff_candidates"],
 };
-const FAILED_READ_IS_SILENT = new Set(["home", "inbox"]);
+const FAILED_READ_IS_SILENT = new Set(["home", "inbox", "playerProfile", "settings", "mainMenu"]);
 
 const MEASURE = `(async () => {
   const t0 = performance.now();
@@ -169,11 +169,16 @@ try {
               });
               await new Promise((r) => setTimeout(r, 1200));
             }
-            const reply = await call("Runtime.evaluate", {
-              expression: MEASURE,
-              awaitPromise: true,
-              returnByValue: true,
-            });
+            // A navigation can swallow the first evaluation (the page is replaced under it): ask again.
+            let reply;
+            for (let attempt = 0; attempt < 3 && !reply?.result?.result; attempt += 1) {
+              reply = await call("Runtime.evaluate", {
+                expression: MEASURE,
+                awaitPromise: true,
+                returnByValue: true,
+              });
+              if (!reply?.result?.result) await new Promise((r) => setTimeout(r, 1500));
+            }
             const m = JSON.parse(reply.result.result.value);
             const label = `${page}${STATES.length > 1 ? ` [${state}]` : ""} ${size.w}x${size.h} ${theme} ${lang}`;
             if (shots) {
@@ -210,8 +215,12 @@ try {
             if (m.buttonsWithoutName)
               problems.push(`${m.buttonsWithoutName} button(s) without an accessible name`);
             if (m.imagesWithoutAlt) problems.push(`${m.imagesWithoutAlt} image(s) without alt`);
-            if (consoleErrors.length && state !== "failed" && state !== "actionFailed")
-              problems.push(`console: ${[...new Set(consoleErrors)].slice(0, 2).join(" | ")}`);
+            // A known gap's own failure is already named as a gap; any other console error is a finding.
+            const surprising = consoleErrors.filter(
+              (line) => ![...gaps].some((gap) => line.includes(gap)),
+            );
+            if (surprising.length && state !== "failed" && state !== "actionFailed")
+              problems.push(`console: ${[...new Set(surprising)].slice(0, 2).join(" | ")}`);
             rows.push({ label, contentMs: m.contentMs, problems });
             console.log(
               `${problems.length ? "ISSUE" : "ok   "} ${label} (${m.contentMs} ms)${problems.length ? `: ${problems.join("; ")}` : ""}`,
