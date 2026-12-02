@@ -143,6 +143,7 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => navigate(returnTo)}
+              aria-label={t("common.back")}
               className="p-2 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -230,6 +231,7 @@ export default function Settings() {
             description={t("settings.highContrastDesc")}
           >
             <Toggle
+              label={t("settings.highContrast")}
               checked={settings.high_contrast}
               onChange={(v) => handleUpdate({ high_contrast: v })}
             />
@@ -286,6 +288,7 @@ export default function Settings() {
             description={t("settings.matchCommentaryDesc")}
           >
             <Toggle
+              label={t("settings.matchCommentary")}
               checked={settings.show_match_commentary}
               onChange={(v) => handleUpdate({ show_match_commentary: v })}
             />
@@ -296,6 +299,7 @@ export default function Settings() {
             description={t("settings.confirmAdvanceDesc")}
           >
             <Toggle
+              label={t("settings.confirmAdvance")}
               checked={settings.confirm_advance}
               onChange={(v) => handleUpdate({ confirm_advance: v })}
             />
@@ -306,6 +310,7 @@ export default function Settings() {
             description={t("settings.continueToNextEventDesc")}
           >
             <Toggle
+              label={t("settings.continueToNextEvent")}
               checked={settings.continue_to_next_event}
               onChange={(v) => handleUpdate({ continue_to_next_event: v })}
             />
@@ -315,7 +320,11 @@ export default function Settings() {
         {/* ─── Saves & Data ─── */}
         <Section title={t("settings.savesData")} icon={<Save className="w-5 h-5" />}>
           <SettingRow label={t("settings.autoSave")} description={t("settings.autoSaveDesc")}>
-            <Toggle checked={settings.auto_save} onChange={(v) => handleUpdate({ auto_save: v })} />
+            <Toggle
+              label={t("settings.autoSave")}
+              checked={settings.auto_save}
+              onChange={(v) => handleUpdate({ auto_save: v })}
+            />
           </SettingRow>
 
           <SettingRow label={t("settings.exportWorld")} description={t("settings.exportWorldDesc")}>
