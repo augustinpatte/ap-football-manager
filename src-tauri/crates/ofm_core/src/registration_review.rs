@@ -138,15 +138,80 @@ fn movable(game: &Game, club_id: &str) -> Vec<usize> {
         .collect()
 }
 
+/// What the list would do for one unregistered player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Decision {
+    /// A free place is his.
+    Register,
+    /// He takes the place of this registered player (an index into `game.players`).
+    Exchange { out: usize },
+}
+
+/// What a club's list would do for `candidate`, as things stand: the one decision the periodic
+/// review acts on and the sales sweep asks about, so the two cannot disagree. `own` is the club's
+/// movable players ([`movable`]): a player on loan, with a deal waiting to register, or retired is in
+/// neither the group the candidate is compared with nor the places the list can exchange.
+fn decide(
+    game: &Game,
+    own: &[usize],
+    saved_eleven: &HashSet<&str>,
+    place_is_free: bool,
+    candidate: usize,
+    today: NaiveDate,
+) -> Option<Decision> {
+    let wanted = &game.players[candidate];
+    let wanted_use = usefulness(wanted, today);
+    let group = group_index(&wanted.position);
+    let mut registered_in_group: Vec<usize> = own
+        .iter()
+        .copied()
+        .filter(|&index| {
+            game.players[index].squad_role == SquadRole::Senior
+                && group_index(&game.players[index].position) == group
+        })
+        .collect();
+    registered_in_group.sort_by(|&a, &b| {
+        usefulness(&game.players[a], today)
+            .cmp(&usefulness(&game.players[b], today))
+            .then_with(|| game.players[a].id.cmp(&game.players[b].id))
+    });
+    let weakest_use = registered_in_group
+        .first()
+        .map(|&index| usefulness(&game.players[index], today));
+    let planned_depth = MIN_PLAYERS_PER_GROUP[group].1 + PLANNING_MARGIN_PER_GROUP;
+    let group_is_thin = registered_in_group.len() < planned_depth;
+
+    if place_is_free && (group_is_thin || weakest_use.is_none_or(|weakest| wanted_use >= weakest)) {
+        return Some(Decision::Register);
+    }
+    // The weakest registered player of his group who is not in the saved eleven: the eleven is
+    // never touched, so a weak starter is not a place the candidate can ever take.
+    let out = registered_in_group
+        .iter()
+        .copied()
+        .find(|&index| !saved_eleven.contains(game.players[index].id.as_str()))?;
+    (wanted_use >= usefulness(&game.players[out], today) + MATERIAL_GAIN)
+        .then_some(Decision::Exchange { out })
+}
+
+/// The club's saved eleven, by id.
+fn saved_eleven<'a>(game: &'a Game, club_id: &str) -> HashSet<&'a str> {
+    game.teams
+        .iter()
+        .find(|team| team.id == club_id)
+        .map(|team| team.starting_xi_ids.iter().map(String::as_str).collect())
+        .unwrap_or_default()
+}
+
 /// One club's review. `None` when nothing is worth changing.
 pub(crate) fn review_club(game: &mut Game, club_id: &str, today: NaiveDate) -> Option<Change> {
     if game.manager.team_id.as_deref() == Some(club_id) {
         return None;
     }
-    let team = game.teams.iter().find(|team| team.id == club_id)?;
-    let saved_eleven: HashSet<&str> = team.starting_xi_ids.iter().map(String::as_str).collect();
+    if !game.teams.iter().any(|team| team.id == club_id) {
+        return None;
+    }
     let own = movable(game, club_id);
-
     let mut candidates: Vec<usize> = own
         .iter()
         .copied()
@@ -159,44 +224,20 @@ pub(crate) fn review_club(game: &mut Game, club_id: &str, today: NaiveDate) -> O
     });
     let place_is_free = crate::transfers::signing_place_refusal(game, club_id, "").is_none();
 
-    for &candidate in &candidates {
-        let wanted = &game.players[candidate];
-        let wanted_use = usefulness(wanted, today);
-        let group = group_index(&wanted.position);
-        let mut registered_in_group: Vec<usize> = own
-            .iter()
-            .copied()
-            .filter(|&index| {
-                game.players[index].squad_role == SquadRole::Senior
-                    && group_index(&game.players[index].position) == group
-            })
-            .collect();
-        registered_in_group.sort_by(|&a, &b| {
-            usefulness(&game.players[a], today)
-                .cmp(&usefulness(&game.players[b], today))
-                .then_with(|| game.players[a].id.cmp(&game.players[b].id))
-        });
-        let weakest_use = registered_in_group
-            .first()
-            .map(|&index| usefulness(&game.players[index], today));
-        let planned_depth = MIN_PLAYERS_PER_GROUP[group].1 + PLANNING_MARGIN_PER_GROUP;
-        let group_is_thin = registered_in_group.len() < planned_depth;
-
-        if place_is_free
-            && (group_is_thin || weakest_use.is_none_or(|weakest| wanted_use >= weakest))
-        {
+    let (candidate, decision) = {
+        let eleven = saved_eleven(game, club_id);
+        candidates.iter().find_map(|&candidate| {
+            decide(game, &own, &eleven, place_is_free, candidate, today)
+                .map(|decision| (candidate, decision))
+        })?
+    };
+    match decision {
+        Decision::Register => {
             let player_id = game.players[candidate].id.clone();
             game.players[candidate].squad_role = SquadRole::Senior;
-            return Some(Change::Registered { player_id });
+            Some(Change::Registered { player_id })
         }
-        // The weakest registered player of his group who is not in the saved eleven.
-        let Some(&out) = registered_in_group
-            .iter()
-            .find(|&&index| !saved_eleven.contains(game.players[index].id.as_str()))
-        else {
-            continue;
-        };
-        if wanted_use >= usefulness(&game.players[out], today) + MATERIAL_GAIN {
+        Decision::Exchange { out } => {
             let in_id = game.players[candidate].id.clone();
             let out_id = game.players[out].id.clone();
             game.players[out].squad_role = SquadRole::Unregistered;
@@ -204,44 +245,41 @@ pub(crate) fn review_club(game: &mut Game, club_id: &str, today: NaiveDate) -> O
             if let Some(team) = game.teams.iter_mut().find(|team| team.id == club_id) {
                 team.remove_player_references(&out_id);
             }
-            return Some(Change::Exchanged { in_id, out_id });
+            Some(Change::Exchanged { in_id, out_id })
         }
     }
-    None
 }
 
-/// Whether the review would register this unregistered player as things stand: a place is free (or
-/// his group is thin) and he is no worse than the weakest registered player of his group, or the
-/// list is full and he is better than that player by [`MATERIAL_GAIN`]. The sales sweep reads it so
-/// that a club does not list for sale a player the review is about to register; it is the review's
-/// own decision, so a player it would never register is not shielded from the listing.
-pub(crate) fn deserves_a_place(game: &Game, player: &Player, today: NaiveDate) -> bool {
+/// Whether the review would register the unregistered player at `candidate` (an index into
+/// `game.players`) as things stand. The sales sweep reads it so that a club does not list for sale a
+/// player the review is about to register. It asks [`decide`], the review's own decision, so the
+/// protection lasts exactly as long as the review would act: a player it can never register (the
+/// only weaker players are in the saved eleven, or have a deal waiting, or are out on loan) is not
+/// shielded from the listing, and neither is a player of the manager's club, which is never reviewed.
+pub(crate) fn deserves_a_place(game: &Game, candidate: usize, today: NaiveDate) -> bool {
+    let player = &game.players[candidate];
     let Some(club_id) = player.team_id.as_deref() else {
         return false;
     };
-    let group = group_index(&player.position);
-    let wanted = usefulness(player, today);
-    let mut registered = 0_usize;
-    let mut weakest: Option<i32> = None;
-    for other in game.players.iter().filter(|other| {
-        other.team_id.as_deref() == Some(club_id)
-            && other.squad_role == SquadRole::Senior
-            && !other.retired
-            && other.active_loan.is_none()
-            && group_index(&other.position) == group
-    }) {
-        registered += 1;
-        let value = usefulness(other, today);
-        weakest = Some(weakest.map_or(value, |w| w.min(value)));
+    if game.manager.team_id.as_deref() == Some(club_id)
+        || player.squad_role != SquadRole::Unregistered
+    {
+        return false;
     }
-    let place_is_free =
-        crate::transfers::signing_place_refusal(game, club_id, &player.id).is_none();
-    let group_is_thin = registered < MIN_PLAYERS_PER_GROUP[group].1 + PLANNING_MARGIN_PER_GROUP;
-    match weakest {
-        None => true,
-        Some(weakest) if place_is_free && (group_is_thin || wanted >= weakest) => true,
-        Some(weakest) => wanted >= weakest + MATERIAL_GAIN,
+    let own = movable(game, club_id);
+    if !own.contains(&candidate) {
+        return false;
     }
+    let place_is_free = crate::transfers::signing_place_refusal(game, club_id, "").is_none();
+    decide(
+        game,
+        &own,
+        &saved_eleven(game, club_id),
+        place_is_free,
+        candidate,
+        today,
+    )
+    .is_some()
 }
 
 #[cfg(test)]
@@ -312,6 +350,10 @@ mod tests {
         game.manager.hire("user".to_string());
         let _ = Squad::new();
         game
+    }
+
+    fn index_of(game: &Game, id: &str) -> usize {
+        game.players.iter().position(|p| p.id == id).unwrap()
     }
 
     fn role_of(game: &Game, id: &str) -> SquadRole {
@@ -794,13 +836,211 @@ mod tests {
         );
         let mut game = world(4, vec![clear.clone(), marginal.clone()]);
         fill_to_the_limit(&mut game);
-        assert!(deserves_a_place(&game, &clear, today()));
-        assert!(!deserves_a_place(&game, &marginal, today()));
+        assert!(deserves_a_place(&game, index_of(&game, "clear"), today()));
+        assert!(!deserves_a_place(
+            &game,
+            index_of(&game, "marginal"),
+            today()
+        ));
         let mut review_game = game.clone();
         assert!(matches!(
             review_club(&mut review_game, CLUB, today()),
             Some(Change::Exchanged { .. })
         ));
+    }
+
+    /// The players the review and the sales sweep would both agree on, after a list is made full
+    /// and every registered midfielder rated `rating` (so the only differences are the ones a test
+    /// puts there).
+    fn full_list_of_midfielders_rated(rating: u8, extra: Vec<Player>) -> Game {
+        let mut game = world(4, extra);
+        fill_to_the_limit(&mut game);
+        for player in game.players.iter_mut().filter(|p| {
+            p.team_id.as_deref() == Some(CLUB)
+                && p.squad_role == SquadRole::Senior
+                && p.position == Position::Midfielder
+        }) {
+            player.ovr = rating;
+            player.potential = rating;
+        }
+        game
+    }
+
+    fn prospect_rated(rating: u8) -> Player {
+        let mut player = at(
+            CLUB,
+            "left-off",
+            Position::Midfielder,
+            rating,
+            28,
+            SquadRole::Unregistered,
+        );
+        player.potential = rating;
+        player
+    }
+
+    /// Asserts that the sales sweep's shield and the review's action are the same decision.
+    fn assert_sweep_and_review_agree(game: &Game, expected: bool) {
+        let idx = index_of(game, "left-off");
+        assert_eq!(
+            deserves_a_place(game, idx, today()),
+            expected,
+            "the sweep's shield"
+        );
+        let mut reviewed = game.clone();
+        let acted = review_club(&mut reviewed, CLUB, today()).is_some();
+        assert_eq!(acted, expected, "the review's action");
+    }
+
+    /// Given a full list whose weakest registered midfielder (45) is in the saved eleven, the other
+    ///       registered midfielders are 60, and an unregistered midfielder is 62
+    /// When the review would have to take the place of a protected starter
+    /// Then it takes none (62 is not four better than 60), and the sales sweep must not shield him
+    ///      either: before the shared decision the sweep compared him with the protected 45 and
+    ///      shielded him for good, so he could neither be registered nor sold.
+    #[test]
+    fn a_protected_starter_does_not_make_the_prospects_protection_permanent() {
+        let mut game = full_list_of_midfielders_rated(60, vec![prospect_rated(62)]);
+        let protected = game
+            .players
+            .iter_mut()
+            .find(|p| p.id == "pad-0" || p.id.starts_with("2-"))
+            .unwrap();
+        protected.ovr = 45;
+        protected.potential = 45;
+        let protected_id = protected.id.clone();
+        game.teams[0].starting_xi_ids = vec![protected_id];
+
+        assert_sweep_and_review_agree(&game, false);
+    }
+
+    /// Given the weakest registered midfielder has a sale waiting to register (he is leaving)
+    /// When the review and the sweep look at an unregistered midfielder who is better than him but
+    ///      not four better than the rest
+    /// Then neither acts on his account: a player about to leave is no place the list can exchange.
+    #[test]
+    fn a_weaker_player_with_a_sale_pending_is_not_a_place_to_take() {
+        let mut game = full_list_of_midfielders_rated(60, vec![prospect_rated(62)]);
+        let leaving = game
+            .players
+            .iter_mut()
+            .find(|p| p.squad_role == SquadRole::Senior && p.position == Position::Midfielder)
+            .unwrap();
+        leaving.ovr = 45;
+        leaving.potential = 45;
+        leaving.transfer_offers.push(domain::player::TransferOffer {
+            id: "sale".to_string(),
+            from_team_id: "buyer".to_string(),
+            fee: 1_000_000,
+            wage_offered: 0,
+            last_manager_fee: None,
+            negotiation_round: 1,
+            suggested_counter_fee: None,
+            status: domain::player::TransferOfferStatus::PendingRegistration,
+            date: "2026-11-01".to_string(),
+            registration_date: Some("2027-01-01".to_string()),
+            closed_on: None,
+            registration_failure_reason: None,
+            terms: Default::default(),
+        });
+
+        assert_sweep_and_review_agree(&game, false);
+    }
+
+    /// Given every registered midfielder is in the saved eleven (so none can give up a place) and
+    ///       an unregistered midfielder is far better than all of them
+    /// When the review and the sweep look at him
+    /// Then no legal exchange exists, so neither shields nor registers him.
+    #[test]
+    fn a_player_who_can_never_receive_a_legal_exchange_is_not_shielded() {
+        let mut game = full_list_of_midfielders_rated(50, vec![prospect_rated(70)]);
+        game.teams[0].starting_xi_ids = game
+            .players
+            .iter()
+            .filter(|p| p.squad_role == SquadRole::Senior && p.position == Position::Midfielder)
+            .map(|p| p.id.clone())
+            .collect();
+
+        assert_sweep_and_review_agree(&game, false);
+    }
+
+    /// Given a registered loanee is the weakest midfielder (loanees are never exchanged)
+    /// When an unregistered midfielder four better than the weakest of the club's own is considered
+    /// Then both agree he deserves the place, and the exchange is of the club's own player.
+    #[test]
+    fn an_incoming_loanee_is_not_a_place_to_take_and_the_decision_is_unchanged() {
+        let mut game = full_list_of_midfielders_rated(60, vec![prospect_rated(66)]);
+        let mut loanee = at(
+            CLUB,
+            "loanee",
+            Position::Midfielder,
+            40,
+            24,
+            SquadRole::Senior,
+        );
+        loanee.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "owner".to_string(),
+            loan_team_id: CLUB.to_string(),
+            loan_team_name: None,
+            start_date: "2026-08-01".to_string(),
+            end_date: "2027-05-31".to_string(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        game.players.push(loanee);
+        game.players.retain(|p| p.id != "pad-0");
+
+        assert_sweep_and_review_agree(&game, true);
+    }
+
+    /// Given a free place and an unregistered player no worse than his group
+    /// When the review and the sweep look at him
+    /// Then both register / shield him; and given the same player at a club with a full list and no
+    ///      better case, both leave him.
+    #[test]
+    fn a_free_place_registers_and_a_full_list_without_a_case_does_not() {
+        let mut free = world(4, vec![prospect_rated(60)]);
+        let weakest = free
+            .players
+            .iter()
+            .filter(|p| p.team_id.as_deref() == Some(CLUB) && p.squad_role == SquadRole::Senior)
+            .count();
+        assert!(weakest < 30, "the list has room");
+        assert_sweep_and_review_agree(&free, true);
+
+        fill_to_the_limit(&mut free);
+        for p in free
+            .players
+            .iter_mut()
+            .filter(|p| p.squad_role == SquadRole::Senior && p.position == Position::Midfielder)
+        {
+            p.ovr = 60;
+            p.potential = 60;
+        }
+        assert_sweep_and_review_agree(&free, false);
+    }
+
+    /// Given the manager's own club with a better unregistered player
+    /// When the sweep asks whether he deserves a place
+    /// Then the answer is no: the manager's list is never reviewed, so nothing is waiting to
+    ///      register him and nothing is shielded on his behalf.
+    #[test]
+    fn the_managers_club_has_no_review_to_shield_anyone_from() {
+        let mut game = full_list_of_midfielders_rated(50, vec![prospect_rated(70)]);
+        game.manager.team_id = Some(CLUB.to_string());
+
+        assert!(!deserves_a_place(
+            &game,
+            index_of(&game, "left-off"),
+            today()
+        ));
+        assert_sweep_and_review_agree(&game, false);
     }
 
     /// Given the same player on different days

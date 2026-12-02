@@ -327,7 +327,7 @@ pub(crate) fn ranked_sellable_for(
                 let player = &game.players[index];
                 player.squad_role == SquadRole::Unregistered
                     && player.active_loan.is_none()
-                    && !crate::registration_review::deserves_a_place(game, player, current_date)
+                    && !crate::registration_review::deserves_a_place(game, index, current_date)
             })
             .map(|index| ListingCandidate {
                 index,
