@@ -700,22 +700,22 @@ fn renew(game: &mut Game, team: &Team, player_index: usize, current_date: NaiveD
     // value implies (`quality_wage_catch_up`); a club that has none is held to the ceiling below.
     let mut wage = settled_renewal_wage(player, asked, over_budget)
         .max(crate::contracts::quality_wage_catch_up(player));
-    // In a world with a simulation scope (every career; the single-league test worlds have none
-    // and keep OFM's legacy margin) the AI club's raise is held to the room under its ceiling,
-    // whoever he is: the squad floor lets a club keep a player over its policy, not raise him.
-    if !game.active_competition_ids.is_empty() {
-        let books = crate::ai_finance_guard::SigningBooks {
-            cash: team.finance,
-            weekly_bill: bill,
-            weekly_income: 0,
-            wage_budget: team.wage_budget,
-        };
-        wage = affordable_renewal_wage(player, &team.id, wage, &books);
-        let extra = crate::finances::weekly_commitment_at_wage(player, &team.id, i64::from(wage))
-            - crate::finances::player_weekly_wage_for_team(player, &team.id);
-        if team.finance < 0 && extra > 0 {
-            return;
-        }
+    // The AI club's raise is held to the room under its ceiling, whoever he is: the squad floor
+    // lets a club keep a player over its policy, not raise him. This is a law of the club's
+    // finances, so it does not ask how much of the world is simulated in full: a game whose scope
+    // sets are empty ("everything is simulated") once skipped it and wages grew three times past
+    // their budgets (FINAL15 §A).
+    let books = crate::ai_finance_guard::SigningBooks {
+        cash: team.finance,
+        weekly_bill: bill,
+        weekly_income: 0,
+        wage_budget: team.wage_budget,
+    };
+    wage = affordable_renewal_wage(player, &team.id, wage, &books);
+    let extra = crate::finances::weekly_commitment_at_wage(player, &team.id, i64::from(wage))
+        - crate::finances::player_weekly_wage_for_team(player, &team.id);
+    if team.finance < 0 && extra > 0 {
+        return;
     }
     let offer = RenewalOffer {
         weekly_wage: wage,
@@ -1057,6 +1057,105 @@ mod tests {
         assert!(
             wage_of(&game, "star") <= 1_000,
             "raised to {}",
+            wage_of(&game, "star")
+        );
+    }
+
+    /// The club of the scope tests: exactly at its wage budget, one unhappy player asking a raise.
+    /// Only how the simulation scope is written differs between them.
+    fn club_at_its_budget_with_an_unhappy_star(scope: impl FnOnce(&mut Game)) -> Game {
+        let mut game = world();
+        scope(&mut game);
+        let mut star = player("star", "ai", Position::Midfielder, 75, 27, 90);
+        star.morale = 40;
+        game.players.push(star);
+        game.teams[1].wage_budget = crate::finances::calc_wages(&game, "ai");
+        apply_ai_contract_decisions(&mut game, review_day());
+        game
+    }
+
+    /// Given a club exactly at its wage budget and an unhappy player asking a raise, in a game whose
+    ///       competition and region scope sets are both empty (which the game reads as "everything
+    ///       is simulated in full")
+    /// When the club reviews its contracts
+    /// Then his wage is not raised: simulating every competition must not select a looser law of
+    ///      finance than simulating a few (the `--everything` world went three times over budget).
+    #[test]
+    fn an_ai_club_at_its_budget_does_not_raise_a_wage_when_every_competition_is_simulated() {
+        let game = club_at_its_budget_with_an_unhappy_star(|game| {
+            game.active_competition_ids.clear();
+            game.active_region_ids.clear();
+        });
+        assert!(
+            wage_of(&game, "star") <= 1_000,
+            "{}",
+            wage_of(&game, "star")
+        );
+    }
+
+    /// Given the same club in a game whose scope names its competition
+    /// When the club reviews its contracts
+    /// Then his wage is not raised.
+    #[test]
+    fn an_ai_club_at_its_budget_does_not_raise_a_wage_when_competitions_are_selected() {
+        let game = club_at_its_budget_with_an_unhappy_star(|game| {
+            game.active_competition_ids = vec!["league".to_string()];
+        });
+        assert!(
+            wage_of(&game, "star") <= 1_000,
+            "{}",
+            wage_of(&game, "star")
+        );
+    }
+
+    /// Given the same club in a game whose scope names only regions
+    /// When the club reviews its contracts
+    /// Then his wage is not raised.
+    #[test]
+    fn an_ai_club_at_its_budget_does_not_raise_a_wage_when_only_regions_are_selected() {
+        let game = club_at_its_budget_with_an_unhappy_star(|game| {
+            game.active_region_ids = vec!["region".to_string()];
+        });
+        assert!(
+            wage_of(&game, "star") <= 1_000,
+            "{}",
+            wage_of(&game, "star")
+        );
+    }
+
+    /// Given the same club in a game whose scope names competitions and regions
+    /// When the club reviews its contracts
+    /// Then his wage is not raised.
+    #[test]
+    fn an_ai_club_at_its_budget_does_not_raise_a_wage_in_a_default_career_scope() {
+        let game = club_at_its_budget_with_an_unhappy_star(|game| {
+            game.active_competition_ids = vec!["league".to_string()];
+            game.active_region_ids = vec!["region".to_string()];
+        });
+        assert!(
+            wage_of(&game, "star") <= 1_000,
+            "{}",
+            wage_of(&game, "star")
+        );
+    }
+
+    /// Given a club in debt and the same unhappy player in an unscoped game
+    /// When the club reviews its contracts
+    /// Then he is not raised either: the no-new-wages-in-debt rule is scope-independent too.
+    #[test]
+    fn an_ai_club_in_debt_does_not_raise_a_wage_when_every_competition_is_simulated() {
+        let mut game = world();
+        let mut star = player("star", "ai", Position::Midfielder, 75, 27, 90);
+        star.morale = 40;
+        game.players.push(star);
+        game.teams[1].wage_budget = crate::finances::calc_wages(&game, "ai") * 2;
+        game.teams[1].finance = -1;
+
+        apply_ai_contract_decisions(&mut game, review_day());
+
+        assert!(
+            wage_of(&game, "star") <= 1_000,
+            "{}",
             wage_of(&game, "star")
         );
     }
@@ -1559,8 +1658,11 @@ mod tests {
     /// policy go for what he asks on the club's own pay scale — the rule the player's own renewals
     /// use — but not for the raise to his value's wage that a rich club would also give him: the
     /// club's only wage is his own, so that raise is far beyond its scale, and the waiver does not
-    /// cover it. He is left to go, and the floor is filled with a forward who costs what the club
-    /// pays, rather than a budget's worth of one star.
+    /// cover it. The club offers what it can carry, which is the wage he is paid (its room under
+    /// its ceiling is nil), so his wage never rises: whether he stays at that wage is his
+    /// decision, never a raise the club cannot pay. (This once asserted that he was left to go,
+    /// which was the outcome of a game whose scope sets are empty, where the club did not
+    /// renegotiate at all; the property is the wage, and it holds in every scope.)
     #[test]
     fn a_club_does_not_pay_a_floor_player_beyond_its_pay_scale() {
         use crate::contract_wage_policy::WagePolicyVerdict;
@@ -1569,13 +1671,14 @@ mod tests {
             verdict_for(&game, "costly_fwd"),
             WagePolicyVerdict::OverPolicyToKeepSquadFloor
         );
-        let before = contract_end(&game, "costly_fwd");
+        let paid = wage_of(&game, "costly_fwd");
 
         apply_ai_contract_decisions(&mut game, review_day());
 
         assert!(
-            contract_end(&game, "costly_fwd") <= before,
-            "renewed at a wage beyond the club's scale"
+            wage_of(&game, "costly_fwd") <= paid,
+            "renewed at a wage beyond the club's scale: {}",
+            wage_of(&game, "costly_fwd")
         );
     }
 
