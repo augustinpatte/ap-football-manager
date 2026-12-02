@@ -83,7 +83,7 @@ pub(super) fn waits_for_summer(
     pressed: bool,
     draw: u64,
 ) -> bool {
-    !(positional_need || squad_need) && !shops_without_a_hole(pressed, draw)
+    !(positional_need || squad_need || shops_without_a_hole(pressed, draw))
 }
 
 /// Whether a club in January with no hole in its squad goes looking today. A pressed club looks on
