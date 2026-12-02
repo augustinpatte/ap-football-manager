@@ -123,7 +123,18 @@ struct Probe {
     rss_mb: Vec<f64>,
     /// `market_participation()` at the end of the previous day, and the season's days summed by calendar window.
     /// The European competitions as of the previous day: (fixtures, stage, champion, payments posted, season).
-    euro_seen: BTreeMap<String, (usize, String, Option<String>, usize, u32, Option<String>)>,
+    euro_seen: BTreeMap<
+        String,
+        (
+            usize,
+            String,
+            Option<String>,
+            usize,
+            u32,
+            Option<String>,
+            u32,
+        ),
+    >,
     participation_seen: [u64; ofm_core::transfers::PARTICIPATION_COUNTERS],
     participation_by_window:
         BTreeMap<&'static str, [u64; ofm_core::transfers::PARTICIPATION_COUNTERS]>,
@@ -386,7 +397,11 @@ impl Probe {
                 .take(12)
                 .map(|(club, groups, simulated)| format!("{club}{groups:?} in_scope={simulated}"))
                 .collect();
-            let simulated_thin = thin.iter().filter(|(_, _, simulated)| *simulated).count();
+            // The manager's own club is the manager's to fill (the harness's manager decides nothing).
+            let simulated_thin = thin
+                .iter()
+                .filter(|(club, _, simulated)| *simulated && *club != self.user)
+                .count();
             self.log.line(
                 "empty_groups",
                 season,
@@ -892,13 +907,14 @@ impl SeasonObserver for Probe {
                 state.map_or(0, |s| s.payments_posted.len()),
                 competition.season,
                 state.and_then(|s| s.draw_error.clone()),
+                state.map_or(0, |s| s.draw_attempts),
             );
             if self.euro_seen.get(&competition.id) != Some(&now_state) {
                 self.log.line(
                     "euro_event",
                     _season,
                     &format!(
-                        "date={} comp={} season_field={} fixtures={} stage={} champion={:?} payments_posted={} draw_error={:?}",
+                        "date={} comp={} season_field={} fixtures={} stage={} champion={:?} payments_posted={} draw_error={:?} draw_attempts={}",
                         game.clock.current_date.format("%Y-%m-%d"),
                         competition.id,
                         now_state.4,
@@ -907,8 +923,35 @@ impl SeasonObserver for Probe {
                         now_state.2,
                         now_state.3,
                         now_state.5,
+                        now_state.6,
                     ),
                 );
+                if now_state.5.is_some() && now_state.6 <= 1 {
+                    // The field the draw refused, so the refusal can be replayed offline.
+                    let rows: Vec<String> = competition
+                        .participant_ids
+                        .iter()
+                        .map(|id| {
+                            let team = game.teams.iter().find(|t| &t.id == id);
+                            format!(
+                                "{id}\t{}\t{}",
+                                team.map_or("?", |t| t.football_nation.as_str()),
+                                team.map_or(0, |t| t.reputation)
+                            )
+                        })
+                        .collect();
+                    self.log.line(
+                        "refused_field",
+                        _season,
+                        &format!(
+                            "comp={} season={} salt={} clubs=[{}]",
+                            competition.id,
+                            competition.season,
+                            game.seed,
+                            rows.join(";")
+                        ),
+                    );
+                }
                 self.euro_seen.insert(competition.id.clone(), now_state);
             }
         }
