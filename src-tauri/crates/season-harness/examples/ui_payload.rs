@@ -22,7 +22,7 @@ fn size_of(value: &Value) -> usize {
 fn breakdown(title: &str, value: &Value, take: usize) {
     let Value::Object(map) = value else { return };
     let mut rows: Vec<(String, usize)> = map.iter().map(|(k, v)| (k.clone(), size_of(v))).collect();
-    rows.sort_by(|a, b| b.1.cmp(&a.1));
+    rows.sort_by_key(|row| std::cmp::Reverse(row.1));
     let total: usize = rows.iter().map(|r| r.1).sum();
     println!("{title}: {:.2} MB", total as f64 / 1_048_576.0);
     for (key, bytes) in rows.iter().take(take) {
@@ -80,7 +80,7 @@ fn main() {
             }
         }
         let mut rows: Vec<_> = by_key.into_iter().collect();
-        rows.sort_by(|a, b| b.1.cmp(&a.1));
+        rows.sort_by_key(|row| std::cmp::Reverse(row.1));
         let total: usize = rows.iter().map(|r| r.1).sum();
         println!(
             "players ({} entries): {:.2} MB, by key",

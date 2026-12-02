@@ -2068,7 +2068,7 @@ mod tests {
     ///      same as before.
     #[test]
     fn the_memoised_search_finds_exactly_what_the_exhaustive_one_found() {
-        use rand::{Rng, SeedableRng};
+        use rand::SeedableRng;
         let mut rng = rand::rngs::StdRng::seed_from_u64(0x57_0C);
         let confederations = ["europe", "africa", "asia"];
         let mut feasible = 0;
