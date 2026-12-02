@@ -1,11 +1,24 @@
 //! A club never runs out of players — proven over seasons, not asserted.
 //!
 //! These play whole seasons of seeded generated worlds through the real day
-//! (`turn::process_day`), with the season end's squad turnover between them —
-//! aging, retirements, every club's youth intake and every AI club rebuilding —
-//! and check that ordinary squad management keeps every AI club at the squad
-//! floor without the emergency top-up ever firing, and that the world's
-//! population holds steady rather than draining.
+//! (`turn::process_day`) and the real season rollover
+//! (`end_of_season::advance_to_next_season`) — aging, retirements, every club's youth
+//! intake, every AI club rebuilding, the annual wage-budget review, the new season's
+//! fixtures and transfer envelopes — and check that ordinary squad management keeps
+//! every AI club at the squad floor without the emergency top-up ever firing, and that
+//! the world's population holds steady rather than draining.
+//!
+//! **The lifecycle matters.** These tests used to advance 365 days and call only the
+//! squad turnover, on a hand-built game whose one legacy league is played in its first
+//! year and never renewed. From the second year on no club had a match, so none had
+//! matchday or prize income: every AI club ran a loss of about a hundred million
+//! between them, all sixteen were insolvent by the second season, and the strict AI
+//! finance law (a club in debt does not renew, sign or take an academy intake beyond
+//! its floor) then — correctly — let the forwards run out. They passed before that law
+//! applied to unscoped worlds only because the legacy grace let a bankrupt club keep
+//! hiring. The sustainability tests now start the career as the app does
+//! (`career::begin_career`) and roll seasons over as the app does; the old lifecycle
+//! survives, named for what it is, as the income-starved stress scenario at the end.
 //!
 //! The world is generated from the seed, and the save is given the same seed, so
 //! the draws that go through `Game::rng_for` (the youth intake among them) differ
@@ -18,6 +31,8 @@ use chrono::{Months, TimeZone, Utc};
 use domain::contract_ledger::{ContractRecord, ContractSource, MovementLedger};
 use domain::manager::Manager;
 use domain::player::{Player, PlayerMovementEntry, PlayerMovementKind, Position, SquadRole};
+use domain::stats::StatsState;
+use ofm_core::career::{CareerScope, begin_career};
 use ofm_core::clock::GameClock;
 use ofm_core::game::Game;
 use ofm_core::generator::{
@@ -35,8 +50,10 @@ const SEEDS: [u64; 3] = [7, 19, 42];
 /// the world drained by the ninth season.
 const SEASONS: u32 = 12;
 
-/// A seeded compact world, the player managing its first club, starting at the
-/// season's opening, its clubs playing a league.
+/// A seeded compact world built by hand, the player managing its first club, starting at the
+/// season's opening, its clubs playing one legacy league that is never renewed. It is the
+/// world the supply tests read, and the income-starved stress scenario plays it as it is;
+/// it is not a career (see [`career_world`]).
 fn seeded_world(seed: u64) -> Game {
     let world = generate_world_data_seeded_with(
         seed,
@@ -76,6 +93,60 @@ fn seeded_world(seed: u64) -> Game {
     game
 }
 
+/// The same seeded compact world, opened the way the app opens a career: the player takes
+/// its first club through [`begin_career`], which builds the pyramid, the national teams and
+/// the calendar, resolves the simulation scope and dates every contract. Every AI club then
+/// has fixtures, and so income, in every season.
+fn career_world(seed: u64) -> Game {
+    let world = generate_world_data_seeded_with(
+        seed,
+        &WorldGenConfig::compact(),
+        &DefinitionSources::embedded_only(),
+    );
+    let start = Utc.with_ymd_and_hms(2026, 7, 1, 0, 0, 0).unwrap();
+    let manager = Manager::new(
+        "floor-mgr".to_string(),
+        "Floor".to_string(),
+        "Manager".to_string(),
+        "1980-01-01".to_string(),
+        "England".to_string(),
+    );
+    let first_club = world.teams[0].id.clone();
+    let mut game = Game::new(
+        GameClock::new(start),
+        manager,
+        world.teams,
+        world.players,
+        world.staff,
+        vec![],
+    );
+    game.seed = seed;
+    game.available_staff_market_last_activity_date = Some(start.format("%Y-%m-%d").to_string());
+    repair_opening_youth_academies(&mut game);
+    begin_career(
+        &mut game,
+        &first_club,
+        CareerScope::default(),
+        StatsState::default(),
+    )
+    .expect("the career opens");
+    game
+}
+
+/// The player's seat is not what these tests are about: a manager sacked mid-run would
+/// leave no club for the AI set to exclude. The season harness holds the same guard.
+fn keep_the_manager_employed(game: &mut Game) {
+    game.manager.satisfaction = game.manager.satisfaction.max(60);
+    game.manager.warning_stage = 0;
+}
+
+/// Players the game made up to fill thin national squads belong to no club's market
+/// (`Player::is_national_pool_filler`); they are not part of the population a club can
+/// draw on, so no census counts them.
+fn is_in_the_club_world(player: &Player) -> bool {
+    !player.retired && !player.is_national_pool_filler()
+}
+
 fn ai_clubs(game: &Game) -> Vec<String> {
     game.teams
         .iter()
@@ -105,9 +176,9 @@ fn created_by_the_intake_on(player: &Player, date: &str) -> bool {
 /// The world's population at one season's end.
 #[derive(Debug)]
 struct Census {
-    /// Players who have not retired, wherever they are.
+    /// Players of the club world who have not retired, wherever they are.
     active: usize,
-    /// Of those, the ones with no club.
+    /// Of those, the ones a club could sign today.
     free_agents: usize,
     /// Senior players at each AI club.
     ai_seniors: Vec<usize>,
@@ -119,7 +190,11 @@ struct Census {
 /// The census at a season's end, `before` being the players there before its
 /// turnover ran on `season_end`.
 fn census(game: &Game, before: &HashSet<String>, season_end: &str) -> Census {
-    let active: Vec<_> = game.players.iter().filter(|p| !p.retired).collect();
+    let active: Vec<_> = game
+        .players
+        .iter()
+        .filter(|p| is_in_the_club_world(p))
+        .collect();
     let took_someone = |club: &str| {
         game.players.iter().any(|p| {
             !before.contains(&p.id)
@@ -141,7 +216,7 @@ fn census(game: &Game, before: &HashSet<String>, season_end: &str) -> Census {
             })
             .collect(),
         active: active.len(),
-        free_agents: active.iter().filter(|p| p.team_id.is_none()).count(),
+        free_agents: active.iter().filter(|p| p.is_on_free_market()).count(),
         ai_seniors: ai_clubs(game)
             .iter()
             .map(|club| {
@@ -155,9 +230,47 @@ fn census(game: &Game, before: &HashSet<String>, season_end: &str) -> Census {
     }
 }
 
-/// Play `years` seasons — every day, then the season end's squad turnover —
-/// and fail on the first AI club found below the floor at a season's end.
-/// Returns the census at each season's end.
+/// How a season is played and closed.
+#[derive(Clone, Copy)]
+enum Lifecycle {
+    /// What the app does: days until the player's competitions are complete, then the full
+    /// rollover (`advance_to_next_season`).
+    Career,
+    /// What these tests used to do, kept for the stress scenario: 365 days, then only the
+    /// squad turnover, on a world that never gets a second season of fixtures.
+    IncomeStarved,
+}
+
+/// Play one season under `lifecycle` and return the day the season's turnover ran on.
+fn play_one_season(game: &mut Game, lifecycle: Lifecycle, year: u32) -> chrono::NaiveDate {
+    match lifecycle {
+        Lifecycle::Career => {
+            let mut days = 0;
+            while !ofm_core::end_of_season::is_season_complete(game) {
+                keep_the_manager_employed(game);
+                turn::process_day(game);
+                days += 1;
+                assert!(days <= 800, "season {year} never completed");
+            }
+            let today = game.clock.current_date.date_naive();
+            keep_the_manager_employed(game);
+            ofm_core::end_of_season::advance_to_next_season(game).expect("the rollover");
+            today
+        }
+        Lifecycle::IncomeStarved => {
+            for _ in 0..365 {
+                turn::process_day(game);
+            }
+            let today = game.clock.current_date.date_naive();
+            ofm_core::end_of_season::apply_season_end_squad_turnover(game, today, 2026 + year);
+            today
+        }
+    }
+}
+
+/// Play `years` seasons as a career — every day, then the season's rollover — and fail
+/// on the first AI club found below the floor at a season's end. Returns the census at
+/// each season's end.
 fn play_seasons(game: &mut Game, years: u32, label: &str) -> Vec<Census> {
     play_seasons_watching(game, years, label, |_, _| {})
 }
@@ -169,16 +282,37 @@ fn play_seasons_watching(
     game: &mut Game,
     years: u32,
     label: &str,
+    after_each: impl FnMut(&Census, Option<&Census>),
+) -> Vec<Census> {
+    play_lifecycle_watching(game, Lifecycle::Career, years, label, after_each)
+}
+
+fn play_lifecycle_watching(
+    game: &mut Game,
+    lifecycle: Lifecycle,
+    years: u32,
+    label: &str,
+    mut after_each: impl FnMut(&Census, Option<&Census>),
+) -> Vec<Census> {
+    play_lifecycle_sabotaged(game, lifecycle, years, label, |_, _| {}, &mut after_each)
+}
+
+/// [`play_lifecycle_watching`], letting `sabotage` change the world once a season's turnover
+/// has run — given the players who were there before it — and before the floor is checked.
+/// Only the negative control uses it.
+fn play_lifecycle_sabotaged(
+    game: &mut Game,
+    lifecycle: Lifecycle,
+    years: u32,
+    label: &str,
+    mut sabotage: impl FnMut(&mut Game, &HashSet<String>),
     mut after_each: impl FnMut(&Census, Option<&Census>),
 ) -> Vec<Census> {
     let mut censuses: Vec<Census> = Vec::new();
     for year in 0..years {
-        for _ in 0..365 {
-            turn::process_day(game);
-        }
-        let today = game.clock.current_date.date_naive();
         let before: HashSet<String> = game.players.iter().map(|p| p.id.clone()).collect();
-        ofm_core::end_of_season::apply_season_end_squad_turnover(game, today, 2026 + year);
+        let today = play_one_season(game, lifecycle, year);
+        sabotage(game, &before);
         for club in ai_clubs(game) {
             assert!(
                 squad_shortfall(game, &club).is_empty(),
@@ -303,7 +437,7 @@ fn ai_clubs_stay_at_the_floor_for_seasons_without_an_emergency_top_up() {
     for seed in SEEDS {
         for run in 0..2 {
             let label = format!("seed {seed}, run {run}");
-            let mut game = seeded_world(seed);
+            let mut game = career_world(seed);
             play_seasons(&mut game, SEASONS, &label);
             assert!(
                 ai_emergencies(&game).is_empty(),
@@ -319,7 +453,7 @@ fn ai_clubs_stay_at_the_floor_for_seasons_without_an_emergency_top_up() {
 /// intake comes through — without an emergency.
 #[test]
 fn a_club_with_an_empty_academy_keeps_its_floor_through_the_market() {
-    let mut game = seeded_world(SEEDS[2]);
+    let mut game = career_world(SEEDS[2]);
     let club = ai_clubs(&game)[0].clone();
     game.players.retain(|p| {
         !(p.team_id.as_deref() == Some(club.as_str()) && p.squad_role == SquadRole::Youth)
@@ -497,36 +631,74 @@ fn a_recruit_transferred_after_the_intake_is_still_recognised_as_intake_created(
 #[test]
 fn the_worlds_population_stays_stable_over_twelve_seasons() {
     for seed in SEEDS {
-        let mut game = seeded_world(seed);
-        let clubs = game.teams.len();
-        let start = game.players.iter().filter(|p| !p.retired).count();
-        let label = format!("seed {seed}");
-        let censuses = play_seasons(&mut game, SEASONS, &label);
-        for (year, census) in censuses.iter().enumerate() {
-            println!("{label}, season {year}: {census:?}");
-            assert!(
-                census.active * 10 >= start * 9 && census.active * 10 <= start * 14,
-                "{label}: {} active players after season {year}, from {start}",
-                census.active
-            );
-            assert!(
-                census.free_agents >= clubs && census.free_agents <= clubs * 12,
-                "{label}: {} free agents after season {year}, for {clubs} clubs",
-                census.free_agents
-            );
-            for &seniors in &census.ai_seniors {
-                assert!(
-                    (ofm_core::squad_floor::MIN_SENIOR_PLAYERS..=30).contains(&seniors),
-                    "{label}: an AI club holds {seniors} seniors after season {year}"
-                );
-            }
-        }
+        let game = assert_the_population_holds(seed);
         assert!(
             ai_emergencies(&game).is_empty(),
-            "{label}: emergency top-ups fired: {:?}",
+            "seed {seed}: emergency top-ups fired: {:?}",
             ai_emergencies(&game)
         );
     }
+}
+
+/// Seeds no decision about the lifecycle or the tests was made on: the diagnosis that found the
+/// old fixture's defect read seeds 5, 7, 11, 19 and 42 only.
+const INDEPENDENT_SEEDS: [u64; 5] = [23, 31, 64, 101, 2026];
+
+/// Given seeds that none of the above was developed on, when twelve seasons are played as a
+/// career, then the floor holds at every season's end, the population stays in its bands, and no
+/// emergency top-up finds the world without a player for a short club.
+///
+/// An emergency that is filled the same day is deliberately not asserted against here. On sixteen
+/// further seeds, five runs had one: a one-player group gap on or just after the 30 June / 1 July
+/// boundary, when two contracts end together or a loanee goes home, filled the same day by the
+/// floor from the free-agent market. Whether the strict "never fires" claim of the tests above is
+/// the property the owner wants is an open decision (FINAL15.1 §A), not one this test makes.
+#[test]
+fn the_same_properties_hold_on_independent_seeds() {
+    for seed in INDEPENDENT_SEEDS {
+        let game = assert_the_population_holds(seed);
+        let unfilled: Vec<_> = ai_emergencies(&game)
+            .into_iter()
+            .filter(|top_up| !top_up.unfilled.is_empty())
+            .collect();
+        assert!(
+            unfilled.is_empty(),
+            "seed {seed}: an emergency top-up found nobody to fill it: {unfilled:?}"
+        );
+    }
+}
+
+/// The population properties of one seed's twelve seasons, and the game they were played on.
+fn assert_the_population_holds(seed: u64) -> Game {
+    let mut game = career_world(seed);
+    let clubs = game.teams.len();
+    let start = game
+        .players
+        .iter()
+        .filter(|p| is_in_the_club_world(p))
+        .count();
+    let label = format!("seed {seed}");
+    let censuses = play_seasons(&mut game, SEASONS, &label);
+    for (year, census) in censuses.iter().enumerate() {
+        println!("{label}, season {year}: {census:?}");
+        assert!(
+            census.active * 10 >= start * 9 && census.active * 10 <= start * 14,
+            "{label}: {} active players after season {year}, from {start}",
+            census.active
+        );
+        assert!(
+            census.free_agents >= clubs && census.free_agents <= clubs * 12,
+            "{label}: {} free agents after season {year}, for {clubs} clubs",
+            census.free_agents
+        );
+        for &seniors in &census.ai_seniors {
+            assert!(
+                (ofm_core::squad_floor::MIN_SENIOR_PLAYERS..=30).contains(&seniors),
+                "{label}: an AI club holds {seniors} seniors after season {year}"
+            );
+        }
+    }
+    game
 }
 
 /// Given seeded generated worlds, when twelve seasons are played, then no AI club
@@ -541,7 +713,7 @@ fn the_worlds_population_stays_stable_over_twelve_seasons() {
 #[test]
 fn no_solvent_ai_club_goes_without_youngsters_two_seasons_running() {
     for seed in SEEDS {
-        let mut game = seeded_world(seed);
+        let mut game = career_world(seed);
         let label = format!("seed {seed}");
         let mut season = 0;
         let censuses = play_seasons_watching(&mut game, SEASONS, &label, |this, last| {
@@ -563,5 +735,103 @@ fn no_solvent_ai_club_goes_without_youngsters_two_seasons_running() {
         });
         let without: usize = censuses.iter().map(|c| c.ai_without_recruits.len()).sum();
         println!("{label}: AI club-seasons without a recruit: {without}");
+    }
+}
+
+// --- Stress and negative controls ---------------------------------------------
+
+/// Given the sustainability checks above, when the supply they defend is cut — no youngster
+/// the season's turnover creates is kept, and nobody is left on the free-agent market — then
+/// they fail, on the floor. A check that cannot fail proves nothing, and the world's own
+/// supply is the one thing it is there to notice losing.
+#[test]
+fn the_sustainability_check_notices_when_the_supply_is_cut() {
+    let outcome = std::panic::catch_unwind(|| {
+        let mut game = career_world(SEEDS[0]);
+        play_lifecycle_sabotaged(
+            &mut game,
+            Lifecycle::Career,
+            SEASONS,
+            "supply cut",
+            |game, before| {
+                game.players.retain(|player| {
+                    before.contains(&player.id)
+                        && !(player.team_id.is_none() && player.squad_role == SquadRole::Senior)
+                });
+            },
+            |_, _| {},
+        );
+    });
+    let message = match outcome {
+        Ok(()) => panic!("twelve seasons with the supply cut passed the floor check"),
+        Err(payload) => payload
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| {
+                payload
+                    .downcast_ref::<&str>()
+                    .map(|text| (*text).to_string())
+            })
+            .unwrap_or_default(),
+    };
+    assert!(
+        message.contains("below the floor"),
+        "the check failed, but not on the floor: {message}"
+    );
+}
+
+/// Given the world these tests used to play — no club has a fixture after its first season,
+/// so none has matchday or prize income — when twelve seasons are played, then the world
+/// degrades without cheating: every day finishes, nobody is created but by a season end's
+/// youth intake, no club's cash is changed except through the journal, and a club the market
+/// cannot fill is told so by the squad floor rather than given a player.
+///
+/// This is the constrained-supply stress scenario, not a sustainability claim: clubs that
+/// cannot pay do not renew, sign or take a full intake, and a forward who is not there cannot
+/// be signed. What must hold is that the shortage is reported and nothing is made up for it.
+#[test]
+fn an_income_starved_world_runs_short_without_making_players_or_money_up() {
+    for seed in SEEDS {
+        let mut game = seeded_world(seed);
+        let before_the_run: HashSet<String> = game.players.iter().map(|p| p.id.clone()).collect();
+        let mut season_ends: Vec<String> = Vec::new();
+        for year in 0..SEASONS {
+            let today = play_one_season(&mut game, Lifecycle::IncomeStarved, year);
+            season_ends.push(today.format("%Y-%m-%d").to_string());
+            assert!(
+                ofm_core::finances::journal::journal_matches_cash(&game),
+                "seed {seed}: cash moved outside the journal by season {year}"
+            );
+        }
+        for newcomer in game
+            .players
+            .iter()
+            .filter(|p| !before_the_run.contains(&p.id))
+        {
+            assert!(
+                season_ends
+                    .iter()
+                    .any(|day| created_by_the_intake_on(newcomer, day)),
+                "seed {seed}: {} was created, and not by a season end's intake",
+                newcomer.id
+            );
+        }
+        // One more day, and the squad floor says what it could not fill.
+        turn::process_day(&mut game);
+        let today = game.clock.current_date.date_naive() - chrono::Duration::days(1);
+        let today = today.format("%Y-%m-%d").to_string();
+        for club in ai_clubs(&game) {
+            let still_short = squad_shortfall(&game, &club);
+            if still_short.is_empty() {
+                continue;
+            }
+            let reported = game.squad_floor_top_ups.iter().any(|top_up| {
+                top_up.team_id == club && top_up.date == today && !top_up.unfilled.is_empty()
+            });
+            assert!(
+                reported,
+                "seed {seed}: {club} is short {still_short:?} and the floor did not report it"
+            );
+        }
     }
 }

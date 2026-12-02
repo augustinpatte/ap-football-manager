@@ -1222,12 +1222,18 @@ fn main() {
         flush_economic_health(&log, &mut health, season);
     }
     finish(&log, &invariants, &lifecycle);
-    report_economic_health(&log, &health);
+    let economy_failed = report_economic_health(&log, &health);
     println!(
         "C10_DONE {label} total_s={:.1} rollover_s={:?}",
         started.elapsed().as_secs_f64(),
         probe.rollover_secs
     );
+    // A run whose economy collapsed is not a pass: the verdict above is printed for the log, and
+    // the exit status is what a script or CI job reads. The per-decision wage breaches are not
+    // part of this status until they are known to be genuine (FINAL15.1 §B).
+    if economy_failed {
+        std::process::exit(3);
+    }
 }
 
 /// Save to the real SQLite file, discard every in-memory structure of the game and load the file:
@@ -1325,7 +1331,7 @@ fn flush_economic_health(log: &Log, health: &mut EconomicHealth, season: u32) {
 }
 
 /// The whole run's model-health verdict, and the first decisions that broke the wage rule.
-fn report_economic_health(log: &Log, health: &EconomicHealth) {
+fn report_economic_health(log: &Log, health: &EconomicHealth) -> bool {
     for rise in &health.first_events {
         log.line(
             "wage_breach",
@@ -1349,9 +1355,11 @@ fn report_economic_health(log: &Log, health: &EconomicHealth) {
         .split_once('|')
         .unwrap_or(("econ_verdict", verdict.as_str()));
     log.line(kind, 0, rest);
-    if rest.starts_with("FAIL") {
+    let failed = health.is_systemic_failure();
+    if failed {
         log.emit(&format!("C10_ECON_HEALTH|{}|{}", log.label, rest));
     }
+    failed
 }
 
 fn finish(log: &Log, invariants: &Invariants, lifecycle: &Lifecycle) {

@@ -552,6 +552,12 @@ impl EconomicHealth {
     }
 
     /// The model-health verdict line over the seasons so far.
+    /// Whether the run's season series shows a sustained systemic deterioration: the condition
+    /// the acceptance command must fail on, not merely print.
+    pub fn is_systemic_failure(&self) -> bool {
+        !systemic_deterioration(&self.books).is_empty()
+    }
+
     pub fn verdict_line(&self) -> String {
         let found = systemic_deterioration(&self.books);
         if found.is_empty() {
@@ -824,5 +830,380 @@ mod tests {
         ] {
             assert!(!rise(kind, 2_000, 1_000, -50).broke_the_rule(), "{kind:?}");
         }
+    }
+}
+
+/// `WageWatch::after_day` on a real two-day `Game`: what it reports for a decision the club made,
+/// and what it must not report. Its pure rules are tested above; these are the part that reads
+/// the game, which is where a mislabelled cause or a wrong filter would turn the invariant
+/// silently green.
+#[cfg(test)]
+mod wage_watch_tests {
+    use super::*;
+    use chrono::{TimeZone, Utc};
+    use domain::contract_ledger::{ContractRecord, ContractSource};
+    use domain::manager::Manager;
+    use domain::player::{PlayerMovementEntry, Position};
+    use domain::team::Team;
+    use ofm_core::clock::GameClock;
+    use ofm_core::squad_floor::{Shortage, SquadFloorTopUp};
+
+    const AI: &str = "ai-club";
+    const USER: &str = "user-club";
+
+    fn club(id: &str, wage_budget: i64, cash: i64) -> Team {
+        let mut team = Team::new(
+            id.to_string(),
+            id.to_string(),
+            id.to_string(),
+            "ENG".to_string(),
+            "Town".to_string(),
+            "Ground".to_string(),
+            10_000,
+        );
+        team.wage_budget = wage_budget;
+        team.finance = cash;
+        team
+    }
+
+    fn attributes() -> domain::player::PlayerAttributes {
+        domain::player::PlayerAttributes {
+            pace: 50,
+            stamina: 50,
+            strength: 50,
+            agility: 50,
+            passing: 50,
+            shooting: 50,
+            tackling: 50,
+            dribbling: 50,
+            defending: 50,
+            positioning: 50,
+            vision: 50,
+            decisions: 50,
+            composure: 50,
+            aggression: 50,
+            teamwork: 50,
+            leadership: 50,
+            handling: 50,
+            reflexes: 50,
+            aerial: 50,
+        }
+    }
+
+    fn player(id: &str) -> Player {
+        Player::new(
+            id.to_string(),
+            id.to_string(),
+            id.to_string(),
+            "2000-01-01".to_string(),
+            "ENG".to_string(),
+            Position::Forward,
+            attributes(),
+        )
+    }
+
+    /// Two clubs, the manager at `USER`, a player on `AI`'s books at a wage of 1 000 a week.
+    fn game(ai_budget: i64, ai_cash: i64) -> Game {
+        let mut manager = Manager::new(
+            "m".to_string(),
+            "M".to_string(),
+            "M".to_string(),
+            "1980-01-01".to_string(),
+            "England".to_string(),
+        );
+        manager.hire(USER.to_string());
+        let mut game = Game::new(
+            GameClock::new(Utc.with_ymd_and_hms(2026, 8, 3, 0, 0, 0).unwrap()),
+            manager,
+            vec![
+                club(AI, ai_budget, ai_cash),
+                club(USER, 1_000_000, 1_000_000),
+            ],
+            vec![player("incumbent")],
+            vec![],
+            vec![],
+        );
+        put_on_books(
+            &mut game,
+            "incumbent",
+            AI,
+            1_000,
+            PlayerMovementKind::InitialContract,
+        );
+        game
+    }
+
+    /// Writes `club` as the player's employer at `wage`, the way a signing or a renewal does: the
+    /// club, and the contract entry in his ledger that `Player::wage` reads.
+    fn put_on_books(game: &mut Game, id: &str, club: &str, wage: u32, kind: PlayerMovementKind) {
+        let today = game
+            .clock
+            .current_date
+            .date_naive()
+            .format("%Y-%m-%d")
+            .to_string();
+        let player = game
+            .players
+            .iter_mut()
+            .find(|p| p.id == id)
+            .expect("the player");
+        player.team_id = Some(club.to_string());
+        player
+            .record_movement(PlayerMovementEntry {
+                to_team_id: Some(club.to_string()),
+                contract: Some(ContractRecord {
+                    start: Some(today.clone()),
+                    end: Some("2029-06-30".to_string()),
+                    weekly_wage: wage,
+                    source: ContractSource::FreeAgent,
+                }),
+                ..PlayerMovementEntry::new(today, kind)
+            })
+            .expect("the ledger records the contract");
+    }
+
+    fn next_day(game: &mut Game) {
+        game.clock.advance_days(1);
+    }
+
+    fn add_player(game: &mut Game, id: &str) {
+        game.players.push(player(id));
+    }
+
+    /// Given an AI club at its wage budget and in debt, which signs a player on a new day
+    /// When the watch looks at the day
+    /// Then it reports one signing with the books the club decided under, and it is a breach.
+    #[test]
+    fn a_signing_by_a_club_at_its_budget_and_in_debt_is_reported_as_a_breach() {
+        let mut game = game(1_000, -5);
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        let rise = &rises[0];
+        assert_eq!(rise.player_id, "arrival");
+        assert_eq!(rise.kind, RiseKind::Signing);
+        assert_eq!(
+            (
+                rise.weekly_added,
+                rise.bill_before,
+                rise.wage_budget,
+                rise.cash
+            ),
+            (300, 1_000, 1_000, -5)
+        );
+        assert!(rise.broke_the_rule());
+    }
+
+    /// Given an AI club with room under its budget and cash in hand, which signs a player
+    /// When the watch looks at the day
+    /// Then the signing is reported, and it is not a breach.
+    #[test]
+    fn a_signing_within_the_budget_is_reported_and_is_not_a_breach() {
+        let mut game = game(5_000, 100_000);
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert!(!rises[0].broke_the_rule());
+    }
+
+    /// Given a club past its budget whose player's contract ends on the day it signs his
+    /// replacement at the same wage
+    /// When the watch looks at the day
+    /// Then nothing is reported: the rule is about the club's bill, not about arrivals.
+    #[test]
+    fn a_replacement_signed_the_day_a_contract_ends_is_not_a_rise() {
+        let mut game = game(1_000, -5);
+        let mut watch = WageWatch::new(&game);
+        game.players[0].team_id = None;
+        add_player(&mut game, "replacement");
+        put_on_books(
+            &mut game,
+            "replacement",
+            AI,
+            1_000,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        assert!(watch.after_day(&game).is_empty());
+    }
+
+    /// Given the manager's own club, in debt, signing a player
+    /// When the watch looks at the day
+    /// Then it is never judged: its manager chooses.
+    #[test]
+    fn the_managers_own_club_is_never_judged() {
+        let mut game = game(1_000, -5);
+        game.teams[1].finance = -5;
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            USER,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        assert!(watch.after_day(&game).is_empty());
+    }
+
+    /// Given a club that signs a player on the day its board rebases its wage budget upward
+    /// When the watch looks at the day
+    /// Then the rise carries the budget the club decided under, not the one it was given later.
+    #[test]
+    fn a_budget_rebased_during_the_day_is_not_the_one_the_club_decided_under() {
+        let mut game = game(1_000, 100_000);
+        let mut watch = WageWatch::new(&game);
+        game.teams[0].wage_budget = 50_000;
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises[0].wage_budget, 1_000);
+        assert!(rises[0].broke_the_rule());
+    }
+
+    /// Given a club past its budget that signs a player on a day the squad floor recorded a
+    /// top-up for it
+    /// When the watch looks at the day
+    /// Then the rise is a floor emergency, which is allowed and so is not a breach.
+    #[test]
+    fn a_signing_on_the_day_of_a_floor_top_up_is_an_emergency_not_a_breach() {
+        let mut game = game(1_000, -5);
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        game.squad_floor_top_ups.push(SquadFloorTopUp {
+            date: game.clock.current_date.format("%Y-%m-%d").to_string(),
+            team_id: AI.to_string(),
+            short: vec![(Shortage::Group(Position::Forward), 1)],
+            unfilled: vec![],
+        });
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises[0].kind, RiseKind::FloorEmergency);
+        assert!(!rises[0].broke_the_rule());
+    }
+
+    /// Given a club past its budget that raises an existing player's wage by a renewal
+    /// When the watch looks at the day
+    /// Then it reports a renewal raise, and it is a breach.
+    #[test]
+    fn a_renewal_raise_by_a_club_past_its_budget_is_a_breach() {
+        let mut game = game(1_000, 100_000);
+        let mut watch = WageWatch::new(&game);
+        put_on_books(
+            &mut game,
+            "incumbent",
+            AI,
+            1_200,
+            PlayerMovementKind::Renewal,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert_eq!(rises[0].kind, RiseKind::RenewalRaise);
+        assert_eq!(rises[0].weekly_added, 200);
+        assert!(rises[0].broke_the_rule());
+    }
+
+    /// Given the picture one day leaves
+    /// When the next day changes nothing
+    /// Then the watch reports nothing: yesterday's signing is not reported twice.
+    #[test]
+    fn a_rise_is_reported_on_its_day_only() {
+        let mut game = game(1_000, -5);
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+        assert_eq!(watch.after_day(&game).len(), 1);
+        next_day(&mut game);
+
+        assert!(watch.after_day(&game).is_empty());
+    }
+
+    /// Given the historical failing run's season series in the observer
+    /// When the run is judged
+    /// Then it is a systemic failure, and a healthy series is not: the verdict the acceptance
+    /// command exits on.
+    #[test]
+    fn the_observer_calls_the_historical_collapse_a_systemic_failure_and_a_healthy_run_not() {
+        let mut health = EconomicHealth::new(&game(5_000, 100_000));
+        health.books = (0..10)
+            .map(|i| SeasonBooks {
+                season: i as u32 + 1,
+                clubs: 440,
+                debt_clubs: [0, 0, 2, 37, 121, 184, 221, 247, 277, 297][i],
+                median_wage_ratio: [1.00, 1.12, 1.30, 1.49, 1.72, 1.89, 2.14, 2.40, 2.84, 3.16][i],
+                system_cash: 4_000_000_000 - i as i64 * 1_000_000_000,
+                wages_to_recurring_income: 0.5,
+                persistent_loss_clubs: 0,
+            })
+            .collect();
+        assert!(health.is_systemic_failure());
+        assert!(health.verdict_line().contains("FAIL"));
+
+        health.books = (0..10)
+            .map(|i| SeasonBooks {
+                season: i as u32 + 1,
+                clubs: 440,
+                debt_clubs: 0,
+                median_wage_ratio: 1.0,
+                system_cash: 4_000_000_000 + i as i64 * 1_000_000_000,
+                wages_to_recurring_income: 0.5,
+                persistent_loss_clubs: 0,
+            })
+            .collect();
+        assert!(!health.is_systemic_failure());
+        assert!(health.verdict_line().contains("PASS"));
     }
 }

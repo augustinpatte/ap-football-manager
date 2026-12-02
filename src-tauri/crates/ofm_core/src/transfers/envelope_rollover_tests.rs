@@ -387,3 +387,83 @@ fn the_bid_projection_shows_what_the_agreed_deal_holds() {
         "the reservation and the new fee both come off the budget, once"
     );
 }
+
+/// Given a buyer whose recurring income would hold the board's 20 % ceiling below its 15 %-of-cash
+///       allowance, and a purchase agreed before the rollover
+/// When the board renews the envelope and the registration day comes
+/// Then the ceiling bounds only the new discretionary part: the budget is the ceiling plus what the
+///      deal reserved, the deal registers, and what the club can spend afterwards is the ceiling.
+#[test]
+fn the_revenue_ceiling_binds_the_discretionary_envelope_and_not_the_carried_reservation() {
+    use domain::finance::CashKind;
+    const WEEKLY_INCOME: i64 = 40_000;
+    let mut game = game_with_agreed_deals(1, serde_json::json!({}));
+    let today = game.clock.current_date.date_naive();
+    for week in 1..=52 {
+        crate::finances::journal::post(
+            &mut game,
+            BUYER,
+            WEEKLY_INCOME,
+            CashKind::Matchday,
+            today - chrono::Duration::days(week * 7),
+        )
+        .expect("the matchday income posts");
+    }
+    let ceiling = 52 * WEEKLY_INCOME * crate::transfer_envelope::REVENUE_CEILING_PCT / 100;
+    let cash = buyer(&game).finance;
+    assert!(
+        crate::transfer_envelope::cash_allowance(cash - FEE as i64) > ceiling,
+        "the fixture's cash allowance is above the ceiling, so the ceiling is what binds"
+    );
+
+    the_board_renews_the_envelope(&mut game);
+
+    assert_eq!(buyer(&game).transfer_budget, ceiling + FEE as i64);
+    registration_day(&mut game);
+    assert_eq!(
+        offer_status(&game, "target-0"),
+        TransferOfferStatus::Accepted
+    );
+    assert_eq!(buyer(&game).finance, cash - FEE as i64);
+    assert_eq!(
+        buyer(&game).transfer_budget,
+        ceiling,
+        "after the fee is charged once, the club holds exactly the ceiling"
+    );
+}
+
+/// Given a deal carried over one rollover that then falls through, and a second rollover
+/// When the board renews the envelope again
+/// Then the reservation is gone: the club holds only the discretionary envelope, so a failed or
+///      cancelled deal gives at most one fee of extra budget, once, and cannot be repeated by
+///      cancelling and agreeing again across years.
+#[test]
+fn a_deal_that_falls_through_does_not_carry_its_reservation_into_the_next_rollover() {
+    let mut game = game_with_agreed_deals(1, serde_json::json!({}));
+    the_board_renews_the_envelope(&mut game);
+    assert_eq!(
+        buyer(&game).transfer_budget,
+        new_allowance(FEE as i64) + FEE as i64
+    );
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "target-0")
+        .unwrap()
+        .transfer_offers[0]
+        .status = TransferOfferStatus::Withdrawn;
+    registration_day(&mut game);
+    assert_eq!(
+        buyer(&game).transfer_budget,
+        new_allowance(FEE as i64) + FEE as i64,
+        "the one bounded cost: the released reservation stays until the next renewal"
+    );
+
+    the_board_renews_the_envelope(&mut game);
+
+    assert_eq!(
+        buyer(&game).transfer_budget,
+        new_allowance(0),
+        "the next renewal sets the budget to the discretionary envelope alone"
+    );
+    assert_eq!(buyer(&game).finance, CASH, "no money moved");
+}
