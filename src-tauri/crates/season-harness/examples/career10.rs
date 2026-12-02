@@ -1103,6 +1103,23 @@ fn main() {
         }
         world.build().expect("generated world builds")
     };
+    // The scope the new-game screen writes when every region and competition is ticked: the same
+    // set of competitions as `--everything`, but listed, not left empty (which the game reads as
+    // "unscoped"). FINAL15 A2 compares the two representations.
+    if flag("--explicit-everything") {
+        game.active_competition_ids = game
+            .competitions
+            .iter()
+            .map(|competition| competition.id.clone())
+            .collect();
+        game.active_region_ids = game
+            .competitions
+            .iter()
+            .filter_map(|competition| competition.region_id.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+    }
     let startup = started.elapsed().as_secs_f64();
     let user = game.manager.team_id.clone().unwrap_or_default();
     let user_name = game
