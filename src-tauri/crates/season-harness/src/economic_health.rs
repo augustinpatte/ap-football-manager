@@ -426,6 +426,8 @@ pub struct EconomicHealth {
     season_over_budget: BTreeMap<RiseKind, (usize, i64)>,
     /// Hard-invariant breaches this season, and the first of the run for the log.
     pub violations: Vec<WageRise>,
+    /// Every breach of the run, counted as they happen (the per-season list above is drained).
+    pub breaches_total: usize,
     pub first_events: Vec<WageRise>,
     previous_loss_clubs: HashSet<String>,
     lines: Vec<(u32, String)>,
@@ -444,6 +446,7 @@ impl EconomicHealth {
             season_rises: BTreeMap::new(),
             season_over_budget: BTreeMap::new(),
             violations: Vec::new(),
+            breaches_total: 0,
             first_events: Vec::new(),
             previous_loss_clubs: HashSet::new(),
             lines: Vec::new(),
@@ -547,7 +550,7 @@ impl EconomicHealth {
             format!(
                 "econ_verdict|PASS seasons={} total_breaches={}",
                 self.books.len(),
-                self.violations.len()
+                self.breaches_total
             )
         } else {
             let reasons = found
@@ -575,6 +578,7 @@ impl SeasonObserver for EconomicHealth {
                 if self.first_events.len() < FIRST_EVENTS_KEPT {
                     self.first_events.push(rise.clone());
                 }
+                self.breaches_total += 1;
                 self.violations.push(rise);
             }
         }
