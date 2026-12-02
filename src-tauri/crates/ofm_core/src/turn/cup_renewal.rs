@@ -113,8 +113,7 @@ fn settle_continental_fields(game: &mut Game) {
     for index in 0..game.competitions.len() {
         let competition = &game.competitions[index];
         if crate::league_phase::rules_of(competition).is_some()
-            && crate::league_phase::edition_was_played(competition)
-            && crate::league_phase::edition_is_finished(competition)
+            && crate::league_phase::edition_is_completed(competition)
             && let Err(failure) = archive_completed_edition(&mut game.edition_archive, competition)
         {
             warn!(
@@ -164,7 +163,7 @@ pub(crate) fn renew_finished_league_phases(game: &mut Game, today: &str) -> usiz
     let today_start = earliest_start - Days::new(BREAK_BETWEEN_EDITIONS_DAYS);
     let any_due = game.competitions.iter().any(|competition| {
         crate::league_phase::rules_of(competition).is_some()
-            && crate::league_phase::edition_is_finished(competition)
+            && crate::league_phase::edition_is_renewable(competition)
             && next_edition_is_near(competition, &game.clock, today_start, earliest_start)
     });
     if !any_due {
@@ -181,7 +180,7 @@ pub(crate) fn renew_finished_league_phases(game: &mut Game, today: &str) -> usiz
     for index in 0..game.competitions.len() {
         let competition = &game.competitions[index];
         if crate::league_phase::rules_of(competition).is_none()
-            || !crate::league_phase::edition_is_finished(competition)
+            || !crate::league_phase::edition_is_renewable(competition)
             || !next_edition_is_near(competition, &game.clock, today_start, earliest_start)
         {
             continue;
@@ -265,6 +264,7 @@ pub(crate) fn retry_unmade_league_phases(game: &mut Game, today: &str) -> usize 
             && competition.league_phase.as_ref().is_some_and(|state| {
                 state.stage == domain::league_phase::CompetitionStage::Created
                     && state.draw_error.is_some()
+                    && state.draw_attempts < crate::league_phase::MAX_DRAW_ATTEMPTS
             });
         if !unmade || competition.season_start_month == 0 {
             continue;

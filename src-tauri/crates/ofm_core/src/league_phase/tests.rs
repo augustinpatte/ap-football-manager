@@ -239,7 +239,7 @@ fn a_full_edition_reaches_one_champion() {
         assert_eq!(counts, vec![8, 8, 4, 2, 1]);
         let the_final = state.ties_of(KnockoutStage::Final).next().unwrap();
         assert_eq!(state.champion_id.as_deref(), the_final.winner_id());
-        assert!(edition_is_finished(&league));
+        assert!(edition_is_completed(&league));
         let outcome = state.outcome.as_ref().unwrap();
         let mut routes: Vec<&String> = outcome
             .direct
@@ -475,7 +475,7 @@ fn a_failed_draw_is_an_error_not_a_calendar() {
     );
     // Never started, so renewable: the daily renewal retries the draw instead of leaving the
     // competition dead for the career.
-    assert!(edition_is_finished(&league));
+    assert!(edition_is_completed(&league));
 }
 
 /// Given a draw that was refused and is retried by the daily renewal

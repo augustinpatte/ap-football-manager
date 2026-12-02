@@ -76,6 +76,52 @@ pub fn regenerate_for_season(
     season: u32,
     start: DateTime<Utc>,
 ) -> Result<(), BuildError> {
+    // Read before the edition is cleared: an edition that was never played and is being replaced by
+    // a later season's is recorded as missed, and every earlier record is carried forward.
+    let missed = missed_editions_after(league, season);
+    let built = build_edition(league, field, season, start);
+    if !missed.is_empty()
+        && let Some(state) = league.league_phase.as_mut()
+    {
+        state.missed_editions = missed;
+    }
+    built
+}
+
+/// The editions this competition has never played: those already recorded, plus the one being
+/// replaced when it was refused (or never drawn) and a later season now takes its place. A retry
+/// of the same season is not a miss: that edition is still awaiting its opener.
+fn missed_editions_after(league: &League, season: u32) -> Vec<domain::league_phase::MissedEdition> {
+    let Some(state) = league.league_phase.as_ref() else {
+        return Vec::new();
+    };
+    let mut missed = state.missed_editions.clone();
+    let never_played = league.fixtures.is_empty() && state.stage == CompetitionStage::Created;
+    if never_played && league.season < season {
+        log::error!(
+            "[league-phase] {} season {} was never played ({}); season {season} replaces it",
+            league.id,
+            league.season,
+            state.draw_error.as_deref().unwrap_or("never drawn")
+        );
+        missed.push(domain::league_phase::MissedEdition {
+            season: league.season,
+            reason: state
+                .draw_error
+                .clone()
+                .unwrap_or_else(|| "none".to_string()),
+            draw_attempts: state.draw_attempts,
+        });
+    }
+    missed
+}
+
+fn build_edition(
+    league: &mut League,
+    field: &Field,
+    season: u32,
+    start: DateTime<Utc>,
+) -> Result<(), BuildError> {
     league.season = season;
     // Read before the edition is cleared: how many times this one has already been refused.
     let attempts = league
@@ -330,6 +376,12 @@ fn league_fixtures(
     fixtures
 }
 
+/// Draws one edition may have refused before the daily retry gives up on it. A refusal draws from a
+/// new stream each time, so retries are not repeats, but they are not endless either: after this
+/// many the edition stays refused (its error kept, a miss recorded when the next season replaces
+/// it) instead of searching every day until its opener.
+pub const MAX_DRAW_ATTEMPTS: u32 = 30;
+
 /// Draws every league-phase edition a freshly built game holds undrawn, and returns how many it
 /// drew.
 ///
@@ -375,17 +427,74 @@ pub fn draw_pending_editions(game: &mut crate::game::Game) -> usize {
     drawn
 }
 
-/// Whether an edition is over and may be renewed: it has a champion, or it never started (no
-/// fixtures: not drawn yet, or its draw was refused). An edition in the middle of any stage is not
-/// finished, whatever its fixtures say.
-pub fn edition_is_finished(league: &League) -> bool {
-    match &league.league_phase {
-        Some(state) => {
-            (state.stage == CompetitionStage::Completed && state.champion_id.is_some())
-                || (state.stage == CompetitionStage::Created && league.fixtures.is_empty())
+/// Where an edition is in its life. The six states the renewal and the checks must never confuse:
+/// an edition that was never drawn or whose draw was refused is **not** a completed one, whatever a
+/// predicate that only asks "may it be renewed?" says. (There is no "cancelled" state in the model:
+/// an edition is renewed past, and the miss is recorded in `LeaguePhaseState::missed_editions`.)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditionPhase {
+    /// No fixtures and no draw attempted yet (a freshly built or freshly renewed shell).
+    NotDrawn,
+    /// No fixtures: the draw was refused and says why in `draw_error`; the daily retry has it.
+    DrawRefused,
+    /// Drawn and dated, no match played.
+    Scheduled,
+    /// Between the first match and the final.
+    InProgress,
+    /// Played to a final with a champion.
+    Completed,
+}
+
+pub fn edition_phase(league: &League) -> EditionPhase {
+    let Some(state) = &league.league_phase else {
+        return if league.fixtures.is_empty() {
+            EditionPhase::NotDrawn
+        } else {
+            EditionPhase::InProgress
+        };
+    };
+    match state.stage {
+        CompetitionStage::Created if league.fixtures.is_empty() => {
+            if state.draw_error.is_some() {
+                EditionPhase::DrawRefused
+            } else {
+                EditionPhase::NotDrawn
+            }
         }
-        None => league.fixtures.is_empty(),
+        CompetitionStage::Created | CompetitionStage::LeaguePhaseScheduled => {
+            EditionPhase::Scheduled
+        }
+        CompetitionStage::Completed if state.champion_id.is_some() => EditionPhase::Completed,
+        _ => EditionPhase::InProgress,
     }
+}
+
+/// Whether an edition with no fixtures has outlived its authored opener: it can no longer be
+/// drawn for its own season, so it is a missed edition, not one still awaiting its opening date.
+/// Before the opener the same edition is merely waiting for its (retried) draw.
+pub fn edition_has_missed_its_opener(league: &League, today: DateTime<Utc>) -> bool {
+    matches!(
+        edition_phase(league),
+        EditionPhase::NotDrawn | EditionPhase::DrawRefused
+    ) && crate::end_of_season::season_calendar::authored_opener(league, league.season)
+        .is_some_and(|opener| opener < today)
+}
+
+/// Whether the edition was played to a champion. The strict question: a zero-fixture edition is
+/// never completed, so this is the one a completion invariant must read.
+pub fn edition_is_completed(league: &League) -> bool {
+    edition_phase(league) == EditionPhase::Completed
+}
+
+/// Whether an edition may be replaced by the next one: it is completed, or it never started (not
+/// drawn yet, or its draw was refused) and so has nothing to lose. An edition in the middle of any
+/// stage is not renewable, whatever its fixtures say. This says nothing about *success*: renewing
+/// past a never-played edition is recorded as a missed edition by `regenerate_for_season`.
+pub fn edition_is_renewable(league: &League) -> bool {
+    matches!(
+        edition_phase(league),
+        EditionPhase::Completed | EditionPhase::NotDrawn | EditionPhase::DrawRefused
+    )
 }
 
 /// Whether any league-phase competition is in the middle of an edition (drawn and begun, not yet
@@ -418,6 +527,8 @@ pub fn rules_of(league: &League) -> Option<&LeaguePhaseRules> {
         .flatten()
 }
 
+#[cfg(test)]
+mod draw_stress_tests;
 #[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]

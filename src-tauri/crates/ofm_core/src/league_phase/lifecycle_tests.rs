@@ -91,7 +91,7 @@ fn an_unfinished_edition_is_never_archived() {
             Err(CompletionFailure::UnfinishedFixtures)
         );
         assert!(archive.is_empty());
-        assert!(!edition_is_finished(league));
+        assert!(!edition_is_renewable(league));
     }
 }
 
@@ -608,7 +608,7 @@ fn a_refused_draw_is_retried_once_the_world_can_draw() {
         CompetitionStage::Created
     );
     assert!(
-        edition_is_finished(&refused),
+        edition_is_renewable(&refused),
         "a never-started edition is renewable"
     );
     let mut game = world_with(refused);
@@ -716,5 +716,173 @@ fn a_renewed_edition_joins_the_scope_of_the_manager_whose_club_is_in_it() {
             .contains(&game.competitions[0].id),
         "the manager's competitions are {:?}",
         game.active_competition_ids
+    );
+}
+
+fn undrawable_field() -> Field {
+    let mut field = field(1);
+    for club in field.seeding.clone() {
+        field.associations.insert(club, "one-association".into());
+    }
+    field
+}
+
+fn opening(year: i32) -> chrono::DateTime<Utc> {
+    chrono::TimeZone::with_ymd_and_hms(&Utc, year, 9, 1, 0, 0, 0).unwrap()
+}
+
+/// Given an edition at each point of its life
+/// When its phase is read
+/// Then each is in exactly one of the five phases, only a played-out edition with a champion is
+///      completed, and a never-played one (not drawn, or refused) is renewable but never completed.
+#[test]
+fn an_edition_is_in_exactly_one_phase_and_only_a_champion_completes_it() {
+    let not_drawn = competition(profiles::champions_league_2026());
+    let mut refused = competition(profiles::champions_league_2026());
+    regenerate_for_season(&mut refused, &undrawable_field(), 2026, opening(2026)).unwrap_err();
+    let scheduled = drawn(profiles::champions_league_2026(), 40);
+    let mut playing = drawn(profiles::champions_league_2026(), 41);
+    super::tests::play(&mut playing, 0, None);
+    let done = finished(42);
+
+    let phases = [&not_drawn, &refused, &scheduled, &playing, &done].map(edition_phase);
+    assert_eq!(
+        phases,
+        [
+            EditionPhase::NotDrawn,
+            EditionPhase::DrawRefused,
+            EditionPhase::Scheduled,
+            EditionPhase::InProgress,
+            EditionPhase::Completed
+        ]
+    );
+    let completed = [&not_drawn, &refused, &scheduled, &playing, &done].map(edition_is_completed);
+    assert_eq!(completed, [false, false, false, false, true]);
+    let renewable = [&not_drawn, &refused, &scheduled, &playing, &done].map(edition_is_renewable);
+    assert_eq!(renewable, [true, true, false, false, true]);
+}
+
+/// Given an edition whose draw was refused
+/// When its own season is retried, and when a later season replaces it
+/// Then the retry is not a miss (the edition still awaits its opener), the replacement records the
+///      season as missed with the refusal's reason, and the record survives every later renewal.
+#[test]
+fn an_edition_renewed_past_without_being_played_is_recorded_as_missed() {
+    let mut league = competition(profiles::champions_league_2026());
+    regenerate_for_season(&mut league, &undrawable_field(), 2026, opening(2026)).unwrap_err();
+
+    regenerate_for_season(&mut league, &undrawable_field(), 2026, opening(2026)).unwrap_err();
+    assert!(
+        league
+            .league_phase
+            .as_ref()
+            .unwrap()
+            .missed_editions
+            .is_empty()
+    );
+
+    regenerate_for_season(&mut league, &field(3), 2027, opening(2027)).unwrap();
+    let missed = league
+        .league_phase
+        .as_ref()
+        .unwrap()
+        .missed_editions
+        .clone();
+    assert_eq!(missed.len(), 1);
+    assert_eq!(missed[0].season, 2026);
+    assert_eq!(missed[0].draw_attempts, 2);
+    assert!(missed[0].reason.contains("draw"), "{}", missed[0].reason);
+
+    // A played edition replaced by the next is not a miss; a refused one after it is, and both stay.
+    regenerate_for_season(&mut league, &undrawable_field(), 2028, opening(2028)).unwrap_err();
+    regenerate_for_season(&mut league, &field(4), 2029, opening(2029)).unwrap();
+    let seasons: Vec<u32> = league
+        .league_phase
+        .as_ref()
+        .unwrap()
+        .missed_editions
+        .iter()
+        .map(|missed| missed.season)
+        .collect();
+    assert_eq!(seasons, [2026, 2028]);
+}
+
+/// Given a refused edition before and after its authored opener
+/// When it is asked whether it has missed its opener
+/// Then before it, it is awaiting a retried draw; after it, it has missed its opener.
+#[test]
+fn a_refused_edition_awaits_its_opener_and_then_has_missed_it() {
+    let mut league = competition(profiles::champions_league_2026());
+    league.season_start_month = 9;
+    league.season_start_day = 1;
+    regenerate_for_season(&mut league, &undrawable_field(), 2026, opening(2026)).unwrap_err();
+
+    let before = chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 8, 20, 0, 0, 0).unwrap();
+    let after = chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 9, 10, 0, 0, 0).unwrap();
+    assert!(!edition_has_missed_its_opener(&league, before));
+    assert!(edition_has_missed_its_opener(&league, after));
+}
+
+/// Given a refused edition that has already been refused the most times the daily retry allows
+/// When the daily retry runs
+/// Then it does not draw again: the search is bounded, never one every day until the opener.
+#[test]
+fn the_daily_retry_stops_after_its_bound() {
+    let mut game = world_with(competition(profiles::champions_league_2026()));
+    game.competitions[0].season_start_month = 9;
+    game.competitions[0].season_start_day = 1;
+    game.competitions[0].season = 2027;
+    regenerate_for_season(
+        &mut game.competitions[0],
+        &undrawable_field(),
+        2027,
+        opening(2027),
+    )
+    .unwrap_err();
+    game.competitions[0]
+        .league_phase
+        .as_mut()
+        .unwrap()
+        .draw_attempts = MAX_DRAW_ATTEMPTS;
+    let before = serde_json::to_string(&game.competitions[0]).unwrap();
+
+    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-06-11");
+
+    assert_eq!(retried, 0);
+    assert_eq!(
+        serde_json::to_string(&game.competitions[0]).unwrap(),
+        before
+    );
+}
+
+/// Given an edition whose draw was refused, saved and loaded again
+/// When the daily retry runs before its opener, with a field that can now be drawn
+/// Then the reloaded edition is drawn: a failed draw survives a save, with its error and its count.
+#[test]
+fn a_refused_draw_survives_a_save_and_is_retried_after_the_reload() {
+    let mut game = world_with(competition(profiles::champions_league_2026()));
+    game.competitions[0].season_start_month = 9;
+    game.competitions[0].season_start_day = 1;
+    regenerate_for_season(
+        &mut game.competitions[0],
+        &undrawable_field(),
+        2027,
+        opening(2027),
+    )
+    .unwrap_err();
+    let saved = serde_json::to_string(&game.competitions[0]).unwrap();
+    game.competitions[0] = serde_json::from_str(&saved).unwrap();
+    let state = game.competitions[0].league_phase.as_ref().unwrap();
+    assert_eq!(state.draw_attempts, 1);
+    assert!(state.draw_error.is_some());
+    game.competitions[0].participant_ids = field(1).seeding;
+
+    let retried = crate::turn::cup_renewal::retry_unmade_league_phases(&mut game, "2027-06-11");
+
+    assert_eq!(retried, 1);
+    assert_eq!(game.competitions[0].fixtures.len(), 144);
+    assert_eq!(
+        edition_phase(&game.competitions[0]),
+        EditionPhase::Scheduled
     );
 }

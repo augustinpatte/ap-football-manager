@@ -99,7 +99,7 @@ pub fn is_regenerated_at_rollover(competition: &League) -> bool {
             is_cup_edition_finished(competition)
         }
         CompetitionFormat::LeaguePhaseAndKnockout => {
-            crate::league_phase::edition_is_finished(competition)
+            crate::league_phase::edition_is_renewable(competition)
         }
     }
 }

@@ -16,8 +16,11 @@
 use domain::league_phase::{LeaguePhaseRules, PotAdjustment};
 use std::collections::BTreeMap;
 
-/// Trades tried before the field is given back to the draw as it stands.
-const MAX_TRADES: usize = 6;
+/// Trades tried before the field is given back to the draw as it stands. A field whose ranking
+/// clusters several associations into the same pots (a real coefficient order does, the strongest
+/// associations being the strongest clubs) can need a trade for every crowded pot; the bound keeps
+/// the clubs near the ranking they earned, and a field that needs more is genuinely unfit.
+const MAX_TRADES: usize = 12;
 
 /// Pot-block violations: for each association, each pair of pots `(from, to)`, how many clubs it
 /// has in `from` beyond the room the other clubs of `to` leave it. The same condition
@@ -101,40 +104,39 @@ pub fn relax(
         if before == 0 {
             return (current, trades);
         }
-        // Every pot holding an association's clubs, each way it could shed one.
+        // Every exchange of two clubs of different associations between neighbouring pots: the
+        // one that leaves the fewest violations wins, the smallest displacement in rank breaking
+        // ties. Not only the clubs nearest a boundary: a pot crowded by one association may only
+        // be relieved by a club that is further from the boundary but sits among a neighbour's
+        // gaps, and the nearest-club rule left such fields undrawable.
         let mut best: Option<(usize, usize, Vec<String>, PotAdjustment)> = None;
-        let mut associations_here: Vec<&str> = current
-            .iter()
-            .filter_map(|club| associations.get(club).map(String::as_str))
-            .collect();
-        associations_here.sort_unstable();
-        associations_here.dedup();
-        for association in associations_here {
-            for pot in 0..pot_count {
-                for neighbour in [pot.wrapping_sub(1), pot + 1] {
-                    if neighbour >= pot_count {
+        let of = |club: &String| associations.get(club).map_or("", String::as_str);
+        for pot in 0..pot_count.saturating_sub(1) {
+            for upper in pot * pot_size..(pot + 1) * pot_size {
+                for lower in (pot + 1) * pot_size..(pot + 2) * pot_size {
+                    if of(&current[upper]) == of(&current[lower]) {
                         continue;
                     }
-                    let Some((traded, adjustment)) = trade(
-                        &current,
-                        pot_size,
-                        associations,
-                        association,
-                        pot,
-                        neighbour,
-                    ) else {
-                        continue;
-                    };
+                    let mut traded = current.clone();
+                    traded.swap(upper, lower);
                     let after = violations(&traded, pot_size, associations);
                     if after >= before {
                         continue;
                     }
-                    let displacement = current.iter().zip(&traded).filter(|(a, b)| a != b).count();
+                    // Reading from the boundary: the displacement is how far both clubs travel.
+                    let displacement = (lower - upper) * 2;
                     let key = (after, displacement);
                     if best
                         .as_ref()
                         .is_none_or(|(held, moved, ..)| key < (*held, *moved))
                     {
+                        // The club that sheds is the one of the more crowded association.
+                        let adjustment = PotAdjustment {
+                            moved_club_id: current[upper].clone(),
+                            exchanged_club_id: current[lower].clone(),
+                            from_pot: pot as u8,
+                            to_pot: (pot + 1) as u8,
+                        };
                         best = Some((after, displacement, traded, adjustment));
                     }
                 }
@@ -155,6 +157,10 @@ pub fn relax(
 
 /// Trades tried after a refused draw, on top of the ones [`relax`] made.
 pub(super) const MAX_ESCALATING_TRADES: usize = 4;
+
+/// Every trade one edition's pots may carry in all: the relaxation's and the escalation's.
+#[cfg(test)]
+pub(super) const MAX_TRADES_IN_TOTAL: usize = MAX_TRADES + MAX_ESCALATING_TRADES;
 
 /// One more trade for pots that [`relax`] left alone because they pass the pot-level counts, when the
 /// draw was refused all the same (`searchExhausted`: no draw was found from any of its restarts). The

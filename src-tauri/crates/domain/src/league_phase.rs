@@ -478,6 +478,21 @@ pub struct LeaguePhaseState {
     /// pots stand as ranked, which is every normal edition. See `ofm_core::league_phase::pots`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pot_adjustments: Vec<PotAdjustment>,
+    /// Earlier editions of this competition that were never played because their draw was
+    /// refused (or never made) until their opener had passed. Kept for good, so a competition
+    /// that vanished for a season is a recorded fact and a failed check, not a silent gap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missed_editions: Vec<MissedEdition>,
+}
+
+/// An edition that was renewed past without ever being drawn and played.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MissedEdition {
+    pub season: u32,
+    /// The translation key of the last refusal, or `none` when no draw was ever attempted.
+    pub reason: String,
+    /// How many draws were refused before the edition's opener passed.
+    pub draw_attempts: u32,
 }
 
 fn is_zero(value: &u32) -> bool {
@@ -667,6 +682,11 @@ mod tests {
                 from_pot: 0,
                 to_pot: 1,
             }],
+            missed_editions: vec![MissedEdition {
+                season: 2030,
+                reason: "be.error.leaguePhase.draw.searchExhausted".into(),
+                draw_attempts: 30,
+            }],
         };
 
         let back: LeaguePhaseState =
@@ -697,6 +717,32 @@ mod tests {
         assert!(state.pot_adjustments.is_empty());
         let written = serde_json::to_value(&state).unwrap();
         assert!(written.get("pot_adjustments").is_none());
+    }
+
+    /// Given a league-phase state saved before missed editions were recorded
+    /// When it is loaded and written again
+    /// Then it has none and writes no key, and a recorded miss survives the round trip.
+    #[test]
+    fn a_state_saved_before_missed_editions_loads_and_a_recorded_one_survives() {
+        let old = serde_json::json!({"stage": "Created", "draw_seed": 3});
+        let state: LeaguePhaseState = serde_json::from_value(old).unwrap();
+        assert!(state.missed_editions.is_empty());
+        assert!(
+            serde_json::to_value(&state)
+                .unwrap()
+                .get("missed_editions")
+                .is_none()
+        );
+
+        let mut missed = state;
+        missed.missed_editions.push(MissedEdition {
+            season: 2031,
+            reason: "be.error.leaguePhase.draw.searchExhausted".into(),
+            draw_attempts: 30,
+        });
+        let back: LeaguePhaseState =
+            serde_json::from_value(serde_json::to_value(&missed).unwrap()).unwrap();
+        assert_eq!(back.missed_editions, missed.missed_editions);
     }
 
     /// Given a competition saved before the league phase existed

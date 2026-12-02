@@ -25,6 +25,10 @@ type DayRule = fn(&Game) -> Vec<String>;
 type RolloverRule = fn(&Snapshot, &Game, &EndOfSeasonSummary) -> Vec<String>;
 
 const EVERY_DAY: &[(&str, DayRule)] = &[
+    (
+        "continental-editions-are-played",
+        continental_editions_are_played,
+    ),
     ("fixture-ids-unique", fixture_ids_unique),
     (
         "league-pairings-not-duplicated",
@@ -99,6 +103,46 @@ impl Snapshot {
             history_len,
         }
     }
+}
+
+/// Given a league-phase competition
+/// When an earlier edition of it was renewed past without ever being drawn and played, or this one
+///      has no fixtures although its authored opener has passed
+/// Then each is a fault: a competition with no fixtures is never a completed one, and a refused
+///      draw is never a season that quietly did not happen.
+pub fn continental_editions_are_played(game: &Game) -> Vec<String> {
+    let mut faults = Vec::new();
+    for competition in &game.competitions {
+        if ofm_core::league_phase::rules_of(competition).is_none() {
+            continue;
+        }
+        for missed in competition
+            .league_phase
+            .iter()
+            .flat_map(|state| &state.missed_editions)
+        {
+            faults.push(format!(
+                "{} season {} was never played ({}, {} draws refused)",
+                competition.id, missed.season, missed.reason, missed.draw_attempts
+            ));
+        }
+        if ofm_core::league_phase::edition_has_missed_its_opener(
+            competition,
+            game.clock.current_date,
+        ) {
+            faults.push(format!(
+                "{} season {} has no fixtures although its opener has passed ({})",
+                competition.id,
+                competition.season,
+                competition
+                    .league_phase
+                    .as_ref()
+                    .and_then(|state| state.draw_error.as_deref())
+                    .unwrap_or("never drawn")
+            ));
+        }
+    }
+    faults
 }
 
 fn is_domestic_table(competition: &League) -> bool {
