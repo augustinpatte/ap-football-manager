@@ -34,6 +34,7 @@ use domain::stats::StatsState;
 use ofm_core::end_of_season::{self, EndOfSeasonSummary, is_season_complete};
 use ofm_core::game::Game;
 use season_harness::driver::{RunOptions, SeasonObserver, play_day, roll_season_over};
+use season_harness::economic_health::EconomicHealth;
 use season_harness::fingerprint::{fingerprint, first_difference};
 use season_harness::fm24::{build_fm24_career, world_path_from_env};
 use season_harness::invariants::Invariants;
@@ -1142,6 +1143,7 @@ fn main() {
     let mut invariants = Invariants::new(&game);
     let mut lifecycle = Lifecycle::new(&game);
     let mut probe = Probe::new(&game, log.clone());
+    let mut health = EconomicHealth::new(&game);
     probe.opening(&game);
     let options = RunOptions::seasons(seasons);
 
@@ -1154,7 +1156,10 @@ fn main() {
                 log.violation(season, "the season did not complete within the day cap");
                 break;
             }
-            let mut watch = (&mut invariants, &mut (&mut lifecycle, &mut probe));
+            let mut watch = (
+                &mut invariants,
+                &mut (&mut lifecycle, &mut (&mut probe, &mut health)),
+            );
             if let Err(error) = play_day(&mut game, options, season, day, &mut watch) {
                 log.violation(season, &format!("play_day failed: {error}"));
                 return finish(&log, &invariants, &lifecycle);
@@ -1172,7 +1177,10 @@ fn main() {
                 );
             }
         }
-        let mut watch = (&mut invariants, &mut (&mut lifecycle, &mut probe));
+        let mut watch = (
+            &mut invariants,
+            &mut (&mut lifecycle, &mut (&mut probe, &mut health)),
+        );
         if let Err(error) = roll_season_over(&mut game, options, season, &mut watch) {
             log.violation(season, &format!("rollover failed: {error}"));
             return finish(&log, &invariants, &lifecycle);
@@ -1194,8 +1202,10 @@ fn main() {
             &format!("save_file_mb={:.2}", size as f64 / 1048576.0),
         );
         let _ = end_of_season::is_season_complete(&game);
+        flush_economic_health(&log, &mut health, season);
     }
     finish(&log, &invariants, &lifecycle);
+    report_economic_health(&log, &health);
     println!(
         "C10_DONE {label} total_s={:.1} rollover_s={:?}",
         started.elapsed().as_secs_f64(),
@@ -1276,6 +1286,55 @@ fn save_and_reopen(
     }
     let _ = archived;
     loaded
+}
+
+/// The economic-health lines of the season that just ended, and its hard-invariant breaches.
+fn flush_economic_health(log: &Log, health: &mut EconomicHealth, season: u32) {
+    for (line_season, body) in health.take_lines() {
+        let (kind, rest) = body.split_once('|').unwrap_or(("econ", body.as_str()));
+        log.line(kind, line_season, rest);
+    }
+    let breaches = std::mem::take(&mut health.violations);
+    if !breaches.is_empty() {
+        let added: i64 = breaches.iter().map(|rise| rise.weekly_added).sum();
+        log.violation(
+            season,
+            &format!(
+                "{} unauthorized AI wage increases past the wage budget or in debt (+{added} a week in all)",
+                breaches.len()
+            ),
+        );
+    }
+}
+
+/// The whole run's model-health verdict, and the first decisions that broke the wage rule.
+fn report_economic_health(log: &Log, health: &EconomicHealth) {
+    for rise in &health.first_events {
+        log.line(
+            "wage_breach",
+            0,
+            &format!(
+                "date={} club={} player={} kind={} via={} weekly_added={} bill_before={} wage_budget={} cash={}",
+                rise.date,
+                rise.club_id,
+                rise.player_id,
+                rise.kind.name(),
+                rise.via,
+                rise.weekly_added,
+                rise.bill_before,
+                rise.wage_budget,
+                rise.cash
+            ),
+        );
+    }
+    let verdict = health.verdict_line();
+    let (kind, rest) = verdict
+        .split_once('|')
+        .unwrap_or(("econ_verdict", verdict.as_str()));
+    log.line(kind, 0, rest);
+    if rest.starts_with("FAIL") {
+        log.emit(&format!("C10_ECON_HEALTH|{}|{}", log.label, rest));
+    }
 }
 
 fn finish(log: &Log, invariants: &Invariants, lifecycle: &Lifecycle) {
