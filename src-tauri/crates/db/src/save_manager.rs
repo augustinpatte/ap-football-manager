@@ -1527,6 +1527,53 @@ mod tests {
         assert_eq!(find("sound").ovr, derived);
     }
 
+    /// Given a game whose competitions are listed in the order a world is built in (not the saved order)
+    /// When it is saved and loaded, and, separately, when it is told to list them in the saved order
+    /// Then the two orders are the same: the in-memory comparator and the store's ORDER BY agree, so
+    ///      a career that has not been reloaded behaves like one that has.
+    #[test]
+    fn the_saved_competition_order_is_the_order_a_game_lists_its_competitions_in() {
+        let dir = tempfile::tempdir().unwrap();
+        let saves = dir.path().join("saves");
+        let mut game = sample_game();
+        game.competitions = [
+            ("cup", 5, 2026),
+            ("europe", 2, 2026),
+            ("league-b", 1, 2026),
+            ("league-a", 1, 2026),
+            ("league-old", 1, 2025),
+            ("cup-b", 5, 2027),
+        ]
+        .into_iter()
+        .map(|(id, priority, season)| domain::league::League {
+            id: id.to_string(),
+            name: id.to_string(),
+            priority,
+            season,
+            participant_ids: vec!["team-001".to_string()],
+            ..Default::default()
+        })
+        .collect();
+        let save_id = SaveManager::init(&saves)
+            .unwrap()
+            .create_save(&game, "Career")
+            .unwrap();
+
+        let loaded = SaveManager::init(&saves)
+            .unwrap()
+            .load_game(&save_id)
+            .unwrap();
+        game.list_competitions_in_saved_order();
+
+        let ids = |g: &Game| {
+            g.competitions
+                .iter()
+                .map(|c| c.id.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&game), ids(&loaded));
+    }
+
     /// Given a career whose file has settled (loaded once, so every other backfill is already
     /// written) and whose stored rating is then made stale in the file itself,
     /// When it is loaded and nothing saves it afterwards,

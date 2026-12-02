@@ -124,6 +124,8 @@ pub fn begin_career(
     }
 
     ensure_multi_competition_foundations(game);
+    // The order a reload would give, so the career does not change when it is first saved and opened.
+    game.list_competitions_in_saved_order();
     date_opening_contracts(game, Some(team_id));
     let opening = game.clock.current_date;
 

@@ -487,6 +487,17 @@ impl Game {
             .map(|index| &self.competitions[index])
     }
 
+    /// Lists the competitions in the order a save store reads them back: `priority` ascending, then
+    /// `season` descending, then `name` (`db::repositories::competition_repo::load_competitions`
+    /// sorts by the same three keys). A world is built in the order its definitions came in, a
+    /// reloaded one in this order, and the game's daily sweeps and the screens read "the first
+    /// competition" of the list: a career that had not yet been through a save simulated and showed
+    /// something different from the same career after one (its news, and which competition the
+    /// standings widget took for the manager's), so the order is settled once, when a career begins.
+    pub fn list_competitions_in_saved_order(&mut self) {
+        self.competitions.sort_by(competition_saved_order);
+    }
+
     pub fn primary_competition(&self) -> Option<&League> {
         self.competitions.first().or(self.league.as_ref())
     }
@@ -575,6 +586,14 @@ impl Game {
     }
 }
 
+/// The order a save store lists competitions in; see [`Game::list_competitions_in_saved_order`].
+pub fn competition_saved_order(a: &League, b: &League) -> std::cmp::Ordering {
+    a.priority
+        .cmp(&b.priority)
+        .then_with(|| b.season.cmp(&a.season))
+        .then_with(|| a.name.cmp(&b.name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -606,6 +625,54 @@ mod tests {
     /// When the copy for the screen is made,
     /// Then the copy has none (no screen reads it, and it would ride on every payload) and the game
     /// itself keeps every one: the wire copy is lighter, never the state.
+    /// Given competitions built in the order a world lists them (a cup and the continental
+    ///       competition before the leagues, as an FM24 world does)
+    /// When the game lists them in the saved order
+    /// Then lower priority comes first, a later season before an earlier one, then by name.
+    #[test]
+    fn competitions_are_listed_by_priority_then_latest_season_then_name() {
+        let mut game = game_with_competitions(vec![
+            ("cup", 5, 2026),
+            ("europe", 2, 2026),
+            ("league-b", 1, 2026),
+            ("league-a", 1, 2026),
+            ("league-old", 1, 2025),
+        ]);
+
+        game.list_competitions_in_saved_order();
+
+        let ids: Vec<&str> = game.competitions.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, ["league-a", "league-b", "league-old", "europe", "cup"]);
+    }
+
+    fn game_with_competitions(rows: Vec<(&str, u32, u32)>) -> Game {
+        let mut game = Game::new(
+            GameClock::new(Utc.with_ymd_and_hms(2026, 7, 1, 0, 0, 0).unwrap()),
+            Manager::new(
+                "m".into(),
+                "A".into(),
+                "B".into(),
+                "1980-01-01".into(),
+                "ENG".into(),
+            ),
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+        );
+        game.competitions = rows
+            .into_iter()
+            .map(|(id, priority, season)| League {
+                id: id.to_string(),
+                name: id.to_string(),
+                priority,
+                season,
+                ..Default::default()
+            })
+            .collect();
+        game
+    }
+
     #[test]
     fn the_screens_copy_leaves_out_the_value_basis_and_the_game_keeps_it() {
         let mut game = game_with_only_a_legacy_league();
