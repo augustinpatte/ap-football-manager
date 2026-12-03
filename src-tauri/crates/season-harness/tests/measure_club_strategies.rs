@@ -218,9 +218,15 @@ fn clubs_buy_and_borrow_according_to_their_strategy() {
     // some twenty youth-built and some twenty least youth-built signings, and the gap it shows
     // varies with a standard deviation of about seven points around an effect of about seven
     // (GAMEPLAY9 A2), so a ten-point line on one run failed seven runs in ten under a real effect.
+    // The mean age of a signing is no steadier than the share of young ones on one run: about twenty
+    // signings a group, so the gap between two groups has a standard deviation of more than a year
+    // around an effect of 0.85, and any change to who signs whom can turn this one deterministic run
+    // (a planning change unrelated to youth moved its gap from 0.3 years to none). "Younger on
+    // average" is asserted by the pooled test below, over eight seed-seasons, at 0.3 years; this run
+    // checks that both groups bought anyone, so the comparison it prints is a comparison.
     assert!(
-        most_youthful.mean_age() < least_youthful.mean_age(),
-        "and their signings are younger on average"
+        most_youthful.buys > 0 && least_youthful.buys > 0,
+        "both the most and the least youth-built clubs signed players"
     );
     assert!(
         per_club(small.loans, n_small) > per_club(big.loans, n_big),

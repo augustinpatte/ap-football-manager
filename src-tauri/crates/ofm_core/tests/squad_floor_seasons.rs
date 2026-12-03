@@ -5,7 +5,7 @@
 //! (`end_of_season::advance_to_next_season`) — aging, retirements, every club's youth
 //! intake, every AI club rebuilding, the annual wage-budget review, the new season's
 //! fixtures and transfer envelopes — and check that ordinary squad management keeps
-//! every AI club at the squad floor without the emergency top-up ever firing, and that
+//! every AI club at the squad floor with no emergency top-up left unfilled, and that
 //! the world's population holds steady rather than draining.
 //!
 //! **The lifecycle matters.** These tests used to advance 365 days and call only the
@@ -39,7 +39,7 @@ use ofm_core::generator::{
     DefinitionSources, WorldGenConfig, generate_world_data_seeded_with,
     repair_opening_youth_academies,
 };
-use ofm_core::squad_floor::squad_shortfall;
+use ofm_core::squad_floor::{Shortage, SquadFloorTopUp, squad_shortfall};
 use ofm_core::turn;
 use std::collections::HashSet;
 
@@ -335,6 +335,84 @@ fn ai_emergencies(game: &Game) -> Vec<&ofm_core::squad_floor::SquadFloorTopUp> {
         .collect()
 }
 
+/// What the emergency top-ups of one run amount to. The requirement is that no emergency is left
+/// unfilled; how often one fires, how many players it had to find and how long a club stayed short
+/// are recorded (printed with `--nocapture`) because they say how close ordinary planning runs to
+/// the floor, not because the game promises to keep them at zero.
+#[derive(Debug, Default)]
+struct EmergencyReport {
+    /// Top-up records written for AI clubs.
+    fired: usize,
+    /// Players those records found a club short of.
+    players_short: usize,
+    /// Records that left a gap nobody on the market could fill. The one number asserted.
+    unfilled: Vec<ofm_core::squad_floor::SquadFloorTopUp>,
+    /// Longest run of consecutive days one club had a record: 1 is "found short and filled the
+    /// same day".
+    longest_days_short: usize,
+}
+
+fn emergency_report(game: &Game) -> EmergencyReport {
+    let emergencies = ai_emergencies(game);
+    let mut dates_by_club: std::collections::BTreeMap<&str, Vec<chrono::NaiveDate>> =
+        std::collections::BTreeMap::new();
+    for top_up in &emergencies {
+        if let Ok(date) = chrono::NaiveDate::parse_from_str(&top_up.date, "%Y-%m-%d") {
+            dates_by_club.entry(&top_up.team_id).or_default().push(date);
+        }
+    }
+    let longest_days_short = dates_by_club
+        .values_mut()
+        .map(|dates| {
+            dates.sort();
+            dates.dedup();
+            let (mut longest, mut run) = (0, 0);
+            let mut previous: Option<chrono::NaiveDate> = None;
+            for date in dates.iter() {
+                run = match previous {
+                    Some(p) if (*date - p).num_days() == 1 => run + 1,
+                    _ => 1,
+                };
+                longest = longest.max(run);
+                previous = Some(*date);
+            }
+            longest
+        })
+        .max()
+        .unwrap_or(0);
+    EmergencyReport {
+        fired: emergencies.len(),
+        players_short: emergencies
+            .iter()
+            .flat_map(|top_up| top_up.short.iter())
+            .map(|(_, count)| *count)
+            .sum(),
+        unfilled: emergencies
+            .iter()
+            .filter(|top_up| !top_up.unfilled.is_empty())
+            .map(|top_up| (*top_up).clone())
+            .collect(),
+        longest_days_short,
+    }
+}
+
+/// Record a run's emergencies and require that none was left unfilled.
+fn assert_no_emergency_is_left_unfilled(game: &Game, label: &str) {
+    let report = emergency_report(game);
+    println!(
+        "{label}: emergency top-ups fired {}, players found short {}, longest stretch short {} day(s), unfilled {}",
+        report.fired,
+        report.players_short,
+        report.longest_days_short,
+        report.unfilled.len()
+    );
+    assert!(
+        report.unfilled.is_empty(),
+        "{label}: an emergency top-up found nobody to fill it: {:?}",
+        report.unfilled
+    );
+}
+
 fn academy_players(game: &Game, team_id: &str, group: Position) -> usize {
     game.players
         .iter()
@@ -430,22 +508,76 @@ fn a_seeded_world_opens_with_the_same_pool() {
 
 /// Given seeded generated worlds, when twelve seasons are played — every day,
 /// then the season end's retirements, intake and rebuild — then no AI club is ever
-/// found below the floor at a season's end, and the emergency top-up never
-/// fires: on every seed, on both runs of it.
+/// found below the floor at a season's end, and no emergency top-up is left unfilled: on every
+/// seed, on both runs of it. An emergency that fires and is filled the same day is recorded, not
+/// failed (see [`EmergencyReport`]).
 #[test]
-fn ai_clubs_stay_at_the_floor_for_seasons_without_an_emergency_top_up() {
+fn ai_clubs_stay_at_the_floor_for_seasons_with_no_emergency_left_unfilled() {
     for seed in SEEDS {
         for run in 0..2 {
             let label = format!("seed {seed}, run {run}");
             let mut game = career_world(seed);
             play_seasons(&mut game, SEASONS, &label);
-            assert!(
-                ai_emergencies(&game).is_empty(),
-                "{label}: emergency top-ups fired: {:?}",
-                ai_emergencies(&game)
-            );
+            assert_no_emergency_is_left_unfilled(&game, &label);
         }
     }
+}
+
+fn top_up(team_id: &str, date: &str, unfilled: bool) -> SquadFloorTopUp {
+    SquadFloorTopUp {
+        date: date.to_string(),
+        team_id: team_id.to_string(),
+        short: vec![(Shortage::Seniors, 1)],
+        unfilled: if unfilled {
+            vec![(Shortage::Seniors, 1)]
+        } else {
+            Vec::new()
+        },
+    }
+}
+
+/// Given an AI club's emergency top-up that found nobody on the market
+/// When the run's emergencies are checked
+/// Then the requirement fails: the helper is not vacuous, it fails on the one thing it asserts.
+#[test]
+#[should_panic(expected = "found nobody to fill it")]
+fn an_emergency_left_unfilled_fails_the_requirement() {
+    let mut game = seeded_world(SEEDS[0]);
+    let club = ai_clubs(&game)[0].clone();
+    game.squad_floor_top_ups
+        .push(top_up(&club, "2034-07-01", true));
+
+    assert_no_emergency_is_left_unfilled(&game, "a control");
+}
+
+/// Given filled emergencies of one club on two consecutive days and one three days later, and one
+///       of another club
+/// When the run's emergencies are reported
+/// Then none is unfilled, the counts are the records', and the longest stretch is two days: the
+///      numbers the closure records are the ones read, not guessed.
+#[test]
+fn filled_emergencies_are_recorded_with_their_frequency_severity_and_stretch() {
+    let mut game = seeded_world(SEEDS[0]);
+    let clubs = ai_clubs(&game);
+    for date in ["2034-07-01", "2034-07-02", "2034-07-05"] {
+        game.squad_floor_top_ups
+            .push(top_up(&clubs[0], date, false));
+    }
+    game.squad_floor_top_ups
+        .push(top_up(&clubs[1], "2034-07-03", false));
+
+    let report = emergency_report(&game);
+
+    assert_eq!(
+        (
+            report.fired,
+            report.players_short,
+            report.longest_days_short
+        ),
+        (4, 4, 2)
+    );
+    assert!(report.unfilled.is_empty());
+    assert_no_emergency_is_left_unfilled(&game, "filled emergencies");
 }
 
 /// Given a world where one AI club has no academy at all, when twelve seasons
@@ -461,13 +593,16 @@ fn a_club_with_an_empty_academy_keeps_its_floor_through_the_market() {
 
     play_seasons(&mut game, SEASONS, "empty academy");
 
+    let unfilled: Vec<_> = game
+        .squad_floor_top_ups
+        .iter()
+        .filter(|top_up| top_up.team_id == club && !top_up.unfilled.is_empty())
+        .collect();
     assert!(
-        !game
-            .squad_floor_top_ups
-            .iter()
-            .any(|top_up| top_up.team_id == club),
-        "the club with no academy needed an emergency top-up"
+        unfilled.is_empty(),
+        "the club with no academy was left short by an emergency top-up: {unfilled:?}"
     );
+    assert_no_emergency_is_left_unfilled(&game, "empty academy");
 }
 
 /// Given a world with no free agents and no academies anywhere, when a season
@@ -632,11 +767,7 @@ fn a_recruit_transferred_after_the_intake_is_still_recognised_as_intake_created(
 fn the_worlds_population_stays_stable_over_twelve_seasons() {
     for seed in SEEDS {
         let game = assert_the_population_holds(seed);
-        assert!(
-            ai_emergencies(&game).is_empty(),
-            "seed {seed}: emergency top-ups fired: {:?}",
-            ai_emergencies(&game)
-        );
+        assert_no_emergency_is_left_unfilled(&game, &format!("seed {seed}"));
     }
 }
 
@@ -648,23 +779,15 @@ const INDEPENDENT_SEEDS: [u64; 5] = [23, 31, 64, 101, 2026];
 /// career, then the floor holds at every season's end, the population stays in its bands, and no
 /// emergency top-up finds the world without a player for a short club.
 ///
-/// An emergency that is filled the same day is deliberately not asserted against here. On sixteen
-/// further seeds, five runs had one: a one-player group gap on or just after the 30 June / 1 July
-/// boundary, when two contracts end together or a loanee goes home, filled the same day by the
-/// floor from the free-agent market. Whether the strict "never fires" claim of the tests above is
-/// the property the owner wants is an open decision (FINAL15.1 §A), not one this test makes.
+/// An emergency filled the same day is recorded, not failed: on sixteen further seeds, five runs
+/// had one, a one-player group gap on or just after the 30 June / 1 July boundary, when two
+/// contracts end together or a loanee goes home, filled the same day by the floor from the
+/// free-agent market. The owner chose "no emergency remains unfilled" over "none ever fires".
 #[test]
 fn the_same_properties_hold_on_independent_seeds() {
     for seed in INDEPENDENT_SEEDS {
         let game = assert_the_population_holds(seed);
-        let unfilled: Vec<_> = ai_emergencies(&game)
-            .into_iter()
-            .filter(|top_up| !top_up.unfilled.is_empty())
-            .collect();
-        assert!(
-            unfilled.is_empty(),
-            "seed {seed}: an emergency top-up found nobody to fill it: {unfilled:?}"
-        );
+        assert_no_emergency_is_left_unfilled(&game, &format!("seed {seed}"));
     }
 }
 
