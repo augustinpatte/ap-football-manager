@@ -11,6 +11,22 @@ pub struct SpatialMatchResponse {
     pub home_goals: u8,
     pub away_goals: u8,
     pub events: Vec<engine::MatchEvent>,
+    /// The home side's share of the ball in per cent, as the engine's report measured it. Without
+    /// it the post-match page keeps the pre-match snapshot's 50/50 placeholder for every match.
+    pub home_possession: f64,
+}
+
+impl SpatialMatchResponse {
+    /// The answer for a finalised match: the career after it and the engine's own report.
+    pub(crate) fn of(report: engine::MatchReport, game: Game) -> Self {
+        Self {
+            home_goals: report.home_goals,
+            away_goals: report.away_goals,
+            events: report.events,
+            home_possession: report.home_possession,
+            game,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -85,12 +101,7 @@ pub fn simulate_spatial_match(
         &fixture_id,
         &prepared.replay_json,
     );
-    Ok(SpatialMatchResponse {
-        home_goals: prepared.report.home_goals,
-        away_goals: prepared.report.away_goals,
-        events: prepared.report.events,
-        game: finalized.game,
-    })
+    Ok(SpatialMatchResponse::of(prepared.report, finalized.game))
 }
 
 /// Builds one deterministic M12 replay for the active fixture without applying it.
@@ -143,12 +154,7 @@ pub fn finish_spatial_replay(
         &fixture_id,
         &prepared.replay_json,
     );
-    Ok(SpatialMatchResponse {
-        home_goals: prepared.report.home_goals,
-        away_goals: prepared.report.away_goals,
-        events: prepared.report.events,
-        game: finalized.game,
-    })
+    Ok(SpatialMatchResponse::of(prepared.report, finalized.game))
 }
 
 /// Retrieves a stored replay. Invalid JSON is returned for viewer validation, never re-simulated.
@@ -386,6 +392,37 @@ pub(crate) mod tests {
         assert_eq!((home.len(), away.len()), (11, 11));
         assert!(home.iter().all(|(_, x)| *x <= 52.5));
         assert!(away.iter().all(|(_, x)| *x >= 52.5));
+    }
+
+    /// Given a match the real M12 engine played,
+    /// When the command's answer is built from its report,
+    /// Then the answer carries the possession the engine measured, as the IPC field the
+    /// post-match page reads, instead of leaving the page on the pre-match 50/50.
+    #[test]
+    fn the_answer_carries_the_possession_the_engine_measured() {
+        let state = StateManager::new();
+        state.set_game(game_with_spatial_fixture());
+        prepare_session(&state);
+        let report = prepared_replay(&state).report;
+        let game = state.get_game(|game| game.clone()).expect("active game");
+
+        let answer = super::SpatialMatchResponse::of(report.clone(), game);
+
+        assert_eq!(answer.home_possession, report.home_possession);
+        assert!(
+            (0.0..=100.0).contains(&answer.home_possession) && answer.home_possession != 50.0,
+            "a played match is not exactly 50/50: {}",
+            answer.home_possession
+        );
+        let json = serde_json::to_value(&answer).expect("the answer serialises");
+        assert_eq!(
+            json["home_possession"].as_f64(),
+            Some(report.home_possession)
+        );
+        assert_eq!(
+            json["home_goals"].as_u64(),
+            Some(u64::from(report.home_goals))
+        );
     }
 
     /// Given a complete saved career and an M12 report,

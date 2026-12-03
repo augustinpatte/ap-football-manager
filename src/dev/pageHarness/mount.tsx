@@ -7,7 +7,7 @@ import { changeAppLanguage, type SupportedLanguageCode } from "../../i18n";
 import { STYLE_GUIDE_THEME_KEY, type StyleGuideOptions } from "../styleGuide/styleGuideOptions";
 import { fixtureHandlers, menuHandlers } from "./fixtureAnswers";
 import { gameState } from "./fixture.generated";
-import { createHarnessIpc } from "./harnessIpc";
+import { type CommandHandlers, createHarnessIpc } from "./harnessIpc";
 import { elementsPastEdge } from "./layoutProbe";
 import type { HarnessPage } from "./harnessPage";
 import { handlersForState, type HarnessState } from "./harnessState";
@@ -20,6 +20,24 @@ declare global {
   }
 }
 
+/**
+ * `?postMatchSrc=<url>` names the answer the engine gave to `simulate_spatial_match` for the
+ * fixture career's next match (the ignored test `export_a_real_post_match_answer_of_the_harness_career`
+ * writes it, outside the repository because it carries the whole career). With it, "Quick
+ * simulation" on the match screen reaches the post-match page on a real engine result. Without it
+ * the command stays unanswered, as before.
+ */
+function matchAnswerHandlers(search: string): CommandHandlers {
+  const source = new URLSearchParams(search).get("postMatchSrc");
+  if (!source) return {};
+  return {
+    simulate_spatial_match: () =>
+      fetch(source).then((response) =>
+        response.ok ? response.json() : Promise.reject(new Error(String(response.status))),
+      ),
+  };
+}
+
 /** Mounts `page` on the fixture career with the backend mocked: invoke, events and the window. */
 export async function mountPageHarness(
   root: HTMLElement,
@@ -29,11 +47,10 @@ export async function mountPageHarness(
   state: HarnessState = "populated",
 ): Promise<void> {
   await changeAppLanguage(language);
+  const baseHandlers =
+    page === "mainMenu" ? menuHandlers(options, language) : fixtureHandlers(options, language);
   const ipc = createHarnessIpc(
-    handlersForState(
-      page === "mainMenu" ? menuHandlers(options, language) : fixtureHandlers(options, language),
-      state,
-    ),
+    handlersForState({ ...baseHandlers, ...matchAnswerHandlers(window.location.search) }, state),
   );
   mockWindows("main");
   mockIPC(ipc.handle, { shouldMockEvents: true });

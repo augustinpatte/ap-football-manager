@@ -33,6 +33,9 @@ const flag = (name) => {
 };
 const replayFile = flag("--replay");
 const shots = flag("--shots");
+// A replay from the synthetic fixture world (`home-p6`, ...) names no career player: the check that
+// the line-ups show the career's names does not apply to it; every other check still does.
+const syntheticRoster = args.includes("--synthetic-roster");
 const base = args.find((a) => a.startsWith("http")) ?? "http://localhost:1420";
 if (!replayFile) {
   console.error("--replay <real replay json> is required");
@@ -220,9 +223,9 @@ try {
     } else {
       if (!m.hasCanvas || !m.drawn) problems.push("the pitch canvas is blank");
       if (m.alerts.length) problems.push(`alert on a healthy match: ${m.alerts.join(" | ")}`);
-      if (m.namedPlayers < ROSTER.length - 8)
+      if (!syntheticRoster && m.namedPlayers < ROSTER.length - 8)
         problems.push(`the line-ups name only ${m.namedPlayers} of the replay's roster`);
-      if (m.rawIds.length)
+      if (!syntheticRoster && m.rawIds.length)
         problems.push(`player ids shown instead of names: ${m.rawIds.join(", ")}`);
       if (m.buttonsWithoutName || m.controlsWithoutName)
         problems.push(

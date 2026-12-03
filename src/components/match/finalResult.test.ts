@@ -140,4 +140,37 @@ describe("settleSnapshot", () => {
       }),
     ).toBe(live);
   });
+
+  /**
+   * Given a quick simulation whose engine report says the home side held 62 % of the ball, while
+   *       the page still holds the pre-match snapshot whose possession is the 50/50 placeholder
+   * When the snapshot is settled with the simulation's result
+   * Then the possession is the engine's, and the away side's is its complement.
+   */
+  it("replaces the pre-match 50/50 possession with the engine's", () => {
+    const settled = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+      fixture: null,
+      finalized: true,
+      spatialResult: { homeGoals: 0, awayGoals: 0, events: [], homePossession: 62 },
+    });
+
+    expect(settled.home_possession_pct).toBe(62);
+    expect(settled.away_possession_pct).toBe(38);
+  });
+
+  /**
+   * Given a managed match, whose result carries no possession
+   * When the snapshot is settled
+   * Then the snapshot's own possession is left as it was: nothing is invented.
+   */
+  it("leaves the possession alone when the result carries none", () => {
+    const settled = settleSnapshot(snapshot({ home_possession_pct: 41, away_possession_pct: 59 }), {
+      fixture: null,
+      finalized: true,
+      spatialResult: { homeGoals: 0, awayGoals: 0, events: [] },
+    });
+
+    expect(settled.home_possession_pct).toBe(41);
+    expect(settled.away_possession_pct).toBe(59);
+  });
 });

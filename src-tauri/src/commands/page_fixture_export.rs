@@ -230,3 +230,47 @@ fn export_a_real_match_of_the_harness_career() {
     .expect("the real M12 engine plays the match");
     std::fs::write(out, replay.replay_json).expect("the replay is written");
 }
+
+/// FINAL15.1: the answer `simulate_spatial_match` gives for the harness career's next match, played
+/// by the real M12 engine and finalised through the same path the command takes: the career after
+/// the match, the score and the engine's own events. The post-match page is mounted on it in a
+/// browser (`scripts/final15/post-match-audit.mjs`). Written to `APFM_POSTMATCH_OUT`, outside the
+/// repository because it carries the whole career.
+#[test]
+#[ignore = "writes a file: set APFM_POSTMATCH_OUT to the destination"]
+fn export_a_real_post_match_answer_of_the_harness_career() {
+    let Some(out) = std::env::var_os("APFM_POSTMATCH_OUT") else {
+        eprintln!("APFM_POSTMATCH_OUT is not set: nothing was exported");
+        return;
+    };
+    let game = fixture_game();
+    let club = game.manager.team_id.clone().expect("a club");
+    let (competition_id, fixture_index, fixture_id) = next_fixture_of(&game, &club);
+    let state = StateManager::new();
+    state.set_game(game);
+    super::live_match::start_live_match_internal(
+        &state,
+        fixture_index,
+        "live",
+        false,
+        Some(&competition_id),
+        Some(&fixture_id),
+    )
+    .expect("the match is prepared");
+    let prepared = state
+        .get_game(|game| {
+            ofm_core::spatial_runner::build_selected_fixture_replay(
+                game,
+                fixture_index,
+                &competition_id,
+                &fixture_id,
+            )
+        })
+        .expect("the career is open")
+        .expect("the real M12 engine plays the match");
+    let finalized =
+        crate::application::live_match::finish_spatial_match(&state, prepared.report.clone())
+            .expect("the match is finalised");
+    let answer = super::spatial_match::SpatialMatchResponse::of(prepared.report, finalized.game);
+    std::fs::write(out, serde_json::to_string(&answer).expect("json")).expect("written");
+}

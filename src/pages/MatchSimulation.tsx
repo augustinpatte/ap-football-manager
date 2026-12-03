@@ -57,6 +57,8 @@ interface SpatialMatchResult {
   homeGoals: number;
   awayGoals: number;
   events: MatchEvent[];
+  /** Per cent of the ball the home side held, from the engine's report. */
+  homePossession?: number;
 }
 
 /** A replay opened while the match is still pending (finalised on confirmation) or afterwards. */
@@ -304,6 +306,7 @@ export default function MatchSimulation() {
         homeGoals: response.home_goals,
         awayGoals: response.away_goals,
         events: response.events,
+        homePossession: response.home_possession,
       });
       setReplayRef(identifyFixture());
       setHasStoredReplay(true);
@@ -341,6 +344,7 @@ export default function MatchSimulation() {
         homeGoals: response.home_goals,
         awayGoals: response.away_goals,
         events: response.events,
+        homePossession: response.home_possession,
       });
       setReplayRef(identifyFixture());
       setHasStoredReplay(true);

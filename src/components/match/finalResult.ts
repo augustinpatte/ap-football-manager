@@ -7,6 +7,11 @@ interface FinalGoals {
   homeGoals: number;
   awayGoals: number;
   events: MatchEvent[];
+  /**
+   * The home side's share of the ball, in per cent, as the engine's report measured it. Absent for
+   * a result that carries none (a managed match): the snapshot's own is then left alone.
+   */
+  homePossession?: number;
 }
 
 interface SettleInput {
@@ -60,6 +65,15 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
     events = goalEventsFromStoredResult(stored);
   }
 
-  if (snapshotAgrees && events === snapshot.events) return snapshot;
-  return { ...snapshot, home_score: homeGoals, away_score: awayGoals, events };
+  // The pre-match snapshot's possession is a 50/50 placeholder; the engine's report is the match's.
+  const reported = input.spatialResult?.homePossession;
+  const possession =
+    reported === undefined
+      ? {}
+      : { home_possession_pct: reported, away_possession_pct: 100 - reported };
+  const possessionAgrees =
+    reported === undefined ||
+    (snapshot.home_possession_pct === reported && snapshot.away_possession_pct === 100 - reported);
+  if (snapshotAgrees && events === snapshot.events && possessionAgrees) return snapshot;
+  return { ...snapshot, home_score: homeGoals, away_score: awayGoals, events, ...possession };
 }

@@ -9,6 +9,8 @@ export interface SpatialMatchResponse<TGame, TEvent> {
   home_goals: number;
   away_goals: number;
   events: TEvent[];
+  /** The home side's share of the ball in per cent, from the engine's report. */
+  home_possession: number;
 }
 
 export function simulateSpatialMatch<TGame, TEvent>(): Promise<

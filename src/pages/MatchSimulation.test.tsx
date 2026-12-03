@@ -126,10 +126,12 @@ vi.mock("../components/match/PostMatchScreen", () => ({
     onContinue,
     onFinish,
     spatialResult,
+    snapshot,
     onWatchReplay,
   }: {
     onContinue?: () => void;
     onFinish?: () => void;
+    snapshot?: { home_possession_pct?: number; away_possession_pct?: number };
     spatialResult?: { homeGoals: number; awayGoals: number; events: unknown[] } | null;
     onWatchReplay?: () => void;
   }) => (
@@ -139,6 +141,9 @@ vi.mock("../components/match/PostMatchScreen", () => ({
           Watch replay
         </button>
       )}
+      <div data-testid="postmatch-possession">
+        {snapshot?.home_possession_pct}/{snapshot?.away_possession_pct}
+      </div>
       {spatialResult && (
         <div data-testid="spatial-postmatch-result">
           {spatialResult.homeGoals}-{spatialResult.awayGoals}:{spatialResult.events.length}
@@ -489,6 +494,35 @@ describe("MatchSimulation", (): void => {
     });
     expect(setGameStateMock).toHaveBeenCalledWith(finishedGame);
     expect(screen.getByTestId("spatial-postmatch-result")).toHaveTextContent("2-1:0");
+  });
+
+  /**
+   * Given a prepared fixture whose engine report says the home side held 62 % of the ball, while
+   *       the pre-match snapshot still holds the 50/50 placeholder
+   * When the manager chooses the M12 quick simulation
+   * Then the post-match screen is handed the engine's possession, not the placeholder.
+   */
+  it("hands the post-match screen the possession the engine measured", async (): Promise<void> => {
+    mockedInvoke
+      .mockResolvedValueOnce(makeSnapshot({ home_possession_pct: 50, away_possession_pct: 50 }))
+      .mockResolvedValueOnce({
+        game: makeGameState(),
+        home_goals: 0,
+        away_goals: 1,
+        events: [],
+        home_possession: 62,
+      });
+
+    render(<MatchSimulation />);
+
+    await waitFor((): void => {
+      expect(screen.getByRole("button", { name: "match.simulateWithM12" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "match.simulateWithM12" }));
+
+    await waitFor((): void => {
+      expect(screen.getByTestId("postmatch-possession")).toHaveTextContent("62/38");
+    });
   });
 
   /**
