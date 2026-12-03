@@ -488,3 +488,77 @@ fn frames_cost() {
         bytes / frames.max(1)
     );
 }
+
+/// FINAL15.1: the document the 2D viewer plays, from a match a manager actually managed: a
+/// tactical order at the 15th minute and a substitution at half-time, both accepted by the engine,
+/// the match played to full time with the engine's recorder on. Written to `APFM_REPLAY_OUT`
+/// (outside the repository: it is large). The earlier real replay came from the batch engine and
+/// had no order in it.
+///
+/// ```text
+/// APFM_REPLAY_OUT=<file> cargo test --manifest-path src-tauri/Cargo.toml -p ofm_core --lib \
+///     export_a_managed_match_replay -- --ignored
+/// ```
+#[test]
+#[ignore = "writes a file: set APFM_REPLAY_OUT to the destination"]
+fn export_a_managed_match_replay() {
+    let Some(out) = std::env::var_os("APFM_REPLAY_OUT") else {
+        eprintln!("APFM_REPLAY_OUT is not set: nothing was exported");
+        return;
+    };
+    let mut checkpoint = start(3).checkpoint().expect("checkpoint");
+    checkpoint.session.config.record_frames = true;
+    // The batch export records each player's condition every second for the viewer's condition
+    // view; a recorder only, it changes nothing about the match.
+    checkpoint.session.football.m11.replay_interval_ms = 1_000;
+    let mut m = InteractiveMatch::restore(checkpoint).expect("restores");
+    m.advance_capturing(request(AdvanceTarget::ForMinutes(15)))
+        .expect("the first quarter hour");
+    let revision = m.view().expect("a view").session.revision;
+    let tactics = m
+        .submit(UserCommand {
+            command_id: "export-tactics".into(),
+            expected_revision: revision,
+            order: UserOrder::Tactics(TacticalChange {
+                style: Some(domain::team::PlayStyle::Attacking),
+                ..Default::default()
+            }),
+        })
+        .expect("the tactical order is taken");
+    assert!(tactics.accepted, "{tactics:?}");
+    let break_stop = m
+        .advance_capturing(request(AdvanceTarget::ToEnd))
+        .expect("the first half");
+    assert_eq!(break_stop.stop, StopReason::PeriodBreak);
+    let view = m.view().expect("a view");
+    let off_id = view.session.home.on_pitch[4].id.0.clone();
+    let on_id = view
+        .session
+        .home
+        .bench
+        .iter()
+        .find(|p| p.natural_position != Position::Gk && p.role != Some(Position::Gk))
+        .expect("an outfield substitute")
+        .id
+        .0
+        .clone();
+    let swap = m
+        .submit(UserCommand {
+            command_id: "export-swap".into(),
+            expected_revision: view.session.revision,
+            order: UserOrder::Substitute {
+                player_off_id: off_id,
+                player_on_id: on_id,
+            },
+        })
+        .expect("the substitution is taken");
+    assert!(swap.accepted, "{swap:?}");
+    play_capturing(&mut m, 5);
+    let run = m
+        .session()
+        .expect("still playing")
+        .finished_run()
+        .expect("full time");
+    let document = run.output.to_json().expect("the engine's own document");
+    std::fs::write(out, document).expect("the replay is written");
+}
