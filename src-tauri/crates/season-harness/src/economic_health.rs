@@ -19,12 +19,14 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use domain::finance::CashKind;
 use domain::player::{Player, PlayerMovementKind};
 use ofm_core::end_of_season::EndOfSeasonSummary;
 use ofm_core::finances::{player_weekly_wage_for_team, wage_bills_by_club};
 use ofm_core::game::Game;
+use ofm_core::squad_floor::{MIN_PLAYERS_PER_GROUP, MIN_SENIOR_PLAYERS, group_index};
+use ofm_core::youth_intake::YOUTH_MINIMUM_WAGE;
 
 use crate::driver::SeasonObserver;
 
@@ -203,13 +205,146 @@ pub struct WageRise {
     pub bill_before: i64,
     pub wage_budget: i64,
     pub cash: i64,
+    /// Whether the club's planning would have *required* this signing: without him (and without the
+    /// contracts that end within the renewal horizon) the club's group, or its senior squad, was
+    /// below the squad floor. Production signs the cheapest player the board allows for a required
+    /// place, past the books (`squad_floor::best_signing`), without writing a top-up record.
+    pub required_by_planning: bool,
+    /// The club's bill once the contracts ending within the renewal horizon are gone and this
+    /// wage is on it: what the required signing leaves the club carrying.
+    pub forward_bill: i64,
+    /// The arrival is an academy recruit (squad role Youth at the end of the day): the youth
+    /// intake, which runs on the season rollover's day, after the annual budget review.
+    pub youth_recruit: bool,
+    /// The club's whole bill at the end of the day, and its wage budget then: the books the
+    /// intake saw, which on the rollover's day are the rebased ones, not the previous morning's.
+    pub bill_after: i64,
+    pub wage_budget_now: i64,
+    /// What the same club's academy recruits at the youth minimum added that day. The rollover runs
+    /// the squad planning first and the intake last, and the intake is exempt from the budget, so a
+    /// senior signed inside the budget can leave the day's closing bill past it by exactly this.
+    pub same_day_exempt_intake: i64,
+    /// What left the club's bill that day (contracts ended, players sold or lent out), as a count
+    /// and a weekly amount, and what loans came to an end at it; and the seniors it has in the
+    /// signee's group beyond the planning horizon, against that group's floor.
+    pub context: String,
+}
+
+/// What a rise amounts to once the decision's authorisation is read, not only the books.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Verdict {
+    /// Not a routine decision of the club's own (loan return, intake, graduation, registration).
+    NotADecision,
+    /// The squad floor's emergency top-up that day: authorised, counted.
+    Emergency,
+    /// A routine decision taken inside the books it decided under (budget and cash).
+    WithinBooks,
+    /// Planning needed a player for a place the squad would lose, and the bill with the contracts
+    /// that end within the horizon removed stays inside the budget: authorised, self-financing.
+    RequiredSelfFinancing,
+    /// Required, and the forward bill is still past the budget: authorised by design (the cheapest
+    /// player the board allows), but it grows a bill that is already too large.
+    RequiredGrowsTheBill,
+    /// A senior signing inside the budget the club had that day, once the intake's exempt minimums
+    /// (which the rollover adds after the planning) are set aside. The books of the previous morning
+    /// were not the books it decided under: the annual review had reset the budget.
+    WithinTheDaysBudget,
+    /// An academy recruit at the youth minimum: the intake's designed exemption from the budget, so
+    /// that the academies of clubs that spend what they have do not empty (`youth_intake`).
+    YouthIntakeAtTheMinimum,
+    /// An academy recruit asking more than the minimum, and the club's bill after the day is inside
+    /// the budget the rollover set: the intake's own books test passed.
+    YouthIntakeWithinBudget,
+    /// Not required, not within the books: no authorisation was found.
+    Unauthorized,
+}
+
+impl Verdict {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::NotADecision => "not_a_decision",
+            Self::Emergency => "emergency",
+            Self::WithinBooks => "within_books",
+            Self::RequiredSelfFinancing => "required_self_financing",
+            Self::RequiredGrowsTheBill => "required_grows_the_bill",
+            Self::WithinTheDaysBudget => "within_the_days_budget",
+            Self::YouthIntakeAtTheMinimum => "youth_intake_at_the_minimum",
+            Self::YouthIntakeWithinBudget => "youth_intake_within_budget",
+            Self::Unauthorized => "unauthorized",
+        }
+    }
 }
 
 impl WageRise {
     /// Whether the club was already past its wage budget or in debt when it chose to add to it.
+    /// The raw books test, before any authorisation is read (see [`Self::verdict`]).
     pub fn broke_the_rule(&self) -> bool {
         self.kind.is_discretionary()
             && ((self.wage_budget > 0 && self.bill_before >= self.wage_budget) || self.cash < 0)
+    }
+
+    /// Whether the club's bill at the end of the day, with the intake's exempt minimums (which the
+    /// rollover adds last) set aside, is inside the budget it had that day.
+    fn fits_the_days_budget(&self) -> bool {
+        self.bill_after - self.same_day_exempt_intake <= self.wage_budget_now
+    }
+
+    /// One line naming the decision and the books it saw, for a log.
+    pub fn describe(&self) -> String {
+        format!(
+            "date={} club={} player={} kind={} via={} weekly_added={} bill_before={} wage_budget={} cash={} required_by_planning={} forward_bill={} youth_recruit={} bill_after={} wage_budget_now={} exempt_intake={} verdict={} {}",
+            self.date,
+            self.club_id,
+            self.player_id,
+            self.kind.name(),
+            self.via,
+            self.weekly_added,
+            self.bill_before,
+            self.wage_budget,
+            self.cash,
+            self.required_by_planning,
+            self.forward_bill,
+            self.youth_recruit,
+            self.bill_after,
+            self.wage_budget_now,
+            self.same_day_exempt_intake,
+            self.verdict().name(),
+            self.context
+        )
+    }
+
+    /// The rise classified by books and authorisation. Only [`Verdict::Unauthorized`] is a breach
+    /// of the hard invariant.
+    pub fn verdict(&self) -> Verdict {
+        match self.kind {
+            RiseKind::FloorEmergency => Verdict::Emergency,
+            RiseKind::LoanReturn | RiseKind::Other => Verdict::NotADecision,
+            RiseKind::RenewalRaise | RiseKind::Signing => {
+                if !self.broke_the_rule() {
+                    Verdict::WithinBooks
+                } else if self.kind == RiseKind::Signing && self.youth_recruit {
+                    if self.weekly_added <= i64::from(YOUTH_MINIMUM_WAGE) {
+                        Verdict::YouthIntakeAtTheMinimum
+                    } else if self.cash >= 0 && self.fits_the_days_budget() {
+                        Verdict::YouthIntakeWithinBudget
+                    } else {
+                        Verdict::Unauthorized
+                    }
+                } else if !self.youth_recruit && self.cash >= 0 && self.fits_the_days_budget() {
+                    Verdict::WithinTheDaysBudget
+                } else if self.kind == RiseKind::Signing && self.required_by_planning {
+                    let carries = self.cash >= 0
+                        && (self.wage_budget <= 0 || self.forward_bill <= self.wage_budget);
+                    if carries {
+                        Verdict::RequiredSelfFinancing
+                    } else {
+                        Verdict::RequiredGrowsTheBill
+                    }
+                } else {
+                    Verdict::Unauthorized
+                }
+            }
+        }
     }
 }
 
@@ -316,6 +451,83 @@ fn classify(
     (kind, via)
 }
 
+/// The position groups the floor counts, in [`MIN_PLAYERS_PER_GROUP`] order.
+const GROUPS: usize = MIN_PLAYERS_PER_GROUP.len();
+
+/// The club's seniors who stay past the planning horizon (the planner's own rule), per group,
+/// without the day's `arrivals`.
+fn seniors_who_stay(
+    game: &Game,
+    club: &str,
+    arrivals: &[usize],
+    rises: &[WageRise],
+    today: NaiveDate,
+) -> [usize; GROUPS] {
+    let arrived: HashSet<&str> = arrivals
+        .iter()
+        .map(|&at| rises[at].player_id.as_str())
+        .collect();
+    let mut stays = [0usize; GROUPS];
+    for player in &game.players {
+        if player.team_id.as_deref() == Some(club)
+            && player.squad_role == domain::player::SquadRole::Senior
+            && !arrived.contains(player.id.as_str())
+            && ofm_core::ai_contracts::stays_past_the_horizon(player, today)
+        {
+            stays[group_index(&player.position)] += 1;
+        }
+    }
+    stays
+}
+
+/// Which `arrivals` the club's planning required: a group below its floor requires its first
+/// missing arrivals; then the squad as a whole, below [`MIN_SENIOR_PLAYERS`], requires the next.
+fn required_places(
+    arrivals: &[usize],
+    rises: &[WageRise],
+    players: &HashMap<&str, &Player>,
+    stays: &[usize; GROUPS],
+) -> HashSet<usize> {
+    let mut missing = [0usize; GROUPS];
+    for (slot, (_, floor)) in MIN_PLAYERS_PER_GROUP.iter().enumerate() {
+        missing[slot] = floor.saturating_sub(stays[slot]);
+    }
+    let mut required: HashSet<usize> = HashSet::new();
+    for &at in arrivals {
+        let Some(player) = players.get(rises[at].player_id.as_str()) else {
+            continue;
+        };
+        let slot = group_index(&player.position);
+        if missing[slot] > 0 {
+            missing[slot] -= 1;
+            required.insert(at);
+        }
+    }
+    let whole_squad_gap =
+        MIN_SENIOR_PLAYERS.saturating_sub(stays.iter().sum::<usize>() + required.len());
+    let next: Vec<usize> = arrivals
+        .iter()
+        .copied()
+        .filter(|at| !required.contains(at))
+        .take(whole_squad_gap)
+        .collect();
+    required.extend(next);
+    required
+}
+
+/// What each club's academy recruits at the youth minimum added today: the intake's designed
+/// exemption from the budget, which the rollover applies after the squad planning.
+fn exempt_intake_by_club(rises: &[WageRise]) -> HashMap<String, i64> {
+    let mut exempt: HashMap<String, i64> = HashMap::new();
+    for rise in rises
+        .iter()
+        .filter(|rise| rise.youth_recruit && rise.weekly_added <= i64::from(YOUTH_MINIMUM_WAGE))
+    {
+        *exempt.entry(rise.club_id.clone()).or_default() += rise.weekly_added;
+    }
+    exempt
+}
+
 /// Diffs every club's wage commitments from one day to the next and reports each rise at an AI
 /// club whose bill grew that day (net of what left), naming its cause. The manager's club is never judged: its manager chooses.
 pub struct WageWatch {
@@ -337,6 +549,123 @@ impl WageWatch {
             previous_budget: club_budgets(game),
             user_club: game.manager.team_id.clone().unwrap_or_default(),
         }
+    }
+
+    /// Marks the signings the club's planning would have required, and the bill they leave it once
+    /// the contracts ending within the horizon are gone. Production signs the cheapest allowed
+    /// player for a place the squad is about to lose, past the books and with no top-up record, so
+    /// the books alone cannot tell that from a decision nobody authorised. Also writes, for each
+    /// breach, the context the day-end snapshots can give about it.
+    fn read_the_authorisation(
+        &self,
+        game: &Game,
+        players: &HashMap<&str, &Player>,
+        rises: &mut [WageRise],
+    ) {
+        let today = game.clock.current_date.date_naive();
+        let clubs: HashSet<String> = rises
+            .iter()
+            .filter(|rise| rise.kind == RiseKind::Signing && rise.broke_the_rule())
+            .map(|rise| rise.club_id.clone())
+            .collect();
+        for club in clubs {
+            let arrivals = self.free_agent_arrivals(rises, &club);
+            let stays = seniors_who_stay(game, &club, &arrivals, rises, today);
+            let required = required_places(&arrivals, rises, players, &stays);
+            let expiring = self.expiring_wages(players, &club, today);
+            for &at in &arrivals {
+                rises[at].required_by_planning = required.contains(&at);
+                rises[at].forward_bill = rises[at].bill_before - expiring + rises[at].weekly_added;
+            }
+            let (left, loans) = self.what_left_and_loans(game, &club);
+            for rise in rises
+                .iter_mut()
+                .filter(|rise| rise.club_id == club && rise.broke_the_rule())
+            {
+                let group = players
+                    .get(rise.player_id.as_str())
+                    .map(|player| group_index(&player.position));
+                rise.context = format!(
+                    "left_today={}:{}/wk group={group:?} stays_in_group={} floor={} seniors_stay={} club_loans_now={loans}",
+                    left.len(),
+                    left.iter().sum::<i64>(),
+                    group.map_or(0, |slot| stays[slot]),
+                    group.map_or(0, |slot| MIN_PLAYERS_PER_GROUP[slot].1),
+                    stays.iter().sum::<usize>(),
+                );
+            }
+        }
+    }
+
+    /// The day's free-agent signings by `club` whom planning could have required: not a loan or a
+    /// purchase (judged on the books and never excused by the floor), not an academy recruit (no
+    /// senior the floor counts), and new to the club's bill. In player-id order, as the day's own
+    /// order is not recorded.
+    fn free_agent_arrivals(&self, rises: &[WageRise], club: &str) -> Vec<usize> {
+        let mut arrivals: Vec<usize> = (0..rises.len())
+            .filter(|&at| {
+                let rise = &rises[at];
+                rise.club_id == club
+                    && rise.kind == RiseKind::Signing
+                    && rise.via.contains("FreeAgentSigning")
+                    && !rise.youth_recruit
+                    && !self
+                        .previous
+                        .contains_key(&(rise.player_id.clone(), club.to_string()))
+            })
+            .collect();
+        arrivals.sort_by(|&a, &b| rises[a].player_id.cmp(&rises[b].player_id));
+        arrivals
+    }
+
+    /// The weekly wages of the club's contracts and loans that end within the planning horizon.
+    fn expiring_wages(
+        &self,
+        players: &HashMap<&str, &Player>,
+        club: &str,
+        today: NaiveDate,
+    ) -> i64 {
+        self.previous
+            .iter()
+            .filter(|((_, paying), _)| paying == club)
+            .filter(|((player_id, _), _)| {
+                players.get(player_id.as_str()).is_some_and(|player| {
+                    !ofm_core::ai_contracts::stays_past_the_horizon(player, today)
+                })
+            })
+            .map(|(_, weekly)| *weekly)
+            .sum()
+    }
+
+    /// For a log: the weekly amounts that left the club's bill today, and how many players are on
+    /// loan to or from it now.
+    fn what_left_and_loans(&self, game: &Game, club: &str) -> (Vec<i64>, usize) {
+        let left = self
+            .previous
+            .iter()
+            .filter(|((player_id, paying), _)| {
+                paying == club && !self.now_pays(game, player_id, club)
+            })
+            .map(|(_, weekly)| *weekly)
+            .collect();
+        let loans =
+            game.players
+                .iter()
+                .filter(|player| {
+                    player.active_loan.as_ref().is_some_and(|loan| {
+                        loan.loan_team_id == club || loan.parent_team_id == club
+                    })
+                })
+                .count();
+        (left, loans)
+    }
+
+    /// Whether the player is still on the club's books after the day (his commitment to it remains).
+    fn now_pays(&self, game: &Game, player_id: &str, club: &str) -> bool {
+        game.players
+            .iter()
+            .find(|player| player.id == player_id)
+            .is_some_and(|player| paying_clubs(player).contains(&club))
     }
 
     /// The rises the day just ended made, and the picture it left for tomorrow's diff.
@@ -410,8 +739,20 @@ impl WageWatch {
                 bill_before: bill_before.get(club.as_str()).copied().unwrap_or(0),
                 wage_budget: *budget,
                 cash,
+                required_by_planning: false,
+                forward_bill: 0,
+                youth_recruit: player.squad_role == domain::player::SquadRole::Youth,
+                bill_after: bill_after.get(club.as_str()).copied().unwrap_or(0),
+                wage_budget_now: teams.get(club.as_str()).copied().unwrap_or(0),
+                same_day_exempt_intake: 0,
+                context: String::new(),
             });
         }
+        let exempt = exempt_intake_by_club(&rises);
+        for rise in &mut rises {
+            rise.same_day_exempt_intake = exempt.get(&rise.club_id).copied().unwrap_or(0);
+        }
+        self.read_the_authorisation(game, &players, &mut rises);
         self.previous = now;
         self.previous_cash = club_cash(game);
         self.previous_budget = club_budgets(game);
@@ -432,6 +773,14 @@ pub struct EconomicHealth {
     season_rises: BTreeMap<RiseKind, (usize, i64)>,
     /// The same for the rises made past the wage budget or in debt, by kind.
     season_over_budget: BTreeMap<RiseKind, (usize, i64)>,
+    /// Season, by verdict, for the rises that were routine decisions and were past the books on
+    /// the raw test: `(count, weekly wage added)`.
+    season_verdicts: BTreeMap<Verdict, (usize, i64)>,
+    /// The same for the whole run, never drained.
+    pub run_verdicts: BTreeMap<Verdict, (usize, i64)>,
+    /// The first required signings that grew an already too large bill, kept whole.
+    pub first_required_growth: Vec<WageRise>,
+    samples_by_month: BTreeMap<(i32, u32), usize>,
     /// Hard-invariant breaches this season, and the first of the run for the log.
     pub violations: Vec<WageRise>,
     /// Every breach of the run, counted as they happen (the per-season list above is drained).
@@ -445,6 +794,8 @@ pub struct EconomicHealth {
 /// The first breaches kept whole, so the first decisions that created unaffordable growth can be
 /// read; later ones are counted.
 const FIRST_EVENTS_KEPT: usize = 25;
+/// Unauthorised rises kept whole for each calendar month of a run.
+const SAMPLES_PER_MONTH: usize = 4;
 
 impl EconomicHealth {
     pub fn new(game: &Game) -> Self {
@@ -453,6 +804,10 @@ impl EconomicHealth {
             books: Vec::new(),
             season_rises: BTreeMap::new(),
             season_over_budget: BTreeMap::new(),
+            season_verdicts: BTreeMap::new(),
+            run_verdicts: BTreeMap::new(),
+            first_required_growth: Vec::new(),
+            samples_by_month: BTreeMap::new(),
             violations: Vec::new(),
             breaches_total: 0,
             first_events: Vec::new(),
@@ -532,6 +887,21 @@ impl EconomicHealth {
                 self.first_events.len()
             ),
         ));
+        self.lines.push((
+            season,
+            format!(
+                "decision_verdicts|{}",
+                self.season_verdicts
+                    .iter()
+                    .map(|(verdict, (count, added))| format!(
+                        "{}:{count}:+{added}/wk",
+                        verdict.name()
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+        ));
+        self.season_verdicts.clear();
         let books = self.season_books(game, season);
         self.lines.push((
             season,
@@ -588,8 +958,25 @@ impl SeasonObserver for EconomicHealth {
                 entry.0 += 1;
                 entry.1 += rise.weekly_added;
             }
-            if rise.broke_the_rule() {
-                if self.first_events.len() < FIRST_EVENTS_KEPT {
+            let verdict = rise.verdict();
+            if rise.broke_the_rule() || verdict == Verdict::Emergency {
+                for table in [&mut self.season_verdicts, &mut self.run_verdicts] {
+                    let entry = table.entry(verdict).or_default();
+                    entry.0 += 1;
+                    entry.1 += rise.weekly_added;
+                }
+            }
+            if verdict == Verdict::RequiredGrowsTheBill
+                && self.first_required_growth.len() < FIRST_EVENTS_KEPT
+            {
+                self.first_required_growth.push(rise.clone());
+            }
+            if verdict == Verdict::Unauthorized {
+                // A few of each month, so that the winter window and the rollover are both seen.
+                let month = (rise.date.year(), rise.date.month());
+                let taken = self.samples_by_month.entry(month).or_default();
+                if *taken < SAMPLES_PER_MONTH && self.first_events.len() < FIRST_EVENTS_KEPT * 3 {
+                    *taken += 1;
                     self.first_events.push(rise.clone());
                 }
                 self.breaches_total += 1;
@@ -804,6 +1191,13 @@ mod tests {
             bill_before: bill,
             wage_budget: budget,
             cash,
+            required_by_planning: false,
+            forward_bill: 0,
+            youth_recruit: false,
+            bill_after: bill,
+            wage_budget_now: budget,
+            same_day_exempt_intake: 0,
+            context: String::new(),
         }
     }
 
@@ -936,6 +1330,17 @@ mod wage_watch_tests {
     /// Writes `club` as the player's employer at `wage`, the way a signing or a renewal does: the
     /// club, and the contract entry in his ledger that `Player::wage` reads.
     fn put_on_books(game: &mut Game, id: &str, club: &str, wage: u32, kind: PlayerMovementKind) {
+        put_on_books_until(game, id, club, wage, kind, "2029-06-30");
+    }
+
+    fn put_on_books_until(
+        game: &mut Game,
+        id: &str,
+        club: &str,
+        wage: u32,
+        kind: PlayerMovementKind,
+        end: &str,
+    ) {
         let today = game
             .clock
             .current_date
@@ -953,7 +1358,7 @@ mod wage_watch_tests {
                 to_team_id: Some(club.to_string()),
                 contract: Some(ContractRecord {
                     start: Some(today.clone()),
-                    end: Some("2029-06-30".to_string()),
+                    end: Some(end.to_string()),
                     weekly_wage: wage,
                     source: ContractSource::FreeAgent,
                 }),
@@ -1205,5 +1610,457 @@ mod wage_watch_tests {
             .collect();
         assert!(!health.is_systemic_failure());
         assert!(health.verdict_line().contains("PASS"));
+    }
+
+    /// Adds `how_many` seniors of `position` at `club`, each at a wage of 1, on contracts that
+    /// outlast the planning horizon, so the squad they make is one planning counts.
+    fn add_seniors(game: &mut Game, club: &str, position: Position, how_many: usize, tag: &str) {
+        for number in 0..how_many {
+            let id = format!("{tag}-{number}");
+            let mut stayer = player(&id);
+            stayer.position = position.clone();
+            game.players.push(stayer);
+            put_on_books(game, &id, club, 1, PlayerMovementKind::InitialContract);
+        }
+    }
+
+    /// A squad that meets every group's floor and the fifteen in all, besides the incumbent.
+    fn fill_the_floor(game: &mut Game) {
+        add_seniors(game, AI, Position::Goalkeeper, 2, "gk");
+        add_seniors(game, AI, Position::Defender, 4, "df");
+        add_seniors(game, AI, Position::Midfielder, 4, "mf");
+        add_seniors(game, AI, Position::Forward, 4, "fw");
+        add_seniors(game, AI, Position::Midfielder, 3, "extra");
+    }
+
+    fn sign_a_free_agent(game: &mut Game, id: &str, wage: u32) {
+        add_player(game, id);
+        put_on_books(game, id, AI, wage, PlayerMovementKind::FreeAgentSigning);
+    }
+
+    /// Given a club at its budget whose only senior forward is on a contract running past the
+    /// horizon, and a squad far short of the floor, which signs a free agent
+    /// When the signing is judged
+    /// Then planning required him, and the bill he leaves behind is still past the budget:
+    /// authorised by design, and named as growing the bill.
+    #[test]
+    fn a_required_signing_that_leaves_the_bill_past_the_budget_is_named_as_growing_it() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        sign_a_free_agent(&mut game, "arrival", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert!(rises[0].required_by_planning);
+        assert_eq!(rises[0].forward_bill, 1_300);
+        assert_eq!(rises[0].verdict(), Verdict::RequiredGrowsTheBill);
+    }
+
+    /// Given the same club, but the incumbent's contract ends within the planning horizon
+    /// When it signs his replacement
+    /// Then the bill once he is gone is inside the budget: required and self-financing.
+    #[test]
+    fn a_required_signing_that_replaces_an_expiring_contract_is_self_financing() {
+        let mut game = game(1_000, 5_000);
+        put_on_books_until(
+            &mut game,
+            "incumbent",
+            AI,
+            1_000,
+            PlayerMovementKind::InitialContract,
+            "2026-12-31",
+        );
+        let mut watch = WageWatch::new(&game);
+        sign_a_free_agent(&mut game, "arrival", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert_eq!(rises[0].forward_bill, 300);
+        assert_eq!(rises[0].verdict(), Verdict::RequiredSelfFinancing);
+    }
+
+    /// Given a club whose squad already meets every floor with players who stay, and which is at its
+    /// wage budget
+    /// When it signs a free agent
+    /// Then nothing required him and nothing else authorises it: the verdict is unauthorised, the
+    /// only one that is a breach.
+    #[test]
+    fn a_signing_nobody_required_past_the_budget_is_unauthorised() {
+        let mut game = game(1_000, 5_000);
+        fill_the_floor(&mut game);
+        let mut watch = WageWatch::new(&game);
+        sign_a_free_agent(&mut game, "arrival", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert!(!rises[0].required_by_planning);
+        assert_eq!(rises[0].verdict(), Verdict::Unauthorized);
+    }
+
+    /// Given a club that needs one more forward to reach its floor and signs two on one day
+    /// When the signings are judged
+    /// Then only the first is required: the second is a luxury and is unauthorised.
+    #[test]
+    fn only_as_many_signings_as_the_floor_missed_are_required() {
+        let mut game = game(1_000, 5_000);
+        fill_the_floor(&mut game);
+        // Leave the incumbent as the only forward: one short of the floor of two.
+        game.players.retain(|p| !p.id.starts_with("fw-"));
+        let mut watch = WageWatch::new(&game);
+        sign_a_free_agent(&mut game, "arrival-a", 300);
+        sign_a_free_agent(&mut game, "arrival-b", 300);
+        next_day(&mut game);
+
+        let mut verdicts: Vec<Verdict> = watch
+            .after_day(&game)
+            .iter()
+            .map(WageRise::verdict)
+            .collect();
+        verdicts.sort();
+
+        assert_eq!(
+            verdicts,
+            vec![Verdict::RequiredGrowsTheBill, Verdict::Unauthorized]
+        );
+    }
+
+    /// Given a club short of its floor that takes a player by a permanent transfer, not as a free
+    /// agent
+    /// When the signing is judged
+    /// Then the floor does not excuse it: only free-agent signings go through the required path.
+    #[test]
+    fn a_purchase_is_never_excused_by_the_floor() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        add_player(&mut game, "bought");
+        put_on_books(
+            &mut game,
+            "bought",
+            AI,
+            300,
+            PlayerMovementKind::PermanentTransfer,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert!(!rises[0].required_by_planning);
+        assert_eq!(rises[0].verdict(), Verdict::Unauthorized);
+    }
+
+    fn recruit_a_youngster(game: &mut Game, id: &str, wage: u32) {
+        add_player(game, id);
+        game.players
+            .iter_mut()
+            .find(|p| p.id == id)
+            .expect("the recruit")
+            .squad_role = domain::player::SquadRole::Youth;
+        put_on_books(game, id, AI, wage, PlayerMovementKind::FreeAgentSigning);
+    }
+
+    /// Given a club at its wage budget that takes an academy recruit at the youth minimum
+    /// When the intake is judged
+    /// Then it is the intake's designed exemption, not an unauthorised signing.
+    #[test]
+    fn an_academy_recruit_at_the_youth_minimum_is_the_intakes_exemption() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        recruit_a_youngster(&mut game, "recruit", YOUTH_MINIMUM_WAGE);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert!(
+            rises[0].broke_the_rule(),
+            "the raw books test still sees it"
+        );
+        assert_eq!(rises[0].verdict(), Verdict::YouthIntakeAtTheMinimum);
+    }
+
+    /// Given a club whose budget was rebased up on the day of its intake, and a recruit asking
+    /// more than the minimum whom the new budget carries
+    /// When the intake is judged
+    /// Then it is within the budget the rollover set, though not within the previous morning's.
+    #[test]
+    fn a_recruit_the_rebased_budget_carries_is_within_budget() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        recruit_a_youngster(&mut game, "recruit", 900);
+        game.teams[0].wage_budget = 5_000;
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert_eq!(rises[0].verdict(), Verdict::YouthIntakeWithinBudget);
+    }
+
+    /// Given a recruit asking more than the minimum whom not even the day's budget carries
+    /// When the intake is judged
+    /// Then nothing authorises it: the intake's exemption is for the minimum only.
+    #[test]
+    fn a_recruit_above_the_minimum_that_no_budget_carries_is_unauthorised() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        recruit_a_youngster(&mut game, "recruit", 900);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert_eq!(rises[0].verdict(), Verdict::Unauthorized);
+    }
+
+    /// Given a club one forward short of its floor that takes an academy recruit and a free agent
+    /// on one day
+    /// When the signings are judged
+    /// Then the recruit does not use up the floor's required place: the free agent is the
+    /// required signing.
+    #[test]
+    fn an_academy_recruit_does_not_use_up_a_required_place() {
+        let mut game = game(1_000, 5_000);
+        fill_the_floor(&mut game);
+        game.players.retain(|p| !p.id.starts_with("fw-"));
+        let mut watch = WageWatch::new(&game);
+        recruit_a_youngster(&mut game, "a-recruit", 500);
+        sign_a_free_agent(&mut game, "b-free-agent", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+        let free_agent = rises
+            .iter()
+            .find(|r| r.player_id == "b-free-agent")
+            .unwrap();
+
+        assert!(free_agent.required_by_planning);
+        assert_eq!(free_agent.verdict(), Verdict::RequiredGrowsTheBill);
+    }
+
+    /// Given a club at its budget that signs a senior inside the budget the annual review reset
+    /// that morning, and then takes three academy recruits at the youth minimum
+    /// When the signing is judged
+    /// Then it is inside the day's budget: the closing bill is past it only by the intake's
+    /// exempt minimums, which the rollover adds after the planning.
+    #[test]
+    fn a_senior_signed_inside_the_days_budget_is_not_past_it_by_the_exempt_intake() {
+        let mut game = game(1_000, 5_000);
+        fill_the_floor(&mut game);
+        let mut watch = WageWatch::new(&game);
+        // The review raised the budget to what the bill will be with the signing, and no more.
+        // The incumbent's 1 000, the seventeen stayers `fill_the_floor` adds at 1, and the signing.
+        let bill_with_the_signing = 1_000 + 17 + 300;
+        game.teams[0].wage_budget = bill_with_the_signing;
+        sign_a_free_agent(&mut game, "senior", 300);
+        for number in 0..3 {
+            recruit_a_youngster(&mut game, &format!("recruit-{number}"), 500);
+        }
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+        let senior = rises.iter().find(|r| r.player_id == "senior").unwrap();
+
+        assert!(
+            senior.bill_after > senior.wage_budget_now,
+            "past it as the day closes"
+        );
+        assert_eq!(senior.same_day_exempt_intake, 1_500);
+        assert_eq!(senior.verdict(), Verdict::WithinTheDaysBudget);
+    }
+
+    /// Given a renewal raise by a club at its previous budget, on a day the annual review raised the
+    /// budget past the renewed bill
+    /// When the renewal is judged
+    /// Then it was inside the budget the club decided under, and the same raise with no rebase is
+    /// unauthorised.
+    #[test]
+    fn a_renewal_raise_inside_the_budget_the_review_set_is_within_the_days_budget() {
+        for (rebased_budget, expected) in [
+            (2_000, Verdict::WithinTheDaysBudget),
+            (1_000, Verdict::Unauthorized),
+        ] {
+            let mut game = game(1_000, 100_000);
+            let mut watch = WageWatch::new(&game);
+            put_on_books(
+                &mut game,
+                "incumbent",
+                AI,
+                1_200,
+                PlayerMovementKind::Renewal,
+            );
+            game.teams[0].wage_budget = rebased_budget;
+            next_day(&mut game);
+
+            let rises = watch.after_day(&game);
+
+            assert_eq!(rises[0].verdict(), expected, "budget {rebased_budget}");
+        }
+    }
+
+    /// Given an academy recruit asking more than the minimum, whose club's closing bill is past the
+    /// day's budget only by the minimums the same intake took after him
+    /// When the intake is judged
+    /// Then it is within the budget: the exempt recruits are not what he was judged against.
+    #[test]
+    fn a_recruit_is_not_judged_against_the_minimums_the_intake_added_after_him() {
+        let mut game = game(1_000, 5_000);
+        let mut watch = WageWatch::new(&game);
+        // The review set a budget that carries the incumbent and him exactly.
+        game.teams[0].wage_budget = 1_000 + 900;
+        recruit_a_youngster(&mut game, "asks-more", 900);
+        recruit_a_youngster(&mut game, "minimum-a", 500);
+        recruit_a_youngster(&mut game, "minimum-b", 500);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+        let asks_more = rises.iter().find(|r| r.player_id == "asks-more").unwrap();
+
+        assert!(asks_more.bill_after > asks_more.wage_budget_now);
+        assert_eq!(asks_more.verdict(), Verdict::YouthIntakeWithinBudget);
+    }
+
+    fn lend_to_ai(game: &mut Game, id: &str, loan_days_left: i64) {
+        let end = (game.clock.current_date.date_naive() + chrono::Duration::days(loan_days_left))
+            .format("%Y-%m-%d")
+            .to_string();
+        game.players
+            .iter_mut()
+            .find(|p| p.id == id)
+            .expect("the loanee")
+            .active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "elsewhere".to_string(),
+            loan_team_id: AI.to_string(),
+            loan_team_name: None,
+            start_date: "2026-07-01".to_string(),
+            end_date: end,
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
+        });
+    }
+
+    /// Given a club whose keepers are two, one of them on loan and going home in ten days, which
+    /// signs a keeper
+    /// When the signing is judged
+    /// Then planning required him, by the planner's own rule: the loanee is not counted as staying
+    /// past his loan; and with a loan that runs for months the same signing is not required.
+    #[test]
+    fn a_keeper_signed_for_a_loanee_about_to_go_home_is_required_by_planning() {
+        for (loan_days, required) in [(10, true), (100, false)] {
+            let mut game = game(1_000, 5_000);
+            fill_the_floor(&mut game);
+            lend_to_ai(&mut game, "gk-1", loan_days);
+            let mut watch = WageWatch::new(&game);
+            sign_a_free_agent(&mut game, "new-keeper", 300);
+            game.players
+                .iter_mut()
+                .find(|p| p.id == "new-keeper")
+                .unwrap()
+                .position = Position::Goalkeeper;
+            next_day(&mut game);
+
+            let rises = watch.after_day(&game);
+            let signing = rises.iter().find(|r| r.player_id == "new-keeper").unwrap();
+
+            assert_eq!(
+                signing.required_by_planning, required,
+                "loan of {loan_days} days"
+            );
+        }
+    }
+
+    /// Given a club in debt whose budget was reset high enough to carry a senior signing
+    /// When the signing is judged
+    /// Then the budget does not authorise it: a club in debt takes on no new wages.
+    #[test]
+    fn a_club_in_debt_is_not_excused_by_the_days_budget() {
+        let mut game = game(1_000, -5);
+        fill_the_floor(&mut game);
+        let mut watch = WageWatch::new(&game);
+        game.teams[0].wage_budget = 100_000;
+        sign_a_free_agent(&mut game, "senior", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises[0].verdict(), Verdict::Unauthorized);
+    }
+
+    /// Given a club in debt and a recruit asking more than the minimum, inside a budget reset high
+    /// When the intake is judged
+    /// Then it is unauthorised: only the minimum is exempt, and not from debt either.
+    #[test]
+    fn a_recruit_above_the_minimum_from_a_club_in_debt_is_unauthorised() {
+        let mut game = game(1_000, -5);
+        let mut watch = WageWatch::new(&game);
+        game.teams[0].wage_budget = 100_000;
+        recruit_a_youngster(&mut game, "recruit", 900);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises[0].verdict(), Verdict::Unauthorized);
+    }
+
+    /// Given a required replacement for an expiring contract, which would leave the bill inside
+    /// the budget, signed by a club in debt
+    /// When the signing is judged
+    /// Then it is named as growing the bill: planning's waiver is not a licence to add wages in debt
+    /// without saying so.
+    #[test]
+    fn a_required_signing_by_a_club_in_debt_is_named_as_growing_the_bill() {
+        let mut game = game(1_000, -5);
+        put_on_books_until(
+            &mut game,
+            "incumbent",
+            AI,
+            1_000,
+            PlayerMovementKind::InitialContract,
+            "2026-12-31",
+        );
+        let mut watch = WageWatch::new(&game);
+        sign_a_free_agent(&mut game, "arrival", 300);
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises[0].forward_bill, 300);
+        assert_eq!(rises[0].verdict(), Verdict::RequiredGrowsTheBill);
+    }
+
+    /// Given a club whose groups all meet their floors but which has thirteen seniors, and which
+    /// signs three free agents in one day
+    /// When the signings are judged
+    /// Then exactly two are required, the two the squad of fifteen was short of, and the third is
+    /// not.
+    #[test]
+    fn the_squad_as_a_whole_requires_only_as_many_signings_as_it_is_short_of_fifteen() {
+        let mut game = game(1_000, 5_000);
+        fill_the_floor(&mut game);
+        game.players
+            .retain(|p| !p.id.starts_with("extra-") && p.id != "fw-0" && p.id != "fw-1");
+        let mut watch = WageWatch::new(&game);
+        for id in ["a", "b", "c"] {
+            sign_a_free_agent(&mut game, id, 300);
+        }
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+        let required = rises.iter().filter(|r| r.required_by_planning).count();
+
+        assert_eq!(rises.len(), 3);
+        assert_eq!(required, 2);
     }
 }

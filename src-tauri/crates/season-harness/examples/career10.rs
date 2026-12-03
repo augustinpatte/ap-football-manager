@@ -1332,24 +1332,21 @@ fn flush_economic_health(log: &Log, health: &mut EconomicHealth, season: u32) {
 
 /// The whole run's model-health verdict, and the first decisions that broke the wage rule.
 fn report_economic_health(log: &Log, health: &EconomicHealth) -> bool {
-    for rise in &health.first_events {
-        log.line(
-            "wage_breach",
-            0,
-            &format!(
-                "date={} club={} player={} kind={} via={} weekly_added={} bill_before={} wage_budget={} cash={}",
-                rise.date,
-                rise.club_id,
-                rise.player_id,
-                rise.kind.name(),
-                rise.via,
-                rise.weekly_added,
-                rise.bill_before,
-                rise.wage_budget,
-                rise.cash
-            ),
-        );
+    for (kind, rises) in [
+        ("wage_breach", &health.first_events),
+        ("wage_required_growth", &health.first_required_growth),
+    ] {
+        for rise in rises {
+            log.line(kind, 0, &rise.describe());
+        }
     }
+    let run_totals = health
+        .run_verdicts
+        .iter()
+        .map(|(verdict, (count, added))| format!("{}:{count}:+{added}/wk", verdict.name()))
+        .collect::<Vec<_>>()
+        .join(",");
+    log.line("decision_verdicts_run", 0, &run_totals);
     let verdict = health.verdict_line();
     let (kind, rest) = verdict
         .split_once('|')

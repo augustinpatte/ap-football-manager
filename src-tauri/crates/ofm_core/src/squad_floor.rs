@@ -57,7 +57,7 @@ pub(crate) fn group_floor(group: &Position) -> usize {
 
 /// Where a position's group sits in [`MIN_PLAYERS_PER_GROUP`]: 0 GK, 1 DEF,
 /// 2 MID, 3 FWD. The one place that order is written down.
-pub(crate) fn group_index(position: &Position) -> usize {
+pub fn group_index(position: &Position) -> usize {
     let group = position.to_group_position();
     MIN_PLAYERS_PER_GROUP
         .iter()

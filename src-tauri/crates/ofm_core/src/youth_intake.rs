@@ -146,7 +146,10 @@ pub(crate) fn academy_potential_shift(youth_rating: f64, reputation: u32) -> f64
     staff + standing
 }
 
-const YOUTH_MINIMUM_WAGE: u32 = crate::contracts::MINIMUM_DEFAULT_WAGE as u32;
+/// The least a youngster is paid a week. The intake takes a recruit at this wage whatever the club's
+/// wage budget says (see `agreed_wage`); public so the season harness's wage watch knows that
+/// exemption by name rather than by a copied number.
+pub const YOUTH_MINIMUM_WAGE: u32 = crate::contracts::MINIMUM_DEFAULT_WAGE as u32;
 
 /// The most a recruit may ask a week at this club: a quarter above what the club's academy
 /// already pays (its median), or, with fewer than three academy players to go by, above the lowest
