@@ -29,7 +29,8 @@ use crate::squad_floor::{
 
 /// A contract with this many days or fewer left is one the club decides on.
 /// Half a season: early enough to act on every review day until it is settled.
-pub(crate) const RENEWAL_HORIZON_DAYS: i64 = 183;
+/// Public so the season harness's wage watch judges "required by planning" by the same horizon.
+pub const RENEWAL_HORIZON_DAYS: i64 = 183;
 
 /// Seniors beyond which a club stops signing free agents to improve its squad: the planning target
 /// of 18 plus the cover a squad needs for a season's injuries.
@@ -375,18 +376,38 @@ fn sign_for_the_plan(game: &mut Game, team: &Team, context: &mut SigningContext)
     false
 }
 
+/// A player on loan at a club leaves it on the day his loan ends, whatever his parent contract
+/// says, and the club cannot renew him. Planning runs once a week, so the club needs a few reviews'
+/// notice to find his replacement; the half-year contract horizon would make every loan look like
+/// a departure on the day it begins and have a club sign a second player for each loanee it takes.
+const LOAN_END_HORIZON_DAYS: i64 = 28;
+
+/// Whether the club can count on the player staying past the planning horizon: his contract runs
+/// beyond the renewal horizon, and, when he is on loan to the club, so does his loan beyond the
+/// loan horizon. `contract_end()` is his parent contract's, which a loan does not shorten.
+///
+/// Public so the season harness's wage watch judges "required by planning" with the planner's own
+/// rule instead of a copy of it.
+pub fn stays_past_the_horizon(player: &Player, current_date: NaiveDate) -> bool {
+    // No end date is a contract the expiry sweep never ends: he stays.
+    let contract_stays =
+        crate::contracts::contract_days_remaining(player.contract_end(), current_date)
+            .is_none_or(|days| days > RENEWAL_HORIZON_DAYS);
+    let loan_stays = player.active_loan.as_ref().is_none_or(|loan| {
+        crate::contracts::contract_days_remaining(Some(&loan.end_date), current_date)
+            .is_none_or(|days| days > LOAN_END_HORIZON_DAYS)
+    });
+    contract_stays && loan_stays
+}
+
 /// Seniors among the club's players (`club`: where they stand in `game.players`) who will still
-/// be under contract past the renewal horizon, in one group or in all.
+/// be at the club past the planning horizon, in one group or in all.
 fn seniors_in(game: &Game, club: &[usize], group: Option<&domain::player::Position>) -> usize {
     let current_date = game.clock.current_date.date_naive();
     club.iter()
         .map(|&position| &game.players[position])
         .filter(|player| player.squad_role == domain::player::SquadRole::Senior)
-        // No end date is a contract the expiry sweep never ends: he stays.
-        .filter(|player| {
-            crate::contracts::contract_days_remaining(player.contract_end(), current_date)
-                .is_none_or(|days| days > RENEWAL_HORIZON_DAYS)
-        })
+        .filter(|player| stays_past_the_horizon(player, current_date))
         .filter(|player| group.is_none_or(|group| player.position.to_group_position() == *group))
         .count()
 }
@@ -2085,6 +2106,79 @@ mod tests {
         apply_ai_squad_planning(&mut game, review_day());
 
         assert_eq!(signed_by_ai(&game, &keepers), 1);
+    }
+
+    /// Turns a player of the club into one it has only borrowed: his parent contract runs for
+    /// years, his loan for `loan_days_left`.
+    fn lend_to_ai(game: &mut Game, id: &str, loan_days_left: i64) {
+        let player = game.players.iter_mut().find(|p| p.id == id).unwrap();
+        player.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "elsewhere".to_string(),
+            loan_team_id: "ai".to_string(),
+            loan_team_name: None,
+            start_date: "2026-07-01".to_string(),
+            end_date: (today() + Duration::days(loan_days_left))
+                .format("%Y-%m-%d")
+                .to_string(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: domain::player::LoanTermsSource::Agreed,
+            return_place_held: true,
+        });
+    }
+
+    /// Given an AI club whose three keepers include one on loan who goes home in ten days, though
+    /// his parent contract runs for years, and an affordable free-agent keeper no better than its
+    /// cover (so only the depth rule, not the wish to improve, can take him)
+    /// When it plans its squad
+    /// Then it signs the keeper now: the loanee is not counted as staying past the day he leaves.
+    #[test]
+    fn a_club_does_not_count_a_loanee_as_staying_beyond_the_end_of_his_loan() {
+        let mut game = world();
+        lend_to_ai(&mut game, "ai_Goalkeeper2", 10);
+        game.players
+            .push(free_agent("free_keeper", Position::Goalkeeper, 55));
+
+        apply_ai_squad_planning(&mut game, review_day());
+
+        assert_eq!(club_of(&game, "free_keeper"), Some("ai"));
+    }
+
+    /// Given the same club with a loanee whose loan runs for months
+    /// When it plans its squad
+    /// Then it signs nobody: a loan that is not about to end does not make the club short.
+    #[test]
+    fn a_loanee_whose_loan_runs_on_keeps_his_place_in_the_plan() {
+        let mut game = world();
+        lend_to_ai(&mut game, "ai_Goalkeeper2", 100);
+        game.players
+            .push(free_agent("free_keeper", Position::Goalkeeper, 55));
+
+        apply_ai_squad_planning(&mut game, review_day());
+
+        assert_eq!(club_of(&game, "free_keeper"), None);
+    }
+
+    /// Given a club with two keepers, one of them a loanee who goes home in ten days, and no room
+    /// under its wage budget
+    /// When it plans its squad
+    /// Then it still signs one: the floor requires a second keeper once he is gone.
+    #[test]
+    fn a_club_whose_loaned_keeper_is_about_to_go_home_signs_a_keeper_it_requires() {
+        let mut game = world();
+        game.players.retain(|p| p.id != "ai_Goalkeeper2");
+        lend_to_ai(&mut game, "ai_Goalkeeper1", 10);
+        game.teams[1].wage_budget = crate::finances::calc_wages(&game, "ai");
+        game.players
+            .push(free_agent("free_keeper", Position::Goalkeeper, 70));
+
+        apply_ai_squad_planning(&mut game, review_day());
+
+        assert_eq!(club_of(&game, "free_keeper"), Some("ai"));
     }
 
     /// Given an AI club whose groups all meet their margin but whose squad is two short of the
