@@ -413,15 +413,18 @@ fn classify(
         .filter(|entry| recent(entry))
         .map(|entry| entry.kind.clone())
         .collect();
-    let arrived = kinds.iter().any(|kind| {
-        matches!(
-            kind,
-            PlayerMovementKind::FreeAgentSigning
-                | PlayerMovementKind::PermanentTransfer
-                | PlayerMovementKind::LoanToBuy
-                | PlayerMovementKind::LoanStart
-        )
-    });
+    // An arrival is new to the club's bill: a player signed yesterday whose wage rises today is a
+    // raise of a commitment the club already had, however recent his signing is in his record.
+    let arrived = !existed_before
+        && kinds.iter().any(|kind| {
+            matches!(
+                kind,
+                PlayerMovementKind::FreeAgentSigning
+                    | PlayerMovementKind::PermanentTransfer
+                    | PlayerMovementKind::LoanToBuy
+                    | PlayerMovementKind::LoanStart
+            )
+        });
     let via = if kinds.is_empty() {
         "-".to_string()
     } else {
@@ -2062,5 +2065,40 @@ mod wage_watch_tests {
 
         assert_eq!(rises.len(), 3);
         assert_eq!(required, 2);
+    }
+
+    /// Given a player signed on day one, whose wage is raised on day two with his signing still the
+    /// newest entry in his record (inside the one-day window the classifier reads)
+    /// When day two is judged
+    /// Then the rise is not a signing: he was on the club's bill already, and a raise of an existing
+    /// commitment is not an arrival the invariant is about.
+    #[test]
+    fn a_raise_the_day_after_a_signing_is_not_read_as_a_second_signing() {
+        let mut game = game(1_000, -5);
+        add_player(&mut game, "arrival");
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            300,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+        let mut watch = WageWatch::new(&game);
+        // His contract is amended the next morning without a new entry kind.
+        put_on_books(
+            &mut game,
+            "arrival",
+            AI,
+            440,
+            PlayerMovementKind::FreeAgentSigning,
+        );
+        next_day(&mut game);
+
+        let rises = watch.after_day(&game);
+
+        assert_eq!(rises.len(), 1);
+        assert_eq!(rises[0].weekly_added, 140);
+        assert_ne!(rises[0].kind, RiseKind::Signing);
     }
 }
