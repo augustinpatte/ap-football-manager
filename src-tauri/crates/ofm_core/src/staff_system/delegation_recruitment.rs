@@ -403,6 +403,10 @@ pub(super) fn propose(
     };
     let today = stamp(game);
     let reason_key = match reason {
+        // A talk carried on from an approval keeps no reading of the side to quote.
+        Reason::ApprovalRequired if !beyond_judgement && approach.role.is_empty() => {
+            "delegation.reason.termsAsked"
+        }
         Reason::ApprovalRequired if !beyond_judgement => match approach.reason.as_str() {
             "depth" | "freeAgent" => "delegation.reason.recruitDepth",
             "succession" => "delegation.reason.recruitSuccession",

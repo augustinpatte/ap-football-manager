@@ -5452,7 +5452,9 @@
       "listBooks": "La masse salariale dépasse le budget et il ne fait pas partie de l'équipe type.",
       "registerPlayer": "L'effectif manque de monde à son poste et une place est libre.",
       "releasePlace": "L'effectif manque de monde, la liste est pleine de réservations et il n'y aurait pas sa place à son retour.",
-      "promoteForGap": "Il a le niveau pour combler un manque sans recruter."
+      "promoteForGap": "Il a le niveau pour combler un manque sans recruter.",
+      "loanCover": "L'effectif manque cruellement à ce poste et personne ne peut être acheté : un prêt y pallie.",
+      "termsAsked": "Voici les conditions désormais demandées pour conclure."
     },
     "log": {
       "hired": "A recruté {{name}} ({{post}}) à {{wage}} par semaine",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Plus d'argent pour les indemnités : joueurs libres et prêts uniquement.",
       "noWageRoom": "La masse salariale n'a plus de marge."
     },
-    "lastSearch": "Dernière recherche ({{date}}) : {{weighed}} étudiés ; {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} refusent de venir, {{notPossible}} impossibles."
+    "lastSearch": "Dernière recherche ({{date}}) : {{weighed}} étudiés ; {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} refusent de venir, {{notPossible}} impossibles.",
+    "blockers": "Pourquoi personne d'autre n'est approché"
   }
 }

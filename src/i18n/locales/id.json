@@ -5451,8 +5451,10 @@
       "listFunds": "Menjualnya akan mendanai tim yang lebih kuat: kepergiannya merugikan tim sekitar {{loss}} poin rating.",
       "listBooks": "Total gaji melebihi anggaran dan dia bukan bagian dari tim inti.",
       "registerPlayer": "Skuad kekurangan di posisinya dan ada tempat kosong.",
-      "releasePlace": "Skuad kekurangan, daftar penuh cadangan, dan ia tidak akan masuk skuad saat kembali.",
-      "promoteForGap": "Ia cukup baik untuk menutup kekurangan tanpa membeli."
+      "releasePlace": "Skuad kekurangan, daftar penuh tempat yang sudah dijanjikan, dan ia tidak akan masuk skuad saat kembali.",
+      "promoteForGap": "Ia cukup baik untuk menutup kekurangan tanpa membeli.",
+      "loanCover": "Posisi ini sangat kekurangan dan tidak ada yang bisa dibeli: pinjaman menutupnya.",
+      "termsAsked": "Inilah syarat yang kini diminta untuk menuntaskan kesepakatan."
     },
     "log": {
       "hired": "Merekrut {{name}} ({{post}}) dengan {{wage}} per minggu",
@@ -6023,13 +6025,13 @@
     "giveUpFor": "Lepaskan tempat yang dicadangkan untuk {{player}}",
     "consequence": "{{player}} tetap dipinjamkan ke {{club}}. Saat kembali pada {{date}} ia hanya didaftarkan bila ada tempat kosong hari itu; bila tidak, ia berada di luar daftar. Selama ada tempat kosong, Anda bisa mencadangkannya lagi.",
     "confirmGiveUp": "Ya, lepaskan tempat",
-    "givenUp": "Pemain pinjaman tanpa tempat cadangan",
+    "givenUp": "Pemain pinjaman tanpa tempat yang dicadangkan",
     "hold": "Cadangkan tempat",
     "holdFor": "Cadangkan tempat untuk {{player}}",
     "unregistered": "Terikat kontrak, belum terdaftar",
     "register": "Daftarkan",
     "registerFor": "Daftarkan {{player}} ke tim senior",
-    "noPlace": "Tidak ada tempat tersedia: lepaskan tempat cadangan, jual atau putus kontrak pemain, atau pindahkan ke akademi atau keluar daftar.",
+    "noPlace": "Tidak ada tempat tersedia: lepaskan tempat yang dicadangkan, jual atau putus kontrak pemain, atau pindahkan ke akademi atau keluar daftar.",
     "seeWho": "Lihat pemegang tempat"
   },
   "recruitment": {
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Tidak ada dana biaya transfer: hanya pemain bebas dan pinjaman.",
       "noWageRoom": "Anggaran gaji sudah habis."
     },
-    "lastSearch": "Pencarian terakhir ({{date}}): {{weighed}} ditimbang; {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan datang, {{notPossible}} tidak memungkinkan."
+    "lastSearch": "Pencarian terakhir ({{date}}): {{weighed}} ditimbang; {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan datang, {{notPossible}} tidak memungkinkan.",
+    "blockers": "Mengapa tidak ada pemain baru didekati"
   }
 }

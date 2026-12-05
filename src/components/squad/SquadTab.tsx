@@ -67,6 +67,7 @@ export default function SquadTab({
         />
       ) : null}
       <SeniorRegistrationCard
+        className="mb-4"
         gameState={gameState}
         onGameUpdate={handleMutationComplete}
         onSelectPlayer={onSelectPlayer}

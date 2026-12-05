@@ -5452,7 +5452,9 @@
       "listBooks": "Mzdový účet překračuje rozpočet a on nepatří do základní sestavy.",
       "registerPlayer": "Na jeho postu chybí hráči a místo je volné.",
       "releasePlace": "Kádr je úzký, soupisku plní rezervace a po návratu by se do něj nedostal.",
-      "promoteForGap": "Má na to zaplnit místo bez nákupu."
+      "promoteForGap": "Má na to zaplnit místo bez nákupu.",
+      "loanCover": "Na tomto postu akutně chybí hráči a nikoho nelze koupit: pomůže hostování.",
+      "termsAsked": "Toto jsou podmínky, které se nyní žádají k uzavření."
     },
     "log": {
       "hired": "Najal {{name}} ({{post}}) za {{wage}} týdně",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Na přestupové částky nezbyly peníze: jen volní hráči a hostování.",
       "noWageRoom": "Platový rozpočet je vyčerpán."
     },
-    "lastSearch": "Poslední hledání ({{date}}): posouzeno {{weighed}}; příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, nechtějí přijít {{unwilling}}, nemožných {{notPossible}}."
+    "lastSearch": "Poslední hledání ({{date}}): posouzeno {{weighed}}; příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, nechtějí přijít {{unwilling}}, nemožných {{notPossible}}.",
+    "blockers": "Proč se nikdo nový neoslovuje"
   }
 }

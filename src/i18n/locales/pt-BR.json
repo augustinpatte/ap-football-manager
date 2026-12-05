@@ -5452,7 +5452,9 @@
       "listBooks": "A folha salarial está acima do orçamento e ele não faz parte do time titular.",
       "registerPlayer": "O elenco está curto na posição dele e há uma vaga livre.",
       "releasePlace": "O elenco está curto, a lista está cheia de reservas e na volta ele não entraria.",
-      "promoteForGap": "Tem nível para cobrir uma lacuna sem contratar ninguém."
+      "promoteForGap": "Tem nível para cobrir uma lacuna sem contratar ninguém.",
+      "loanCover": "O elenco está muito curto nesta posição e não há quem comprar: um empréstimo cobre.",
+      "termsAsked": "Estas são as condições agora pedidas para fechar o negócio."
     },
     "log": {
       "hired": "Contratou {{name}} ({{post}}) por {{wage}} semanais",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Não sobrou verba para transferências: só agentes livres e empréstimos.",
       "noWageRoom": "O orçamento salarial não tem folga."
     },
-    "lastSearch": "Última busca ({{date}}): {{weighed}} avaliados; {{overpriced}} caros demais, {{unaffordable}} fora do orçamento, {{unwilling}} não querem vir, {{notPossible}} impossíveis."
+    "lastSearch": "Última busca ({{date}}): {{weighed}} avaliados; {{overpriced}} caros demais, {{unaffordable}} fora do orçamento, {{unwilling}} não querem vir, {{notPossible}} impossíveis.",
+    "blockers": "Por que ninguém novo é procurado"
   }
 }

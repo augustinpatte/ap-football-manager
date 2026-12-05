@@ -5452,7 +5452,9 @@
       "listBooks": "薪资总额超出预算，而他不在主力阵容中。",
       "registerPlayer": "他的位置人手不足，且有空余名额。",
       "releasePlace": "阵容人手不足，名单被预留占满，而他归队后也进不了阵容。",
-      "promoteForGap": "他的水平足以填补空缺，无需引援。"
+      "promoteForGap": "他的水平足以填补空缺，无需引援。",
+      "loanCover": "该位置严重缺人且无人可买：以租借填补。",
+      "termsAsked": "这是目前成交所要求的条件。"
     },
     "log": {
       "hired": "已以每周 {{wage}} 聘请 {{name}}（{{post}}）",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "没有转会费预算：只能签自由球员或租借。",
       "noWageRoom": "工资预算已无空间。"
     },
-    "lastSearch": "最近一次搜索（{{date}}）：评估 {{weighed}} 人；要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}。"
+    "lastSearch": "最近一次搜索（{{date}}）：评估 {{weighed}} 人；要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}。",
+    "blockers": "暂不接触新球员的原因"
   }
 }

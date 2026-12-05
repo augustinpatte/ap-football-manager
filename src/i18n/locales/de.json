@@ -5452,7 +5452,9 @@
       "listBooks": "Die Gehaltssumme liegt über dem Budget und er gehört nicht zur Stammelf.",
       "registerPlayer": "Auf seiner Position fehlt es und ein Platz ist frei.",
       "releasePlace": "Der Kader ist zu dünn, die Liste voller Reservierungen und er würde bei Rückkehr nicht reinpassen.",
-      "promoteForGap": "Er ist gut genug, eine Lücke ohne Zukauf zu füllen."
+      "promoteForGap": "Er ist gut genug, eine Lücke ohne Zukauf zu füllen.",
+      "loanCover": "Auf dieser Position fehlt es dringend und niemand ist zu kaufen: eine Leihe deckt das ab.",
+      "termsAsked": "Das sind die jetzt verlangten Bedingungen für den Abschluss."
     },
     "log": {
       "hired": "Hat {{name}} ({{post}}) für {{wage}} pro Woche verpflichtet",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Kein Geld für Ablösen: nur Vereinslose und Leihen.",
       "noWageRoom": "Das Gehaltsbudget ist ausgeschöpft."
     },
-    "lastSearch": "Letzte Suche ({{date}}): {{weighed}} geprüft; {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} wollen nicht kommen, {{notPossible}} nicht möglich."
+    "lastSearch": "Letzte Suche ({{date}}): {{weighed}} geprüft; {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} wollen nicht kommen, {{notPossible}} nicht möglich.",
+    "blockers": "Warum niemand Neues angesprochen wird"
   }
 }

@@ -32,16 +32,23 @@ export default function NegotiationPolicyCard({
   const { t } = useTranslation();
   const id = useId();
   const label = (key: string) => t(`staff.delegation.policy.${key}`);
+  // Not disabled while saving: a disabled control drops the keyboard that is on it. A second
+  // change made before the first is saved is ignored instead.
+  const save = (next: NegotiationPolicy) => {
+    if (!busy) onSave(next);
+  };
 
   return (
     <Card>
       <CardBody className="flex flex-col gap-3">
         <div>
-          <h3 className="font-heading text-lead uppercase">{label("title")}</h3>
+          <h3 className="font-heading text-lead uppercase tracking-label text-fg">
+            {label("title")}
+          </h3>
           <p className="mt-1 text-caption text-fg-muted">{label("intro")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="grid gap-1 text-body">
+          <div className="grid content-start gap-1 text-body">
             <span id={`${id}-selling`} className="text-fg-muted">
               {label("selling")}
             </span>
@@ -49,10 +56,9 @@ export default function NegotiationPolicyCard({
               aria-labelledby={`${id}-selling`}
               aria-describedby={`${id}-selling-note`}
               fullWidth
-              disabled={busy}
               value={policy.selling}
               onChange={(event) =>
-                onSave({ ...policy, selling: event.target.value as SellingStance })
+                save({ ...policy, selling: event.target.value as SellingStance })
               }
             >
               {SELLING.map((stance) => (
@@ -73,11 +79,8 @@ export default function NegotiationPolicyCard({
               aria-labelledby={`${id}-buying`}
               aria-describedby={`${id}-buying-note`}
               fullWidth
-              disabled={busy}
               value={policy.buying}
-              onChange={(event) =>
-                onSave({ ...policy, buying: event.target.value as BuyingStance })
-              }
+              onChange={(event) => save({ ...policy, buying: event.target.value as BuyingStance })}
             >
               {BUYING.map((stance) => (
                 <option key={stance} value={stance}>
@@ -97,10 +100,9 @@ export default function NegotiationPolicyCard({
               aria-labelledby={`${id}-size`}
               aria-describedby={`${id}-size-note`}
               fullWidth
-              disabled={busy}
               value={String(policy.preferred_squad_size)}
               onChange={(event) =>
-                onSave({ ...policy, preferred_squad_size: Number(event.target.value) })
+                save({ ...policy, preferred_squad_size: Number(event.target.value) })
               }
             >
               {SIZES.map((size) => (
@@ -114,21 +116,23 @@ export default function NegotiationPolicyCard({
             </span>
           </div>
         </div>
-        <label className="flex items-start gap-2 text-body text-fg">
+        <div className="flex items-start gap-2 text-body text-fg">
           <Checkbox
+            id={`${id}-secure`}
             aria-label={label("secure")}
             aria-describedby={`${id}-secure-note`}
             checked={policy.secure_replacements}
-            disabled={busy}
-            onChange={(event) => onSave({ ...policy, secure_replacements: event.target.checked })}
+            onChange={(event) => save({ ...policy, secure_replacements: event.target.checked })}
           />
-          <span>
-            <span className="block font-medium">{label("secure")}</span>
+          <div>
+            <label htmlFor={`${id}-secure`} className="block font-medium">
+              {label("secure")}
+            </label>
             <span id={`${id}-secure-note`} className="block text-caption text-fg-muted">
               {label("secureNote")}
             </span>
-          </span>
-        </label>
+          </div>
+        </div>
       </CardBody>
     </Card>
   );

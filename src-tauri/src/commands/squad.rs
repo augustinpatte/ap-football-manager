@@ -1412,6 +1412,26 @@ mod tests {
         assert!(stored_game.teams[0].starting_xi_ids.is_empty());
     }
 
+    /// Given a player the manager moves to the academy by hand
+    /// When the move is made
+    /// Then the assistant is told to leave him where he is for the months ahead.
+    #[test]
+    fn a_player_moved_by_hand_is_left_to_the_manager() {
+        let state = StateManager::new();
+        state.set_game(make_game(make_player("2008-01-01")));
+
+        let game = set_player_squad_role_internal(&state, "player-1", "Youth").expect("moved");
+
+        assert!(game
+            .delegation
+            .recruitment
+            .is_shelved("player-1", "2026-12-01"));
+        assert!(!game
+            .delegation
+            .recruitment
+            .is_shelved("player-1", "2027-06-01"));
+    }
+
     /// Given a senior who is the club's captain, vice-captain and penalty, free-kick and corner
     ///       taker, is in its eleven, has a function and a training group, beside teammates who
     ///       hold the other places

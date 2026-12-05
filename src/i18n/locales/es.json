@@ -3702,7 +3702,7 @@
         "offerChanged": "Esa oferta cambió mientras la mirabas. Revisa las nuevas condiciones antes de responder.",
         "playerProtected": "Este jugador está en tu lista de protegidos, así que tu asistente no lo pondrá en venta ni lo moverá. Quita antes la protección si quieres hacerlo.",
         "invalidPolicy": "El tamaño deseado debe estar entre 20 y 30.",
-        "loanRefused": "El propietario rechazó la cesión."
+        "loanRefused": "El club propietario rechazó la cesión."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Ya tienes una oferta con este jugador. Espera su respuesta o retírala.",
@@ -5452,7 +5452,9 @@
       "listBooks": "La masa salarial supera el presupuesto y él no es de los que juegan.",
       "registerPlayer": "Faltan jugadores en su posición y hay una plaza libre.",
       "releasePlace": "Falta gente, la lista está llena de reservas y a su vuelta no entraría en la plantilla.",
-      "promoteForGap": "Tiene nivel para cubrir un hueco sin fichar a nadie."
+      "promoteForGap": "Tiene nivel para cubrir un hueco sin fichar a nadie.",
+      "loanCover": "Falta gente en esta posición y no hay nadie a quien comprar: una cesión la cubre.",
+      "termsAsked": "Estas son las condiciones que se piden ahora para cerrar el acuerdo."
     },
     "log": {
       "hired": "Fichó a {{name}} ({{post}}) por {{wage}} semanales",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "No queda dinero para traspasos: solo agentes libres y cesiones.",
       "noWageRoom": "El presupuesto salarial está agotado."
     },
-    "lastSearch": "Última búsqueda ({{date}}): {{weighed}} valorados; {{overpriced}} demasiado caros, {{unaffordable}} inasumibles, {{unwilling}} no quieren venir, {{notPossible}} imposibles."
+    "lastSearch": "Última búsqueda ({{date}}): {{weighed}} valorados; {{overpriced}} demasiado caros, {{unaffordable}} inasumibles, {{unwilling}} no quieren venir, {{notPossible}} imposibles.",
+    "blockers": "Por qué no se aborda a nadie más"
   }
 }

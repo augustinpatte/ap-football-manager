@@ -39,7 +39,10 @@ const status = (overrides: Partial<RecruitmentStatus> = {}): RecruitmentStatus =
 });
 
 describe("RecruitmentStatusCard", () => {
-  beforeEach(() => vi.mocked(invoke).mockReset());
+  // Braces, so that the mock is not handed back to vitest as a cleanup to call.
+  beforeEach(() => {
+    vi.mocked(invoke).mockReset();
+  });
 
   it("shows progress to the preferred size, priorities, talks, blockers and the last search", async () => {
     vi.mocked(invoke).mockResolvedValue(status());

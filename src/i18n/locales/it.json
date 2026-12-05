@@ -5452,7 +5452,9 @@
       "listBooks": "Il monte stipendi supera il budget e lui non fa parte dell'undici titolare.",
       "registerPlayer": "La rosa è corta nel suo ruolo e c'è un posto libero.",
       "releasePlace": "La rosa è corta, la lista è piena di prenotazioni e al rientro non troverebbe spazio.",
-      "promoteForGap": "È abbastanza bravo da coprire un vuoto senza comprare nessuno."
+      "promoteForGap": "È abbastanza bravo da coprire un vuoto senza comprare nessuno.",
+      "loanCover": "La rosa è molto corta in questo ruolo e non c'è chi comprare: un prestito lo copre.",
+      "termsAsked": "Queste sono le condizioni ora richieste per chiudere."
     },
     "log": {
       "hired": "Ha ingaggiato {{name}} ({{post}}) a {{wage}} a settimana",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Non restano soldi per i cartellini: solo svincolati e prestiti.",
       "noWageRoom": "Il monte ingaggi non ha più margine."
     },
-    "lastSearch": "Ultima ricerca ({{date}}): {{weighed}} valutati; {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non vogliono venire, {{notPossible}} impossibili."
+    "lastSearch": "Ultima ricerca ({{date}}): {{weighed}} valutati; {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non vogliono venire, {{notPossible}} impossibili.",
+    "blockers": "Perché non si avvicina nessun altro"
   }
 }

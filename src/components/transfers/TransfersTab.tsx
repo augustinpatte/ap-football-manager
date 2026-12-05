@@ -39,11 +39,12 @@ export default function TransfersTab(props: TransfersTabProps) {
 
       {/* The senior list place by place, and why the staff is or is not recruiting */}
       <SeniorRegistrationCard
+        className="mb-4"
         gameState={props.gameState}
         onGameUpdate={props.onGameUpdate}
         onSelectPlayer={props.onSelectPlayer}
       />
-      <RecruitmentStatusCard refreshKey={props.gameState} />
+      <RecruitmentStatusCard className="mb-4" refreshKey={props.gameState} />
 
       {/* Surfaces the closing window and whatever is still unanswered */}
       <TransferDeadlinePanel gameState={props.gameState} onSelectPlayer={props.onSelectPlayer} />

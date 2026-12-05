@@ -175,7 +175,7 @@ fn propose(game: &mut Game, ask: &Ask, want: &Want) {
             param("date", &ask.end_date),
             param("wage", ask.weekly_wage),
         ],
-        "delegation.reason.recruitDepth",
+        "delegation.reason.loanCover",
     );
     game.delegation
         .recruitment

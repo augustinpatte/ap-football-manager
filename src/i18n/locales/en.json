@@ -5452,7 +5452,9 @@
       "listBooks": "The wage bill is over budget and he is not one of the side.",
       "registerPlayer": "The squad is short in his position and a senior place is free.",
       "releasePlace": "The squad is short, the list is full of promises and he would not make the squad on his return.",
-      "promoteForGap": "He is good enough to fill a gap without buying anybody."
+      "promoteForGap": "He is good enough to fill a gap without buying anybody.",
+      "loanCover": "The squad is badly short in this position and nobody can be bought: a loan covers it.",
+      "termsAsked": "These are the terms now asked to complete the deal."
     },
     "log": {
       "hired": "Hired {{name}} ({{post}}) at {{wage}} a week",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "No money is left for transfer fees: only free agents and loans.",
       "noWageRoom": "The wage budget has no room left."
     },
-    "lastSearch": "Last search ({{date}}): {{weighed}} weighed; {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling to come, {{notPossible}} not possible."
+    "lastSearch": "Last search ({{date}}): {{weighed}} weighed; {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling to come, {{notPossible}} not possible.",
+    "blockers": "Why nobody new is being approached"
   }
 }

@@ -1,16 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SeniorPlaces } from "../../../services/squadManagementService";
 import type { GameStateData } from "../../../store/gameStore";
 import SeniorRegistrationCard from "./SeniorRegistrationCard";
+import { showSeniorPlaces } from "./seniorPlacesAnchor";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key} ${Object.values(params).join(" ")}` : key,
+    // A refusal the game has text for reads as that text, not as its key.
+    t: (key: string, params?: Record<string, unknown>) => {
+      const said = key.startsWith("be.error.") ? `said ${key}` : key;
+      return params ? `${said} ${Object.values(params).join(" ")}` : said;
+    },
     i18n: { language: "en" },
   }),
 }));
@@ -55,7 +59,10 @@ async function open() {
 }
 
 describe("SeniorRegistrationCard", () => {
-  beforeEach(() => vi.mocked(invoke).mockReset());
+  // Braces, so that the mock is not handed back to vitest as a cleanup to call.
+  beforeEach(() => {
+    vi.mocked(invoke).mockReset();
+  });
 
   it("states the list, the held places and the usable ones", async () => {
     answering(places());
@@ -122,5 +129,51 @@ describe("SeniorRegistrationCard", () => {
     vi.mocked(invoke).mockImplementation(async () => undefined);
     const { container } = render(<SeniorRegistrationCard gameState={game} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("puts the keyboard on the safe choice, and back on the button when the answer is no", async () => {
+    answering(places());
+    render(<SeniorRegistrationCard gameState={game} />);
+    await open();
+
+    fireEvent.click(screen.getByRole("button", { name: "registration.giveUpFor Fortuny" }));
+    expect(screen.getByRole("button", { name: "common.cancel" })).toHaveFocus();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "common.cancel" }), { key: "Escape" });
+    expect(screen.getByRole("button", { name: "registration.giveUpFor Fortuny" })).toHaveFocus();
+    expect(invoke).not.toHaveBeenCalledWith("set_loan_return_place", expect.anything());
+  });
+
+  it("takes a given-up place back and says why a refused action failed", async () => {
+    const given = places().held[0];
+    vi.mocked(invoke).mockImplementation(async (command) => {
+      if (command === "get_senior_places") return places({ held: [], given_up: [given] });
+      throw "be.error.registration.loaneeNotSenior";
+    });
+    render(<SeniorRegistrationCard gameState={game} />);
+    await open();
+
+    fireEvent.click(screen.getByRole("button", { name: "registration.holdFor Fortuny" }));
+
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("set_loan_return_place", {
+        playerId: "away",
+        held: true,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "be.error.registration.loaneeNotSenior",
+    );
+  });
+
+  it("opens its places when a notice elsewhere asks who holds them", async () => {
+    answering(places());
+    render(<SeniorRegistrationCard gameState={game} />);
+    await screen.findByRole("button", { name: "registration.show" });
+
+    act(() => showSeniorPlaces());
+
+    expect(screen.getByRole("listitem", { name: "Fortuny" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "registration.hide" })).toHaveFocus();
   });
 });

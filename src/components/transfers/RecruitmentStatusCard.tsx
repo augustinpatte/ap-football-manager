@@ -1,52 +1,74 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useRefreshFailure } from "../../hooks/useRefreshFailure";
 import { formatDate } from "../../lib/dateFormatting";
 import { formatExactMoney, formatWeeklyWage } from "../../lib/helpers";
 import {
   getRecruitmentStatus,
   type RecruitmentStatus,
 } from "../../services/squadManagementService";
-import { Badge, Card, CardBody, ProgressBar } from "../ui";
+import { Badge, Button, Card, CardBody, ProgressBar, RefreshFailedNotice } from "../ui";
 
 interface RecruitmentStatusCardProps {
   /** Whatever changes when the game does: a new value reads the status again. */
   refreshKey: unknown;
+  className?: string;
 }
 
 /**
  * Why the staff is, or is not, recruiting: the squad against the size the manager asked for, what it
  * is looking for, what is in hand and what stands in the way. Everything is the backend's reading.
  */
-export default function RecruitmentStatusCard({ refreshKey }: RecruitmentStatusCardProps) {
+export default function RecruitmentStatusCard({
+  refreshKey,
+  className = "",
+}: RecruitmentStatusCardProps) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<RecruitmentStatus | null>(null);
+  const refresh = useRefreshFailure();
+  const { reportFailure, reportSuccess, attempt } = refresh;
+  const blockersId = useId();
 
-  // A status that cannot be read is left off the screen, which still works without it.
   useEffect(() => {
     let current = true;
     void (async () => {
       try {
         const answer = await getRecruitmentStatus();
-        if (current) setStatus(answer);
-      } catch (err) {
-        console.error("Failed to read the recruitment status:", err);
-        if (current) setStatus(null);
+        if (!current) return;
+        setStatus(answer);
+        reportSuccess("status");
+      } catch (error) {
+        if (current) reportFailure("status", error);
       }
     })();
     return () => {
       current = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, attempt, reportFailure, reportSuccess]);
 
-  if (!status) return null;
+  if (!status) {
+    // Nothing to be stale yet: a quiet line, which does not interrupt whatever else the screen
+    // is saying, and a way to ask again.
+    return refresh.failed ? (
+      <div role="status" className={`flex flex-wrap items-center gap-2 ${className}`}>
+        <p className="text-caption text-fg-muted">{t("errors.refreshFailedTitle")}</p>
+        <Button size="sm" variant="outline" onClick={refresh.retry}>
+          {t("errors.refreshFailedRetry")}
+        </Button>
+      </div>
+    ) : null;
+  }
 
   const position = (group: string) => t(`common.positions.${group}`);
   const search = status.lastSearch;
 
   return (
-    <Card className="mb-4">
+    <Card className={className}>
       <CardBody className="flex flex-col gap-3">
+        {refresh.failed ? (
+          <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
+        ) : null}
         <h3 className="font-heading text-lead uppercase tracking-label text-fg">
           {t("recruitment.title")}
         </h3>
@@ -114,17 +136,22 @@ export default function RecruitmentStatusCard({ refreshKey }: RecruitmentStatusC
           </section>
         ) : null}
         {status.blockers.length > 0 ? (
-          <ul className="grid gap-1 rounded-lg border border-warning bg-warning-tint p-3 text-body text-fg">
-            {status.blockers.map((blocker) => (
-              <li key={blocker}>
-                {t(`recruitment.blocker.${blocker}`, {
-                  date: status.windowOpensOn
-                    ? formatDate(status.windowOpensOn, i18n.language)
-                    : "—",
-                })}
-              </li>
-            ))}
-          </ul>
+          <section className="rounded-lg border border-warning bg-warning-tint p-3">
+            <h4 id={blockersId} className="text-body font-bold text-fg">
+              {t("recruitment.blockers")}
+            </h4>
+            <ul aria-labelledby={blockersId} className="mt-1 grid gap-1 text-body text-fg">
+              {status.blockers.map((blocker) => (
+                <li key={blocker}>
+                  {t(`recruitment.blocker.${blocker}`, {
+                    date: status.windowOpensOn
+                      ? formatDate(status.windowOpensOn, i18n.language)
+                      : "—",
+                  })}
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
         {search ? (
           <p className="text-caption text-fg-muted">

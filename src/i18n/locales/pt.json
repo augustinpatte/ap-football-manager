@@ -5452,7 +5452,9 @@
       "listBooks": "A folha salarial excede o orçamento e ele não é dos que jogam.",
       "registerPlayer": "O plantel está curto na posição dele e há uma vaga livre.",
       "releasePlace": "O plantel está curto, a lista está cheia de reservas e no regresso ele não entraria.",
-      "promoteForGap": "Tem qualidade para tapar uma lacuna sem contratar ninguém."
+      "promoteForGap": "Tem qualidade para tapar uma lacuna sem contratar ninguém.",
+      "loanCover": "O plantel está muito curto nesta posição e não há quem comprar: um empréstimo resolve.",
+      "termsAsked": "Estas são as condições agora pedidas para fechar o negócio."
     },
     "log": {
       "hired": "Contratou {{name}} ({{post}}) por {{wage}} semanais",
@@ -6054,6 +6056,7 @@
       "noTransferMoney": "Não há verba para transferências: apenas jogadores livres e empréstimos.",
       "noWageRoom": "O orçamento salarial está esgotado."
     },
-    "lastSearch": "Última procura ({{date}}): {{weighed}} avaliados; {{overpriced}} demasiado caros, {{unaffordable}} incomportáveis, {{unwilling}} não querem vir, {{notPossible}} impossíveis."
+    "lastSearch": "Última procura ({{date}}): {{weighed}} avaliados; {{overpriced}} demasiado caros, {{unaffordable}} incomportáveis, {{unwilling}} não querem vir, {{notPossible}} impossíveis.",
+    "blockers": "Porque não se aborda mais ninguém"
   }
 }

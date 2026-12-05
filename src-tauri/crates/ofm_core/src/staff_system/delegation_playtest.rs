@@ -492,3 +492,42 @@ fn no_place_is_given_up_for_an_upgrade_without_money() {
 
     assert!(given_up(&g).is_empty());
 }
+
+/// Given a useful player the manager has just left off the list himself, and a free place
+/// When the assistant runs under Total authority
+/// Then he does not put the player back.
+#[test]
+fn the_assistant_does_not_undo_a_registration_the_manager_changed_by_hand() {
+    let mut g = total(world(80));
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "benched", Position::Striker, 75);
+    g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+    super::delegation::leave_to_manager(&mut g, "benched");
+
+    days(&mut g, 8);
+
+    assert_eq!(player(&g, "benched").squad_role, SquadRole::Unregistered);
+}
+
+/// Given a squad badly short up front, nobody it can buy, and a forward listed for loan
+/// When a Prudent assistant visits
+/// Then the loan is proposed with a reason that asks for nothing the proposal does not carry.
+#[test]
+fn a_loan_proposal_gives_a_reason_it_can_fill_in() {
+    let mut g = world(80);
+    g.delegation.apply_mode(DelegationMode::Approval);
+    g.delegation.negotiation.preferred_squad_size = 25;
+    add(&mut g, "team2", "borrow", Position::Striker, 70);
+    g.players.last_mut().unwrap().loan_listed = true;
+    for team in &mut g.teams {
+        team.transfer_budget = 0;
+    }
+
+    days(&mut g, 1);
+
+    let loan = proposals_of(&g, Duty::PlayerRecruitment)
+        .into_iter()
+        .find(|p| matches!(p.action, ProposalAction::LoanPlayer { .. }))
+        .expect("a loan is proposed");
+    assert_eq!(loan.reason_key, "delegation.reason.loanCover");
+}

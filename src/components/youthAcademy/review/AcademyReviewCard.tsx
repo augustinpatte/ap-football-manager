@@ -8,7 +8,11 @@ import { setPlayerSquadRole } from "../../../services/squadService";
 import { setPlayerTrainingFocus } from "../../../services/trainingService";
 import { toggleLoanList } from "../../../services/transfersService";
 import type { GameStateData, PlayerSelectionOptions } from "../../../store/gameStore";
-import { getErrorMessage, resolveTranslatedErrorMessage } from "../../../utils/errorMessage";
+import {
+  getErrorMessage,
+  resolveTranslatedErrorMessage,
+  resolveTranslatedReadErrorMessage,
+} from "../../../utils/errorMessage";
 import { translatePositionAbbreviation } from "../../squad/SquadTab.helpers";
 import ReadableRating from "../../players/ReadableRating";
 import { showSeniorPlaces } from "../../squad/registration/seniorPlacesAnchor";
@@ -48,6 +52,8 @@ export default function AcademyReviewCard({
   const { review, loading, error, refresh } = useAcademyReview(gameState);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const blocked = review?.rows.find((row) => row.promotion_blocked)?.promotion_blocked;
 
   const act = async (playerId: string, run: () => Promise<GameStateData>) => {
     setBusyId(playerId);
@@ -99,14 +105,9 @@ export default function AcademyReviewCard({
               {t("academy.capacity", { seniors: review.seniors, limit: review.senior_limit })} ·{" "}
               {t("academy.nextIntake", { count: review.next_intake })}
             </p>
-            {review.rows.some((row) => row.promotion_blocked) && (
+            {blocked && (
               <p className="flex flex-wrap items-center gap-2 text-body text-fg">
-                <span>
-                  {resolveTranslatedErrorMessage(
-                    review.rows.find((row) => row.promotion_blocked)?.promotion_blocked ?? "",
-                    t,
-                  )}
-                </span>
+                <span>{resolveTranslatedReadErrorMessage(blocked, t)}</span>
                 <Button size="sm" variant="outline" onClick={showSeniorPlaces}>
                   {t("registration.seeWho")}
                 </Button>

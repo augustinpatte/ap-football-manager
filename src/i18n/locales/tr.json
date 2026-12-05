@@ -1240,7 +1240,7 @@
       },
       "policy": {
         "title": "Transfer politikası",
-        "intro": "Ekibinin nasıl pazarlık ettiği ve nasıl bir kadro kurduğu. Fiyatları değiştirir; yetkilerini veya kulübün ödeme gücünü değil.",
+        "intro": "Ekibinizin nasıl pazarlık ettiği ve nasıl bir kadro kurduğu. Fiyatları değiştirir; yetkilerini veya kulübün ödeme gücünü değil.",
         "selling": "Satış",
         "sellingStance": {
           "flexible": "Esnek",
@@ -3785,7 +3785,7 @@
       "unregisterLoanee": "Kiralık bir oyuncunun kaydı asıl kulübüne aittir",
       "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk 11’de gösterilemez",
       "registration": {
-        "notOurLoanee": "Dönüş yeri yalnızca kiralığa gönderdiğin oyuncuda olur.",
+        "notOurLoanee": "Dönüş yeri yalnızca kiralığa gönderdiğiniz oyuncularda olur.",
         "loaneeNotSenior": "Kiralıktaki akademi oyuncusu A takım yeri tutmaz."
       }
     },
@@ -5452,7 +5452,9 @@
       "listBooks": "Maaş yükü bütçeyi aşıyor ve o ilk on birde yer almıyor.",
       "registerPlayer": "Mevkisinde eksik var ve boş bir yer mevcut.",
       "releasePlace": "Kadro eksik, liste rezervasyonlarla dolu ve döndüğünde kadroya giremez.",
-      "promoteForGap": "Kimseyi almadan eksiği kapatacak kadar iyi."
+      "promoteForGap": "Kimseyi almadan eksiği kapatacak kadar iyi.",
+      "loanCover": "Bu mevkide ciddi eksik var ve alınabilecek kimse yok: kiralık oyuncu kapatır.",
+      "termsAsked": "Anlaşmayı tamamlamak için şimdi istenen şartlar bunlar."
     },
     "log": {
       "hired": "{{name}} ({{post}}) haftalık {{wage}} ile işe alındı",
@@ -5503,7 +5505,7 @@
       "promotedForGap": "Eksiği kapatmak için {{player}} akademiden yükseltildi",
       "listExchanged": "{{replaced}} yerine {{player}} tescil edildi",
       "returnPlaceReleased": "{{player}} için ayrılan yer bırakıldı ({{date}} tarihine kadar {{club}} kulübünde kiralık): döndüğünde yalnızca boş yer varsa tescil edilir",
-      "registrationLeft": "İsteğin üzerine {{player}} tescil durumu değiştirilmedi"
+      "registrationLeft": "İsteğiniz üzerine {{player}} oyuncusunun tescil durumu değiştirilmedi"
     }
   },
   "freeAgents": {
@@ -6021,7 +6023,7 @@
     },
     "giveUp": "Yeri bırak",
     "giveUpFor": "{{player}} için ayrılan yeri bırak",
-    "consequence": "{{player}}, {{club}} kulübünde kiralık kalmaya devam eder. {{date}} tarihinde döndüğünde yalnızca o gün boş yer varsa tescil edilir; yoksa listenin dışında kalır. Boş yer oldukça yeri yeniden ayırabilirsin.",
+    "consequence": "{{player}}, {{club}} kulübünde kiralık kalmaya devam eder. {{date}} tarihinde döndüğünde yalnızca o gün boş yer varsa tescil edilir; yoksa listenin dışında kalır. Boş yer oldukça yeri yeniden ayırabilirsiniz.",
     "confirmGiveUp": "Yeri bırakmayı onayla",
     "givenUp": "Yeri ayrılmamış kiralık oyuncular",
     "hold": "Yer ayır",
@@ -6029,7 +6031,7 @@
     "unregistered": "Sözleşmeli ama tescilsiz",
     "register": "Tescil et",
     "registerFor": "{{player}} oyuncusunu A takıma tescil et",
-    "noPlace": "Kullanılabilir yer yok: ayrılmış bir yeri bırak, bir oyuncuyu sat ya da serbest bırak veya akademiye ya da liste dışına al.",
+    "noPlace": "Kullanılabilir yer yok: ayrılmış bir yeri bırakın, bir oyuncuyu satın ya da serbest bırakın veya akademiye ya da liste dışına alın.",
     "seeWho": "Yerleri kimin tuttuğuna bak"
   },
   "recruitment": {
@@ -6047,13 +6049,14 @@
     },
     "talks": "Süren görüşmeler",
     "blocker": {
-      "notDelegated": "Transfer görevi devredilmedi: imzalar sana ait.",
+      "notDelegated": "Transfer görevi devredilmedi: imzalar size ait.",
       "noAssistant": "Görevde yardımcı antrenör yok.",
-      "windowClosed": "Transfer dönemi {{date}} tarihine kadar kapalı: yalnızca serbest ve kendi oyuncuların.",
+      "windowClosed": "Transfer dönemi {{date}} tarihine kadar kapalı: yalnızca serbest oyuncular ve kendi oyuncularınız.",
       "noPlace": "A takım listesinde kullanılabilir yer yok.",
       "noTransferMoney": "Bonservis için para kalmadı: yalnızca serbest oyuncular ve kiralıklar.",
       "noWageRoom": "Maaş bütçesinde yer kalmadı."
     },
-    "lastSearch": "Son arama ({{date}}): {{weighed}} oyuncu incelendi; {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} gelmek istemiyor, {{notPossible}} mümkün değil."
+    "lastSearch": "Son arama ({{date}}): {{weighed}} oyuncu incelendi; {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} gelmek istemiyor, {{notPossible}} mümkün değil.",
+    "blockers": "Neden yeni kimseyle görüşülmüyor"
   }
 }
