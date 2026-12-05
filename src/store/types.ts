@@ -1226,6 +1226,7 @@ export interface GameStateData {
   delegation?: {
     protected_players?: string[];
     proposals?: { id: string }[];
+    negotiation?: NegotiationPolicy;
     /** The rest of the assistant's memory (logs, limits, last run): backend bookkeeping. */
     [bookkeeping: string]: unknown;
   };
@@ -1261,4 +1262,20 @@ export interface GameStateData {
   available_staff_market_last_activity_date?: string | null;
   extra_translations?: Record<string, Record<string, unknown>>;
   package_lockfile?: Array<{ id: string; version: string; hash: string }>;
+}
+
+/** How hard the staff holds out when a club offers for one of the manager's players. */
+export type SellingStance = "flexible" | "balanced" | "firm" | "veryFirm";
+
+/** How much the staff is ready to pay for a player the squad needs. */
+export type BuyingStance = "economical" | "balanced" | "ambitious";
+
+/** The manager's standing instructions on the market, saved with the career. */
+export interface NegotiationPolicy {
+  selling: SellingStance;
+  buying: BuyingStance;
+  /** Senior players the manager wants on the list, 20 to 30. */
+  preferred_squad_size: number;
+  /** An important player is not let go before somebody comparable is in. */
+  secure_replacements: boolean;
 }

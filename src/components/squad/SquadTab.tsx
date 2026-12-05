@@ -1,3 +1,4 @@
+import SeniorRegistrationCard from "./registration/SeniorRegistrationCard";
 import { useTranslation } from "react-i18next";
 import { type GameStateData, useGameStore } from "../../store/gameStore";
 import type { PlayerSelectionOptions } from "../../store/gameStore";
@@ -65,6 +66,11 @@ export default function SquadTab({
           reference={refresh.reference}
         />
       ) : null}
+      <SeniorRegistrationCard
+        gameState={gameState}
+        onGameUpdate={handleMutationComplete}
+        onSelectPlayer={onSelectPlayer}
+      />
       <SquadRosterView
         players={players}
         team={team}

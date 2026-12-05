@@ -21,7 +21,11 @@ describe("seniorListMenuItems", () => {
     expect(move).toHaveBeenCalledWith("Unregistered");
   });
 
-  it("offers nothing for an academy player: the academy has its own tab", () => {
-    expect(seniorListMenuItems(t, { squad_role: "Youth" }, vi.fn())).toEqual([]);
+  it("offers to promote an academy player and moves him to Senior", () => {
+    const move = vi.fn();
+    const items = seniorListMenuItems(t, { squad_role: "Youth" }, move);
+    expect(items.map((item) => item.label)).toEqual(["youthAcademy.promoteToSeniorSquad"]);
+    items[0].onClick?.();
+    expect(move).toHaveBeenCalledWith("Senior");
   });
 });

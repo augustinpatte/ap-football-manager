@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Nobody in post can run this yet",
         "fixed": "{{name}} ({{post}}, rated {{rating}})"
+      },
+      "policy": {
+        "title": "Market policy",
+        "intro": "How your staff negotiate and the squad they build. It changes prices, never what they are allowed to do or what the club can pay.",
+        "selling": "Selling",
+        "sellingStance": {
+          "flexible": "Flexible",
+          "balanced": "Balanced",
+          "firm": "Firm",
+          "veryFirm": "Very firm"
+        },
+        "sellingNote": {
+          "flexible": "Takes offers a little under the club's price.",
+          "balanced": "Asks the club's price.",
+          "firm": "Asks well above the price; fewer sales.",
+          "veryFirm": "Sells only for a large premium."
+        },
+        "buying": "Buying",
+        "buyingStance": {
+          "economical": "Economical",
+          "balanced": "Balanced",
+          "ambitious": "Ambitious"
+        },
+        "buyingNote": {
+          "economical": "Opens low and pays no premium.",
+          "balanced": "Pays a modest premium for a real need.",
+          "ambitious": "Bids high and chases priority targets."
+        },
+        "size": "Preferred senior squad size",
+        "sizeNote": "From 20 to 30 players.",
+        "secure": "Secure replacements before important departures",
+        "secureNote": "A first choice or key deputy is kept until somebody comparable is in, unless the books force the sale."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "That post cannot run this duty.",
         "offerGone": "That offer is no longer available.",
         "offerChanged": "That offer changed while you were looking at it. Review the new terms before answering.",
-        "playerProtected": "This player is on your protected list, so your assistant will not list or move him. Remove the protection first if you want that."
+        "playerProtected": "This player is on your protected list, so your assistant will not list or move him. Remove the protection first if you want that.",
+        "invalidPolicy": "The preferred squad size must be between 20 and 30.",
+        "loanRefused": "The owner refused the loan."
       },
       "freeAgents": {
         "talkAlreadyOpen": "You already have an offer with this player. Wait for his answer or withdraw it.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "That player is not in the starting lineup.",
       "unregisterLoanee": "A loaned player's registration belongs to the club that owns him",
-      "unregisteredInEleven": "A player who is not registered cannot be named in the starting eleven"
+      "unregisteredInEleven": "A player who is not registered cannot be named in the starting eleven",
+      "registration": {
+        "notOurLoanee": "Only one of your players out on loan has a return place.",
+        "loaneeNotSenior": "An academy player on loan takes no senior place."
+      }
     },
     "sender": {
       "boardOfDirectors": "Board of Directors",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Raise training to {{intensity}} intensity ({{focus}})",
         "reason": "The squad is fresh enough to take a harder session, but you asked to approve any increase in load. It currently runs at {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Register {{player}} on the senior list",
+      "releasePlace": "Give up the place held for {{player}} until {{date}}",
+      "promoteForGap": "Promote {{player}} from the academy",
+      "loanPlayer": "Borrow {{player}} ({{position}}) until {{date}}, paying {{wage}} a week"
     },
     "reason": {
       "vacancy": "A required seat is empty.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "The squad has more players than it needs in his position: the side would lose about {{loss}} rating points.",
       "listLeaving": "His contract is running out and the club does not plan to renew it.",
       "listFunds": "Selling him would fund a stronger side: he costs the side about {{loss}} rating points.",
-      "listBooks": "The wage bill is over budget and he is not one of the side."
+      "listBooks": "The wage bill is over budget and he is not one of the side.",
+      "registerPlayer": "The squad is short in his position and a senior place is free.",
+      "releasePlace": "The squad is short, the list is full of promises and he would not make the squad on his return.",
+      "promoteForGap": "He is good enough to fill a gap without buying anybody."
     },
     "log": {
       "hired": "Hired {{name}} ({{post}}) at {{wage}} a week",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "The staff member in charge has left, so the assistant manager has taken this duty back.",
       "floorPromoted": "The squad was below the minimum, so {{player}} was promoted from the academy",
       "floorSigned": "The squad was below the minimum, so {{player}} was signed as a free agent",
-      "scoutShortlisted": "Shortlisted {{player}} after the scout's report"
+      "scoutShortlisted": "Shortlisted {{player}} after the scout's report",
+      "offerKeptUntilReplaced": "Turned down {{club}}'s offer of {{fee}} for {{player}}: he stays until a replacement is in",
+      "recruitNoPlace": "Cannot recruit: the senior list has no usable place",
+      "recruitNothingFound": "Found nobody for {{position}}: {{weighed}} weighed, {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling, {{notPossible}} not possible",
+      "freeAgentOffered": "Offered free agent {{player}} {{wage}} a week; he will answer in a few days",
+      "loanAgreed": "Borrowed {{player}} ({{position}}) until {{date}}, paying {{wage}} a week",
+      "registered": "Registered {{player}} on the senior list",
+      "promotedForGap": "Promoted {{player}} from the academy to fill a gap",
+      "listExchanged": "Registered {{player}} in place of {{replaced}}",
+      "returnPlaceReleased": "Gave up the place held for {{player}} (on loan at {{club}} until {{date}}): he comes back registered only if one is free",
+      "registrationLeft": "Left {{player}}'s registration as it is, as you asked"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Try again",
       "backToMenu": "Main menu"
     }
+  },
+  "registration": {
+    "title": "Senior registration",
+    "summary": "{{registered}} of {{limit}} registered · {{held}} held · {{usable}} usable",
+    "show": "Show who holds the places",
+    "hide": "Hide the places",
+    "held": "Places promised to others",
+    "noneHeld": "No place is promised.",
+    "reason": {
+      "loanReturn": "Held for his return from loan at {{club}} on {{date}}",
+      "pendingTransfer": "Agreed signing from {{club}}, registers on {{date}}",
+      "pendingLoan": "Agreed loan from {{club}}, starts on {{date}}"
+    },
+    "giveUp": "Give up place",
+    "giveUpFor": "Give up the place held for {{player}}",
+    "consequence": "{{player}} stays on loan at {{club}}. When he comes back on {{date}} he is registered only if a place is free that day; otherwise he is off the list. You can hold the place again while one is free.",
+    "confirmGiveUp": "Give up the place",
+    "givenUp": "Loanees without a held place",
+    "hold": "Hold a place",
+    "holdFor": "Hold a place for {{player}}",
+    "unregistered": "Under contract, not registered",
+    "register": "Register",
+    "registerFor": "Register {{player}} on the senior list",
+    "noPlace": "No place is usable: give up a held place, sell or release a player, or move one to the academy or off the list.",
+    "seeWho": "See who holds the places"
+  },
+  "recruitment": {
+    "title": "Recruitment status",
+    "progress": "Planned squad: {{planned}} of {{preferred}} senior players",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Urgent",
+    "means": "Money for transfers {{money}} · wage room {{wage}} · usable places {{places}}",
+    "priorities": "Priority positions",
+    "noPriority": "The squad wants for nothing at its preferred size.",
+    "kind": {
+      "urgent": "badly short",
+      "depth": "under strength",
+      "quality": "upgrade"
+    },
+    "talks": "Negotiations in hand",
+    "blocker": {
+      "notDelegated": "Recruitment is not delegated: signings are yours to make.",
+      "noAssistant": "No assistant manager is in post.",
+      "windowClosed": "The transfer window is shut until {{date}}: only free agents and your own players.",
+      "noPlace": "The senior list has no usable place.",
+      "noTransferMoney": "No money is left for transfer fees: only free agents and loans.",
+      "noWageRoom": "The wage budget has no room left."
+    },
+    "lastSearch": "Last search ({{date}}): {{weighed}} weighed; {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling to come, {{notPossible}} not possible."
   }
 }

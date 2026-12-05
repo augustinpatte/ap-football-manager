@@ -11,7 +11,8 @@ import type { GameStateData, PlayerSelectionOptions } from "../../../store/gameS
 import { getErrorMessage, resolveTranslatedErrorMessage } from "../../../utils/errorMessage";
 import { translatePositionAbbreviation } from "../../squad/SquadTab.helpers";
 import ReadableRating from "../../players/ReadableRating";
-import { Badge, Card, CardBody, CardHeader } from "../../ui";
+import { showSeniorPlaces } from "../../squad/registration/seniorPlacesAnchor";
+import { Badge, Button, Card, CardBody, CardHeader } from "../../ui";
 import AcademyAdviceList from "./AcademyAdviceList";
 import AcademyCoachingNote from "./AcademyCoachingNote";
 import AcademyRowActions from "./AcademyRowActions";
@@ -98,6 +99,19 @@ export default function AcademyReviewCard({
               {t("academy.capacity", { seniors: review.seniors, limit: review.senior_limit })} ·{" "}
               {t("academy.nextIntake", { count: review.next_intake })}
             </p>
+            {review.rows.some((row) => row.promotion_blocked) && (
+              <p className="flex flex-wrap items-center gap-2 text-body text-fg">
+                <span>
+                  {resolveTranslatedErrorMessage(
+                    review.rows.find((row) => row.promotion_blocked)?.promotion_blocked ?? "",
+                    t,
+                  )}
+                </span>
+                <Button size="sm" variant="outline" onClick={showSeniorPlaces}>
+                  {t("registration.seeWho")}
+                </Button>
+              </p>
+            )}
             {review.summary && <AcademyCoachingNote summary={review.summary} />}
             {review.rows.length === 0 ? (
               <p className="text-body text-fg-subtle">{t("youthAcademy.noYouthPlayers")}</p>

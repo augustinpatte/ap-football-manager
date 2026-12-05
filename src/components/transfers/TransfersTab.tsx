@@ -7,6 +7,8 @@ import { TransfersBudgetHeader, TransfersTabNavigation } from "./TransfersTabHea
 import { TransfersMarketTable } from "./TransfersMarketTable";
 import TransferDeadlinePanel from "./TransferDeadlinePanel";
 import TransferActivityPanel from "./TransferActivityPanel";
+import RecruitmentStatusCard from "./RecruitmentStatusCard";
+import SeniorRegistrationCard from "../squad/registration/SeniorRegistrationCard";
 import {
   ActiveDealWorkspace,
   TransferBidDialog,
@@ -34,6 +36,14 @@ export default function TransfersTab(props: TransfersTabProps) {
     <div>
       {/* Budget header */}
       {<TransfersBudgetHeader state={state} />}
+
+      {/* The senior list place by place, and why the staff is or is not recruiting */}
+      <SeniorRegistrationCard
+        gameState={props.gameState}
+        onGameUpdate={props.onGameUpdate}
+        onSelectPlayer={props.onSelectPlayer}
+      />
+      <RecruitmentStatusCard refreshKey={props.gameState} />
 
       {/* Surfaces the closing window and whatever is still unanswered */}
       <TransferDeadlinePanel gameState={props.gameState} onSelectPlayer={props.onSelectPlayer} />

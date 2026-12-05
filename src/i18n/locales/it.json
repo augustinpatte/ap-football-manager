@@ -1263,6 +1263,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Nessuno in organico può occuparsene ancora",
         "fixed": "{{name}} ({{post}}, valore {{rating}})"
+      },
+      "policy": {
+        "title": "Politica di mercato",
+        "intro": "Come tratta il tuo staff e che rosa costruisce. Cambia i prezzi, mai ciò che può fare né quanto il club può pagare.",
+        "selling": "Cessioni",
+        "sellingStance": {
+          "flexible": "Flessibile",
+          "balanced": "Equilibrata",
+          "firm": "Ferma",
+          "veryFirm": "Molto ferma"
+        },
+        "sellingNote": {
+          "flexible": "Accetta offerte un po' sotto il prezzo.",
+          "balanced": "Chiede il prezzo del club.",
+          "firm": "Chiede ben di più; meno cessioni.",
+          "veryFirm": "Vende solo con un forte sovrapprezzo."
+        },
+        "buying": "Acquisti",
+        "buyingStance": {
+          "economical": "Parsimoniosa",
+          "balanced": "Equilibrata",
+          "ambitious": "Ambiziosa"
+        },
+        "buyingNote": {
+          "economical": "Apre basso e non paga sovrapprezzi.",
+          "balanced": "Paga un sovrapprezzo moderato per un bisogno vero.",
+          "ambitious": "Offre alto e insegue gli obiettivi prioritari."
+        },
+        "size": "Dimensione desiderata della rosa",
+        "sizeNote": "Da 20 a 30 giocatori.",
+        "secure": "Assicurare il sostituto prima di una cessione importante",
+        "secureNote": "Un titolare o una riserva chiave resta finché non arriva un pari livello, salvo che i conti impongano la cessione."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Questo ruolo non può occuparsi di questo compito.",
         "offerGone": "Quell’offerta non è più disponibile.",
         "offerChanged": "Quell’offerta è cambiata mentre la guardavi. Rivedi le nuove condizioni prima di rispondere.",
-        "playerProtected": "Questo giocatore è nella tua lista dei protetti, quindi il tuo assistente non lo metterà in lista né lo muoverà. Rimuovi prima la protezione se lo desideri."
+        "playerProtected": "Questo giocatore è nella tua lista dei protetti, quindi il tuo assistente non lo metterà in lista né lo muoverà. Rimuovi prima la protezione se lo desideri.",
+        "invalidPolicy": "La dimensione desiderata deve essere tra 20 e 30.",
+        "loanRefused": "Il club proprietario ha rifiutato il prestito."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Hai già un'offerta aperta con questo giocatore. Aspetta la sua risposta o ritirala.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Quel giocatore non è nell’undici titolare.",
       "unregisterLoanee": "Il tesseramento di un giocatore in prestito spetta al club proprietario",
-      "unregisteredInEleven": "Un giocatore non tesserato in prima squadra non può essere schierato tra i titolari"
+      "unregisteredInEleven": "Un giocatore non tesserato in prima squadra non può essere schierato tra i titolari",
+      "registration": {
+        "notOurLoanee": "Solo un tuo giocatore in prestito ha un posto al rientro.",
+        "loaneeNotSenior": "Un giocatore del vivaio in prestito non occupa posti in prima squadra."
+      }
     },
     "sender": {
       "boardOfDirectors": "Consiglio di amministrazione",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Aumentare l'allenamento a intensità {{intensity}} ({{focus}})",
         "reason": "La rosa è abbastanza fresca per una seduta più dura, ma hai chiesto di approvare ogni aumento del carico. Ora è a {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Tesserare {{player}} in prima squadra",
+      "releasePlace": "Liberare il posto riservato a {{player}} fino al {{date}}",
+      "promoteForGap": "Promuovere {{player}} dal vivaio",
+      "loanPlayer": "Prendere in prestito {{player}} ({{position}}) fino al {{date}}, a {{wage}} a settimana"
     },
     "reason": {
       "vacancy": "Un ruolo obbligatorio è vuoto.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "La rosa ha più giocatori del necessario nel suo ruolo: la squadra perderebbe circa {{loss}} punti di valutazione.",
       "listLeaving": "Il suo contratto sta per scadere e il club non intende rinnovarlo.",
       "listFunds": "Venderlo finanzierebbe una squadra più forte: la sua partenza costa alla squadra circa {{loss}} punti di valutazione.",
-      "listBooks": "Il monte stipendi supera il budget e lui non fa parte dell'undici titolare."
+      "listBooks": "Il monte stipendi supera il budget e lui non fa parte dell'undici titolare.",
+      "registerPlayer": "La rosa è corta nel suo ruolo e c'è un posto libero.",
+      "releasePlace": "La rosa è corta, la lista è piena di prenotazioni e al rientro non troverebbe spazio.",
+      "promoteForGap": "È abbastanza bravo da coprire un vuoto senza comprare nessuno."
     },
     "log": {
       "hired": "Ha ingaggiato {{name}} ({{post}}) a {{wage}} a settimana",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Il membro dello staff responsabile se n'è andato, quindi il vice allenatore ha ripreso questo compito.",
       "floorPromoted": "La rosa era sotto il minimo, quindi {{player}} è stato promosso dall'academy",
       "floorSigned": "La rosa era sotto il minimo, quindi {{player}} è stato ingaggiato come svincolato",
-      "scoutShortlisted": "{{player}} aggiunto alla lista dopo il rapporto dello scout"
+      "scoutShortlisted": "{{player}} aggiunto alla lista dopo il rapporto dello scout",
+      "offerKeptUntilReplaced": "Rifiutata l'offerta del {{club}} di {{fee}} per {{player}}: resta finché non arriva il sostituto",
+      "recruitNoPlace": "Impossibile ingaggiare: nessun posto libero in prima squadra",
+      "recruitNothingFound": "Nessuno per {{position}}: {{weighed}} valutati, {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non interessati, {{notPossible}} impossibili",
+      "freeAgentOffered": "Offerti {{wage}} a settimana allo svincolato {{player}}; risponderà tra qualche giorno",
+      "loanAgreed": "Preso in prestito {{player}} ({{position}}) fino al {{date}}, a {{wage}} a settimana",
+      "registered": "Tesserato {{player}} in prima squadra",
+      "promotedForGap": "Promosso {{player}} dal vivaio per coprire un vuoto",
+      "listExchanged": "Tesserato {{player}} al posto di {{replaced}}",
+      "returnPlaceReleased": "Liberato il posto di {{player}} (in prestito al {{club}} fino al {{date}}): al rientro sarà tesserato solo se c'è posto",
+      "registrationLeft": "Tesseramento di {{player}} lasciato com'è, come richiesto"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Riprova",
       "backToMenu": "Menu principale"
     }
+  },
+  "registration": {
+    "title": "Tesseramenti della prima squadra",
+    "summary": "{{registered}} tesserati su {{limit}} · {{held}} posti riservati · {{usable}} disponibili",
+    "show": "Mostra chi occupa i posti",
+    "hide": "Nascondi i posti",
+    "held": "Posti promessi",
+    "noneHeld": "Nessun posto è promesso.",
+    "reason": {
+      "loanReturn": "Riservato per il rientro dal prestito al {{club}} il {{date}}",
+      "pendingTransfer": "Acquisto concordato con il {{club}}, tesseramento il {{date}}",
+      "pendingLoan": "Prestito concordato dal {{club}}, dal {{date}}"
+    },
+    "giveUp": "Libera il posto",
+    "giveUpFor": "Libera il posto riservato a {{player}}",
+    "consequence": "{{player}} resta in prestito al {{club}}. Al rientro il {{date}} sarà tesserato solo se quel giorno c'è un posto libero, altrimenti resterà fuori lista. Puoi riservargli di nuovo il posto finché ce n'è uno libero.",
+    "confirmGiveUp": "Conferma: libera il posto",
+    "givenUp": "Giocatori in prestito senza posto riservato",
+    "hold": "Riserva un posto",
+    "holdFor": "Riserva un posto a {{player}}",
+    "unregistered": "Sotto contratto, non tesserati",
+    "register": "Tessera",
+    "registerFor": "Tessera {{player}} in prima squadra",
+    "noPlace": "Nessun posto disponibile: libera un posto riservato, vendi o svincola un giocatore, oppure spostane uno nel vivaio o fuori lista.",
+    "seeWho": "Vedi chi occupa i posti"
+  },
+  "recruitment": {
+    "title": "Stato del mercato in entrata",
+    "progress": "Rosa prevista: {{planned}} giocatori su {{preferred}}",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Urgente",
+    "means": "Fondi per il mercato {{money}} · margine stipendi {{wage}} · posti disponibili {{places}}",
+    "priorities": "Ruoli prioritari",
+    "noPriority": "Alla dimensione voluta, alla rosa non manca nulla.",
+    "kind": {
+      "urgent": "carenza urgente",
+      "depth": "poca profondità",
+      "quality": "miglioramento"
+    },
+    "talks": "Trattative in corso",
+    "blocker": {
+      "notDelegated": "Il mercato in entrata non è delegato: gli acquisti spettano a te.",
+      "noAssistant": "Nessun vice allenatore in carica.",
+      "windowClosed": "Il mercato è chiuso fino al {{date}}: solo svincolati e giocatori tuoi.",
+      "noPlace": "La lista della prima squadra non ha posti liberi.",
+      "noTransferMoney": "Non restano soldi per i cartellini: solo svincolati e prestiti.",
+      "noWageRoom": "Il monte ingaggi non ha più margine."
+    },
+    "lastSearch": "Ultima ricerca ({{date}}): {{weighed}} valutati; {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non vogliono venire, {{notPossible}} impossibili."
   }
 }

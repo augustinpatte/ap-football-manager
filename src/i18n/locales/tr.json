@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Kadrodaki hiç kimse bunu henüz üstlenemiyor",
         "fixed": "{{name}} ({{post}}, seviye {{rating}})"
+      },
+      "policy": {
+        "title": "Transfer politikası",
+        "intro": "Ekibinin nasıl pazarlık ettiği ve nasıl bir kadro kurduğu. Fiyatları değiştirir; yetkilerini veya kulübün ödeme gücünü değil.",
+        "selling": "Satış",
+        "sellingStance": {
+          "flexible": "Esnek",
+          "balanced": "Dengeli",
+          "firm": "Sert",
+          "veryFirm": "Çok sert"
+        },
+        "sellingNote": {
+          "flexible": "Fiyatın biraz altındaki teklifleri kabul eder.",
+          "balanced": "Kulübün fiyatını ister.",
+          "firm": "Fiyatın hayli üstünü ister; satış azalır.",
+          "veryFirm": "Yalnızca yüksek primle satar."
+        },
+        "buying": "Alım",
+        "buyingStance": {
+          "economical": "Tutumlu",
+          "balanced": "Dengeli",
+          "ambitious": "Hırslı"
+        },
+        "buyingNote": {
+          "economical": "Düşük açar, prim ödemez.",
+          "balanced": "Gerçek ihtiyaçta ölçülü prim öder.",
+          "ambitious": "Yüksek teklif verir, öncelikli hedefleri kovalar."
+        },
+        "size": "İstenen A takım büyüklüğü",
+        "sizeNote": "20 ile 30 oyuncu arası.",
+        "secure": "Önemli ayrılıklardan önce yedeğini garantile",
+        "secureNote": "İlk on bir oyuncusu ya da kilit yedek, dengi gelene kadar kalır; hesaplar satışı zorlamadıkça."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Bu görev bu pozisyon tarafından yürütülemez.",
         "offerGone": "Bu teklif artık geçerli değil.",
         "offerChanged": "Teklif siz bakarken değişti. Yanıtlamadan önce yeni şartları gözden geçirin.",
-        "playerProtected": "Bu oyuncu korunan oyuncular listenizde, bu yüzden yardımcınız onu listeye koymaz ya da hareket ettirmez. İstiyorsanız önce korumayı kaldırın."
+        "playerProtected": "Bu oyuncu korunan oyuncular listenizde, bu yüzden yardımcınız onu listeye koymaz ya da hareket ettirmez. İstiyorsanız önce korumayı kaldırın.",
+        "invalidPolicy": "İstenen kadro büyüklüğü 20 ile 30 arasında olmalı.",
+        "loanRefused": "Sahibi kulüp kiralamayı reddetti."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Bu oyuncuyla zaten açık bir teklifin var. Yanıtını bekle ya da teklifi geri çek.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Bu oyuncu ilk 11’de değil.",
       "unregisterLoanee": "Kiralık bir oyuncunun kaydı asıl kulübüne aittir",
-      "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk 11’de gösterilemez"
+      "unregisteredInEleven": "Kayıtlı olmayan bir oyuncu ilk 11’de gösterilemez",
+      "registration": {
+        "notOurLoanee": "Dönüş yeri yalnızca kiralığa gönderdiğin oyuncuda olur.",
+        "loaneeNotSenior": "Kiralıktaki akademi oyuncusu A takım yeri tutmaz."
+      }
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Antrenmanı {{intensity}} yoğunluğa çıkar ({{focus}})",
         "reason": "Kadro daha sert bir idman için yeterince dinç, ancak yükteki her artışı onaylamak istediniz. Şu anda {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "{{player}} oyuncusunu A takıma tescil et",
+      "releasePlace": "{{player}} için {{date}} tarihine kadar ayrılan yeri bırak",
+      "promoteForGap": "{{player}} oyuncusunu akademiden yükselt",
+      "loanPlayer": "{{player}} ({{position}}) oyuncusunu {{date}} tarihine kadar haftalık {{wage}} ile kirala"
     },
     "reason": {
       "vacancy": "Zorunlu bir kadro boş.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "Kadroda onun mevkiinde ihtiyaçtan fazla oyuncu var: takım yaklaşık {{loss}} reyting puanı kaybeder.",
       "listLeaving": "Sözleşmesi bitiyor ve kulüp yenilemeyi planlamıyor.",
       "listFunds": "Onu satmak daha güçlü bir takımı finanse eder: ayrılışı takıma yaklaşık {{loss}} reyting puanına mal olur.",
-      "listBooks": "Maaş yükü bütçeyi aşıyor ve o ilk on birde yer almıyor."
+      "listBooks": "Maaş yükü bütçeyi aşıyor ve o ilk on birde yer almıyor.",
+      "registerPlayer": "Mevkisinde eksik var ve boş bir yer mevcut.",
+      "releasePlace": "Kadro eksik, liste rezervasyonlarla dolu ve döndüğünde kadroya giremez.",
+      "promoteForGap": "Kimseyi almadan eksiği kapatacak kadar iyi."
     },
     "log": {
       "hired": "{{name}} ({{post}}) haftalık {{wage}} ile işe alındı",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Sorumlu ekip üyesi ayrıldı, bu yüzden yardımcı antrenör bu görevi geri aldı.",
       "floorPromoted": "Kadro asgari sayının altındaydı, bu yüzden {{player}} akademiden yükseltildi",
       "floorSigned": "Kadro asgari sayının altındaydı, bu yüzden serbest oyuncu {{player}} transfer edildi",
-      "scoutShortlisted": "Gözlemci raporundan sonra {{player}} kısa listeye eklendi"
+      "scoutShortlisted": "Gözlemci raporundan sonra {{player}} kısa listeye eklendi",
+      "offerKeptUntilReplaced": "{{club}} kulübünün {{player}} için {{fee}} teklifi reddedildi: yedeği gelene kadar kalıyor",
+      "recruitNoPlace": "Transfer yapılamıyor: A takım listesinde boş yer yok",
+      "recruitNothingFound": "{{position}} için kimse bulunamadı: {{weighed}} incelendi, {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} isteksiz, {{notPossible}} mümkün değil",
+      "freeAgentOffered": "Serbest oyuncu {{player}} için haftalık {{wage}} teklif edildi; birkaç gün içinde yanıtlayacak",
+      "loanAgreed": "{{player}} ({{position}}) {{date}} tarihine kadar kiralandı, haftalık {{wage}}",
+      "registered": "{{player}} A takıma tescil edildi",
+      "promotedForGap": "Eksiği kapatmak için {{player}} akademiden yükseltildi",
+      "listExchanged": "{{replaced}} yerine {{player}} tescil edildi",
+      "returnPlaceReleased": "{{player}} için ayrılan yer bırakıldı ({{date}} tarihine kadar {{club}} kulübünde kiralık): döndüğünde yalnızca boş yer varsa tescil edilir",
+      "registrationLeft": "İsteğin üzerine {{player}} tescil durumu değiştirilmedi"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Tekrar dene",
       "backToMenu": "Ana menü"
     }
+  },
+  "registration": {
+    "title": "A takım tescili",
+    "summary": "{{limit}} yerin {{registered}} tanesi dolu · {{held}} ayrılmış · {{usable}} kullanılabilir",
+    "show": "Yerleri kimin tuttuğunu göster",
+    "hide": "Yerleri gizle",
+    "held": "Söz verilen yerler",
+    "noneHeld": "Söz verilmiş yer yok.",
+    "reason": {
+      "loanReturn": "{{club}} kulübündeki kiralıktan {{date}} tarihinde dönüşü için ayrıldı",
+      "pendingTransfer": "{{club}} kulübünden anlaşılan transfer, tescil tarihi {{date}}",
+      "pendingLoan": "{{club}} kulübünden anlaşılan kiralık, başlangıç {{date}}"
+    },
+    "giveUp": "Yeri bırak",
+    "giveUpFor": "{{player}} için ayrılan yeri bırak",
+    "consequence": "{{player}}, {{club}} kulübünde kiralık kalmaya devam eder. {{date}} tarihinde döndüğünde yalnızca o gün boş yer varsa tescil edilir; yoksa listenin dışında kalır. Boş yer oldukça yeri yeniden ayırabilirsin.",
+    "confirmGiveUp": "Yeri bırakmayı onayla",
+    "givenUp": "Yeri ayrılmamış kiralık oyuncular",
+    "hold": "Yer ayır",
+    "holdFor": "{{player}} için yer ayır",
+    "unregistered": "Sözleşmeli ama tescilsiz",
+    "register": "Tescil et",
+    "registerFor": "{{player}} oyuncusunu A takıma tescil et",
+    "noPlace": "Kullanılabilir yer yok: ayrılmış bir yeri bırak, bir oyuncuyu sat ya da serbest bırak veya akademiye ya da liste dışına al.",
+    "seeWho": "Yerleri kimin tuttuğuna bak"
+  },
+  "recruitment": {
+    "title": "Transfer çalışmaları durumu",
+    "progress": "Planlanan kadro: {{preferred}} oyuncudan {{planned}} tanesi",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Acil",
+    "means": "Transfer parası {{money}} · maaş payı {{wage}} · kullanılabilir yer {{places}}",
+    "priorities": "Öncelikli mevkiler",
+    "noPriority": "İstenen kadro büyüklüğünde eksik yok.",
+    "kind": {
+      "urgent": "ciddi eksik",
+      "depth": "derinlik eksik",
+      "quality": "kalite artışı"
+    },
+    "talks": "Süren görüşmeler",
+    "blocker": {
+      "notDelegated": "Transfer görevi devredilmedi: imzalar sana ait.",
+      "noAssistant": "Görevde yardımcı antrenör yok.",
+      "windowClosed": "Transfer dönemi {{date}} tarihine kadar kapalı: yalnızca serbest ve kendi oyuncuların.",
+      "noPlace": "A takım listesinde kullanılabilir yer yok.",
+      "noTransferMoney": "Bonservis için para kalmadı: yalnızca serbest oyuncular ve kiralıklar.",
+      "noWageRoom": "Maaş bütçesinde yer kalmadı."
+    },
+    "lastSearch": "Son arama ({{date}}): {{weighed}} oyuncu incelendi; {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} gelmek istemiyor, {{notPossible}} mümkün değil."
   }
 }

@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Personne en poste ne peut encore s'en charger",
         "fixed": "{{name}} ({{post}}, niveau {{rating}})"
+      },
+      "policy": {
+        "title": "Politique de marché",
+        "intro": "Comment votre staff négocie et quel effectif il construit. Cela change les prix, jamais ce qu'il a le droit de faire ni ce que le club peut payer.",
+        "selling": "Ventes",
+        "sellingStance": {
+          "flexible": "Souple",
+          "balanced": "Équilibrée",
+          "firm": "Ferme",
+          "veryFirm": "Très ferme"
+        },
+        "sellingNote": {
+          "flexible": "Accepte des offres un peu sous le prix.",
+          "balanced": "Demande le prix du club.",
+          "firm": "Demande nettement plus ; moins de ventes.",
+          "veryFirm": "Ne vend qu'avec une forte surprime."
+        },
+        "buying": "Achats",
+        "buyingStance": {
+          "economical": "Économe",
+          "balanced": "Équilibrée",
+          "ambitious": "Ambitieuse"
+        },
+        "buyingNote": {
+          "economical": "Offre bas et ne paie aucune surprime.",
+          "balanced": "Paie une surprime modérée pour un vrai besoin.",
+          "ambitious": "Offre haut et poursuit les cibles prioritaires."
+        },
+        "size": "Taille souhaitée de l'effectif pro",
+        "sizeNote": "De 20 à 30 joueurs.",
+        "secure": "Assurer le remplaçant avant un départ important",
+        "secureNote": "Un titulaire ou une doublure clé reste jusqu'à l'arrivée d'un joueur comparable, sauf si les comptes imposent la vente."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Ce poste ne peut pas assurer cette tâche.",
         "offerGone": "Cette offre n’est plus disponible.",
         "offerChanged": "Cette offre a changé pendant que vous la consultiez. Examinez les nouvelles conditions avant de répondre.",
-        "playerProtected": "Ce joueur figure sur votre liste de joueurs protégés : votre adjoint ne le mettra pas sur la liste des transferts et ne le déplacera pas. Retirez d’abord la protection si vous le souhaitez."
+        "playerProtected": "Ce joueur figure sur votre liste de joueurs protégés : votre adjoint ne le mettra pas sur la liste des transferts et ne le déplacera pas. Retirez d’abord la protection si vous le souhaitez.",
+        "invalidPolicy": "La taille souhaitée doit être comprise entre 20 et 30.",
+        "loanRefused": "Le club propriétaire a refusé le prêt."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Vous avez déjà une offre en cours avec ce joueur. Attendez sa réponse ou retirez-la.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Ce joueur n’est pas dans le onze de départ.",
       "unregisterLoanee": "L'enregistrement d'un joueur prêté revient à son club d'origine",
-      "unregisteredInEleven": "Un joueur non enregistré ne peut pas figurer dans le onze de départ"
+      "unregisteredInEleven": "Un joueur non enregistré ne peut pas figurer dans le onze de départ",
+      "registration": {
+        "notOurLoanee": "Seul un de vos joueurs prêtés a une place de retour.",
+        "loaneeNotSenior": "Un joueur de l'académie prêté n'occupe aucune place chez les pros."
+      }
     },
     "sender": {
       "boardOfDirectors": "Conseil d'Administration",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Passer l'entraînement à l'intensité {{intensity}} ({{focus}})",
         "reason": "L'effectif est assez frais pour une séance plus dure, mais vous avez demandé à valider toute hausse de charge. Elle est actuellement à {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Inscrire {{player}} chez les pros",
+      "releasePlace": "Libérer la place réservée à {{player}} jusqu'au {{date}}",
+      "promoteForGap": "Promouvoir {{player}} depuis le centre de formation",
+      "loanPlayer": "Emprunter {{player}} ({{position}}) jusqu'au {{date}}, pour {{wage}} par semaine"
     },
     "reason": {
       "vacancy": "Un poste obligatoire est vide.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "L'effectif compte plus de joueurs que nécessaire à son poste : l'équipe perdrait environ {{loss}} points de note.",
       "listLeaving": "Son contrat arrive à terme et le club ne compte pas le renouveler.",
       "listFunds": "Le vendre financerait une équipe plus forte : son départ coûte environ {{loss}} points de note à l'équipe.",
-      "listBooks": "La masse salariale dépasse le budget et il ne fait pas partie de l'équipe type."
+      "listBooks": "La masse salariale dépasse le budget et il ne fait pas partie de l'équipe type.",
+      "registerPlayer": "L'effectif manque de monde à son poste et une place est libre.",
+      "releasePlace": "L'effectif manque de monde, la liste est pleine de réservations et il n'y aurait pas sa place à son retour.",
+      "promoteForGap": "Il a le niveau pour combler un manque sans recruter."
     },
     "log": {
       "hired": "A recruté {{name}} ({{post}}) à {{wage}} par semaine",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Le membre du staff responsable est parti : l'entraîneur adjoint reprend cette tâche.",
       "floorPromoted": "L'effectif était sous le minimum : {{player}} a été promu depuis l'académie",
       "floorSigned": "L'effectif était sous le minimum : {{player}} a été recruté libre de tout contrat",
-      "scoutShortlisted": "{{player}} ajouté à la liste après le rapport du recruteur"
+      "scoutShortlisted": "{{player}} ajouté à la liste après le rapport du recruteur",
+      "offerKeptUntilReplaced": "Offre de {{club}} de {{fee}} pour {{player}} refusée : il reste tant que son remplaçant n'est pas là",
+      "recruitNoPlace": "Recrutement impossible : aucune place libre chez les pros",
+      "recruitNothingFound": "Personne pour le poste {{position}} : {{weighed}} étudiés, {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} peu désireux, {{notPossible}} impossibles",
+      "freeAgentOffered": "Offre à {{player}}, joueur libre : {{wage}} par semaine ; réponse sous quelques jours",
+      "loanAgreed": "{{player}} ({{position}}) arrive en prêt jusqu'au {{date}}, pour {{wage}} par semaine",
+      "registered": "{{player}} inscrit chez les pros",
+      "promotedForGap": "{{player}} promu du centre de formation pour combler un manque",
+      "listExchanged": "{{player}} inscrit à la place de {{replaced}}",
+      "returnPlaceReleased": "Place réservée à {{player}} libérée (prêté à {{club}} jusqu'au {{date}}) : à son retour, inscrit seulement s'il en reste une",
+      "registrationLeft": "Inscription de {{player}} laissée en l'état, à votre demande"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Réessayer",
       "backToMenu": "Menu principal"
     }
+  },
+  "registration": {
+    "title": "Inscriptions chez les pros",
+    "summary": "{{registered}} inscrits sur {{limit}} · {{held}} réservées · {{usable}} libres",
+    "show": "Voir qui occupe les places",
+    "hide": "Masquer les places",
+    "held": "Places promises",
+    "noneHeld": "Aucune place n'est promise.",
+    "reason": {
+      "loanReturn": "Réservée pour son retour de prêt ({{club}}) le {{date}}",
+      "pendingTransfer": "Recrue convenue avec {{club}}, enregistrée le {{date}}",
+      "pendingLoan": "Prêt convenu avec {{club}}, à partir du {{date}}"
+    },
+    "giveUp": "Libérer la place",
+    "giveUpFor": "Libérer la place réservée à {{player}}",
+    "consequence": "{{player}} reste prêté à {{club}}. À son retour le {{date}}, il ne sera inscrit que si une place est libre ce jour-là ; sinon il sera hors liste. Vous pouvez lui réserver à nouveau une place tant qu'il y en a une libre.",
+    "confirmGiveUp": "Libérer cette place",
+    "givenUp": "Joueurs prêtés sans place réservée",
+    "hold": "Réserver une place",
+    "holdFor": "Réserver une place à {{player}}",
+    "unregistered": "Sous contrat, non inscrits",
+    "register": "Inscrire",
+    "registerFor": "Inscrire {{player}} chez les pros",
+    "noPlace": "Aucune place n'est libre : libérez une place réservée, vendez ou libérez un joueur, ou envoyez-en un au centre de formation ou hors liste.",
+    "seeWho": "Voir qui occupe les places"
+  },
+  "recruitment": {
+    "title": "État du recrutement",
+    "progress": "Effectif prévu : {{planned}} pros sur {{preferred}}",
+    "group": "{{group}} : {{have}}/{{want}}",
+    "urgent": "Urgent",
+    "means": "Budget transferts {{money}} · marge salariale {{wage}} · places libres {{places}}",
+    "priorities": "Postes prioritaires",
+    "noPriority": "L'effectif ne manque de rien à la taille souhaitée.",
+    "kind": {
+      "urgent": "manque urgent",
+      "depth": "profondeur insuffisante",
+      "quality": "renforcement"
+    },
+    "talks": "Négociations en cours",
+    "blocker": {
+      "notDelegated": "Le recrutement n'est pas délégué : les signatures vous reviennent.",
+      "noAssistant": "Aucun entraîneur adjoint en poste.",
+      "windowClosed": "Le mercato est fermé jusqu'au {{date}} : seulement les joueurs libres et les vôtres.",
+      "noPlace": "La liste des pros n'a aucune place libre.",
+      "noTransferMoney": "Plus d'argent pour les indemnités : joueurs libres et prêts uniquement.",
+      "noWageRoom": "La masse salariale n'a plus de marge."
+    },
+    "lastSearch": "Dernière recherche ({{date}}) : {{weighed}} étudiés ; {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} refusent de venir, {{notPossible}} impossibles."
   }
 }

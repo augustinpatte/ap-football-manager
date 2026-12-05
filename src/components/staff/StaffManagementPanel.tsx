@@ -16,9 +16,12 @@ import {
   setDutyOwner,
 } from "../../services/staffService";
 import { getActiveGame } from "../../services/sessionService";
+import { setNegotiationPolicy } from "../../services/squadManagementService";
 import { formatDate, formatWeeklyWage } from "../../lib/helpers";
 import { Badge, Button, Card, CardBody, Checkbox, ProgressBar, Select } from "../ui";
+import RecruitmentStatusCard from "../transfers/RecruitmentStatusCard";
 import DelegationModeCard from "./DelegationModeCard";
+import NegotiationPolicyCard from "./NegotiationPolicyCard";
 import { useDelegationParams } from "./delegationParams";
 import { failureText } from "../../utils/failureText";
 
@@ -148,6 +151,13 @@ export default function StaffManagementPanel({
         onModeChange={(mode) => void run("mode", () => setDelegationMode(mode))}
         onLimitsSave={(limits) => void run("limits", () => setDelegationLimits(limits))}
       />
+
+      <NegotiationPolicyCard
+        policy={delegation.negotiation}
+        busy={busy !== null}
+        onSave={(policy) => void run("policy", () => setNegotiationPolicy(policy))}
+      />
+      <RecruitmentStatusCard refreshKey={overview} />
 
       <Card>
         <CardBody>

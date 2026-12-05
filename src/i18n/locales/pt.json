@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Ninguém em funções pode encarregar-se disto ainda",
         "fixed": "{{name}} ({{post}}, nível {{rating}})"
+      },
+      "policy": {
+        "title": "Política de mercado",
+        "intro": "Como a tua equipa técnica negoceia e que plantel constrói. Muda os preços, nunca o que podem fazer nem o que o clube pode pagar.",
+        "selling": "Vendas",
+        "sellingStance": {
+          "flexible": "Flexível",
+          "balanced": "Equilibrada",
+          "firm": "Firme",
+          "veryFirm": "Muito firme"
+        },
+        "sellingNote": {
+          "flexible": "Aceita propostas um pouco abaixo do preço.",
+          "balanced": "Pede o preço do clube.",
+          "firm": "Pede bem acima do preço; menos vendas.",
+          "veryFirm": "Só vende com um grande prémio."
+        },
+        "buying": "Compras",
+        "buyingStance": {
+          "economical": "Económica",
+          "balanced": "Equilibrada",
+          "ambitious": "Ambiciosa"
+        },
+        "buyingNote": {
+          "economical": "Abre baixo e não paga prémios.",
+          "balanced": "Paga um prémio moderado por uma necessidade real.",
+          "ambitious": "Licita alto e persegue os alvos prioritários."
+        },
+        "size": "Dimensão desejada do plantel principal",
+        "sizeNote": "De 20 a 30 jogadores.",
+        "secure": "Garantir substituto antes de saídas importantes",
+        "secureNote": "Um titular ou suplente importante fica até chegar alguém comparável, salvo se as contas obrigarem a vender."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Esse cargo não pode assumir esta tarefa.",
         "offerGone": "Essa oferta já não está disponível.",
         "offerChanged": "Essa oferta mudou enquanto a analisavas. Revê as novas condições antes de responder.",
-        "playerProtected": "Este jogador está na tua lista de protegidos, por isso o teu assistente não o vai listar nem mexer nele. Remove primeiro a proteção se quiseres isso."
+        "playerProtected": "Este jogador está na tua lista de protegidos, por isso o teu assistente não o vai listar nem mexer nele. Remove primeiro a proteção se quiseres isso.",
+        "invalidPolicy": "A dimensão desejada tem de estar entre 20 e 30.",
+        "loanRefused": "O clube de origem recusou o empréstimo."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Já tens uma proposta com este jogador. Espera pela resposta dele ou retira-a.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Esse jogador não está no onze inicial.",
       "unregisterLoanee": "A inscrição de um jogador emprestado cabe ao seu clube de origem",
-      "unregisteredInEleven": "Um jogador não inscrito não pode ser indicado no onze inicial"
+      "unregisteredInEleven": "Um jogador não inscrito não pode ser indicado no onze inicial",
+      "registration": {
+        "notOurLoanee": "Só um jogador teu emprestado tem vaga de regresso.",
+        "loaneeNotSenior": "Um jogador da formação emprestado não ocupa vaga principal."
+      }
     },
     "sender": {
       "boardOfDirectors": "Conselho de Administração",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Aumentar o treino para intensidade {{intensity}} ({{focus}})",
         "reason": "O plantel está fresco o suficiente para uma sessão mais dura, mas pediste para aprovar qualquer aumento de carga. Neste momento está em {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Inscrever {{player}} no plantel principal",
+      "releasePlace": "Libertar a vaga reservada para {{player}} até {{date}}",
+      "promoteForGap": "Promover {{player}} da formação",
+      "loanPlayer": "Pedir por empréstimo {{player}} ({{position}}) até {{date}}, pagando {{wage}} por semana"
     },
     "reason": {
       "vacancy": "Um lugar obrigatório está vazio.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "O plantel tem mais jogadores do que precisa na posição dele: a equipa perderia cerca de {{loss}} pontos de avaliação.",
       "listLeaving": "O contrato dele está a acabar e o clube não pensa renová-lo.",
       "listFunds": "Vendê-lo financiaria uma equipa mais forte: a saída dele custa à equipa cerca de {{loss}} pontos de avaliação.",
-      "listBooks": "A folha salarial excede o orçamento e ele não é dos que jogam."
+      "listBooks": "A folha salarial excede o orçamento e ele não é dos que jogam.",
+      "registerPlayer": "O plantel está curto na posição dele e há uma vaga livre.",
+      "releasePlace": "O plantel está curto, a lista está cheia de reservas e no regresso ele não entraria.",
+      "promoteForGap": "Tem qualidade para tapar uma lacuna sem contratar ninguém."
     },
     "log": {
       "hired": "Contratou {{name}} ({{post}}) por {{wage}} semanais",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "O membro da equipa técnica responsável saiu, por isso o treinador adjunto retomou esta tarefa.",
       "floorPromoted": "O plantel estava abaixo do mínimo, por isso {{player}} foi promovido da academia",
       "floorSigned": "O plantel estava abaixo do mínimo, por isso {{player}} foi contratado como jogador livre",
-      "scoutShortlisted": "{{player}} adicionado à lista após o relatório do olheiro"
+      "scoutShortlisted": "{{player}} adicionado à lista após o relatório do olheiro",
+      "offerKeptUntilReplaced": "Recusou a proposta do {{club}} de {{fee}} por {{player}}: fica até chegar um substituto",
+      "recruitNoPlace": "Impossível contratar: a lista principal não tem vagas",
+      "recruitNothingFound": "Ninguém para {{position}}: {{weighed}} avaliados, {{overpriced}} demasiado caros, {{unaffordable}} incomportáveis, {{unwilling}} não querem vir, {{notPossible}} impossíveis",
+      "freeAgentOffered": "Propôs ao jogador livre {{player}} {{wage}} por semana; responde dentro de dias",
+      "loanAgreed": "Empréstimo de {{player}} ({{position}}) até {{date}}, pagando {{wage}} por semana",
+      "registered": "Inscreveu {{player}} no plantel principal",
+      "promotedForGap": "Promoveu {{player}} da formação para tapar uma lacuna",
+      "listExchanged": "Inscreveu {{player}} no lugar de {{replaced}}",
+      "returnPlaceReleased": "Libertou a vaga de {{player}} (emprestado ao {{club}} até {{date}}): no regresso só é inscrito se houver vaga",
+      "registrationLeft": "Deixou a inscrição de {{player}} como estava, como pediste"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Tentar novamente",
       "backToMenu": "Menu principal"
     }
+  },
+  "registration": {
+    "title": "Inscrições do plantel principal",
+    "summary": "{{registered}} de {{limit}} inscritos · {{held}} reservadas · {{usable}} disponíveis",
+    "show": "Ver quem ocupa as vagas",
+    "hide": "Ocultar as vagas",
+    "held": "Vagas prometidas",
+    "noneHeld": "Nenhuma vaga está prometida.",
+    "reason": {
+      "loanReturn": "Reservada para o regresso do empréstimo ao {{club}} em {{date}}",
+      "pendingTransfer": "Contratação acordada com o {{club}}, inscreve-se em {{date}}",
+      "pendingLoan": "Empréstimo acordado com o {{club}}, começa em {{date}}"
+    },
+    "giveUp": "Libertar vaga",
+    "giveUpFor": "Libertar a vaga reservada para {{player}}",
+    "consequence": "{{player}} continua emprestado ao {{club}}. Quando regressar em {{date}} só será inscrito se houver vaga nesse dia; caso contrário, fica fora da lista. Podes voltar a reservar a vaga enquanto houver uma livre.",
+    "confirmGiveUp": "Libertar a vaga",
+    "givenUp": "Emprestados sem vaga reservada",
+    "hold": "Reservar vaga",
+    "holdFor": "Reservar uma vaga para {{player}}",
+    "unregistered": "Com contrato, não inscritos",
+    "register": "Inscrever",
+    "registerFor": "Inscrever {{player}} no plantel principal",
+    "noPlace": "Não há vagas disponíveis: liberta uma reservada, vende ou dispensa um jogador, ou passa-o para a formação ou para fora da lista.",
+    "seeWho": "Ver quem ocupa as vagas"
+  },
+  "recruitment": {
+    "title": "Estado do recrutamento",
+    "progress": "Plantel previsto: {{planned}} de {{preferred}} jogadores",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Urgente",
+    "means": "Verba para transferências {{money}} · margem salarial {{wage}} · vagas disponíveis {{places}}",
+    "priorities": "Posições prioritárias",
+    "noPriority": "O plantel não precisa de nada com o tamanho que definiste.",
+    "kind": {
+      "urgent": "carência urgente",
+      "depth": "falta de profundidade",
+      "quality": "melhoria"
+    },
+    "talks": "Negociações em curso",
+    "blocker": {
+      "notDelegated": "O recrutamento não está delegado: as contratações são contigo.",
+      "noAssistant": "Não há treinador adjunto no cargo.",
+      "windowClosed": "O mercado está fechado até {{date}}: apenas jogadores livres e os teus.",
+      "noPlace": "A lista principal não tem vagas disponíveis.",
+      "noTransferMoney": "Não há verba para transferências: apenas jogadores livres e empréstimos.",
+      "noWageRoom": "O orçamento salarial está esgotado."
+    },
+    "lastSearch": "Última procura ({{date}}): {{weighed}} avaliados; {{overpriced}} demasiado caros, {{unaffordable}} incomportáveis, {{unwilling}} não querem vir, {{notPossible}} impossíveis."
   }
 }

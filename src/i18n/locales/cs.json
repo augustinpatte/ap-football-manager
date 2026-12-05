@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Zatím to nemůže převzít nikdo z týmu",
         "fixed": "{{name}} ({{post}}, hodnocení {{rating}})"
+      },
+      "policy": {
+        "title": "Přestupová politika",
+        "intro": "Jak váš tým jedná a jaký kádr staví. Mění ceny, nikdy pravomoci týmu ani to, co si klub může dovolit.",
+        "selling": "Prodej",
+        "sellingStance": {
+          "flexible": "Vstřícná",
+          "balanced": "Vyvážená",
+          "firm": "Pevná",
+          "veryFirm": "Velmi pevná"
+        },
+        "sellingNote": {
+          "flexible": "Přijímá nabídky mírně pod cenou.",
+          "balanced": "Žádá klubovou cenu.",
+          "firm": "Žádá výrazně víc; méně prodejů.",
+          "veryFirm": "Prodává jen s vysokou přirážkou."
+        },
+        "buying": "Nákupy",
+        "buyingStance": {
+          "economical": "Úsporná",
+          "balanced": "Vyvážená",
+          "ambitious": "Ambiciózní"
+        },
+        "buyingNote": {
+          "economical": "Začíná nízko a nepřeplácí.",
+          "balanced": "U skutečné potřeby mírně připlatí.",
+          "ambitious": "Nabízí vysoko a jde po prioritních cílech."
+        },
+        "size": "Požadovaná velikost A-týmu",
+        "sizeNote": "Od 20 do 30 hráčů.",
+        "secure": "Před důležitým odchodem zajistit náhradu",
+        "secureNote": "Hráč základu nebo klíčový náhradník zůstává, dokud nepřijde srovnatelný, ledaže finance prodej vynutí."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Tato pozice nemůže tuto povinnost zastávat.",
         "offerGone": "Tato nabídka už není k dispozici.",
         "offerChanged": "Nabídka se změnila během prohlížení. Před odpovědí zkontrolujte nové podmínky.",
-        "playerProtected": "Tento hráč je na vašem seznamu chráněných, takže ho asistent nedá na soupisku k prodeji ani s ním nebude hýbat. Chcete-li to, nejprve ochranu zrušte."
+        "playerProtected": "Tento hráč je na vašem seznamu chráněných, takže ho asistent nedá na soupisku k prodeji ani s ním nebude hýbat. Chcete-li to, nejprve ochranu zrušte.",
+        "invalidPolicy": "Požadovaná velikost kádru musí být mezi 20 a 30.",
+        "loanRefused": "Mateřský klub hostování odmítl."
       },
       "freeAgents": {
         "talkAlreadyOpen": "S tímto hráčem už nabídku máš. Počkej na jeho odpověď, nebo ji stáhni.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Tento hráč není v základní sestavě.",
       "unregisterLoanee": "Registrace hráče na hostování patří jeho mateřskému klubu",
-      "unregisteredInEleven": "Nezaregistrovaného hráče nelze nominovat do základní sestavy"
+      "unregisteredInEleven": "Nezaregistrovaného hráče nelze nominovat do základní sestavy",
+      "registration": {
+        "notOurLoanee": "Místo pro návrat má jen váš hráč na hostování.",
+        "loaneeNotSenior": "Hráč akademie na hostování nezabírá místo v A-týmu."
+      }
     },
     "sender": {
       "boardOfDirectors": "Představenstvo",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Zvýšit trénink na intenzitu {{intensity}} ({{focus}})",
         "reason": "Kádr je dost svěží na tvrdší trénink, ale chtěli jste schvalovat každé zvýšení zátěže. Nyní je {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Registrovat hráče {{player}} do A-týmu",
+      "releasePlace": "Uvolnit místo rezervované pro hráče {{player}} do {{date}}",
+      "promoteForGap": "Povýšit hráče {{player}} z akademie",
+      "loanPlayer": "Vzít na hostování hráče {{player}} ({{position}}) do {{date}} za {{wage}} týdně"
     },
     "reason": {
       "vacancy": "Povinné místo je prázdné.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "Kádr má na jeho postu víc hráčů, než potřebuje: tým by přišel asi o {{loss}} bodů hodnocení.",
       "listLeaving": "Jeho smlouva končí a klub ji neplánuje prodloužit.",
       "listFunds": "Jeho prodej by financoval silnější tým: jeho odchod stojí tým asi {{loss}} bodů hodnocení.",
-      "listBooks": "Mzdový účet překračuje rozpočet a on nepatří do základní sestavy."
+      "listBooks": "Mzdový účet překračuje rozpočet a on nepatří do základní sestavy.",
+      "registerPlayer": "Na jeho postu chybí hráči a místo je volné.",
+      "releasePlace": "Kádr je úzký, soupisku plní rezervace a po návratu by se do něj nedostal.",
+      "promoteForGap": "Má na to zaplnit místo bez nákupu."
     },
     "log": {
       "hired": "Najal {{name}} ({{post}}) za {{wage}} týdně",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Odpovědný člen týmu odešel, proto tuto povinnost převzal asistent trenéra.",
       "floorPromoted": "Kádr byl pod minimem, proto byl {{player}} povýšen z akademie",
       "floorSigned": "Kádr byl pod minimem, proto byl jako volný hráč angažován {{player}}",
-      "scoutShortlisted": "{{player}} přidán na seznam po zprávě skauta"
+      "scoutShortlisted": "{{player}} přidán na seznam po zprávě skauta",
+      "offerKeptUntilReplaced": "Odmítnuta nabídka {{club}} {{fee}} za hráče {{player}}: zůstává, dokud nepřijde náhrada",
+      "recruitNoPlace": "Nelze posílit: na soupisce A-týmu není volné místo",
+      "recruitNothingFound": "Na post {{position}} nikdo: posouzeno {{weighed}}, příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, neochotných {{unwilling}}, nemožných {{notPossible}}",
+      "freeAgentOffered": "Volnému hráči {{player}} nabídnuto {{wage}} týdně; odpoví za několik dní",
+      "loanAgreed": "Hostování: {{player}} ({{position}}) do {{date}}, {{wage}} týdně",
+      "registered": "{{player}} registrován do A-týmu",
+      "promotedForGap": "{{player}} povýšen z akademie na uprázdněné místo",
+      "listExchanged": "{{player}} registrován místo hráče {{replaced}}",
+      "returnPlaceReleased": "Uvolněno místo hráče {{player}} (na hostování v {{club}} do {{date}}): po návratu bude registrován jen při volném místě",
+      "registrationLeft": "Registrace hráče {{player}} ponechána beze změny dle vašeho přání"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Zkusit znovu",
       "backToMenu": "Hlavní nabídka"
     }
+  },
+  "registration": {
+    "title": "Registrace A-týmu",
+    "summary": "Registrováno {{registered}} z {{limit}} · rezervováno {{held}} · volných {{usable}}",
+    "show": "Zobrazit, kdo drží místa",
+    "hide": "Skrýt místa",
+    "held": "Přislíbená místa",
+    "noneHeld": "Žádné místo není přislíbeno.",
+    "reason": {
+      "loanReturn": "Rezervováno pro jeho návrat z hostování v {{club}} dne {{date}}",
+      "pendingTransfer": "Dohodnutý příchod z {{club}}, registrace {{date}}",
+      "pendingLoan": "Dohodnuté hostování z {{club}}, začíná {{date}}"
+    },
+    "giveUp": "Uvolnit místo",
+    "giveUpFor": "Uvolnit místo rezervované pro hráče {{player}}",
+    "consequence": "{{player}} zůstává na hostování v {{club}}. Až se {{date}} vrátí, bude registrován jen tehdy, bude-li ten den volné místo, jinak zůstane mimo soupisku. Dokud je nějaké místo volné, můžete mu ho znovu rezervovat.",
+    "confirmGiveUp": "Potvrdit uvolnění místa",
+    "givenUp": "Hráči na hostování bez rezervace",
+    "hold": "Rezervovat místo",
+    "holdFor": "Rezervovat místo pro hráče {{player}}",
+    "unregistered": "Pod smlouvou, neregistrovaní",
+    "register": "Registrovat",
+    "registerFor": "Registrovat hráče {{player}} do A-týmu",
+    "noPlace": "Žádné místo není volné: uvolněte rezervaci, prodejte nebo propusťte hráče, případně ho přesuňte do akademie nebo mimo soupisku.",
+    "seeWho": "Podívat se, kdo drží místa"
+  },
+  "recruitment": {
+    "title": "Stav posilování",
+    "progress": "Plánovaný kádr: {{planned}} z {{preferred}} hráčů",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Naléhavé",
+    "means": "Peníze na přestupy {{money}} · prostor v platech {{wage}} · volná místa {{places}}",
+    "priorities": "Prioritní posty",
+    "noPriority": "Při požadované velikosti kádru nic nechybí.",
+    "kind": {
+      "urgent": "akutní nedostatek",
+      "depth": "nedostatečná šířka",
+      "quality": "posílení"
+    },
+    "talks": "Probíhající jednání",
+    "blocker": {
+      "notDelegated": "Posilování není delegováno: podpisy jsou na vás.",
+      "noAssistant": "Žádný asistent trenéra není ve funkci.",
+      "windowClosed": "Přestupové okno je zavřené do {{date}}: jen volní hráči a vlastní hráči.",
+      "noPlace": "Na soupisce A-týmu není volné místo.",
+      "noTransferMoney": "Na přestupové částky nezbyly peníze: jen volní hráči a hostování.",
+      "noWageRoom": "Platový rozpočet je vyčerpán."
+    },
+    "lastSearch": "Poslední hledání ({{date}}): posouzeno {{weighed}}; příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, nechtějí přijít {{unwilling}}, nemožných {{notPossible}}."
   }
 }

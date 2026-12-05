@@ -1,3 +1,4 @@
+import type { NegotiationPolicy } from "../store/types";
 import { invoke } from "@tauri-apps/api/core";
 
 import type { GameStateData } from "../store/gameStore";
@@ -148,6 +149,8 @@ export interface DelegationState {
   limits: DelegationLimits;
   /** Players the manager has said are not to be sold. */
   protected_players?: string[];
+  /** How the staff negotiates and the squad size it keeps; absent reads as balanced. */
+  negotiation?: NegotiationPolicy;
   /**
    * The assistant's own bookkeeping, sent with the state and not read by any screen: declared so
    * the typed fixture of the command's answer checks the whole shape (FINAL15 C2).

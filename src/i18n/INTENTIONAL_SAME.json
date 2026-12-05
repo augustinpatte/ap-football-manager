@@ -1,6 +1,7 @@
 {
   "global": [
     "app.name",
+    "recruitment.group",
     "date.day",
     "match.pen",
     "squad.jerseyNumber",
@@ -155,6 +156,7 @@
     "fastForward.report.source.transfer"
   ],
   "fr": [
+    "recruitment.urgent",
     "globalMarket.club",
     "globalMarket.nationPlaceholder",
     "globalMarket.sort.club",
@@ -365,6 +367,7 @@
     "tournaments.competitions.conferenceLeague"
   ],
   "es": [
+    "staff.delegation.policy.sellingStance.flexible",
     "globalMarket.club",
     "globalMarket.sort.club",
     "nations.pt",

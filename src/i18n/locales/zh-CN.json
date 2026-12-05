@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "目前没有在职人员可以负责此事",
         "fixed": "{{name}}（{{post}}，能力{{rating}}）"
+      },
+      "policy": {
+        "title": "转会策略",
+        "intro": "团队如何谈判、打造多大阵容。它只影响价格，不改变团队权限或俱乐部支付能力。",
+        "selling": "出售",
+        "sellingStance": {
+          "flexible": "灵活",
+          "balanced": "均衡",
+          "firm": "强硬",
+          "veryFirm": "非常强硬"
+        },
+        "sellingNote": {
+          "flexible": "接受略低于估价的报价。",
+          "balanced": "按俱乐部估价要价。",
+          "firm": "要价明显高于估价，成交更少。",
+          "veryFirm": "只有高溢价才出售。"
+        },
+        "buying": "引援",
+        "buyingStance": {
+          "economical": "节俭",
+          "balanced": "均衡",
+          "ambitious": "进取"
+        },
+        "buyingNote": {
+          "economical": "低价开局，不付溢价。",
+          "balanced": "确有需要时支付适度溢价。",
+          "ambitious": "高价出击，力争首要目标。"
+        },
+        "size": "期望一线队规模",
+        "sizeNote": "20 至 30 人。",
+        "secure": "重要球员离队前先确保接班人",
+        "secureNote": "主力或重要替补会保留到有相当水平的人到队为止，除非财务状况迫使出售。"
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "该职位无法负责这项职责。",
         "offerGone": "该报价已不可用。",
         "offerChanged": "你查看期间该报价已发生变化。请先查看新的条款再作答复。",
-        "playerProtected": "该球员在你的保护名单中，因此助理不会将其挂牌或调动。如需这样做，请先取消保护。"
+        "playerProtected": "该球员在你的保护名单中，因此助理不会将其挂牌或调动。如需这样做，请先取消保护。",
+        "invalidPolicy": "期望阵容规模必须在 20 到 30 之间。",
+        "loanRefused": "母队拒绝了租借。"
       },
       "freeAgents": {
         "talkAlreadyOpen": "你已经向该球员报过价。请等待他的答复或撤回报价。",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "该球员不在首发阵容中。",
       "unregisterLoanee": "租借球员的注册权属于其母队",
-      "unregisteredInEleven": "未注册的球员不能进入首发十一人"
+      "unregisteredInEleven": "未注册的球员不能进入首发十一人",
+      "registration": {
+        "notOurLoanee": "只有你外租的球员才有归队名额。",
+        "loaneeNotSenior": "外租的青训球员不占一线队名额。"
+      }
     },
     "sender": {
       "boardOfDirectors": "董事会",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "将训练强度提高到{{intensity}}（{{focus}}）",
         "reason": "球队状态足以承受更高强度的训练，但你要求任何加大负荷的决定都需经你批准。当前强度为{{currentIntensity}}。"
-      }
+      },
+      "registerPlayer": "将 {{player}} 注册到一线队",
+      "releasePlace": "放弃为 {{player}} 预留至 {{date}} 的名额",
+      "promoteForGap": "从青训营提拔 {{player}}",
+      "loanPlayer": "租入 {{player}}（{{position}}）至 {{date}}，周薪承担 {{wage}}"
     },
     "reason": {
       "vacancy": "必需职位空缺。",
@@ -5407,7 +5449,10 @@
       "listSurplus": "球队在他的位置上人数超过所需：球队约损失 {{loss}} 点能力值。",
       "listLeaving": "他的合同即将到期，俱乐部不打算续约。",
       "listFunds": "卖掉他可以为更强的阵容筹资：他的离开使球队损失约 {{loss}} 点能力值。",
-      "listBooks": "薪资总额超出预算，而他不在主力阵容中。"
+      "listBooks": "薪资总额超出预算，而他不在主力阵容中。",
+      "registerPlayer": "他的位置人手不足，且有空余名额。",
+      "releasePlace": "阵容人手不足，名单被预留占满，而他归队后也进不了阵容。",
+      "promoteForGap": "他的水平足以填补空缺，无需引援。"
     },
     "log": {
       "hired": "已以每周 {{wage}} 聘请 {{name}}（{{post}}）",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "负责的教练组成员已离队，助理教练已重新接管此项职责。",
       "floorPromoted": "球队人数低于最低要求，因此{{player}}从青训营提拔入队",
       "floorSigned": "球队人数低于最低要求，因此签下了自由球员{{player}}",
-      "scoutShortlisted": "根据球探报告将 {{player}} 加入名单"
+      "scoutShortlisted": "根据球探报告将 {{player}} 加入名单",
+      "offerKeptUntilReplaced": "拒绝了 {{club}} 对 {{player}} 的 {{fee}} 报价：接班人到队前他留下",
+      "recruitNoPlace": "无法招募：一线队名单没有可用名额",
+      "recruitNothingFound": "{{position}}位置无合适人选：评估 {{weighed}}，要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}",
+      "freeAgentOffered": "向自由球员 {{player}} 开出周薪 {{wage}}，数日内答复",
+      "loanAgreed": "租入 {{player}}（{{position}}）至 {{date}}，周薪承担 {{wage}}",
+      "registered": "已将 {{player}} 注册到一线队",
+      "promotedForGap": "从青训营提拔 {{player}} 填补空缺",
+      "listExchanged": "以 {{player}} 替换 {{replaced}} 注册",
+      "returnPlaceReleased": "放弃了为 {{player}} 预留的名额（租借于 {{club}} 至 {{date}}）：归队时有空位才注册",
+      "registrationLeft": "按你的要求，{{player}} 的注册状态保持不变"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "重试",
       "backToMenu": "主菜单"
     }
+  },
+  "registration": {
+    "title": "一线队注册",
+    "summary": "已注册 {{registered}}/{{limit}} · 预留 {{held}} · 可用 {{usable}}",
+    "show": "查看名额占用情况",
+    "hide": "收起名额",
+    "held": "已承诺的名额",
+    "noneHeld": "没有已承诺的名额。",
+    "reason": {
+      "loanReturn": "为其 {{date}} 从 {{club}} 租借归队预留",
+      "pendingTransfer": "已与 {{club}} 达成转会，{{date}} 注册",
+      "pendingLoan": "已与 {{club}} 达成租借，{{date}} 开始"
+    },
+    "giveUp": "放弃名额",
+    "giveUpFor": "放弃为 {{player}} 预留的名额",
+    "consequence": "{{player}} 继续租借在 {{club}}。他于 {{date}} 归队时，只有当天有空余名额才会注册，否则不在名单内。只要还有空位，你可以重新为他预留。",
+    "confirmGiveUp": "确认放弃名额",
+    "givenUp": "未预留名额的外租球员",
+    "hold": "预留名额",
+    "holdFor": "为 {{player}} 预留名额",
+    "unregistered": "在约但未注册",
+    "register": "注册",
+    "registerFor": "将 {{player}} 注册到一线队",
+    "noPlace": "没有可用名额：放弃预留名额、出售或解约一名球员，或将其下放青训营或移出名单。",
+    "seeWho": "查看谁占用名额"
+  },
+  "recruitment": {
+    "title": "招募状态",
+    "progress": "预计阵容：{{preferred}} 名目标中已有 {{planned}} 名一线队球员",
+    "group": "{{group}}：{{have}}/{{want}}",
+    "urgent": "紧急",
+    "means": "转会资金 {{money}} · 工资空间 {{wage}} · 可用名额 {{places}}",
+    "priorities": "优先补强位置",
+    "noPriority": "按期望规模，阵容暂无补强需求。",
+    "kind": {
+      "urgent": "严重短缺",
+      "depth": "厚度不足",
+      "quality": "质量提升"
+    },
+    "talks": "进行中的谈判",
+    "blocker": {
+      "notDelegated": "招募未下放：签约由你负责。",
+      "noAssistant": "当前没有助理教练。",
+      "windowClosed": "转会窗关闭至 {{date}}：只能签自由球员或启用自家球员。",
+      "noPlace": "一线队名单没有可用名额。",
+      "noTransferMoney": "没有转会费预算：只能签自由球员或租借。",
+      "noWageRoom": "工资预算已无空间。"
+    },
+    "lastSearch": "最近一次搜索（{{date}}）：评估 {{weighed}} 人；要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}。"
   }
 }

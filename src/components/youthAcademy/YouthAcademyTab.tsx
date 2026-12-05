@@ -48,6 +48,7 @@ import { calculateAvailableScouts } from "../scouting/ScoutingTab.helpers";
 import ScoutingYouthRecruitmentCard from "../scouting/ScoutingYouthRecruitmentCard";
 import { naturalPositionOf } from "../../lib/positions";
 import ReadableRating from "../players/ReadableRating";
+import SeniorRegistrationCard from "../squad/registration/SeniorRegistrationCard";
 import AcademyReviewCard from "./review/AcademyReviewCard";
 import { useAcademyReview } from "./review/useAcademyReview";
 
@@ -298,6 +299,12 @@ export default function YouthAcademyTab({
           </CardBody>
         </Card>
       </div>
+
+      <SeniorRegistrationCard
+        gameState={gameState}
+        onGameUpdate={onGameUpdate}
+        onSelectPlayer={onSelectPlayer}
+      />
 
       <AcademyReviewCard
         gameState={gameState}

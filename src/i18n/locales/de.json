@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Niemand im Stab kann das bisher übernehmen",
         "fixed": "{{name}} ({{post}}, Stärke {{rating}})"
+      },
+      "policy": {
+        "title": "Transferpolitik",
+        "intro": "Wie dein Stab verhandelt und welchen Kader er baut. Das ändert Preise, nie seine Befugnisse oder die Zahlungsfähigkeit des Vereins.",
+        "selling": "Verkaufen",
+        "sellingStance": {
+          "flexible": "Entgegenkommend",
+          "balanced": "Ausgewogen",
+          "firm": "Hart",
+          "veryFirm": "Sehr hart"
+        },
+        "sellingNote": {
+          "flexible": "Nimmt Angebote leicht unter dem Preis an.",
+          "balanced": "Verlangt den Vereinspreis.",
+          "firm": "Verlangt deutlich mehr; weniger Verkäufe.",
+          "veryFirm": "Verkauft nur mit hohem Aufschlag."
+        },
+        "buying": "Kaufen",
+        "buyingStance": {
+          "economical": "Sparsam",
+          "balanced": "Ausgewogen",
+          "ambitious": "Ehrgeizig"
+        },
+        "buyingNote": {
+          "economical": "Bietet niedrig und zahlt keinen Aufschlag.",
+          "balanced": "Zahlt einen maßvollen Aufschlag bei echtem Bedarf.",
+          "ambitious": "Bietet hoch und jagt Wunschziele."
+        },
+        "size": "Gewünschte Profikadergröße",
+        "sizeNote": "20 bis 30 Spieler.",
+        "secure": "Ersatz vor wichtigen Abgängen sichern",
+        "secureNote": "Ein Stammspieler oder wichtiger Ersatz bleibt, bis jemand Vergleichbares da ist, außer die Finanzen erzwingen den Verkauf."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Diese Position kann diese Aufgabe nicht übernehmen.",
         "offerGone": "Dieses Angebot ist nicht mehr verfügbar.",
         "offerChanged": "Dieses Angebot hat sich geändert, während du es angesehen hast. Prüfe die neuen Bedingungen, bevor du antwortest.",
-        "playerProtected": "Dieser Spieler steht auf deiner Schutzliste, daher setzt dein Assistent ihn weder auf die Transferliste noch bewegt er ihn. Hebe zuerst den Schutz auf, wenn du das willst."
+        "playerProtected": "Dieser Spieler steht auf deiner Schutzliste, daher setzt dein Assistent ihn weder auf die Transferliste noch bewegt er ihn. Hebe zuerst den Schutz auf, wenn du das willst.",
+        "invalidPolicy": "Die gewünschte Kadergröße muss zwischen 20 und 30 liegen.",
+        "loanRefused": "Der Stammverein hat die Leihe abgelehnt."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Du hast bereits ein Angebot bei diesem Spieler. Warte auf seine Antwort oder ziehe es zurück.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Dieser Spieler steht nicht in der Startelf.",
       "unregisterLoanee": "Die Meldung eines Leihspielers liegt bei seinem Stammverein",
-      "unregisteredInEleven": "Ein nicht gemeldeter Spieler kann nicht in die Startelf berufen werden"
+      "unregisteredInEleven": "Ein nicht gemeldeter Spieler kann nicht in die Startelf berufen werden",
+      "registration": {
+        "notOurLoanee": "Nur einer deiner verliehenen Spieler hat einen Rückkehrplatz.",
+        "loaneeNotSenior": "Ein verliehener Akademiespieler belegt keinen Profiplatz."
+      }
     },
     "sender": {
       "boardOfDirectors": "Vorstand",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Training auf Intensität {{intensity}} erhöhen ({{focus}})",
         "reason": "Der Kader ist frisch genug für eine härtere Einheit, aber du wolltest jede Erhöhung der Belastung freigeben. Aktuell: {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "{{player}} im Profikader melden",
+      "releasePlace": "Bis {{date}} reservierten Platz von {{player}} freigeben",
+      "promoteForGap": "{{player}} aus der Akademie befördern",
+      "loanPlayer": "{{player}} ({{position}}) bis {{date}} ausleihen, {{wage}} pro Woche"
     },
     "reason": {
       "vacancy": "Eine Pflichtstelle ist unbesetzt.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "Der Kader hat auf seiner Position mehr Spieler als nötig: Die Elf verlöre etwa {{loss}} Bewertungspunkte.",
       "listLeaving": "Sein Vertrag läuft aus und der Verein will ihn nicht verlängern.",
       "listFunds": "Sein Verkauf würde eine stärkere Elf finanzieren: Er kostet die Elf etwa {{loss}} Bewertungspunkte.",
-      "listBooks": "Die Gehaltssumme liegt über dem Budget und er gehört nicht zur Stammelf."
+      "listBooks": "Die Gehaltssumme liegt über dem Budget und er gehört nicht zur Stammelf.",
+      "registerPlayer": "Auf seiner Position fehlt es und ein Platz ist frei.",
+      "releasePlace": "Der Kader ist zu dünn, die Liste voller Reservierungen und er würde bei Rückkehr nicht reinpassen.",
+      "promoteForGap": "Er ist gut genug, eine Lücke ohne Zukauf zu füllen."
     },
     "log": {
       "hired": "Hat {{name}} ({{post}}) für {{wage}} pro Woche verpflichtet",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Das zuständige Teammitglied hat den Verein verlassen, daher hat der Co-Trainer diese Aufgabe zurückübernommen.",
       "floorPromoted": "Der Kader lag unter dem Minimum, daher wurde {{player}} aus der Akademie befördert",
       "floorSigned": "Der Kader lag unter dem Minimum, daher wurde {{player}} als vereinsloser Spieler verpflichtet",
-      "scoutShortlisted": "{{player}} nach dem Scoutingbericht gemerkt"
+      "scoutShortlisted": "{{player}} nach dem Scoutingbericht gemerkt",
+      "offerKeptUntilReplaced": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: er bleibt, bis Ersatz da ist",
+      "recruitNoPlace": "Keine Verpflichtung möglich: kein freier Platz im Profikader",
+      "recruitNothingFound": "Niemand für {{position}} gefunden: {{weighed}} geprüft, {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} unwillig, {{notPossible}} nicht möglich",
+      "freeAgentOffered": "Dem vereinslosen {{player}} {{wage}} pro Woche geboten; Antwort in einigen Tagen",
+      "loanAgreed": "{{player}} ({{position}}) bis {{date}} ausgeliehen, {{wage}} pro Woche",
+      "registered": "{{player}} im Profikader gemeldet",
+      "promotedForGap": "{{player}} aus der Akademie befördert, um eine Lücke zu füllen",
+      "listExchanged": "{{player}} anstelle von {{replaced}} gemeldet",
+      "returnPlaceReleased": "Reservierten Platz von {{player}} freigegeben (an {{club}} bis {{date}} verliehen): Rückkehr auf die Liste nur bei freiem Platz",
+      "registrationLeft": "Meldung von {{player}} wie gewünscht unverändert gelassen"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Erneut versuchen",
       "backToMenu": "Hauptmenü"
     }
+  },
+  "registration": {
+    "title": "Profikader-Meldungen",
+    "summary": "{{registered}} von {{limit}} gemeldet · {{held}} reserviert · {{usable}} frei",
+    "show": "Anzeigen, wer die Plätze belegt",
+    "hide": "Plätze ausblenden",
+    "held": "Zugesagte Plätze",
+    "noneHeld": "Kein Platz ist zugesagt.",
+    "reason": {
+      "loanReturn": "Reserviert für seine Rückkehr von der Leihe bei {{club}} am {{date}}",
+      "pendingTransfer": "Vereinbarter Zugang von {{club}}, Meldung am {{date}}",
+      "pendingLoan": "Vereinbarte Leihe von {{club}}, Beginn am {{date}}"
+    },
+    "giveUp": "Platz freigeben",
+    "giveUpFor": "Reservierten Platz für {{player}} freigeben",
+    "consequence": "{{player}} bleibt an {{club}} verliehen. Bei seiner Rückkehr am {{date}} wird er nur gemeldet, wenn an diesem Tag ein Platz frei ist, sonst steht er nicht auf der Liste. Solange ein Platz frei ist, kannst du ihn wieder reservieren.",
+    "confirmGiveUp": "Platz freigeben",
+    "givenUp": "Verliehene ohne reservierten Platz",
+    "hold": "Platz reservieren",
+    "holdFor": "Platz für {{player}} reservieren",
+    "unregistered": "Unter Vertrag, nicht gemeldet",
+    "register": "Melden",
+    "registerFor": "{{player}} im Profikader melden",
+    "noPlace": "Kein Platz ist frei: gib einen reservierten Platz frei, verkaufe oder entlasse einen Spieler oder verschiebe ihn in die Akademie oder von der Liste.",
+    "seeWho": "Ansehen, wer die Plätze belegt"
+  },
+  "recruitment": {
+    "title": "Stand der Verpflichtungen",
+    "progress": "Geplanter Kader: {{planned}} von {{preferred}} Profis",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Dringend",
+    "means": "Ablösebudget {{money}} · Gehaltsspielraum {{wage}} · freie Plätze {{places}}",
+    "priorities": "Prioritäre Positionen",
+    "noPriority": "Dem Kader fehlt bei der gewünschten Größe nichts.",
+    "kind": {
+      "urgent": "dringender Mangel",
+      "depth": "zu dünn besetzt",
+      "quality": "Verstärkung"
+    },
+    "talks": "Laufende Verhandlungen",
+    "blocker": {
+      "notDelegated": "Verpflichtungen sind nicht delegiert: du entscheidest selbst.",
+      "noAssistant": "Kein Co-Trainer im Amt.",
+      "windowClosed": "Das Transferfenster ist bis {{date}} geschlossen: nur Vereinslose und eigene Spieler.",
+      "noPlace": "Die Profiliste hat keinen freien Platz.",
+      "noTransferMoney": "Kein Geld für Ablösen: nur Vereinslose und Leihen.",
+      "noWageRoom": "Das Gehaltsbudget ist ausgeschöpft."
+    },
+    "lastSearch": "Letzte Suche ({{date}}): {{weighed}} geprüft; {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} wollen nicht kommen, {{notPossible}} nicht möglich."
   }
 }

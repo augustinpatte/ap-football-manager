@@ -1237,6 +1237,38 @@
         "option": "{{name}} · {{post}} · {{rating}}",
         "nobody": "Belum ada staf yang bisa menangani ini",
         "fixed": "{{name}} ({{post}}, peringkat {{rating}})"
+      },
+      "policy": {
+        "title": "Kebijakan transfer",
+        "intro": "Cara staf bernegosiasi dan skuad yang dibangun. Ini mengubah harga, bukan wewenang mereka atau kemampuan bayar klub.",
+        "selling": "Penjualan",
+        "sellingStance": {
+          "flexible": "Fleksibel",
+          "balanced": "Seimbang",
+          "firm": "Tegas",
+          "veryFirm": "Sangat tegas"
+        },
+        "sellingNote": {
+          "flexible": "Menerima tawaran sedikit di bawah harga.",
+          "balanced": "Meminta sesuai harga klub.",
+          "firm": "Meminta jauh di atas harga; penjualan lebih sedikit.",
+          "veryFirm": "Hanya menjual dengan premi besar."
+        },
+        "buying": "Pembelian",
+        "buyingStance": {
+          "economical": "Hemat",
+          "balanced": "Seimbang",
+          "ambitious": "Ambisius"
+        },
+        "buyingNote": {
+          "economical": "Membuka rendah, tanpa premi.",
+          "balanced": "Membayar premi wajar untuk kebutuhan nyata.",
+          "ambitious": "Menawar tinggi demi target utama."
+        },
+        "size": "Ukuran skuad senior yang diinginkan",
+        "sizeNote": "Antara 20 hingga 30 pemain.",
+        "secure": "Amankan pengganti sebelum kepergian penting",
+        "secureNote": "Pemain inti atau pelapis penting dipertahankan sampai ada yang sepadan, kecuali keuangan memaksa."
       }
     },
     "assistant": {
@@ -3668,7 +3700,9 @@
         "ownerNotEligible": "Posisi itu tidak bisa menangani tugas ini.",
         "offerGone": "Tawaran itu sudah tidak tersedia.",
         "offerChanged": "Tawaran itu berubah saat Anda melihatnya. Tinjau syarat barunya sebelum menjawab.",
-        "playerProtected": "Pemain ini ada di daftar pemain terlindungi Anda, jadi asisten tidak akan mendaftarkan atau memindahkannya. Hapus perlindungan terlebih dahulu jika Anda menginginkannya."
+        "playerProtected": "Pemain ini ada di daftar pemain terlindungi Anda, jadi asisten tidak akan mendaftarkan atau memindahkannya. Hapus perlindungan terlebih dahulu jika Anda menginginkannya.",
+        "invalidPolicy": "Ukuran skuad harus antara 20 dan 30.",
+        "loanRefused": "Klub pemilik menolak pinjaman."
       },
       "freeAgents": {
         "talkAlreadyOpen": "Kamu sudah punya tawaran untuk pemain ini. Tunggu jawabannya atau tarik tawaran itu.",
@@ -3749,7 +3783,11 @@
       },
       "playerNotInLineup": "Pemain itu tidak ada di susunan pemain utama.",
       "unregisterLoanee": "Pendaftaran pemain pinjaman adalah wewenang klub induknya",
-      "unregisteredInEleven": "Pemain yang tidak terdaftar tidak dapat dimasukkan ke susunan pemain inti"
+      "unregisteredInEleven": "Pemain yang tidak terdaftar tidak dapat dimasukkan ke susunan pemain inti",
+      "registration": {
+        "notOurLoanee": "Hanya pemain Anda yang dipinjamkan yang punya tempat kembali.",
+        "loaneeNotSenior": "Pemain akademi yang dipinjamkan tidak memakai tempat senior."
+      }
     },
     "sender": {
       "boardOfDirectors": "Dewan Direksi",
@@ -5389,7 +5427,11 @@
       "trainingLoad": {
         "title": "Naikkan latihan ke intensitas {{intensity}} ({{focus}})",
         "reason": "Skuad cukup segar untuk sesi yang lebih berat, tetapi Anda meminta persetujuan untuk setiap kenaikan beban. Saat ini {{currentIntensity}}."
-      }
+      },
+      "registerPlayer": "Daftarkan {{player}} ke tim senior",
+      "releasePlace": "Lepaskan tempat yang dicadangkan untuk {{player}} sampai {{date}}",
+      "promoteForGap": "Promosikan {{player}} dari akademi",
+      "loanPlayer": "Pinjam {{player}} ({{position}}) sampai {{date}}, membayar {{wage}} per pekan"
     },
     "reason": {
       "vacancy": "Posisi wajib masih kosong.",
@@ -5407,7 +5449,10 @@
       "listSurplus": "Skuad punya lebih banyak pemain di posisinya daripada yang dibutuhkan: tim hanya kehilangan sekitar {{loss}} poin rating.",
       "listLeaving": "Kontraknya hampir habis dan klub tidak berencana memperpanjangnya.",
       "listFunds": "Menjualnya akan mendanai tim yang lebih kuat: kepergiannya merugikan tim sekitar {{loss}} poin rating.",
-      "listBooks": "Total gaji melebihi anggaran dan dia bukan bagian dari tim inti."
+      "listBooks": "Total gaji melebihi anggaran dan dia bukan bagian dari tim inti.",
+      "registerPlayer": "Skuad kekurangan di posisinya dan ada tempat kosong.",
+      "releasePlace": "Skuad kekurangan, daftar penuh cadangan, dan ia tidak akan masuk skuad saat kembali.",
+      "promoteForGap": "Ia cukup baik untuk menutup kekurangan tanpa membeli."
     },
     "log": {
       "hired": "Merekrut {{name}} ({{post}}) dengan {{wage}} per minggu",
@@ -5448,7 +5493,17 @@
       "ownerLeft": "Anggota staf penanggung jawab telah pergi, jadi asisten pelatih mengambil alih tugas ini.",
       "floorPromoted": "Skuad di bawah jumlah minimum, jadi {{player}} dipromosikan dari akademi",
       "floorSigned": "Skuad di bawah jumlah minimum, jadi {{player}} direkrut sebagai pemain bebas kontrak",
-      "scoutShortlisted": "{{player}} masuk daftar setelah laporan pemandu bakat"
+      "scoutShortlisted": "{{player}} masuk daftar setelah laporan pemandu bakat",
+      "offerKeptUntilReplaced": "Menolak tawaran {{club}} sebesar {{fee}} untuk {{player}}: bertahan sampai penggantinya datang",
+      "recruitNoPlace": "Tidak bisa merekrut: daftar senior tidak punya tempat kosong",
+      "recruitNothingFound": "Tidak ada untuk {{position}}: {{weighed}} ditimbang, {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan, {{notPossible}} tak memungkinkan",
+      "freeAgentOffered": "Menawari pemain bebas {{player}} {{wage}} per pekan; jawaban dalam beberapa hari",
+      "loanAgreed": "Meminjam {{player}} ({{position}}) sampai {{date}}, membayar {{wage}} per pekan",
+      "registered": "Mendaftarkan {{player}} ke tim senior",
+      "promotedForGap": "Mempromosikan {{player}} dari akademi untuk menutup kekurangan",
+      "listExchanged": "Mendaftarkan {{player}} menggantikan {{replaced}}",
+      "returnPlaceReleased": "Melepas tempat {{player}} (dipinjamkan ke {{club}} sampai {{date}}): saat kembali hanya didaftarkan bila ada tempat",
+      "registrationLeft": "Pendaftaran {{player}} dibiarkan sesuai permintaan Anda"
     }
   },
   "freeAgents": {
@@ -5951,5 +6006,54 @@
       "retry": "Coba lagi",
       "backToMenu": "Menu utama"
     }
+  },
+  "registration": {
+    "title": "Pendaftaran tim senior",
+    "summary": "{{registered}} dari {{limit}} terdaftar · {{held}} dicadangkan · {{usable}} tersedia",
+    "show": "Lihat siapa pemegang tempat",
+    "hide": "Sembunyikan tempat",
+    "held": "Tempat yang sudah dijanjikan",
+    "noneHeld": "Tidak ada tempat yang dijanjikan.",
+    "reason": {
+      "loanReturn": "Dicadangkan untuk kepulangannya dari pinjaman di {{club}} pada {{date}}",
+      "pendingTransfer": "Pembelian disepakati dari {{club}}, didaftarkan pada {{date}}",
+      "pendingLoan": "Pinjaman disepakati dari {{club}}, mulai {{date}}"
+    },
+    "giveUp": "Lepaskan tempat",
+    "giveUpFor": "Lepaskan tempat yang dicadangkan untuk {{player}}",
+    "consequence": "{{player}} tetap dipinjamkan ke {{club}}. Saat kembali pada {{date}} ia hanya didaftarkan bila ada tempat kosong hari itu; bila tidak, ia berada di luar daftar. Selama ada tempat kosong, Anda bisa mencadangkannya lagi.",
+    "confirmGiveUp": "Ya, lepaskan tempat",
+    "givenUp": "Pemain pinjaman tanpa tempat cadangan",
+    "hold": "Cadangkan tempat",
+    "holdFor": "Cadangkan tempat untuk {{player}}",
+    "unregistered": "Terikat kontrak, belum terdaftar",
+    "register": "Daftarkan",
+    "registerFor": "Daftarkan {{player}} ke tim senior",
+    "noPlace": "Tidak ada tempat tersedia: lepaskan tempat cadangan, jual atau putus kontrak pemain, atau pindahkan ke akademi atau keluar daftar.",
+    "seeWho": "Lihat pemegang tempat"
+  },
+  "recruitment": {
+    "title": "Status perekrutan",
+    "progress": "Skuad yang direncanakan: {{planned}} dari {{preferred}} pemain",
+    "group": "{{group}}: {{have}}/{{want}}",
+    "urgent": "Mendesak",
+    "means": "Dana transfer {{money}} · ruang gaji {{wage}} · tempat tersedia {{places}}",
+    "priorities": "Posisi prioritas",
+    "noPriority": "Dengan ukuran yang diinginkan, skuad tidak kekurangan apa pun.",
+    "kind": {
+      "urgent": "sangat kekurangan",
+      "depth": "kurang pelapis",
+      "quality": "peningkatan kualitas"
+    },
+    "talks": "Negosiasi berjalan",
+    "blocker": {
+      "notDelegated": "Perekrutan tidak didelegasikan: perekrutan ada di tangan Anda.",
+      "noAssistant": "Tidak ada asisten manajer.",
+      "windowClosed": "Bursa transfer ditutup sampai {{date}}: hanya pemain bebas dan pemain sendiri.",
+      "noPlace": "Daftar senior tidak punya tempat kosong.",
+      "noTransferMoney": "Tidak ada dana biaya transfer: hanya pemain bebas dan pinjaman.",
+      "noWageRoom": "Anggaran gaji sudah habis."
+    },
+    "lastSearch": "Pencarian terakhir ({{date}}): {{weighed}} ditimbang; {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan datang, {{notPossible}} tidak memungkinkan."
   }
 }
