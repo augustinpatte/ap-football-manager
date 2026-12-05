@@ -10,7 +10,7 @@ use domain::player::Player;
 
 use super::delegation::{books_of, log, param};
 use super::delegation_policy::{Authorization, Spend, authorize_in_books};
-use super::delegation_recruitment as recruiting;
+use super::delegation_recruitment::{self as recruiting, Eye};
 use super::delegation_search::free_agent_interest;
 use crate::contracts::{FreeAgentOfferDecision, OfferTerms};
 use crate::game::Game;
@@ -28,10 +28,24 @@ fn open_talk(player: &Player, team_id: &str) -> Option<FreeAgentTalk> {
 }
 
 /// The next move of one talk.
-pub(super) fn step(game: &mut Game, team_id: &str, approach: ActiveApproach, player: &Player) {
+pub(super) fn step(
+    game: &mut Game,
+    team_id: &str,
+    eye: Eye<'_>,
+    approach: ActiveApproach,
+    player: &Player,
+) {
     let name = player.match_name.clone();
     if player.team_id.is_some() {
         recruiting::give_up(game, &approach, &name, ShelveReason::PlayerRefused);
+        return;
+    }
+    if recruiting::still_wanted(game, team_id, eye, player).is_none() {
+        // An offer still with him is taken back, so that he cannot accept it later.
+        if open_talk(player, team_id).is_some() {
+            let _ = crate::contracts::withdraw_free_agent_offer(game, &player.id);
+        }
+        recruiting::stop_no_longer_needed(game, &approach, &name);
         return;
     }
     match open_talk(player, team_id) {

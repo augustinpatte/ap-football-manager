@@ -82,6 +82,23 @@ pub(super) fn read_squad(game: &Game, team_id: &str, eye: Eye<'_>) -> Option<Clu
     ClubSquad::of(game, team_id, appetite)
 }
 
+/// How many players of each group the manager is already being asked about: signing, borrowing,
+/// registering or promoting him. Each is a gap the assistant has spoken for until it is answered.
+pub(super) fn proposed_by_group(game: &Game) -> [usize; 4] {
+    let mut counts = [0usize; 4];
+    for proposal in &game.delegation.proposals {
+        if let ProposalAction::SignPlayer { player_id, .. }
+        | ProposalAction::LoanPlayer { player_id, .. }
+        | ProposalAction::RegisterPlayer { player_id }
+        | ProposalAction::PromoteYouth { player_id } = &proposal.action
+            && let Some(player) = game.players.iter().find(|p| &p.id == player_id)
+        {
+            counts[group_index(&player.natural_position)] += 1;
+        }
+    }
+    counts
+}
+
 /// The groups in which a purchase or a negotiation of the assistant's own is already in hand, with
 /// how many.
 fn in_hand(game: &Game, team_id: &str) -> [usize; 4] {
@@ -91,13 +108,8 @@ fn in_hand(game: &Game, team_id: &str) -> [usize; 4] {
             counts[group_index(&player.natural_position)] += 1;
         }
     }
-    for proposal in &game.delegation.proposals {
-        if let ProposalAction::SignPlayer { player_id, .. }
-        | ProposalAction::LoanPlayer { player_id, .. } = &proposal.action
-            && let Some(player) = game.players.iter().find(|p| &p.id == player_id)
-        {
-            counts[group_index(&player.natural_position)] += 1;
-        }
+    for (group, asked) in proposed_by_group(game).into_iter().enumerate() {
+        counts[group] += asked;
     }
     // An upgrade agreed and waiting has not changed the side yet, so its own review would still
     // call the place weak and buy a second player for it.
@@ -115,6 +127,7 @@ fn in_hand(game: &Game, team_id: &str) -> [usize; 4] {
 /// target, then upgrades.
 pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadPlan) -> Vec<Want> {
     let in_hand = in_hand(game, team_id);
+    let asked = proposed_by_group(game);
     let needs = squad.needs();
     let role_of = |group: usize| {
         needs.iter().find(|need| need.group == group).map_or_else(
@@ -134,7 +147,7 @@ pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadP
                 .iter()
                 .filter(|a| a.need == GROUP_NAMES[group])
                 .count();
-            plan.deficit(group) > talking
+            plan.deficit(group) > talking + asked[group]
         })
         .map(|group| Want {
             group,

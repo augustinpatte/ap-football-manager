@@ -103,12 +103,18 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
     still_listed
 }
 
-/// Whether the squad cannot let this player go as things stand.
+/// Whether the assistant may not have this player on the list as things stand: the squad cannot
+/// let him go, or it is not the assistant's call.
 fn is_kept(game: &Game, team_id: &str, eye: Eye<'_>, player_id: &str) -> bool {
     game.players
         .iter()
         .find(|p| p.id == player_id)
-        .is_none_or(|player| sale_leave(game, team_id, eye, player, None) == Leave::Keep)
+        .is_none_or(|player| {
+            matches!(
+                sale_leave(game, team_id, eye, player, None),
+                Leave::Keep | Leave::Ask
+            )
+        })
 }
 
 fn delist(game: &mut Game, player_id: &str) {

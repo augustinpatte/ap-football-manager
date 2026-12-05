@@ -34,7 +34,7 @@ use domain::delegation::{DecisionOutcome, Duty, ProposalAction, ShelveReason};
 use domain::player::{Player, SquadRole, TransferOffer, TransferOfferStatus};
 
 use super::delegation::{date, log, param, record, stamp};
-use super::delegation_internal::would_register;
+use super::delegation_internal::{OffTheList, standing_of};
 use super::delegation_plan::SquadPlan;
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::Eye;
@@ -211,6 +211,9 @@ pub(super) enum Leave {
     Coordinate,
     /// No: not until somebody is in his place.
     Keep,
+    /// Not the assistant's call: the manager moved him, has a question open about him, or he
+    /// would fill a gap that the assistant cannot register him into.
+    Ask,
 }
 
 /// The one answer the offers and the transfer list share. A spare player, or one whose equal is
@@ -226,11 +229,11 @@ pub(super) fn sale_leave(
     offer: Option<(f64, u64)>,
 ) -> Leave {
     if player.squad_role == SquadRole::Unregistered {
-        // A player off the list is surplus only if the assistant is not about to register him.
-        return if would_register(game, team_id, player) {
-            Leave::Keep
-        } else {
-            Leave::Go
+        // A player off the list is surplus only if nobody has a use or a question for him.
+        return match standing_of(game, team_id, player) {
+            OffTheList::Surplus => Leave::Go,
+            OffTheList::AboutToBeRegistered => Leave::Keep,
+            OffTheList::TheManagers => Leave::Ask,
         };
     }
     if player.squad_role == SquadRole::Youth {
@@ -317,8 +320,10 @@ fn judge(
     let Some(why) = sound_sale(&case, funds, share, exceptional, terms) else {
         return unwanted(Refusal::Kept);
     };
-    if sale_leave(game, team_id, eye, player, Some((share, offer.fee))) == Leave::Keep {
-        return unwanted(Refusal::Unreplaced);
+    match sale_leave(game, team_id, eye, player, Some((share, offer.fee))) {
+        Leave::Keep => return unwanted(Refusal::Unreplaced),
+        Leave::Ask => return Verdict::Leave,
+        Leave::Go | Leave::Coordinate => {}
     }
     if share >= terms.accept_pct {
         return Verdict::Accept { why, loss_points };

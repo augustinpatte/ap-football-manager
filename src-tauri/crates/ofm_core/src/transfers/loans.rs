@@ -678,6 +678,11 @@ pub fn make_loan_offer(
     let accepted = wage_contribution_pct >= adjusted_minimum_contribution && buy_option_accepted;
 
     if accepted {
+        // The borrower needs a senior place, whoever asks and whenever: an approval given weeks
+        // after the proposal finds the list as it is today. Before anything is written.
+        if let Some(refusal) = signing_place_refusal(game, &user_team_id, player_id) {
+            return Err(refusal);
+        }
         // The clubs agree; the player still has to. Before the offer is marked agreed.
         ensure_player_agrees_to_loan(game, player_id, &user_team_id)?;
         validate_loan_borrower_affordability(game, &user_team_id, player, wage_contribution_pct)?;

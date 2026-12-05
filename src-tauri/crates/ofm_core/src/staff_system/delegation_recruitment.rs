@@ -259,7 +259,12 @@ fn drop_forgotten_negotiations(game: &mut Game) {
 
 /// How much the squad still wants this player: for a hole in numbers while the group is under the
 /// plan, otherwise only while he adds to the side. `None`: not any more.
-fn still_wanted(game: &Game, team_id: &str, eye: Eye<'_>, player: &Player) -> Option<Urgency> {
+pub(super) fn still_wanted(
+    game: &Game,
+    team_id: &str,
+    eye: Eye<'_>,
+    player: &Player,
+) -> Option<Urgency> {
     let squad = read_squad(game, team_id, eye)?;
     let plan = SquadPlan::of(game, team_id);
     let group = group_index(&player.natural_position);
@@ -327,7 +332,7 @@ fn step(game: &mut Game, team_id: &str, eye: Eye<'_>, mut approach: ActiveApproa
         return;
     }
     if approach.reason == free_agents::REASON {
-        free_agents::step(game, team_id, approach, &player);
+        free_agents::step(game, team_id, eye, approach, &player);
         return;
     }
     if crate::transfers::player_has_pending_registration(&player) {

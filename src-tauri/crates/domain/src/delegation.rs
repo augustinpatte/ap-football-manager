@@ -542,9 +542,15 @@ impl RecruitmentMemory {
             until: until.to_string(),
             reason,
         });
-        if self.shelved.len() > SHELF_CAPACITY {
-            let excess = self.shelved.len() - SHELF_CAPACITY;
-            self.shelved.drain(..excess);
+        while self.shelved.len() > SHELF_CAPACITY {
+            // The oldest of the assistant's own notes goes first: what the manager decided is
+            // forgotten only when nothing else is left.
+            let oldest = self
+                .shelved
+                .iter()
+                .position(|target| target.reason != ShelveReason::ManagerDeclined)
+                .unwrap_or(0);
+            self.shelved.remove(oldest);
         }
     }
 

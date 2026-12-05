@@ -284,7 +284,7 @@ fn youth(game: &mut Game, team_id: &str, rating: f64) {
     for rec in recs.into_iter().filter(|r| r.kind == RecKind::PromoteYouth) {
         // A promotion takes a senior place: only one the squad plan has room for, read afresh
         // after each, so a boy never takes the place of somebody the squad needs.
-        if !internal::plan_wants_promotion(game, team_id, rec.player_id.as_deref()) {
+        if !internal::may_promote(game, team_id, rec.player_id.as_deref()) {
             continue;
         }
         if confirm {
@@ -507,56 +507,41 @@ fn expire_proposals(game: &mut Game) {
     });
 }
 
-/// The manager answers a proposal. Accepting carries it out through the ordinary rules, so it
-/// can still fail (the budget changed, the member signed elsewhere); a failed proposal is
-/// dropped and the error returned.
-pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Result<(), String> {
-    let team_id = user_team(game).ok_or("be.error.noTeamAssigned")?;
-    let index = game
-        .delegation
-        .proposals
-        .iter()
-        .position(|p| p.id == proposal_id)
-        .ok_or("be.error.delegation.proposalNotFound")?;
-    let proposal = game.delegation.proposals.remove(index);
-    if !accept {
-        match &proposal.action {
-            ProposalAction::SignPlayer { player_id, .. }
-            | ProposalAction::LoanPlayer { player_id, .. } => {
-                recruiting::on_declined(game, player_id);
-            }
-            ProposalAction::AcceptOffer { player_id, .. }
-            | ProposalAction::CounterOffer { player_id, .. }
-            | ProposalAction::ListForSale { player_id } => {
-                offers::on_declined(game, player_id);
-            }
-            ProposalAction::RegisterPlayer { player_id }
-            | ProposalAction::ReleaseReturnPlace { player_id } => {
-                internal::on_declined(game, player_id);
-            }
-            ProposalAction::SetTraining { .. } => training::on_load_declined(game),
-            _ => {}
+/// What each duty remembers of a refusal, so that it does not ask again at once.
+fn note_declined(game: &mut Game, action: &ProposalAction) {
+    match action {
+        ProposalAction::SignPlayer { player_id, .. }
+        | ProposalAction::LoanPlayer { player_id, .. } => {
+            recruiting::on_declined(game, player_id);
         }
-        record(
-            game,
-            proposal.duty,
-            &proposal.title_key,
-            proposal.params,
-            DecisionOutcome::Declined,
-        );
-        return Ok(());
+        ProposalAction::AcceptOffer { player_id, .. }
+        | ProposalAction::CounterOffer { player_id, .. }
+        | ProposalAction::ListForSale { player_id } => {
+            offers::on_declined(game, player_id);
+        }
+        ProposalAction::RegisterPlayer { player_id }
+        | ProposalAction::ReleaseReturnPlace { player_id }
+        | ProposalAction::PromoteYouth { player_id } => {
+            internal::on_declined(game, player_id);
+        }
+        ProposalAction::SetTraining { .. } => training::on_load_declined(game),
+        _ => {}
     }
-    let result = match &proposal.action {
+}
+
+/// Carries out a proposal the manager agreed to, through the same path the manager would use.
+fn carry_out(game: &mut Game, team_id: &str, action: &ProposalAction) -> Result<(), String> {
+    match action {
         ProposalAction::HireStaff {
             staff_id,
             wage,
             years,
-        } => market::hire(game, &team_id, staff_id, *wage, *years),
+        } => market::hire(game, team_id, staff_id, *wage, *years),
         ProposalAction::RenewStaff {
             staff_id,
             wage,
             years,
-        } => market::negotiate_renewal(game, &team_id, staff_id, *wage, *years).and_then(|r| {
+        } => market::negotiate_renewal(game, team_id, staff_id, *wage, *years).and_then(|r| {
             if r == OfferResponse::Accepted {
                 Ok(())
             } else {
@@ -564,11 +549,11 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
             }
         }),
         ProposalAction::ReleaseStaff { staff_id } => {
-            market::release(game, &team_id, staff_id).map(|_| ())
+            market::release(game, team_id, staff_id).map(|_| ())
         }
         ProposalAction::SetTraining { focus, intensity } => assistant::apply_action(
             game,
-            &team_id,
+            team_id,
             &RecAction::SetTraining {
                 focus: focus.clone(),
                 intensity: intensity.clone(),
@@ -576,7 +561,7 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
         ),
         ProposalAction::PromoteYouth { player_id } => assistant::apply_action(
             game,
-            &team_id,
+            team_id,
             &RecAction::PromoteYouth {
                 player_id: player_id.clone(),
             },
@@ -589,7 +574,7 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
             player_id,
             wage,
             years,
-        } => squad::renew_player(game, &team_id, player_id, *wage, *years),
+        } => squad::renew_player(game, team_id, player_id, *wage, *years),
         ProposalAction::RestPlayers { .. } => Ok(()),
         ProposalAction::SignPlayer {
             player_id,
@@ -609,17 +594,43 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
         } => offers::counter_approved(game, player_id, offer_id, *fee),
         ProposalAction::ListForSale { player_id } => listing::list_approved(game, player_id),
         ProposalAction::RegisterPlayer { player_id } => {
-            internal::register_approved(game, &team_id, player_id)
+            internal::register_approved(game, team_id, player_id)
         }
         ProposalAction::ReleaseReturnPlace { player_id } => {
-            internal::release_approved(game, &team_id, player_id)
+            internal::release_approved(game, team_id, player_id)
         }
         ProposalAction::LoanPlayer {
             player_id,
             wage_contribution_pct,
             end_date,
         } => loans::borrow_approved(game, player_id, end_date, *wage_contribution_pct),
-    };
+    }
+}
+
+/// The manager answers a proposal. Accepting carries it out through the ordinary rules, so it
+/// can still fail (the budget changed, the member signed elsewhere); a failed proposal is
+/// dropped and the error returned.
+pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Result<(), String> {
+    let team_id = user_team(game).ok_or("be.error.noTeamAssigned")?;
+    let index = game
+        .delegation
+        .proposals
+        .iter()
+        .position(|p| p.id == proposal_id)
+        .ok_or("be.error.delegation.proposalNotFound")?;
+    let proposal = game.delegation.proposals.remove(index);
+    if !accept {
+        note_declined(game, &proposal.action);
+        record(
+            game,
+            proposal.duty,
+            &proposal.title_key,
+            proposal.params,
+            DecisionOutcome::Declined,
+        );
+        return Ok(());
+    }
+    let result = carry_out(game, &team_id, &proposal.action);
     if result.is_ok() {
         if matches!(proposal.action, ProposalAction::SetTraining { .. }) {
             training::on_load_approved(game, &team_id);

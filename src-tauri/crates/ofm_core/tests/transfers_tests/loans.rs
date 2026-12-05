@@ -1935,6 +1935,16 @@ fn a_loan_to_buy_is_judged_at_the_whole_wage_not_the_loan_share() {
     let mut game = make_game_with_player(player, vec![], 5_000_000, 2_000_000);
     attach_transfer_log_league(&mut game);
     give_depth(&mut game, "team-1");
+    // The fixture's club holds more than a senior list: some of them are academy players here, so
+    // that the borrower has the place a loan takes. They are paid all the same.
+    for spare in game
+        .players
+        .iter_mut()
+        .filter(|p| p.team_id.as_deref() == Some("team-1"))
+        .skip(24)
+    {
+        spare.squad_role = domain::player::SquadRole::Youth;
+    }
     make_loan_offer(
         &mut game,
         "player-buy-over-policy",

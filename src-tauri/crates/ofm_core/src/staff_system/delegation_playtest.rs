@@ -531,3 +531,242 @@ fn a_loan_proposal_gives_a_reason_it_can_fill_in() {
         .expect("a loan is proposed");
     assert_eq!(loan.reason_key, "delegation.reason.loanCover");
 }
+
+/// A useful forward off the list, with an offer for him at the full price.
+fn benched_with_an_offer(mut g: Game) -> Game {
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "benched", Position::Striker, 75);
+    g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+    offered(&mut g, "benched", 130);
+    g
+}
+
+/// Given a useful player the manager has just moved off the list by hand, and an offer for him
+/// When the assistant runs under Total authority
+/// Then he neither sells him nor lists him: leaving him alone includes not letting him go.
+#[test]
+fn a_player_left_to_the_manager_is_not_sold_as_surplus() {
+    let mut g = benched_with_an_offer(total(world(80)));
+    super::delegation::leave_to_manager(&mut g, "benched");
+
+    days(&mut g, 8);
+
+    assert!(!is_sold_or_agreed(&g, "benched", "bid"));
+    assert!(!player(&g, "benched").transfer_listed);
+}
+
+/// Given recruitment that asks first while selling acts alone
+/// When the assistant proposes registering a player and an offer for him is open the same day
+/// Then the offer is not accepted while the question is unanswered.
+#[test]
+fn a_player_proposed_for_registration_is_not_sold_the_same_day() {
+    let mut g = benched_with_an_offer(total(world(80)));
+    g.delegation.set(Duty::PlayerRecruitment, true, true);
+
+    days(&mut g, 1);
+
+    assert!(
+        proposals_of(&g, Duty::PlayerRecruitment)
+            .iter()
+            .any(|p| matches!(p.action, ProposalAction::RegisterPlayer { .. }))
+    );
+    assert!(!is_sold_or_agreed(&g, "benched", "bid"));
+}
+
+/// Given a ready youngster the manager has just sent back to the academy
+/// When the youth duty runs
+/// Then he is not promoted again.
+#[test]
+fn the_youth_duty_does_not_undo_a_move_to_the_academy() {
+    let mut g = with_a_ready_boy(Position::Striker);
+    super::delegation::leave_to_manager(&mut g, "boy");
+
+    days(&mut g, 15);
+
+    assert_eq!(player(&g, "boy").squad_role, SquadRole::Youth);
+}
+
+/// Given a youth duty that asks first, and a promotion the manager declines
+/// When the following weeks pass
+/// Then the same promotion is not asked again.
+#[test]
+fn a_declined_promotion_is_not_asked_again() {
+    let mut g = with_a_ready_boy(Position::Striker);
+    g.delegation.apply_mode(DelegationMode::Approval);
+    g.delegation.set(Duty::PlayerRecruitment, false, true);
+    days(&mut g, 1);
+    let id = proposals_of(&g, Duty::Youth)
+        .first()
+        .expect("the promotion is proposed")
+        .id
+        .clone();
+
+    resolve_proposal(&mut g, &id, false).unwrap();
+    days(&mut g, 21);
+
+    assert!(proposals_of(&g, Duty::Youth).is_empty());
+}
+
+/// Given a loan proposed while a place was free
+/// When the list has filled by the time the manager approves it
+/// Then it is refused with the squad-full sentence and no thirty-first senior is registered.
+#[test]
+fn an_approved_loan_cannot_register_a_thirty_first_senior() {
+    let mut g = world(80);
+    g.delegation.apply_mode(DelegationMode::Approval);
+    add(&mut g, "team2", "borrow", Position::Striker, 70);
+    g.players.last_mut().unwrap().loan_listed = true;
+    g.teams[0].transfer_budget = 0;
+    days(&mut g, 1);
+    let id = proposals_of(&g, Duty::PlayerRecruitment)
+        .iter()
+        .find(|p| matches!(p.action, ProposalAction::LoanPlayer { .. }))
+        .expect("a loan is proposed")
+        .id
+        .clone();
+    for n in 0..10 {
+        add(
+            &mut g,
+            "team1",
+            &format!("late{n}"),
+            Position::CentralMidfielder,
+            50,
+        );
+    }
+
+    let refusal = resolve_proposal(&mut g, &id, true).unwrap_err();
+
+    assert!(
+        refusal.starts_with("be.error.freeAgents.squadFull"),
+        "{refusal}"
+    );
+    assert_eq!(player(&g, "borrow").team_id.as_deref(), Some("team2"));
+}
+
+/// Given a full list, a far better player off it whom the manager has put up for sale
+/// When the assistant runs under Total authority
+/// Then he does not swap him back on in another's place.
+#[test]
+fn a_listed_player_is_never_swapped_back_onto_the_list() {
+    let mut g = full_of_promises(DelegationMode::Full);
+    // A second striker, so the squad floor has no gap of its own to fill with him.
+    g.players.retain(|p| p.id != "away9");
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "going", Position::Striker, 90);
+    let going = g.players.last_mut().unwrap();
+    going.squad_role = SquadRole::Unregistered;
+    going.transfer_listed = true;
+
+    days(&mut g, 4);
+
+    assert_eq!(player(&g, "going").squad_role, SquadRole::Unregistered);
+}
+
+/// Given a manager who wants to be asked, one gap up front and two players of the club who could
+///       fill it
+/// When the assistant visits for a week
+/// Then he asks about one of them, not both.
+#[test]
+fn one_gap_is_asked_about_once() {
+    let mut g = world(80);
+    g.delegation.apply_mode(DelegationMode::Approval);
+    // Five forwards where a squad of twenty-five has six, and twenty-four players in all.
+    g.delegation.negotiation.preferred_squad_size = 25;
+    for id in ["second", "third", "fourth", "fifth"] {
+        add(&mut g, "team1", id, Position::Striker, 60);
+    }
+    for id in ["off0", "off1"] {
+        add(&mut g, "team1", id, Position::Striker, 74);
+        g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+    }
+
+    days(&mut g, 7);
+
+    let asked = proposals_of(&g, Duty::PlayerRecruitment)
+        .iter()
+        .filter(|p| matches!(p.action, ProposalAction::RegisterPlayer { .. }))
+        .count();
+    assert_eq!(asked, 1);
+}
+
+/// Given a manager who wants to be asked, a full list, a releasable held place and a better player
+///       off the list
+/// When the assistant visits
+/// Then the release is still proposed: a swap he may not make does not silence him.
+#[test]
+fn a_swap_he_may_not_make_does_not_stop_the_release_proposal() {
+    let mut g = full_of_promises(DelegationMode::Approval);
+    add(&mut g, "team1", "better", Position::CentralMidfielder, 90);
+    g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+
+    days(&mut g, 1);
+
+    assert!(
+        proposals_of(&g, Duty::PlayerRecruitment)
+            .iter()
+            .any(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. }))
+    );
+}
+
+/// Given the manager's own decision at the bottom of a memory the assistant then fills with notes
+/// When the memory overflows
+/// Then the assistant's oldest notes are dropped and the manager's decision is kept.
+#[test]
+fn the_managers_decision_outlives_the_assistants_notes() {
+    let mut g = world(80);
+    super::delegation::leave_to_manager(&mut g, "gk0");
+    let memory = &mut g.delegation.recruitment;
+    for n in 0..(domain::delegation::SHELF_CAPACITY + 5) {
+        memory.shelve(
+            &format!("note{n}"),
+            "2027-01-01",
+            domain::delegation::ShelveReason::ClubRefused,
+        );
+    }
+    assert_eq!(memory.shelved.len(), domain::delegation::SHELF_CAPACITY);
+    assert!(memory.is_shelved("gk0", "2026-09-01"));
+}
+
+/// Given an offer with a free agent that the manager's own signing has made unnecessary
+/// When the assistant next visits
+/// Then the offer is taken back before the player can accept it.
+#[test]
+fn a_free_agent_offer_no_longer_wanted_is_withdrawn() {
+    let mut g = total(world(80));
+    add(&mut g, "team1", "free", Position::CentralMidfielder, 30);
+    let free = g.players.last_mut().unwrap();
+    free.team_id = None;
+    let terms = crate::contracts::OfferTerms {
+        weekly_wage: 20_000,
+        contract_years: 2,
+        signing_bonus: 0,
+        promise_stepping_stone: false,
+    };
+    crate::contracts::submit_free_agent_offer(&mut g, "free", terms).unwrap();
+    g.delegation
+        .recruitment
+        .replace(domain::delegation::ActiveApproach {
+            player_id: "free".into(),
+            started: "2026-08-01".into(),
+            need: "Midfielder".into(),
+            max_fee: 0,
+            next_fee: 0,
+            wage: 20_000,
+            years: 2,
+            rounds: 1,
+            role: "CentralMidfielder".into(),
+            gain: 0,
+            reason: "freeAgent".into(),
+        });
+
+    days(&mut g, 1);
+
+    assert!(!g.delegation.recruitment.is_active("free"));
+    assert!(
+        player(&g, "free")
+            .morale_core
+            .free_agent_talks
+            .iter()
+            .all(|talk| !talk.is_open())
+    );
+}

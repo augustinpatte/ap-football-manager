@@ -15,7 +15,7 @@ use super::delegation::{books_of, date, log, param, record, stamp};
 use super::delegation_plan::SquadPlan;
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::{Eye, SHELVE_PROPOSED_DAYS, after};
-use super::delegation_search::{read_squad, wants};
+use super::delegation_search::{proposed_by_group, read_squad, wants};
 use crate::game::Game;
 use crate::squad_floor::group_index;
 
@@ -83,7 +83,11 @@ fn best_own<'a>(
 }
 
 fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
+    let asked = proposed_by_group(game);
     for group in plan.short_groups() {
+        if plan.deficit(group) <= asked[group] {
+            continue;
+        }
         let bar = plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
         if let Some(player) = best_own(game, team_id, SquadRole::Unregistered, group, bar) {
             return Some(Step::Register(player.id.clone()));
@@ -100,13 +104,13 @@ fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
 /// Whether a free place would be used: a group is under its target, or the window is open, there
 /// is money to spend and the side has a weakness the recruiter would buy for.
 fn a_place_is_wanted(game: &Game, team_id: &str, eye: Eye<'_>, plan: &SquadPlan) -> bool {
-    if !plan.short_groups().is_empty() {
-        return true;
+    if !crate::transfers::transfer_window_is_open(game) {
+        return fill_from_own(game, team_id, plan).is_some();
     }
-    crate::transfers::transfer_window_is_open(game)
-        && books_of(game, team_id).transfer_cash > 0
-        && read_squad(game, team_id, eye)
-            .is_some_and(|squad| !wants(game, team_id, &squad, plan).is_empty())
+    !plan.short_groups().is_empty()
+        || books_of(game, team_id).transfer_cash > 0
+            && read_squad(game, team_id, eye)
+                .is_some_and(|squad| !wants(game, team_id, &squad, plan).is_empty())
 }
 
 /// The loanee whose held return place the club can best do without when it wants one: one who is
@@ -149,6 +153,8 @@ fn exchange(game: &Game, team_id: &str) -> Option<Step> {
                 && p.squad_role == SquadRole::Unregistered
                 && !p.retired
                 && p.active_loan.is_none()
+                && !p.transfer_listed
+                && !crate::transfers::player_has_pending_registration(p)
                 && available_to_the_assistant(game, &p.id)
         })
         .find_map(|(index, player)| {
@@ -167,7 +173,10 @@ fn next_step(game: &Game, team_id: &str, eye: Eye<'_>) -> Option<Step> {
     if crate::transfers::signing_place_refusal(game, team_id, "").is_none() {
         return fill_from_own(game, team_id, &plan);
     }
-    exchange(game, team_id).or_else(|| place_to_release(game, team_id, eye, &plan))
+    may_swap(game)
+        .then(|| exchange(game, team_id))
+        .flatten()
+        .or_else(|| place_to_release(game, team_id, eye, &plan))
 }
 
 /// Uses what the club already has, a few steps at a time.
@@ -366,38 +375,73 @@ pub(super) fn on_declined(game: &mut Game, player_id: &str) {
     );
 }
 
-/// Whether the plan has room for this youngster: his group is under its target, or he is better
-/// than the weakest player the club plans to have in it.
-pub(super) fn plan_wants_promotion(game: &Game, team_id: &str, player_id: Option<&str>) -> bool {
-    let Some(player) = player_id.and_then(|id| game.players.iter().find(|p| p.id == id)) else {
+/// Whether the youth duty may promote this youngster: the manager has not moved or declined him,
+/// and the plan has room: his group is under its target, or he is better than the weakest player
+/// the club plans to have in it.
+pub(super) fn may_promote(game: &Game, team_id: &str, player_id: Option<&str>) -> bool {
+    let Some(player) = player_id
+        .filter(|id| available_to_the_assistant(game, id))
+        .and_then(|id| game.players.iter().find(|p| p.id == id))
+    else {
         return false;
     };
     let plan = SquadPlan::of(game, team_id);
     let group = group_index(&player.natural_position);
-    let short = plan.deficit(group) > 0 && plan.total_deficit() > 0;
+    let short = plan.deficit(group) > proposed_by_group(game)[group] && plan.total_deficit() > 0;
     short
         || plan
             .weakest(group)
             .is_some_and(|weakest| player.ovr >= weakest.ovr.saturating_add(OWN_PLAYER_ALLOWANCE))
 }
 
-/// Whether the assistant would put this unregistered player of the club back on the list as things
-/// stand, into a free place or in another's: such a player is not surplus.
-pub(super) fn would_register(game: &Game, team_id: &str, player: &Player) -> bool {
-    if player.active_loan.is_some() || !available_to_the_assistant(game, &player.id) {
-        return false;
+/// What the assistant makes of a player the club has left off its list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum OffTheList {
+    /// Nobody has a use for him: he may be sold.
+    Surplus,
+    /// The assistant is about to register him.
+    AboutToBeRegistered,
+    /// The manager moved him or has a question open about him, or he would fill a gap that the
+    /// assistant is in no position to register him into.
+    TheManagers,
+}
+
+pub(super) fn standing_of(game: &Game, team_id: &str, player: &Player) -> OffTheList {
+    if player.active_loan.is_some() {
+        return OffTheList::Surplus;
+    }
+    if !available_to_the_assistant(game, &player.id) {
+        return OffTheList::TheManagers;
     }
     let plan = SquadPlan::of(game, team_id);
     let group = group_index(&player.natural_position);
     let fills_a_gap = plan.deficit(group) > 0
         && player.ovr >= plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
-    fills_a_gap
-        || game
-            .players
-            .iter()
-            .position(|p| p.id == player.id)
-            .and_then(|index| {
-                crate::registration_review::exchange_for(game, team_id, index, date(game))
-            })
-            .is_some()
+    let better_than_a_registered_one = game
+        .players
+        .iter()
+        .position(|p| p.id == player.id)
+        .and_then(|index| {
+            crate::registration_review::exchange_for(game, team_id, index, date(game))
+        })
+        .is_some();
+    if !fills_a_gap && !better_than_a_registered_one {
+        return OffTheList::Surplus;
+    }
+    let can_act = game.delegation.is_delegated(Duty::PlayerRecruitment)
+        && if crate::transfers::signing_place_refusal(game, team_id, "").is_none() {
+            fills_a_gap
+        } else {
+            better_than_a_registered_one && may_swap(game)
+        };
+    if can_act {
+        OffTheList::AboutToBeRegistered
+    } else {
+        OffTheList::TheManagers
+    }
+}
+
+/// A swap of two registrations is the assistant's only with the authority a sale needs.
+fn may_swap(game: &Game) -> bool {
+    authorize_sale(&game.delegation, Duty::PlayerRecruitment) == Authorization::Auto
 }
