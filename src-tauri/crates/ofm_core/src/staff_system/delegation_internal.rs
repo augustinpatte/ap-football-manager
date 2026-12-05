@@ -88,12 +88,15 @@ fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
         if plan.deficit(group) <= asked[group] {
             continue;
         }
-        let bar = plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
-        if let Some(player) = best_own(game, team_id, SquadRole::Unregistered, group, bar) {
+        let senior_bar = plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
+        if let Some(player) = best_own(game, team_id, SquadRole::Unregistered, group, senior_bar) {
             return Some(Step::Register(player.id.clone()));
         }
         if game.delegation.is_delegated(Duty::Youth)
-            && let Some(player) = best_own(game, team_id, SquadRole::Youth, group, bar)
+            // A youngster fills a gap only if he is good enough for it: no allowance, since
+            // a place taken by a boy is a place the recruiter cannot use.
+            && let Some(player) =
+                best_own(game, team_id, SquadRole::Youth, group, plan.depth_bar(group))
         {
             return Some(Step::Promote(player.id.clone()));
         }
@@ -101,11 +104,12 @@ fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
     None
 }
 
-/// Whether a free place would be used: a group is under its target, or the window is open, there
-/// is money to spend and the side has a weakness the recruiter would buy for.
+/// Whether a free place would be used by the recruiter: the window is open and a group is under
+/// its target, or there is money to spend and the side has a weakness he would buy for. A promise
+/// made to a loanee is not given up while nobody can be bought for the place.
 fn a_place_is_wanted(game: &Game, team_id: &str, eye: Eye<'_>, plan: &SquadPlan) -> bool {
     if !crate::transfers::transfer_window_is_open(game) {
-        return fill_from_own(game, team_id, plan).is_some();
+        return false;
     }
     !plan.short_groups().is_empty()
         || books_of(game, team_id).transfer_cash > 0

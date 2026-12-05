@@ -786,3 +786,54 @@ fn a_free_agent_offer_no_longer_wanted_is_withdrawn() {
             .all(|talk| !talk.is_open())
     );
 }
+
+/// Given a list full of promises, a squad short of forwards, a youngster a little under the
+///       standard a body for the gap needs, and a shut window
+/// When the assistant visits under Total authority
+/// Then no held place is given up and the youngster is not pushed into the side (PLAYTEST16: on
+///      the owner's save seven places were given up in a week with the window shut, and academy
+///      players as good as the loanees put in them).
+#[test]
+fn no_place_is_given_up_while_the_window_is_shut() {
+    let mut g = full_of_promises(DelegationMode::Full);
+    g.season_context.transfer_window.status = domain::season::TransferWindowStatus::Closed;
+    add(&mut g, "team1", "boy", Position::Striker, 74);
+    let boy = g.players.last_mut().unwrap();
+    boy.squad_role = SquadRole::Youth;
+    boy.date_of_birth = "2008-01-01".to_string();
+
+    days(&mut g, 7);
+
+    assert!(given_up(&g).is_empty(), "{:?}", g.delegation.log);
+    assert_eq!(player(&g, "boy").squad_role, SquadRole::Youth);
+}
+
+/// Given a short forward line, a free place and a youngster just under the standard a body for the
+///       gap needs
+/// When the assistant looks at his own players
+/// Then he does not promote him: an academy player fills a gap only if he is good enough for it.
+#[test]
+fn a_youngster_under_the_standard_does_not_fill_a_gap() {
+    let mut g = total(world(80));
+    g.delegation.negotiation.preferred_squad_size = 25;
+    // The side's core sits around 72, so a body for a short forward line needs to be about 57;
+    // an own senior is allowed three points less, a youngster none.
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "boy", Position::Striker, 55);
+    let boy = g.players.last_mut().unwrap();
+    boy.squad_role = SquadRole::Youth;
+    boy.date_of_birth = "2008-01-01".to_string();
+    let bar = super::delegation_plan::SquadPlan::of(&g, "team1").depth_bar(3);
+    g.players.last_mut().unwrap().ovr = bar - 2;
+
+    super::delegation_internal::arrange(
+        &mut g,
+        "team1",
+        super::delegation_search::Eye {
+            id: "assist",
+            rating: 80.0,
+        },
+    );
+
+    assert_eq!(player(&g, "boy").squad_role, SquadRole::Youth);
+}
