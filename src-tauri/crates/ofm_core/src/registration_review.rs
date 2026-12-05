@@ -250,6 +250,23 @@ pub(crate) fn review_club(game: &mut Game, club_id: &str, today: NaiveDate) -> O
     }
 }
 
+/// The registered player the unregistered one at `candidate` would take the place of on a full
+/// list, by the review's own measure and margin; `None` when he is not clearly better than anyone
+/// who could give up his place. For the manager's assistant, whose club is never reviewed.
+pub(crate) fn exchange_for(
+    game: &Game,
+    club_id: &str,
+    candidate: usize,
+    today: NaiveDate,
+) -> Option<usize> {
+    let own = movable(game, club_id);
+    let eleven = saved_eleven(game, club_id);
+    match decide(game, &own, &eleven, false, candidate, today)? {
+        Decision::Exchange { out } => Some(out),
+        Decision::Register => None,
+    }
+}
+
 /// Whether the review would register the unregistered player at `candidate` (an index into
 /// `game.players`) as things stand. The sales sweep reads it so that a club does not list for sale a
 /// player the review is about to register. It asks [`decide`], the review's own decision, so the

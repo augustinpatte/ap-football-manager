@@ -20,7 +20,14 @@ use crate::squad_intelligence::ClubSquad;
 use crate::squad_intelligence::appetite::Appetite;
 use crate::transfers::suggested_incoming_fee;
 
-fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64, age_born: &str) -> Player {
+pub(super) fn member(
+    id: &str,
+    team: &str,
+    position: Position,
+    ovr: u8,
+    value: u64,
+    age_born: &str,
+) -> Player {
     let mut player = crate::world::test_fixtures::player_at(id, team, "2030-06-30");
     player.position = position.clone();
     player.natural_position = position;
@@ -34,9 +41,9 @@ fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64, age_bor
 }
 
 /// The club's squad by position, best first within each: `(id prefix, position, ratings)`.
-type Spec<'a> = &'a [(&'a str, Position, &'a [u8])];
+pub(super) type Spec<'a> = &'a [(&'a str, Position, &'a [u8])];
 
-fn add_squad(g: &mut Game, team: &str, spec: Spec<'_>) {
+pub(super) fn add_squad(g: &mut Game, team: &str, spec: Spec<'_>) {
     for (prefix, position, ratings) in spec {
         for (i, ovr) in ratings.iter().enumerate() {
             g.players.push(member(
@@ -55,7 +62,7 @@ fn add_squad(g: &mut Game, team: &str, spec: Spec<'_>) {
 /// club can only sell one of the elite pair with a third behind them), a sound back four and
 /// midfield, and one striker of 61 with nobody behind him. "team2" is a rich buyer with a full
 /// squad of its own.
-fn world(assistant_rating: u8) -> Game {
+pub(super) fn world(assistant_rating: u8) -> Game {
     let mut g = game(Some(assistant_rating), 20);
     g.players.clear();
     add_squad(
@@ -76,7 +83,8 @@ fn world(assistant_rating: u8) -> Game {
         &mut g,
         "team2",
         &[
-            ("bgk", Position::Goalkeeper, &[60, 58, 56]),
+            // A keeper the manager's club could buy to take a sold keeper's place.
+            ("bgk", Position::Goalkeeper, &[81, 60, 58, 56]),
             ("bdf", Position::Defender, &[60; 6]),
             ("bmf", Position::Midfielder, &[60; 6]),
             ("bfw", Position::Forward, &[60; 4]),
@@ -91,6 +99,9 @@ fn world(assistant_rating: u8) -> Game {
         team.formation = "4-4-2".to_string();
     }
     g.teams[0].starting_xi_ids.clear();
+    // The manager is content with a squad of twenty: these scenarios are about prices and
+    // authority, not about a squad under the size asked for (see `delegation_playtest`).
+    g.delegation.negotiation.preferred_squad_size = 20;
     g
 }
 
@@ -112,12 +123,12 @@ fn offer(id: &str, fee: u64) -> TransferOffer {
     }
 }
 
-fn fair(g: &Game, player_id: &str) -> u64 {
+pub(super) fn fair(g: &Game, player_id: &str) -> u64 {
     let player = g.players.iter().find(|p| p.id == player_id).unwrap();
     suggested_incoming_fee(g.clock.current_date.date_naive(), player)
 }
 
-fn offer_for(g: &mut Game, player_id: &str, id: &str, fee: u64) {
+pub(super) fn offer_for(g: &mut Game, player_id: &str, id: &str, fee: u64) {
     g.players
         .iter_mut()
         .find(|p| p.id == player_id)
@@ -126,7 +137,7 @@ fn offer_for(g: &mut Game, player_id: &str, id: &str, fee: u64) {
         .push(offer(id, fee));
 }
 
-fn status(g: &Game, player_id: &str, offer_id: &str) -> TransferOfferStatus {
+pub(super) fn status(g: &Game, player_id: &str, offer_id: &str) -> TransferOfferStatus {
     g.players
         .iter()
         .find(|p| p.id == player_id)
@@ -139,21 +150,21 @@ fn status(g: &Game, player_id: &str, offer_id: &str) -> TransferOfferStatus {
         .clone()
 }
 
-fn is_sold_or_agreed(g: &Game, player_id: &str, offer_id: &str) -> bool {
+pub(super) fn is_sold_or_agreed(g: &Game, player_id: &str, offer_id: &str) -> bool {
     matches!(
         status(g, player_id, offer_id),
         TransferOfferStatus::Accepted | TransferOfferStatus::PendingRegistration
     )
 }
 
-fn days(g: &mut Game, count: i64) {
+pub(super) fn days(g: &mut Game, count: i64) {
     for _ in 0..count {
         run_after_day(g);
         g.clock.current_date += Duration::days(1);
     }
 }
 
-fn logged(g: &Game, key: &str) -> usize {
+pub(super) fn logged(g: &Game, key: &str) -> usize {
     g.delegation
         .log
         .iter()
@@ -161,7 +172,7 @@ fn logged(g: &Game, key: &str) -> usize {
         .count()
 }
 
-fn proposals_of(g: &Game, duty: Duty) -> Vec<&domain::delegation::Proposal> {
+pub(super) fn proposals_of(g: &Game, duty: Duty) -> Vec<&domain::delegation::Proposal> {
     g.delegation
         .proposals
         .iter()

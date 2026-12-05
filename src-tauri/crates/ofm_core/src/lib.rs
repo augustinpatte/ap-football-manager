@@ -106,6 +106,7 @@ mod squad_intelligence;
 pub mod transfer_windows;
 pub use squad_intelligence::lineup_gap::{LineupGap, lineup_gaps};
 pub mod revaluation;
+pub mod senior_places;
 mod squad_outlook;
 pub mod squad_safety;
 pub(crate) mod stable_hash;

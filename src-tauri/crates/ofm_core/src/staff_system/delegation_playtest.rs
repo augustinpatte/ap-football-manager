@@ -1,0 +1,407 @@
+#![cfg(test)]
+
+//! PLAYTEST16: what the owner met playing a delegated Real Madrid, as scenarios. A squad was
+//! stripped of players on the strength of what the money could buy, a first team was left off its
+//! own list to hold places for its reserves, and nobody was bought in their stead.
+
+use domain::delegation::{DelegationMode, Duty, ProposalAction};
+use domain::negotiation_policy::{BuyingStance, SellingStance};
+use domain::player::{ActiveLoan, Player, Position, SquadRole, TransferOfferStatus};
+
+use super::delegation::resolve_proposal;
+use super::delegation_scenarios::{
+    add_squad, days, fair, is_sold_or_agreed, logged, member, offer_for, proposals_of, world,
+};
+use crate::game::Game;
+
+fn total(mut g: Game) -> Game {
+    g.delegation.apply_mode(DelegationMode::Full);
+    g
+}
+
+fn player<'a>(g: &'a Game, id: &str) -> &'a Player {
+    g.players.iter().find(|p| p.id == id).unwrap()
+}
+
+fn add(g: &mut Game, team: &str, id: &str, position: Position, ovr: u8) {
+    g.players.push(member(
+        id,
+        team,
+        position,
+        ovr,
+        u64::from(ovr) * 100_000,
+        "1998-01-01",
+    ));
+}
+
+/// Buys nobody: the assistant's recruiting is taken back so that a scenario is about selling.
+fn selling_only(g: &mut Game) {
+    g.delegation.set(Duty::PlayerRecruitment, false, false);
+}
+
+fn offered(g: &mut Game, player_id: &str, share_pct: u64) {
+    let fee = fair(g, player_id) * share_pct / 100;
+    offer_for(g, player_id, "bid", fee);
+}
+
+/// Given a squad under the size the manager asked for, with an elite second keeper and nobody to
+///       be had in his place
+/// When a good but not exceptional offer comes for him under Total authority
+/// Then he is not sold on the idea of what the money could mend, and the history says why.
+#[test]
+fn an_important_player_is_not_sold_before_he_can_be_replaced() {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    g.delegation.negotiation.preferred_squad_size = 25;
+    g.players.retain(|p| p.id != "bgk0");
+    offered(&mut g, "gk1", 124);
+
+    days(&mut g, 1);
+
+    assert!(!is_sold_or_agreed(&g, "gk1", "bid"));
+    assert_eq!(logged(&g, "delegation.log.offerKeptUntilReplaced"), 1);
+}
+
+/// Given the same squad and offer, and a keeper who could really be bought in his place
+/// When the manager does not ask for replacements to be secured first
+/// Then the sale is made, to be followed by the purchase.
+#[test]
+fn without_secure_replacements_a_sale_with_a_real_path_is_made() {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    g.delegation.negotiation.preferred_squad_size = 25;
+    g.delegation.negotiation.secure_replacements = false;
+    offered(&mut g, "gk1", 124);
+
+    days(&mut g, 1);
+
+    assert!(is_sold_or_agreed(&g, "gk1", "bid"));
+}
+
+/// Given the same squad, offer and keeper to be had
+/// When the manager asks, as he does by default, for replacements to be secured first
+/// Then the offer is refused until one is in.
+#[test]
+fn secure_replacements_holds_the_player_until_one_is_in() {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    g.delegation.negotiation.preferred_squad_size = 25;
+    offered(&mut g, "gk1", 124);
+
+    days(&mut g, 1);
+
+    assert!(!is_sold_or_agreed(&g, "gk1", "bid"));
+}
+
+/// A squad with one midfielder it plainly does not need.
+fn with_a_spare(stance: SellingStance) -> Game {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    add(&mut g, "team1", "spare", Position::CentralMidfielder, 40);
+    g.delegation.negotiation.selling = stance;
+    g
+}
+
+/// What the club got for the spare player, as a share of its own price: `None` while unsold.
+fn sold_for(stance: SellingStance, share_pct: u64) -> Option<u64> {
+    let mut g = with_a_spare(stance);
+    let price = fair(&g, "spare");
+    offered(&mut g, "spare", share_pct);
+    days(&mut g, 1);
+    is_sold_or_agreed(&g, "spare", "bid").then(|| {
+        let spare = player(&g, "spare");
+        let bid = spare
+            .transfer_offers
+            .iter()
+            .find(|o| o.id == "bid")
+            .unwrap();
+        (bid.fee * 100 + price / 2) / price
+    })
+}
+
+/// Given the same spare player and the same offer at nine tenths of the club's price
+/// When each selling stance answers it
+/// Then the flexible seller takes it as it is, and the others get more or nothing.
+#[test]
+fn only_a_flexible_seller_takes_an_offer_under_the_price() {
+    assert_eq!(sold_for(SellingStance::Flexible, 92), Some(92));
+    assert!(sold_for(SellingStance::Balanced, 92).is_none_or(|got| got >= 100));
+    assert!(sold_for(SellingStance::Firm, 92).is_none_or(|got| got >= 119));
+    assert!(sold_for(SellingStance::VeryFirm, 92).is_none_or(|got| got >= 137));
+}
+
+/// Given an offer at the club's full price
+/// When each stance answers it
+/// Then the flexible and balanced sellers take it and the firm ones hold out for more.
+#[test]
+fn a_firm_seller_holds_out_at_the_clubs_own_price() {
+    assert_eq!(sold_for(SellingStance::Flexible, 100), Some(100));
+    assert_eq!(sold_for(SellingStance::Balanced, 100), Some(100));
+    assert!(sold_for(SellingStance::Firm, 100).is_none_or(|got| got >= 119));
+    assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 137));
+}
+
+/// Given a squad whose second keeper the money-for-the-attack rule would put on the list
+/// When the assistant reviews it for five weeks under Total authority
+/// Then the keeper is never listed only to be taken off again the week after.
+#[test]
+fn a_needed_player_is_not_listed_and_delisted_week_after_week() {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    g.delegation.negotiation.preferred_squad_size = 25;
+
+    days(&mut g, 36);
+
+    let moves = g
+        .delegation
+        .log
+        .iter()
+        .filter(|e| e.params.iter().any(|(k, v)| k == "player_id" && v == "gk1"))
+        .count();
+    assert_eq!(moves, 0, "{:?}", g.delegation.log);
+    assert!(!player(&g, "gk1").transfer_listed);
+    assert_eq!(logged(&g, "delegation.log.delisted"), 0);
+}
+
+/// Given a forward the club owns but has left off its list, far better than its only striker, and
+///       a free place
+/// When the assistant runs under Total authority
+/// Then he registers him and neither lists nor sells him.
+#[test]
+fn a_useful_unregistered_player_is_registered_not_sold() {
+    let mut g = total(world(80));
+    // A second striker, so the squad floor has no gap of its own to fill with him.
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "benched", Position::Striker, 75);
+    g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+
+    days(&mut g, 8);
+
+    assert_eq!(player(&g, "benched").squad_role, SquadRole::Senior);
+    assert!(!player(&g, "benched").transfer_listed);
+    assert!(logged(&g, "delegation.log.registered") >= 1);
+}
+
+/// Given the same player and a manager who wants to be asked
+/// When the assistant proposes registering him and the manager says no
+/// Then he stays off the list and is not proposed again in the weeks after.
+#[test]
+fn a_declined_registration_is_not_proposed_again() {
+    let mut g = world(80);
+    g.delegation.apply_mode(DelegationMode::Approval);
+    add(&mut g, "team1", "second", Position::Striker, 55);
+    add(&mut g, "team1", "benched", Position::Striker, 75);
+    g.players.last_mut().unwrap().squad_role = SquadRole::Unregistered;
+    days(&mut g, 1);
+    let id = proposals_of(&g, Duty::PlayerRecruitment)
+        .iter()
+        .find(|p| matches!(p.action, ProposalAction::RegisterPlayer { .. }))
+        .expect("the registration is proposed")
+        .id
+        .clone();
+
+    resolve_proposal(&mut g, &id, false).unwrap();
+    days(&mut g, 21);
+
+    assert_eq!(player(&g, "benched").squad_role, SquadRole::Unregistered);
+    assert!(
+        !proposals_of(&g, Duty::PlayerRecruitment)
+            .iter()
+            .any(|p| matches!(p.action, ProposalAction::RegisterPlayer { .. }))
+    );
+}
+
+/// A club whose twenty registered seniors and ten places held for weak loanees fill its list,
+/// short of forwards.
+fn full_of_promises(mode: DelegationMode) -> Game {
+    let mut g = world(80);
+    g.delegation.apply_mode(mode);
+    for n in 0..10u8 {
+        let id = format!("away{n}");
+        add(&mut g, "team2", &id, Position::CentralMidfielder, 40 + n);
+        g.players.last_mut().unwrap().active_loan = Some(ActiveLoan {
+            parent_team_id: "team1".to_string(),
+            loan_team_id: "team2".to_string(),
+            loan_team_name: None,
+            start_date: "2026-07-01".to_string(),
+            end_date: "2027-06-30".to_string(),
+            wage_contribution_pct: 0,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+    }
+    g
+}
+
+fn given_up(g: &Game) -> Vec<String> {
+    g.players
+        .iter()
+        .filter(|p| p.active_loan.as_ref().is_some_and(|l| !l.return_place_held))
+        .map(|p| p.id.clone())
+        .collect()
+}
+
+/// Given a list filled by places held for loanees who would not make the squad, and a squad short
+///       of forwards
+/// When the assistant runs under Total authority
+/// Then he gives up the weakest loanee's place, says so, and leaves the loan itself alone.
+#[test]
+fn total_authority_gives_up_the_weakest_held_place_when_the_squad_is_short() {
+    let mut g = full_of_promises(DelegationMode::Full);
+    assert_eq!(crate::senior_places::senior_places(&g, "team1").usable, 0);
+
+    days(&mut g, 1);
+
+    assert_eq!(given_up(&g), vec!["away0".to_string()]);
+    assert_eq!(logged(&g, "delegation.log.returnPlaceReleased"), 1);
+    let away = player(&g, "away0");
+    assert_eq!(away.team_id.as_deref(), Some("team2"));
+    assert_eq!(away.active_loan.as_ref().unwrap().end_date, "2027-06-30");
+}
+
+/// Given the same list under a manager who wants to be asked
+/// When the assistant runs
+/// Then he proposes giving the place up and nothing changes until the manager agrees.
+#[test]
+fn prudent_proposes_giving_up_a_held_place() {
+    let mut g = full_of_promises(DelegationMode::Approval);
+
+    days(&mut g, 1);
+
+    assert!(given_up(&g).is_empty());
+    let id = proposals_of(&g, Duty::PlayerRecruitment)
+        .iter()
+        .find(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. }))
+        .expect("the release is proposed")
+        .id
+        .clone();
+    resolve_proposal(&mut g, &id, true).unwrap();
+    assert_eq!(given_up(&g), vec!["away0".to_string()]);
+}
+
+/// A rich club with one striker, and a seller with good forwards to spare.
+fn rich_and_short_up_front() -> Game {
+    let mut g = world(80);
+    add_squad(
+        &mut g,
+        "team2",
+        &[("target", Position::Striker, &[74, 73, 72, 71, 70, 69])],
+    );
+    g.delegation.negotiation.preferred_squad_size = 25;
+    // Forwards their club is ready to part with, so the price is a price and not a refusal.
+    for player in g.players.iter_mut().filter(|p| p.id.starts_with("target")) {
+        player.transfer_listed = true;
+    }
+    g
+}
+
+fn arrivals(g: &Game) -> usize {
+    g.players
+        .iter()
+        .filter(|p| {
+            p.team_id.as_deref() == Some("team1") && p.id.starts_with("target")
+                || p.transfer_offers.iter().any(|o| {
+                    o.from_team_id == "team1"
+                        && o.status == TransferOfferStatus::PendingRegistration
+                })
+        })
+        .count()
+}
+
+/// Given a wealthy club with one striker, targets it can afford and an open window
+/// When the assistant has Total authority for a month
+/// Then he buys more than one of them, within the books.
+#[test]
+fn a_wealthy_club_that_is_badly_short_buys_in_the_window() {
+    let mut g = total(rich_and_short_up_front());
+
+    for _ in 0..10 {
+        days(&mut g, 3);
+        crate::transfers::process_pending_transfer_registrations(&mut g);
+    }
+
+    assert!(arrivals(&g) >= 2, "{} {:?}", arrivals(&g), g.delegation.log);
+    let team = &g.teams[0];
+    assert!(team.finance >= 0 && team.transfer_budget >= 0);
+}
+
+fn opening_bid(stance: BuyingStance) -> u64 {
+    let mut g = rich_and_short_up_front();
+    g.delegation.apply_mode(DelegationMode::Approval);
+    g.delegation.negotiation.buying = stance;
+    days(&mut g, 1);
+    proposals_of(&g, Duty::PlayerRecruitment)
+        .iter()
+        .find_map(|p| match &p.action {
+            ProposalAction::SignPlayer { fee, .. } => Some(*fee),
+            _ => None,
+        })
+        .expect("a signing is proposed")
+}
+
+/// Given the same need and the same market
+/// When each buying stance makes its first approach
+/// Then the more ambitious the buyer, the higher he opens.
+#[test]
+fn a_more_ambitious_buyer_opens_higher() {
+    let [economical, balanced, ambitious] = [
+        BuyingStance::Economical,
+        BuyingStance::Balanced,
+        BuyingStance::Ambitious,
+    ]
+    .map(opening_bid);
+    assert!(
+        economical < balanced && balanced < ambitious,
+        "{economical} {balanced} {ambitious}"
+    );
+}
+
+/// A youngster as good as the club's squad.
+fn with_a_ready_boy(position: Position) -> Game {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    add(&mut g, "team1", "boy", position, 74);
+    let boy = g.players.last_mut().unwrap();
+    boy.squad_role = SquadRole::Youth;
+    boy.date_of_birth = "2008-01-01".to_string();
+    g
+}
+
+/// Given a ready youngster in a group the squad plan has full
+/// When the youth duty runs
+/// Then he is not promoted into a place the squad has no use for.
+#[test]
+fn a_youngster_is_not_promoted_into_a_full_group() {
+    let mut g = with_a_ready_boy(Position::CentralMidfielder);
+    for p in g.players.iter_mut().filter(|p| p.id.starts_with("cm")) {
+        p.ovr = 80;
+    }
+    for p in g
+        .players
+        .iter_mut()
+        .filter(|p| p.id.starts_with("lm") || p.id.starts_with("rm"))
+    {
+        p.ovr = 80;
+    }
+
+    days(&mut g, 8);
+
+    assert_eq!(player(&g, "boy").squad_role, SquadRole::Youth);
+}
+
+/// Given a ready youngster in a group the squad is short of
+/// When the youth duty runs
+/// Then he is promoted.
+#[test]
+fn a_youngster_fills_a_gap_before_anybody_is_bought() {
+    let mut g = with_a_ready_boy(Position::Striker);
+
+    days(&mut g, 8);
+
+    assert_eq!(player(&g, "boy").squad_role, SquadRole::Senior);
+}

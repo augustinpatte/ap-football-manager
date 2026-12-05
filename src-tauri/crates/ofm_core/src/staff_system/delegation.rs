@@ -13,7 +13,9 @@ use domain::staff::{Staff, StaffPost};
 
 use super::assistant::{self, RecAction, RecKind};
 use super::delegation_control as control;
+use super::delegation_internal as internal;
 use super::delegation_listing as listing;
+use super::delegation_loans as loans;
 use super::delegation_offers as offers;
 use super::delegation_owner as owner;
 use super::delegation_policy::{Authorization, Books, Reason, Spend, authorize_in_books};
@@ -268,6 +270,11 @@ fn youth(game: &mut Game, team_id: &str, rating: f64) {
     let confirm = game.delegation.needs_confirmation(Duty::Youth);
     let date = stamp(game);
     for rec in recs.into_iter().filter(|r| r.kind == RecKind::PromoteYouth) {
+        // A promotion takes a senior place: only one the squad plan has room for, read afresh
+        // after each, so a boy never takes the place of somebody the squad needs.
+        if !internal::plan_wants_promotion(game, team_id, rec.player_id.as_deref()) {
+            continue;
+        }
         if confirm {
             game.delegation.propose(
                 Duty::Youth,
@@ -502,13 +509,18 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
     let proposal = game.delegation.proposals.remove(index);
     if !accept {
         match &proposal.action {
-            ProposalAction::SignPlayer { player_id, .. } => {
+            ProposalAction::SignPlayer { player_id, .. }
+            | ProposalAction::LoanPlayer { player_id, .. } => {
                 recruiting::on_declined(game, player_id);
             }
             ProposalAction::AcceptOffer { player_id, .. }
             | ProposalAction::CounterOffer { player_id, .. }
             | ProposalAction::ListForSale { player_id } => {
                 offers::on_declined(game, player_id);
+            }
+            ProposalAction::RegisterPlayer { player_id }
+            | ProposalAction::ReleaseReturnPlace { player_id } => {
+                internal::on_declined(game, player_id);
             }
             ProposalAction::SetTraining { .. } => training::on_load_declined(game),
             _ => {}
@@ -584,6 +596,17 @@ pub fn resolve_proposal(game: &mut Game, proposal_id: &str, accept: bool) -> Res
             fee,
         } => offers::counter_approved(game, player_id, offer_id, *fee),
         ProposalAction::ListForSale { player_id } => listing::list_approved(game, player_id),
+        ProposalAction::RegisterPlayer { player_id } => {
+            internal::register_approved(game, &team_id, player_id)
+        }
+        ProposalAction::ReleaseReturnPlace { player_id } => {
+            internal::release_approved(game, &team_id, player_id)
+        }
+        ProposalAction::LoanPlayer {
+            player_id,
+            wage_contribution_pct,
+            end_date,
+        } => loans::borrow_approved(game, player_id, end_date, *wage_contribution_pct),
     };
     if result.is_ok() {
         if matches!(proposal.action, ProposalAction::SetTraining { .. }) {

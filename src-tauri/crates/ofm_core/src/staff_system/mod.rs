@@ -5,16 +5,25 @@ pub mod ai;
 pub mod assistant;
 pub mod delegation;
 mod delegation_control;
+mod delegation_free_agents;
+mod delegation_internal;
 mod delegation_listing;
+mod delegation_loans;
 mod delegation_offers;
 pub mod delegation_owner;
+mod delegation_plan;
+#[cfg(test)]
+mod delegation_playtest;
 pub mod delegation_policy;
 mod delegation_recruitment;
 mod delegation_report;
 #[cfg(test)]
 mod delegation_scenarios;
 mod delegation_scouting;
+mod delegation_search;
 mod delegation_squad;
+mod delegation_stance;
+pub mod delegation_status;
 mod delegation_training;
 pub mod market;
 pub mod profile;

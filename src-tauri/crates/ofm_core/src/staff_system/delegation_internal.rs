@@ -1,0 +1,379 @@
+//! Before the assistant buys a body, he looks at his own: a player the club owns and has left off
+//! its list, a youngster in the academy who is good enough, a registered player a better
+//! unregistered one should replace, and, when the list is full of promises, a return place held
+//! for a loanee who would not make the squad.
+//!
+//! None of this moves a player between clubs or spends money. Registering and promoting follow the
+//! duty's own "ask me"; giving up a return place and swapping two registrations are decisions about
+//! the manager's players, so the assistant makes them alone only with Total authority and proposes
+//! them otherwise. Anything the manager declined, or changed by hand, is left alone.
+
+use domain::delegation::{DecisionOutcome, Duty, ProposalAction, ShelveReason};
+use domain::player::{Player, SquadRole};
+
+use super::delegation::{date, log, param, record, stamp};
+use super::delegation_plan::SquadPlan;
+use super::delegation_policy::{Authorization, authorize_sale};
+use super::delegation_recruitment::{Eye, SHELVE_PROPOSED_DAYS, after};
+use crate::game::Game;
+use crate::squad_floor::group_index;
+
+/// Steps taken in one visit.
+const STEPS_PER_VISIT: usize = 3;
+/// An own player this far under the bar for a body is still better than no body: the club knows
+/// him exactly.
+const OWN_PLAYER_ALLOWANCE: u8 = 3;
+const SHELVE_DECLINED_DAYS: u64 = 120;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Step {
+    Register(String),
+    Promote(String),
+    Exchange { into: String, out: String },
+    ReleasePlace(String),
+}
+
+fn available_to_the_assistant(game: &Game, player_id: &str) -> bool {
+    !game
+        .delegation
+        .recruitment
+        .is_shelved(player_id, &stamp(game))
+        && !game.delegation.proposals.iter().any(|proposal| {
+            matches!(&proposal.action,
+                ProposalAction::RegisterPlayer { player_id: id }
+                | ProposalAction::ReleaseReturnPlace { player_id: id }
+                | ProposalAction::PromoteYouth { player_id: id } if id == player_id)
+        })
+}
+
+/// The club's best own player of `group` in `role`, good enough to fill a hole.
+fn best_own<'a>(
+    game: &'a Game,
+    team_id: &str,
+    role: SquadRole,
+    group: usize,
+    bar: u8,
+) -> Option<&'a Player> {
+    game.players
+        .iter()
+        .filter(|p| {
+            p.team_id.as_deref() == Some(team_id)
+                && p.squad_role == role
+                && !p.retired
+                && p.active_loan.is_none()
+                && p.injury.is_none()
+                && group_index(&p.natural_position) == group
+                && p.ovr >= bar
+                && !crate::transfers::player_has_pending_registration(p)
+                && !p.transfer_listed
+                && available_to_the_assistant(game, &p.id)
+        })
+        .max_by(|a, b| {
+            a.ovr
+                .cmp(&b.ovr)
+                .then_with(|| a.potential.cmp(&b.potential))
+                .then_with(|| b.id.cmp(&a.id))
+        })
+}
+
+fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
+    for group in plan.short_groups() {
+        let bar = plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
+        if let Some(player) = best_own(game, team_id, SquadRole::Unregistered, group, bar) {
+            return Some(Step::Register(player.id.clone()));
+        }
+        if game.delegation.is_delegated(Duty::Youth)
+            && let Some(player) = best_own(game, team_id, SquadRole::Youth, group, bar)
+        {
+            return Some(Step::Promote(player.id.clone()));
+        }
+    }
+    None
+}
+
+/// The weakest loanee whose return place is held although he would not make the squad that is
+/// short: under the bar for a body in his own group.
+fn place_to_release(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
+    let short = plan.short_groups();
+    if short.is_empty() {
+        return None;
+    }
+    game.players
+        .iter()
+        .filter(|p| crate::transfers::holds_return_place(p, team_id))
+        .filter(|p| p.team_id.as_deref() != Some(team_id))
+        .filter(|p| p.ovr < plan.depth_bar(group_index(&p.natural_position)))
+        .filter(|p| !game.delegation.is_protected(&p.id) && available_to_the_assistant(game, &p.id))
+        .min_by(|a, b| {
+            a.ovr
+                .cmp(&b.ovr)
+                .then_with(|| a.potential.cmp(&b.potential))
+                .then_with(|| a.id.cmp(&b.id))
+        })
+        .map(|p| Step::ReleasePlace(p.id.clone()))
+}
+
+/// A registered player a clearly better unregistered one should replace, by the same measure the
+/// AI clubs review their lists with.
+fn exchange(game: &Game, team_id: &str) -> Option<Step> {
+    let today = date(game);
+    game.players
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| {
+            p.team_id.as_deref() == Some(team_id)
+                && p.squad_role == SquadRole::Unregistered
+                && !p.retired
+                && p.active_loan.is_none()
+                && available_to_the_assistant(game, &p.id)
+        })
+        .find_map(|(index, player)| {
+            let out = crate::registration_review::exchange_for(game, team_id, index, today)?;
+            let out = &game.players[out];
+            (!game.delegation.is_protected(&out.id) && available_to_the_assistant(game, &out.id))
+                .then(|| Step::Exchange {
+                    into: player.id.clone(),
+                    out: out.id.clone(),
+                })
+        })
+}
+
+fn next_step(game: &Game, team_id: &str) -> Option<Step> {
+    let plan = SquadPlan::of(game, team_id);
+    if crate::transfers::signing_place_refusal(game, team_id, "").is_none() {
+        return fill_from_own(game, team_id, &plan);
+    }
+    exchange(game, team_id).or_else(|| place_to_release(game, team_id, &plan))
+}
+
+/// Uses what the club already has, a few steps at a time.
+pub(super) fn arrange(game: &mut Game, team_id: &str, _eye: Eye<'_>) {
+    for _ in 0..STEPS_PER_VISIT {
+        let Some(step) = next_step(game, team_id) else {
+            return;
+        };
+        if !take(game, team_id, step) {
+            return;
+        }
+    }
+}
+
+fn name_of(game: &Game, player_id: &str) -> String {
+    game.players
+        .iter()
+        .find(|p| p.id == player_id)
+        .map_or_else(|| player_id.to_string(), |p| p.match_name.clone())
+}
+
+fn propose(game: &mut Game, duty: Duty, action: ProposalAction, player_id: &str, key: &str) {
+    let today = stamp(game);
+    let mut params = vec![param("player", name_of(game, player_id))];
+    if let Some(loan) = game
+        .players
+        .iter()
+        .find(|p| p.id == player_id)
+        .and_then(|p| p.active_loan.as_ref())
+    {
+        params.push(param("date", &loan.end_date));
+    }
+    game.delegation.propose(
+        duty,
+        &today,
+        action,
+        &format!("delegation.proposal.{key}"),
+        params,
+        &format!("delegation.reason.{key}"),
+    );
+    let until = after(game, SHELVE_PROPOSED_DAYS);
+    game.delegation
+        .recruitment
+        .shelve(player_id, &until, ShelveReason::ProposalLapsed);
+}
+
+/// Does, or proposes, one step. Whether another may follow.
+fn take(game: &mut Game, team_id: &str, step: Step) -> bool {
+    match step {
+        Step::Register(id) => {
+            if game.delegation.needs_confirmation(Duty::PlayerRecruitment) {
+                let action = ProposalAction::RegisterPlayer {
+                    player_id: id.clone(),
+                };
+                propose(game, Duty::PlayerRecruitment, action, &id, "registerPlayer");
+                return true;
+            }
+            register(game, team_id, &id).is_ok_and(|()| {
+                let params = vec![param("player", name_of(game, &id))];
+                log(
+                    game,
+                    Duty::PlayerRecruitment,
+                    "delegation.log.registered",
+                    params,
+                );
+                true
+            })
+        }
+        Step::Promote(id) => {
+            if game.delegation.needs_confirmation(Duty::Youth) {
+                let action = ProposalAction::PromoteYouth {
+                    player_id: id.clone(),
+                };
+                propose(game, Duty::Youth, action, &id, "promoteForGap");
+                return true;
+            }
+            register(game, team_id, &id).is_ok_and(|()| {
+                let params = vec![param("player", name_of(game, &id))];
+                log(game, Duty::Youth, "delegation.log.promotedForGap", params);
+                true
+            })
+        }
+        Step::Exchange { into, out } => {
+            // A swap is only the assistant's own to make; there is no proposal of two moves.
+            if authorize_sale(&game.delegation, Duty::PlayerRecruitment) != Authorization::Auto {
+                return false;
+            }
+            swap(game, team_id, &into, &out);
+            let params = vec![
+                param("player", name_of(game, &into)),
+                param("replaced", name_of(game, &out)),
+            ];
+            log(
+                game,
+                Duty::PlayerRecruitment,
+                "delegation.log.listExchanged",
+                params,
+            );
+            true
+        }
+        Step::ReleasePlace(id) => match authorize_sale(&game.delegation, Duty::PlayerRecruitment) {
+            Authorization::Auto => release(game, team_id, &id).is_ok(),
+            Authorization::NeedsApproval(_) => {
+                let action = ProposalAction::ReleaseReturnPlace {
+                    player_id: id.clone(),
+                };
+                propose(game, Duty::PlayerRecruitment, action, &id, "releasePlace");
+                false
+            }
+            Authorization::NotDelegated => false,
+        },
+    }
+}
+
+/// Puts an own player on the senior list, through the same place gate as the manager.
+fn register(game: &mut Game, team_id: &str, player_id: &str) -> Result<(), String> {
+    if let Some(refusal) = crate::transfers::signing_place_refusal(game, team_id, "") {
+        return Err(refusal);
+    }
+    let player = game
+        .players
+        .iter_mut()
+        .find(|p| p.id == player_id && p.team_id.as_deref() == Some(team_id))
+        .ok_or("be.error.playerNotInSquad")?;
+    player.squad_role = SquadRole::Senior;
+    Ok(())
+}
+
+fn swap(game: &mut Game, team_id: &str, into: &str, out: &str) {
+    for (id, role) in [(out, SquadRole::Unregistered), (into, SquadRole::Senior)] {
+        if let Some(player) = game.players.iter_mut().find(|p| p.id == id) {
+            player.squad_role = role;
+        }
+    }
+    if let Some(team) = game.teams.iter_mut().find(|t| t.id == team_id) {
+        team.remove_player_references(out);
+    }
+}
+
+fn release(game: &mut Game, team_id: &str, player_id: &str) -> Result<(), String> {
+    crate::senior_places::set_return_place(game, team_id, player_id, false)?;
+    let (name, club, ends) = game
+        .players
+        .iter()
+        .find(|p| p.id == player_id)
+        .and_then(|p| {
+            let loan = p.active_loan.as_ref()?;
+            let club = loan
+                .loan_team_name
+                .clone()
+                .unwrap_or_else(|| game.team_name_or_id(&loan.loan_team_id));
+            Some((p.match_name.clone(), club, loan.end_date.clone()))
+        })
+        .unwrap_or_default();
+    log(
+        game,
+        Duty::PlayerRecruitment,
+        "delegation.log.returnPlaceReleased",
+        vec![
+            param("player", name),
+            param("club", club),
+            param("date", ends),
+        ],
+    );
+    Ok(())
+}
+
+pub(super) fn register_approved(
+    game: &mut Game,
+    team_id: &str,
+    player_id: &str,
+) -> Result<(), String> {
+    register(game, team_id, player_id)
+}
+
+pub(super) fn release_approved(
+    game: &mut Game,
+    team_id: &str,
+    player_id: &str,
+) -> Result<(), String> {
+    release(game, team_id, player_id)
+}
+
+/// The manager said no: the assistant leaves the player's registration alone for months.
+pub(super) fn on_declined(game: &mut Game, player_id: &str) {
+    let until = after(game, SHELVE_DECLINED_DAYS);
+    game.delegation
+        .recruitment
+        .shelve(player_id, &until, ShelveReason::ManagerDeclined);
+    record(
+        game,
+        Duty::PlayerRecruitment,
+        "delegation.log.registrationLeft",
+        vec![param("player", name_of(game, player_id))],
+        DecisionOutcome::LeftToManager,
+    );
+}
+
+/// Whether the plan has room for this youngster: his group is under its target, or he is better
+/// than the weakest player the club plans to have in it.
+pub(super) fn plan_wants_promotion(game: &Game, team_id: &str, player_id: Option<&str>) -> bool {
+    let Some(player) = player_id.and_then(|id| game.players.iter().find(|p| p.id == id)) else {
+        return false;
+    };
+    let plan = SquadPlan::of(game, team_id);
+    let group = group_index(&player.natural_position);
+    let short = plan.deficit(group) > 0 && plan.total_deficit() > 0;
+    short
+        || plan
+            .weakest(group)
+            .is_some_and(|weakest| player.ovr >= weakest.ovr.saturating_add(OWN_PLAYER_ALLOWANCE))
+}
+
+/// Whether the assistant would put this unregistered player of the club back on the list as things
+/// stand, into a free place or in another's: such a player is not surplus.
+pub(super) fn would_register(game: &Game, team_id: &str, player: &Player) -> bool {
+    if player.active_loan.is_some() || !available_to_the_assistant(game, &player.id) {
+        return false;
+    }
+    let plan = SquadPlan::of(game, team_id);
+    let group = group_index(&player.natural_position);
+    let fills_a_gap = plan.deficit(group) > 0
+        && player.ovr >= plan.depth_bar(group).saturating_sub(OWN_PLAYER_ALLOWANCE);
+    fills_a_gap
+        || game
+            .players
+            .iter()
+            .position(|p| p.id == player.id)
+            .and_then(|index| {
+                crate::registration_review::exchange_for(game, team_id, index, date(game))
+            })
+            .is_some()
+}

@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::negotiation_policy::NegotiationPolicy;
 use crate::team::{TrainingFocus, TrainingIntensity};
 
 /// A responsibility the manager can hand over.
@@ -165,6 +166,21 @@ pub enum ProposalAction {
     ListForSale {
         player_id: String,
     },
+    /// Put a player the club owns, but has left off its senior list, back on it.
+    RegisterPlayer {
+        player_id: String,
+    },
+    /// Give up the senior place held for a player out on loan, so that it can be used now. He
+    /// comes home registered if a place is free that day, and off the list if not.
+    ReleaseReturnPlace {
+        player_id: String,
+    },
+    /// Borrow a player for a hole in the squad.
+    LoanPlayer {
+        player_id: String,
+        wage_contribution_pct: u8,
+        end_date: String,
+    },
 }
 
 /// A step waiting for the manager's answer.
@@ -305,6 +321,10 @@ pub struct DelegationState {
     /// them, never lists them and never proposes their sale.
     #[serde(default)]
     pub protected_players: Vec<String>,
+    /// How the manager wants the staff to negotiate and how big a squad to keep. A career saved
+    /// before it existed negotiates as balanced.
+    #[serde(default)]
+    pub negotiation: NegotiationPolicy,
 }
 
 /// Most players the manager can protect at once.
@@ -399,8 +419,9 @@ impl SalesMemory {
 
 /// Most targets the assistant puts aside at once, oldest dropped first.
 pub const SHELF_CAPACITY: usize = 60;
-/// Most negotiations the assistant has open for the manager at once.
-pub const ACTIVE_APPROACH_CAPACITY: usize = 2;
+/// Most negotiations the assistant has open for the manager at once, when the squad is short.
+/// With no urgent need he keeps one fewer.
+pub const ACTIVE_APPROACH_CAPACITY: usize = 3;
 /// Most approaches kept in the pacing record.
 pub const APPROACH_RECORD_CAPACITY: usize = 24;
 
@@ -480,6 +501,29 @@ pub struct RecruitmentMemory {
     pub shelved: Vec<ShelvedTarget>,
     pub active: Vec<ActiveApproach>,
     pub approaches: Vec<ApproachRecord>,
+    /// What the last search for a player found, for the manager to read.
+    pub last_search: Option<SearchSummary>,
+}
+
+/// Why a search turned candidates down, in counts only: nothing about any player is kept, so it
+/// cannot tell the manager what the scouts have not.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct SearchSummary {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// Candidates weighed in full.
+    pub weighed: u32,
+    /// The selling club wants far more than the player is worth.
+    pub overpriced: u32,
+    /// The fee is more than the money one signing may take.
+    pub unaffordable: u32,
+    /// The player would not come.
+    pub unwilling: u32,
+    /// The deal cannot be made today (wage budget, squad rules, the club's own refusal).
+    pub not_possible: u32,
+    /// The day the manager was last told in the history that nothing could be done.
+    pub reported: Option<String>,
 }
 
 impl RecruitmentMemory {
@@ -574,6 +618,7 @@ impl Default for DelegationState {
             stood_back_until: Vec::new(),
             sales: SalesMemory::default(),
             protected_players: Vec::new(),
+            negotiation: NegotiationPolicy::default(),
         }
     }
 }

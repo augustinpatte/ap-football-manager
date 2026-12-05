@@ -72,6 +72,10 @@ pub use interest::{
 };
 use lifecycle::*;
 pub use loans::*;
+pub(crate) use loans::{
+    default_loan_end_date, incoming_loan_interest_score, loan_wage_share,
+    suggested_loan_wage_contribution_pct,
+};
 pub use market::*;
 use notifications::*;
 use processing::{deal_registration_date, loan_deal_registration_date};

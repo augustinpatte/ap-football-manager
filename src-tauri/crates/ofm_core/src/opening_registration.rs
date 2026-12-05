@@ -20,10 +20,10 @@
 //! 2. its **saved eleven**, the **depth the squad floor demands** in every position group and its
 //!    strongest eighteen — the strongest are not traded for depth, and depth is not traded for
 //!    strength;
-//! 3. the places held for its **own seniors out on loan** (the loan-return reservation principle):
-//!    they come before what a club merely plans for;
-//! 4. the **depth a club plans for** (one over the floor in each group), then the rest of the
-//!    squad, strongest first.
+//! 3. the **depth a club plans for** (one over the floor in each group);
+//! 4. the rest **on merit**, its own surplus and the places held for its **own seniors out on
+//!    loan** (the loan-return reservation principle) ranked together: no player is left off the
+//!    list so that a weaker one can have a place waiting.
 //!
 //! Strength is the rating, then the ceiling, then the id, so the result does not depend on the
 //! order the players are stored in.
@@ -220,27 +220,28 @@ fn settle_club(
     if book.own.len() + book.loaned_out.len() <= slots {
         return (Vec::new(), Vec::new());
     }
-    // What the club cannot do without comes before the places held for loans...
+    // What the club cannot do without comes first, then the depth it plans for...
     let mut core = Core::new(players, book, slots);
     core.keep_the_saved_eleven(saved_eleven);
     core.keep_depth(0);
     core.keep_the_strongest(PLANNING_TARGET_SENIORS);
-    let mut loaned_out = book.loaned_out.clone();
-    loaned_out.sort_by(|&left, &right| strongest_first(players, left, right));
-    let holding = loaned_out.len().min(slots.saturating_sub(core.kept.len()));
-    let given_up = loaned_out.split_off(holding);
-    // ...and the depth a club merely plans for, and its surplus, come after them.
-    core.slots = slots - holding;
     core.keep_depth(PLANNING_MARGIN_PER_GROUP);
-    let mut rest: Vec<usize> = book
+    // ...and the places left go on merit, to its own surplus and to the seniors it has out on
+    // loan alike. Nobody is left off the list to keep a place waiting for a weaker player: a
+    // first team's reserves, imported as loans, held the places of better first-team players
+    // (PLAYTEST16).
+    let mut claimants: Vec<usize> = book
         .own
         .iter()
         .copied()
         .filter(|index| !core.kept.contains(index))
+        .chain(book.loaned_out.iter().copied())
         .collect();
-    rest.sort_by(|&left, &right| strongest_first(players, left, right));
-    let left_off = rest.split_off(core.slots.saturating_sub(core.kept.len()).min(rest.len()));
-    (left_off, given_up)
+    claimants.sort_by(|&left, &right| strongest_first(players, left, right));
+    let refused = claimants.split_off(slots.saturating_sub(core.kept.len()).min(claimants.len()));
+    refused
+        .into_iter()
+        .partition(|index| book.own.contains(index))
 }
 
 /// Leaves every club of `teams` within its senior list, as described in the module's documentation.
@@ -645,6 +646,55 @@ mod tests {
             players.push(away);
         }
         players
+    }
+
+    /// Given a club with 28 players of its own and eight much weaker seniors out on loan (a
+    ///       first team and its reserves, as an imported world holds them)
+    /// When the opening registration runs
+    /// Then every own player is registered, only the two places left over are held for the best
+    ///      loanees, and no player is left off the list while a weaker one holds a place.
+    #[test]
+    fn no_player_is_left_off_to_hold_a_place_for_a_weaker_loanee() {
+        let mut players = squad_of("a", 3);
+        for n in 0..8u8 {
+            let mut away = squad_of("a", 0).remove(3);
+            away.id = format!("away-{n:02}");
+            away.ovr = 40 + n;
+            away.potential = away.ovr;
+            lend_out(&mut away, "a", "elsewhere");
+            players.push(away);
+        }
+        normalize_opening_registration(&mut players, &mut teams(&["a"]));
+        assert_eq!(unregistered(&players, "a"), Vec::<String>::new());
+        let held: Vec<&str> = players
+            .iter()
+            .filter(|p| p.active_loan.as_ref().is_some_and(|l| l.return_place_held))
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(held, vec!["away-06", "away-07"]);
+        assert_eq!(commitments_of(&players, "a"), 30);
+    }
+
+    /// Given an over-full club with one loanee better than the players it must leave off
+    /// When the opening registration runs
+    /// Then that loanee keeps his place and the weakest own player is the one left off.
+    #[test]
+    fn a_loanee_better_than_the_surplus_keeps_his_place() {
+        let mut players = squad_of("a", 5);
+        let mut away = squad_of("a", 0).remove(3);
+        away.id = "away-star".to_string();
+        away.ovr = 90;
+        away.potential = 90;
+        lend_out(&mut away, "a", "elsewhere");
+        players.push(away);
+        normalize_opening_registration(&mut players, &mut teams(&["a"]));
+        let star = players.iter().find(|p| p.id == "away-star").unwrap();
+        assert!(
+            star.active_loan
+                .as_ref()
+                .is_some_and(|l| l.return_place_held)
+        );
+        assert_eq!(unregistered(&players, "a").len(), 1);
     }
 
     /// Given a club whose weakest players are its keepers and whose list is crowded by places held

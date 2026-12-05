@@ -14,6 +14,10 @@
 //! * **ask for more** — the same player, an offer a little short of fair;
 //! * **leave it** — to the manager, whose business it is.
 //!
+//! Whatever the price, a player the squad plan needs is not let go for the idea of a replacement:
+//! see [`sale_leave`]. The manager's selling stance sets the prices asked and taken
+//! ([`super::delegation_stance`]).
+//!
 //! Accepting and countering are acted on only with Total authority ([`authorize_sale`]); otherwise
 //! they become proposals the manager can read and answer, with what the sale costs the side and
 //! what it brings. Every step goes through the same `respond_to_offer` and `counter_offer` the
@@ -27,11 +31,15 @@
 //! assistant gives the same answer to the same offer.
 
 use domain::delegation::{DecisionOutcome, Duty, ProposalAction, ShelveReason};
-use domain::player::{Player, TransferOffer, TransferOfferStatus};
+use domain::player::{Player, SquadRole, TransferOffer, TransferOfferStatus};
 
 use super::delegation::{date, log, param, record, stamp};
+use super::delegation_internal::would_register;
+use super::delegation_plan::SquadPlan;
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::Eye;
+use super::delegation_search::replacement_path;
+use super::delegation_stance::{SellTerms, sell_terms};
 use crate::game::Game;
 use crate::squad_intelligence::ClubSquad;
 use crate::squad_intelligence::appetite::Appetite;
@@ -53,14 +61,13 @@ fn starter_premium_pct(rating: f64) -> f64 {
     100.0 + 30.0 * ((rating - 30.0) / 70.0).clamp(0.0, 1.0)
 }
 
-/// An offer this share of the club's price (or more) is an exceptional one.
-const EXCEPTIONAL_SHARE_PCT: f64 = 125.0;
+/// Days of a window that must be left for the assistant to sell a player on the promise of
+/// buying his replacement in it.
+const DAYS_TO_REPLACE: i64 = 7;
 
-/// Counter-offers the assistant makes on one offer before he settles or leaves it.
-const MAX_COUNTERS: u8 = 2;
-
-/// After the counters are spent, an offer this share of the club's price is taken.
-const SETTLE_SHARE_PCT: f64 = 90.0;
+/// A contract with this many days or fewer, that the manager is letting run out, is a player who
+/// will leave for nothing.
+const WALKING_DAYS: i64 = 183;
 
 /// Days a sale the manager refused is not raised again.
 const SHELVE_DECLINED_DAYS: u64 = 90;
@@ -73,6 +80,8 @@ enum Refusal {
     KeepsStarter,
     /// Under Total authority only: not an insult, but not a sale the club wants.
     Kept,
+    /// The price would do, but the squad needs him until somebody is in his place.
+    Unreplaced,
 }
 
 impl Refusal {
@@ -82,6 +91,7 @@ impl Refusal {
             Self::Derisory => "delegation.log.offerDeclined",
             Self::KeepsStarter => "delegation.log.offerKeepsStarter",
             Self::Kept => "delegation.log.offerKept",
+            Self::Unreplaced => "delegation.log.offerKeptUntilReplaced",
         }
     }
 }
@@ -192,6 +202,76 @@ fn in_first_eleven(game: &Game, team_id: &str, player_id: &str) -> bool {
         .is_some_and(|t| t.starting_xi_ids.iter().any(|id| id == player_id))
 }
 
+/// Whether the squad can let a player go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Leave {
+    /// Yes, as the squad stands.
+    Go,
+    /// Yes, with a replacement that can really be had, to be signed with the money.
+    Coordinate,
+    /// No: not until somebody is in his place.
+    Keep,
+}
+
+/// The one answer the offers and the transfer list share. A spare player, or one whose equal is
+/// already in, may go. A player the plan needs goes only when a replacement can really be had
+/// **and** there is a reason to take the risk: an exceptional offer with the window still open,
+/// the manager not asking for replacements first, a contract he is letting run out, or books that
+/// force the sale. Books that force a sale do so even without a replacement in sight.
+pub(super) fn sale_leave(
+    game: &Game,
+    team_id: &str,
+    eye: Eye<'_>,
+    player: &Player,
+    offer: Option<(f64, u64)>,
+) -> Leave {
+    if player.squad_role == SquadRole::Unregistered {
+        // A player off the list is surplus only if the assistant is not about to register him.
+        return if would_register(game, team_id, player) {
+            Leave::Keep
+        } else {
+            Leave::Go
+        };
+    }
+    if player.squad_role == SquadRole::Youth {
+        return Leave::Go;
+    }
+    let Some(team) = game.teams.iter().find(|t| t.id == team_id) else {
+        return Leave::Keep;
+    };
+    let net_loss =
+        own_squad(game, team_id, eye).map_or(0.0, |squad| squad.sale(&player.id).net_loss);
+    if SquadPlan::of(game, team_id)
+        .may_leave(player, net_loss)
+        .is_free()
+    {
+        return Leave::Go;
+    }
+    let policy = &game.delegation.negotiation;
+    let in_trouble =
+        team.finance < 0 || crate::finances::calc_wages(game, team_id) > team.wage_budget;
+    let walking = crate::contracts::has_let_expire_intent(player)
+        && crate::contracts::contract_days_remaining(player.contract_end(), date(game))
+            .is_some_and(|days| days <= WALKING_DAYS);
+    let tempting = offer
+        .is_some_and(|(share, _)| share >= sell_terms(policy.selling).exceptional_pct)
+        && game
+            .season_context
+            .transfer_window
+            .days_remaining
+            .is_some_and(|days| days >= DAYS_TO_REPLACE);
+    if in_trouble {
+        return Leave::Coordinate;
+    }
+    let reason_to_risk_it = tempting || walking || !policy.secure_replacements;
+    let proceeds = offer.map_or(player.market_value, |(_, fee)| fee);
+    if reason_to_risk_it && replacement_path(game, team_id, eye, player, proceeds) {
+        Leave::Coordinate
+    } else {
+        Leave::Keep
+    }
+}
+
 fn judge(
     game: &Game,
     team_id: &str,
@@ -202,6 +282,7 @@ fn judge(
 ) -> Verdict {
     let fair = suggested_incoming_fee(date(game), player);
     let share = share_of(offer.fee, fair);
+    let terms = sell_terms(game.delegation.negotiation.selling);
     if game.delegation.is_protected(&player.id) {
         return Verdict::Refuse(Refusal::Protected);
     }
@@ -215,34 +296,42 @@ fn judge(
     let loss_points =
         (case.net_loss * crate::squad_intelligence::model::SLOTS as f32).round() as i32;
     let funds = reinvestment_gain(&squad, &player.id) >= REINVESTMENT_RATIO * case.net_loss;
-    let exceptional = share >= EXCEPTIONAL_SHARE_PCT && funds;
+    let exceptional = share >= terms.exceptional_pct && funds;
     // Nobody the side cannot replace, even cheaply, is sold at any price: a club that sells its only
     // reliable keeper has nobody to field.
     if case.critical {
         return Verdict::Refuse(Refusal::KeepsStarter);
     }
     let is_starter = case.net_loss >= STARTER_LOSS || in_first_eleven(game, team_id, &player.id);
-    if is_starter && !exceptional && share < starter_premium_pct(eye.rating) {
+    let premium = (starter_premium_pct(eye.rating) + terms.starter_premium_add).max(100.0);
+    if is_starter && !exceptional && share < premium {
         return Verdict::Refuse(Refusal::KeepsStarter);
     }
-    let Some(why) = sound_sale(&case, funds, share, exceptional) else {
-        return if game.delegation.limits.finance_bound {
-            Verdict::Refuse(Refusal::Kept)
+    let unwanted = |refusal| {
+        if game.delegation.limits.finance_bound {
+            Verdict::Refuse(refusal)
         } else {
             Verdict::Leave
-        };
+        }
     };
-    if share >= 100.0 {
+    let Some(why) = sound_sale(&case, funds, share, exceptional, terms) else {
+        return unwanted(Refusal::Kept);
+    };
+    if sale_leave(game, team_id, eye, player, Some((share, offer.fee))) == Leave::Keep {
+        return unwanted(Refusal::Unreplaced);
+    }
+    if share >= terms.accept_pct {
         return Verdict::Accept { why, loss_points };
     }
-    if counters < MAX_COUNTERS {
+    if counters < terms.max_counters {
+        let asked = (fair as f64 * terms.counter_pct / 100.0).round() as u64;
         return Verdict::Counter {
-            fee: round_transfer_fee(fair),
+            fee: round_transfer_fee(asked),
             why,
             loss_points,
         };
     }
-    if share >= SETTLE_SHARE_PCT {
+    if share >= terms.settle_pct {
         Verdict::Accept { why, loss_points }
     } else {
         Verdict::Leave
@@ -252,14 +341,20 @@ fn judge(
 /// Whether selling this player at this price is a sound thing for the club to do, and why: the
 /// side does not need him; or the money mends more than he is worth to it; or he is one the side can
 /// spare and the price is close enough to fair to settle on.
-fn sound_sale(case: &SaleCase, funds: bool, share: f64, exceptional: bool) -> Option<Sound> {
+fn sound_sale(
+    case: &SaleCase,
+    funds: bool,
+    share: f64,
+    exceptional: bool,
+    terms: SellTerms,
+) -> Option<Sound> {
     if case.surplus {
         return Some(Sound::Surplus);
     }
     if exceptional || (funds && share >= 100.0) {
         return Some(Sound::Funds);
     }
-    (case.net_loss < STARTER_LOSS && share >= SETTLE_SHARE_PCT).then_some(Sound::Fair)
+    (case.net_loss < STARTER_LOSS && share >= terms.settle_pct).then_some(Sound::Fair)
 }
 
 /// Judges every pending offer for the manager's players and acts on it within the authority the

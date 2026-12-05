@@ -142,6 +142,27 @@ mod tests {
         assert_eq!(loaded.owner(Duty::Training), None);
     }
 
+    /// Given a delegation saved before negotiation policies existed
+    /// When it is loaded
+    /// Then it negotiates as balanced, for twenty-five players, replacements first.
+    #[test]
+    fn a_delegation_saved_before_policies_negotiates_as_balanced() {
+        let db = GameDatabase::open_in_memory().unwrap();
+        let old = r#"{"settings":[],"recruitment":{"shelved":[],"active":[],"approaches":[]}}"#;
+        db.conn()
+            .execute(
+                "INSERT OR REPLACE INTO staff_delegation (id, state_json) VALUES (1, ?1)",
+                params![old],
+            )
+            .unwrap();
+        let loaded = load_delegation(db.conn()).unwrap();
+        assert_eq!(
+            loaded.negotiation,
+            domain::negotiation_policy::NegotiationPolicy::default()
+        );
+        assert_eq!(loaded.recruitment.last_search, None);
+    }
+
     #[test]
     fn delegation_round_trips_and_a_missing_row_means_nothing_delegated() {
         let db = GameDatabase::open_in_memory().unwrap();
@@ -177,6 +198,34 @@ mod tests {
         // F5.4: the manager's protected players, and what the assistant has in hand on the selling
         // side, all at values that are not their defaults.
         state.set_protected("keeper-1", true);
+        // PLAYTEST16: the manager's negotiation policy, and what the recruiter last found.
+        state.negotiation = domain::negotiation_policy::NegotiationPolicy {
+            selling: domain::negotiation_policy::SellingStance::VeryFirm,
+            buying: domain::negotiation_policy::BuyingStance::Ambitious,
+            preferred_squad_size: 28,
+            secure_replacements: false,
+        };
+        state.recruitment.last_search = Some(domain::delegation::SearchSummary {
+            date: "2026-08-07".into(),
+            weighed: 12,
+            overpriced: 5,
+            unaffordable: 4,
+            unwilling: 2,
+            not_possible: 1,
+            reported: Some("2026-08-07".into()),
+        });
+        state.propose(
+            Duty::PlayerRecruitment,
+            "2026-08-08",
+            ProposalAction::LoanPlayer {
+                player_id: "p-loan".into(),
+                wage_contribution_pct: 75,
+                end_date: "2027-06-30".into(),
+            },
+            "delegation.proposal.loanPlayer",
+            vec![],
+            "delegation.reason.recruitDepth",
+        );
         state.sales.record_mut("offer-7", "2026-08-05").counters = 2;
         state.sales.listed.push("surplus-3".into());
         state.sales.last_listing_review = Some("2026-08-05".into());

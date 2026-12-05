@@ -1,0 +1,164 @@
+//! What the manager's negotiation policy means in figures. A stance changes the prices the
+//! assistant asks, offers and walks away at; it grants no authority and lifts no financial, consent
+//! or registration rule, all of which are the transfer engine's and apply to every step.
+
+use domain::negotiation_policy::{BuyingStance, SellingStance};
+
+/// How the assistant sells.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct SellTerms {
+    /// Share of the club's own price (per cent) at which an offer is taken at once.
+    pub accept_pct: f64,
+    /// What the assistant asks for instead of a lower one.
+    pub counter_pct: f64,
+    /// Share he settles for once his counters are spent.
+    pub settle_pct: f64,
+    /// Added to the premium he wants for a first choice.
+    pub starter_premium_add: f64,
+    /// Counter-offers on one offer before he settles or leaves it: his patience.
+    pub max_counters: u8,
+    /// An offer at this share is exceptional: worth selling an important player for, if a
+    /// replacement can really be had.
+    pub exceptional_pct: f64,
+}
+
+pub(super) fn sell_terms(stance: SellingStance) -> SellTerms {
+    let terms = |accept, counter, settle, premium, counters, exceptional| SellTerms {
+        accept_pct: accept,
+        counter_pct: counter,
+        settle_pct: settle,
+        starter_premium_add: premium,
+        max_counters: counters,
+        exceptional_pct: exceptional,
+    };
+    match stance {
+        SellingStance::Flexible => terms(90.0, 95.0, 80.0, -10.0, 1, 115.0),
+        SellingStance::Balanced => terms(100.0, 100.0, 90.0, 0.0, 2, 125.0),
+        SellingStance::Firm => terms(115.0, 120.0, 108.0, 15.0, 2, 145.0),
+        SellingStance::VeryFirm => terms(130.0, 138.0, 124.0, 35.0, 3, 170.0),
+    }
+}
+
+/// How much the target matters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Urgency {
+    /// A group badly short.
+    Urgent,
+    /// A group under its target.
+    Depth,
+    /// A better player where the squad is sound in numbers.
+    Quality,
+}
+
+/// How the assistant buys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct BuyTerms {
+    /// His opening bid, per cent of the price he reads the selling club to ask. It has to clear
+    /// the seller's counter-offer floor (88 %).
+    pub opening_pct: u64,
+    /// The most he goes to without the manager, per cent of the same.
+    pub ceiling_pct: u64,
+    /// A club asking more than this per cent of the player's value is not worth the chase.
+    pub overpriced_pct: u64,
+    /// The most of the money for transfers one signing may take.
+    pub budget_share_pct: i64,
+    /// Rounds of one negotiation before he gives it up.
+    pub max_rounds: u8,
+}
+
+/// With three or more places to fill, no single signing may take as much of the money.
+const MANY_GAPS: usize = 3;
+const MANY_GAPS_SHARE_PCT: i64 = 70;
+
+pub(super) fn buy_terms(stance: BuyingStance, urgency: Urgency, gaps: usize) -> BuyTerms {
+    let (opening_pct, ceiling_pct, overpriced_pct, budget_share_pct, max_rounds) = match stance {
+        BuyingStance::Economical => (90, 100, 125, 40, 4),
+        BuyingStance::Balanced => (95, 110, 145, 55, 5),
+        BuyingStance::Ambitious => (100, 125, 175, 70, 6),
+    };
+    // A premium is paid where it is justified: a hole in the side, or a player who improves it.
+    // Cover for a group that is merely under its target is not worth one, and an economical
+    // buyer pays none for anything.
+    let premium: u64 = match (stance, urgency) {
+        (BuyingStance::Economical, _) | (_, Urgency::Quality) => 0,
+        (_, Urgency::Urgent) => 15,
+        (_, Urgency::Depth) => 0,
+    };
+    let depth_discount: u64 = match urgency {
+        Urgency::Depth => 15,
+        Urgency::Urgent | Urgency::Quality => 0,
+    };
+    let share = if gaps >= MANY_GAPS && urgency != Urgency::Quality {
+        budget_share_pct * MANY_GAPS_SHARE_PCT / 100
+    } else {
+        budget_share_pct
+    };
+    BuyTerms {
+        opening_pct,
+        ceiling_pct,
+        overpriced_pct: overpriced_pct + premium - depth_discount,
+        budget_share_pct: share,
+        max_rounds,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Given the four selling stances
+    /// When their figures are compared
+    /// Then each more demanding one asks at least as much at every step.
+    #[test]
+    fn a_more_demanding_seller_asks_more_at_every_step() {
+        let all = [
+            SellingStance::Flexible,
+            SellingStance::Balanced,
+            SellingStance::Firm,
+            SellingStance::VeryFirm,
+        ]
+        .map(sell_terms);
+        for pair in all.windows(2) {
+            assert!(pair[0].accept_pct < pair[1].accept_pct);
+            assert!(pair[0].counter_pct < pair[1].counter_pct);
+            assert!(pair[0].settle_pct < pair[1].settle_pct);
+            assert!(pair[0].starter_premium_add < pair[1].starter_premium_add);
+            assert!(pair[0].exceptional_pct < pair[1].exceptional_pct);
+            assert!(pair[0].max_counters <= pair[1].max_counters);
+        }
+    }
+
+    /// Given the three buying stances at the same urgency
+    /// When their figures are compared
+    /// Then a more ambitious buyer opens higher, goes further and pays a bigger premium.
+    #[test]
+    fn a_more_ambitious_buyer_goes_further() {
+        let all = [
+            BuyingStance::Economical,
+            BuyingStance::Balanced,
+            BuyingStance::Ambitious,
+        ]
+        .map(|stance| buy_terms(stance, Urgency::Quality, 0));
+        for pair in all.windows(2) {
+            assert!(pair[0].opening_pct < pair[1].opening_pct);
+            assert!(pair[0].ceiling_pct < pair[1].ceiling_pct);
+            assert!(pair[0].overpriced_pct < pair[1].overpriced_pct);
+            assert!(pair[0].budget_share_pct < pair[1].budget_share_pct);
+        }
+        assert!(all[0].opening_pct >= 88, "below the seller's counter floor");
+    }
+
+    /// Given an urgent need and mere cover
+    /// When a balanced buyer prices them
+    /// Then only the urgent one earns a premium, and several gaps cap each signing's share.
+    #[test]
+    fn urgency_earns_a_premium_and_many_gaps_share_the_money() {
+        let urgent = buy_terms(BuyingStance::Balanced, Urgency::Urgent, 1);
+        let depth = buy_terms(BuyingStance::Balanced, Urgency::Depth, 1);
+        assert!(urgent.overpriced_pct > depth.overpriced_pct);
+        let many = buy_terms(BuyingStance::Balanced, Urgency::Urgent, 5);
+        assert!(many.budget_share_pct < urgent.budget_share_pct);
+        let thrifty = |u| buy_terms(BuyingStance::Economical, u, 0).overpriced_pct;
+        assert_eq!(thrifty(Urgency::Urgent), thrifty(Urgency::Quality));
+    }
+}

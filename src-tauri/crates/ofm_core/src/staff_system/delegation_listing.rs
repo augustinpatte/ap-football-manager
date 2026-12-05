@@ -22,12 +22,11 @@ use domain::delegation::{
 };
 
 use super::delegation::{date, log, param, record, stamp};
+use super::delegation_offers::{Leave, sale_leave};
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::Eye;
 use crate::ai_squad_sales::{ListingCandidate, ranked_sellable, release_unsold_surplus};
 use crate::game::Game;
-use crate::squad_intelligence::appetite::Appetite;
-use crate::squad_intelligence::impact::STARTER_LOSS;
 
 /// Days between two reviews of the squad for players to list.
 const LISTING_REVIEW_DAYS: i64 = 7;
@@ -64,7 +63,7 @@ pub(super) fn review_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     if game.delegation.limits.finance_bound {
         release_what_nobody_bought(game, team_id, &previously_listed, today);
     }
-    list_what_is_not_needed(game, team_id);
+    list_what_is_not_needed(game, team_id, eye);
 }
 
 /// What the assistant listed last time and still has listed. A player the manager took off the list
@@ -92,8 +91,9 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
             game.delegation.sales.listed.retain(|held| *held != id);
             continue;
         }
-        let needed = game.delegation.is_protected(&id)
-            || net_loss_of(game, team_id, eye, &id) >= STARTER_LOSS;
+        // The same question the listing asks, so a player never comes off the list one week to go
+        // back on it the next.
+        let needed = game.delegation.is_protected(&id) || is_kept(game, team_id, eye, &id);
         if needed {
             delist(game, &id);
         } else {
@@ -103,11 +103,12 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
     still_listed
 }
 
-fn net_loss_of(game: &Game, team_id: &str, eye: Eye<'_>, player_id: &str) -> f32 {
-    let appetite =
-        Appetite::of(&crate::transfers::profile_of(game, team_id)).seen_by_assistant(eye.rating);
-    crate::squad_intelligence::ClubSquad::of_for_planning(game, team_id, appetite)
-        .map_or(0.0, |squad| squad.sale(player_id).net_loss)
+/// Whether the squad cannot let this player go as things stand.
+fn is_kept(game: &Game, team_id: &str, eye: Eye<'_>, player_id: &str) -> bool {
+    game.players
+        .iter()
+        .find(|p| p.id == player_id)
+        .is_none_or(|player| sale_leave(game, team_id, eye, player, None) == Leave::Keep)
 }
 
 fn delist(game: &mut Game, player_id: &str) {
@@ -178,7 +179,7 @@ fn may_list(game: &Game, candidate: &ListingCandidate, today: &str) -> bool {
         && crate::squad_floor::departure_would_leave_short(game, &player.id).is_none()
 }
 
-fn list_what_is_not_needed(game: &mut Game, team_id: &str) {
+fn list_what_is_not_needed(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     let today_date = date(game);
     let today = stamp(game);
     let Some(team) = game.teams.iter().find(|t| t.id == team_id).cloned() else {
@@ -203,6 +204,7 @@ fn list_what_is_not_needed(game: &mut Game, team_id: &str) {
     let wanted: Vec<ListingCandidate> = ranked_sellable(game, &team, bill, today_date)
         .into_iter()
         .filter(|candidate| may_list(game, candidate, &today))
+        .filter(|candidate| !is_kept(game, team_id, eye, &game.players[candidate.index].id))
         .take(room)
         .collect();
     for candidate in wanted {
