@@ -448,3 +448,47 @@ fn a_loanee_about_to_return_keeps_his_place() {
 
     assert!(given_up(&g).is_empty());
 }
+
+/// A list filled by twenty-four seniors, over the preferred size, and six places held, a weak attack, money
+/// to spend and the window open.
+fn full_but_weak_up_front() -> Game {
+    let mut g = full_of_promises(DelegationMode::Full);
+    // Three keepers, eight defenders, eight midfielders and five forwards: no group of a squad of
+    // twenty-three is short.
+    g.delegation.negotiation.preferred_squad_size = 23;
+    add(&mut g, "team1", "second", Position::Striker, 58);
+    add(&mut g, "team1", "third", Position::Striker, 57);
+    add(&mut g, "team1", "fourth", Position::Striker, 56);
+    add(&mut g, "team1", "fifth", Position::Striker, 55);
+    g.players
+        .retain(|p| p.id != "away9" && p.id != "away8" && p.id != "away7");
+    g.players.retain(|p| p.id != "away6");
+    g
+}
+
+/// Given a squad at its preferred size whose list is full of promises, with a weak attack, money
+///       and an open window
+/// When the assistant visits under Total authority
+/// Then one fringe loanee's place is given up so that an upgrade can be registered, and only one.
+#[test]
+fn a_funded_upgrade_also_earns_a_fringe_loanees_place() {
+    let mut g = full_but_weak_up_front();
+    assert_eq!(crate::senior_places::senior_places(&g, "team1").usable, 0);
+
+    days(&mut g, 1);
+
+    assert_eq!(given_up(&g).len(), 1);
+}
+
+/// Given the same list with no money for a transfer
+/// When the assistant visits
+/// Then no promise is given up for an upgrade nobody can pay for.
+#[test]
+fn no_place_is_given_up_for_an_upgrade_without_money() {
+    let mut g = full_but_weak_up_front();
+    g.teams[0].transfer_budget = 0;
+
+    days(&mut g, 1);
+
+    assert!(given_up(&g).is_empty());
+}

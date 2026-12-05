@@ -3,6 +3,8 @@
 //! `playtest16 run <club_id> <seed> <days> <out_dir> [--manual] [--prudent]
 //!             [--selling flexible|balanced|firm|veryFirm]
 //!             [--buying economical|balanced|ambitious] [--squad-size N] [--no-replace-first]`
+//! `playtest16 continue <saves_dir> <save_id> <days> <out_dir> [flags]`
+//! `playtest16 offers <club_id> <seed> <out_dir>`
 //! `playtest16 inspect <saves_dir> <save_id>`
 //!
 //! `run` builds a career at `club_id` of the world named by `APFM_WORLD_JSON`, hands every duty to
@@ -319,9 +321,12 @@ fn options(flags: &[String]) -> Options {
 
 fn delegate(game: &mut Game, options: &Options) {
     game.delegation.apply_mode(options.mode);
-    if options.policy.is_empty() {
-        return;
+    if !options.policy.is_empty() {
+        write_policy(game, options);
     }
+}
+
+fn write_policy(game: &mut Game, options: &Options) {
     let mut value = serde_json::to_value(&game.delegation).expect("the delegation serializes");
     value["negotiation"] = serde_json::Value::Object(options.policy.clone());
     game.delegation =
@@ -333,7 +338,26 @@ fn run(club: &str, seed: u64, days: u32, out: &str, flags: &[String]) {
     let mut game = build_fm24_career(&path, club, seed).expect("the career starts");
     let options = options(flags);
     delegate(&mut game, &options);
-    let label = format!("{club}-s{seed}");
+    observe(game, club, &format!("{club}-s{seed}"), days, out);
+}
+
+/// A copy of a save, played on with the delegation it holds (plus any policy flags).
+fn carry_on(saves_dir: &str, save_id: &str, days: u32, out: &str, flags: &[String]) {
+    let mut game = load(saves_dir, save_id);
+    let club = game
+        .manager
+        .team_id
+        .clone()
+        .expect("the manager has a club");
+    let options = options(flags);
+    if !options.policy.is_empty() {
+        write_policy(&mut game, &options);
+    }
+    observe(game, &club, &format!("save-{club}"), days, out);
+}
+
+/// Plays `days` days from `game` as it stands, writing what happens to the club.
+fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str) {
     std::fs::create_dir_all(out).expect("the output directory");
     let mut file = std::fs::File::create(format!("{out}/{label}.log")).expect("the log file");
     let mut emit = |lines: Vec<String>| {
@@ -437,9 +461,100 @@ fn run(club: &str, seed: u64, days: u32, out: &str, flags: &[String]) {
     println!("P16 done {label}");
 }
 
-fn inspect(saves_dir: &str, save_id: &str) {
+fn load(saves_dir: &str, save_id: &str) -> Game {
     let mut saves = SaveManager::init(std::path::Path::new(saves_dir)).expect("the save folder");
-    let game = saves.load_game(save_id).expect("the save loads");
+    saves.load_game(save_id).expect("the save loads")
+}
+
+/// The same offers, from the same buyer, for each registered senior of the club in turn, answered
+/// by an assistant under each selling stance. Only the selling duty is delegated, and every offer
+/// is judged on its own copy of the same day, so nothing but the stance differs.
+fn offers(club: &str, seed: u64, out: &str) {
+    let path = world_path_from_env().expect("APFM_WORLD_JSON names the world file");
+    let mut game = build_fm24_career(&path, club, seed).expect("the career starts");
+    let options_run = RunOptions::seasons(1);
+    let mut day = 0;
+    while format!("{:?}", game.season_context.transfer_window.status) == "Closed" {
+        day += 1;
+        play_day(&mut game, options_run, 1, day, &mut Quiet).expect("the day");
+    }
+    let buyer = game
+        .teams
+        .iter()
+        .filter(|t| t.id != club)
+        .max_by_key(|t| t.transfer_budget.min(t.finance))
+        .map(|t| t.id.clone())
+        .expect("a buyer");
+    let squad: Vec<(String, u64)> = seniors(&game, club)
+        .iter()
+        .filter(|p| p.active_loan.is_none())
+        .map(|p| (p.id.clone(), p.market_value))
+        .collect();
+    std::fs::create_dir_all(out).expect("the output directory");
+    let mut file =
+        std::fs::File::create(format!("{out}/offers-{club}-s{seed}.log")).expect("the log file");
+    for stance in ["flexible", "balanced", "firm", "veryFirm"] {
+        for share in [85u64, 95, 105, 120, 140, 180] {
+            let (mut sold, mut proceeds, mut waiting) = (0usize, 0u64, 0usize);
+            for (player_id, value) in &squad {
+                let mut copy = game.clone();
+                copy.delegation.apply_mode(DelegationMode::Full);
+                let mut state = serde_json::to_value(&copy.delegation).expect("serializes");
+                state["negotiation"] = serde_json::json!({ "selling": stance });
+                copy.delegation = serde_json::from_value(state).expect("deserializes");
+                for duty in domain::delegation::Duty::ALL {
+                    copy.delegation
+                        .set(duty, duty == domain::delegation::Duty::Offers, false);
+                }
+                let fee = value * share / 100;
+                let offer = serde_json::from_value(serde_json::json!({
+                    "id": "p16", "from_team_id": buyer, "fee": fee, "wage_offered": 0,
+                    "last_manager_fee": null, "negotiation_round": 1,
+                    "suggested_counter_fee": null, "status": "Pending",
+                    "date": today(&copy)
+                }))
+                .expect("an offer");
+                if let Some(p) = copy.players.iter_mut().find(|p| &p.id == player_id) {
+                    p.transfer_listed = false;
+                    p.transfer_offers = vec![offer];
+                }
+                ofm_core::staff_system::delegation::run_after_day(&mut copy);
+                let Some(p) = copy.players.iter().find(|p| &p.id == player_id) else {
+                    continue;
+                };
+                let agreed = p.transfer_offers.iter().find(|o| {
+                    o.id == "p16"
+                        && matches!(
+                            o.status,
+                            TransferOfferStatus::Accepted
+                                | TransferOfferStatus::PendingRegistration
+                        )
+                });
+                if let Some(o) = agreed {
+                    sold += 1;
+                    proceeds += o.fee * 100 / value.max(&1);
+                } else if p
+                    .transfer_offers
+                    .iter()
+                    .any(|o| o.id == "p16" && o.status == TransferOfferStatus::Pending)
+                {
+                    waiting += 1;
+                }
+            }
+            writeln!(
+                file,
+                "P16|offers|{club}|stance={stance} share={share} players={} sold={sold} meanSharePaid={} stillOpen={waiting}",
+                squad.len(),
+                if sold == 0 { 0 } else { proceeds / sold as u64 },
+            )
+            .expect("the log is written");
+            file.flush().expect("flushed");
+        }
+    }
+}
+
+fn inspect(saves_dir: &str, save_id: &str) {
+    let game = load(saves_dir, save_id);
     let club = game
         .manager
         .team_id
@@ -473,6 +588,16 @@ fn main() {
             &args[4],
             &args[5..],
         ),
+        Some("continue") if args.len() >= 5 => carry_on(
+            &args[1],
+            &args[2],
+            args[3].parse().expect("a day count"),
+            &args[4],
+            &args[5..],
+        ),
+        Some("offers") if args.len() >= 4 => {
+            offers(&args[1], args[2].parse().expect("a seed"), &args[3]);
+        }
         Some("inspect") if args.len() >= 3 => inspect(&args[1], &args[2]),
         _ => eprintln!(
             "usage: playtest16 run <club> <seed> <days> <out> [flags] | inspect <dir> <id>"

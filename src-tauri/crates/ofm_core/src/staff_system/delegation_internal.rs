@@ -11,10 +11,11 @@
 use domain::delegation::{DecisionOutcome, Duty, ProposalAction, ShelveReason};
 use domain::player::{Player, SquadRole};
 
-use super::delegation::{date, log, param, record, stamp};
+use super::delegation::{books_of, date, log, param, record, stamp};
 use super::delegation_plan::SquadPlan;
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::{Eye, SHELVE_PROPOSED_DAYS, after};
+use super::delegation_search::{read_squad, wants};
 use crate::game::Game;
 use crate::squad_floor::group_index;
 
@@ -96,11 +97,23 @@ fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
     None
 }
 
-/// The loanee whose held return place the club can best do without while it is short: one who is
+/// Whether a free place would be used: a group is under its target, or the window is open, there
+/// is money to spend and the side has a weakness the recruiter would buy for.
+fn a_place_is_wanted(game: &Game, team_id: &str, eye: Eye<'_>, plan: &SquadPlan) -> bool {
+    if !plan.short_groups().is_empty() {
+        return true;
+    }
+    crate::transfers::transfer_window_is_open(game)
+        && books_of(game, team_id).transfer_cash > 0
+        && read_squad(game, team_id, eye)
+            .is_some_and(|squad| !wants(game, team_id, &squad, plan).is_empty())
+}
+
+/// The loanee whose held return place the club can best do without when it wants one: one who is
 /// not coming back soon and who, even counting what a young player is likely to add, would be a
 /// fringe player of this squad on his return. The least useful first.
-fn place_to_release(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
-    if plan.short_groups().is_empty() {
+fn place_to_release(game: &Game, team_id: &str, eye: Eye<'_>, plan: &SquadPlan) -> Option<Step> {
+    if !a_place_is_wanted(game, team_id, eye, plan) {
         return None;
     }
     let today = date(game);
@@ -149,18 +162,18 @@ fn exchange(game: &Game, team_id: &str) -> Option<Step> {
         })
 }
 
-fn next_step(game: &Game, team_id: &str) -> Option<Step> {
+fn next_step(game: &Game, team_id: &str, eye: Eye<'_>) -> Option<Step> {
     let plan = SquadPlan::of(game, team_id);
     if crate::transfers::signing_place_refusal(game, team_id, "").is_none() {
         return fill_from_own(game, team_id, &plan);
     }
-    exchange(game, team_id).or_else(|| place_to_release(game, team_id, &plan))
+    exchange(game, team_id).or_else(|| place_to_release(game, team_id, eye, &plan))
 }
 
 /// Uses what the club already has, a few steps at a time.
-pub(super) fn arrange(game: &mut Game, team_id: &str, _eye: Eye<'_>) {
+pub(super) fn arrange(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     for _ in 0..STEPS_PER_VISIT {
-        let Some(step) = next_step(game, team_id) else {
+        let Some(step) = next_step(game, team_id, eye) else {
             return;
         };
         if !take(game, team_id, step) {
