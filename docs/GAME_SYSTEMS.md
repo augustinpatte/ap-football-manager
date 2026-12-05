@@ -707,6 +707,27 @@ club's price he turns down (50 % to 75 %) and the premium he asks for a first ch
 
 ---
 
+### The delegated squad plan and the market policy (PLAYTEST16)
+
+Delegated buying, selling and the academy read one plan (`staff_system::delegation_plan`). From the
+manager's **preferred senior squad size** (20–30, default 25) it sets a target per position group
+(25 is 3 goalkeepers, 8 defenders, 8 midfielders, 6 forwards), and counts the squad the club will
+have: agreed arrivals and departures, loans ending within two months, and long injuries.
+
+* **Before buying**, the assistant registers a useful unregistered player, promotes a good enough
+  youngster (if the youth duty is delegated) or, when the list is full of promises, gives up the
+  return place of a loanee who would be a fringe player (alone only under Total authority).
+* **Recruitment** fills badly short groups first, then groups under target, then upgrades, from
+  transfers, scouted free agents and, for a badly short group, loans. It paces itself at three new
+  approaches a month (six when badly short). It reads players through the assistant's scouting
+  knowledge only, and every step goes through the manager's own transfer, free-agent or loan path.
+* **Selling:** a first-team or core player, or one whose group would be short, is let go only if his
+  equal is already in, or a replacement can really be had *and* there is a reason to risk it (an
+  exceptional offer with the window open, replacements not required first, a contract being let run
+  out). Books in trouble can force a sale. Offers and the transfer list ask the same question.
+* **Stances** (`staff_system::delegation_stance`) change prices only. Balanced is what every career
+  negotiated with before the setting existed.
+
 ## The Squad Floor
 
 A club never runs out of players. `ofm_core::squad_floor` holds the one rule: every club keeps at
@@ -761,10 +782,16 @@ He never becomes an academy player.
 **Opening registration** (`opening_registration`) settles a world's lists once, when a career is
 built from an imported world (`normalize_imported_world_for_career_start`), never on a save load: a
 source squad that does not fit leaves its weakest players `Unregistered`, protecting the saved eleven,
-the squad floor's depth in every position group, the strongest eighteen, the places held for
-loan returns and then the depth a club plans for; ties are broken by rating, ceiling and id. A club
-that cannot hold every return place gives up the weakest *places*, not a loan or a registration. It
-is not a movement: no fee, news item, ledger entry or academy-reassignment allowance.
+the squad floor's depth in every position group, the strongest eighteen and then the depth a club
+plans for. The places left go **on merit**, to the club's own surplus and to the places held for its
+seniors out on loan ranked together: no player is left off the list so that a weaker one can have a
+place waiting (PLAYTEST16: an imported reserve side's loans held the places of better first-team
+players). Ties are broken by rating, ceiling and id. A club that cannot hold every return place
+gives up the weakest *places*, not a loan or a registration. It is not a movement: no fee, news
+item, ledger entry or academy-reassignment allowance.
+
+The manager sees every place and may give up or take back a return place
+(`senior_places::set_return_place`).
 
 A loan return registers the player only if the club has a place: otherwise he comes home
 `Unregistered`. The manager can leave a registered senior off the list, or register an unregistered
