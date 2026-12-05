@@ -6057,6 +6057,8 @@
       "noWageRoom": "工资预算已无空间。"
     },
     "lastSearch": "最近一次搜索（{{date}}）：评估 {{weighed}} 人；要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}。",
-    "blockers": "暂不接触新球员的原因"
+    "blockers": "暂不接触新球员的原因",
+    "showDetails": "显示详情",
+    "hideDetails": "收起详情"
   }
 }

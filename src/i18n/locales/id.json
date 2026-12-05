@@ -6057,6 +6057,8 @@
       "noWageRoom": "Anggaran gaji sudah habis."
     },
     "lastSearch": "Pencarian terakhir ({{date}}): {{weighed}} ditimbang; {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan datang, {{notPossible}} tidak memungkinkan.",
-    "blockers": "Mengapa tidak ada pemain baru didekati"
+    "blockers": "Mengapa tidak ada pemain baru didekati",
+    "showDetails": "Tampilkan rincian",
+    "hideDetails": "Sembunyikan rincian"
   }
 }

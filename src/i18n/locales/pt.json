@@ -6057,6 +6057,8 @@
       "noWageRoom": "O orçamento salarial está esgotado."
     },
     "lastSearch": "Última procura ({{date}}): {{weighed}} avaliados; {{overpriced}} demasiado caros, {{unaffordable}} incomportáveis, {{unwilling}} não querem vir, {{notPossible}} impossíveis.",
-    "blockers": "Porque não se aborda mais ninguém"
+    "blockers": "Porque não se aborda mais ninguém",
+    "showDetails": "Ver os detalhes",
+    "hideDetails": "Ocultar os detalhes"
   }
 }

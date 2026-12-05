@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RecruitmentStatus } from "../../services/squadManagementService";
@@ -64,5 +64,17 @@ describe("RecruitmentStatusCard", () => {
 
     expect(await screen.findByText("recruitment.noPriority")).toBeInTheDocument();
     expect(screen.queryByText(/recruitment\.blocker/)).not.toBeInTheDocument();
+  });
+
+  it("can start closed, keeping progress and blockers in view and the rest one press away", async () => {
+    vi.mocked(invoke).mockResolvedValue(status());
+    render(<RecruitmentStatusCard refreshKey={0} startsOpen={false} />);
+
+    expect(await screen.findByText("recruitment.progress 19 25")).toBeInTheDocument();
+    expect(screen.getByText(/^recruitment\.blocker\.noPlace/)).toBeVisible();
+    expect(screen.getByText("Target")).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "recruitment.showDetails" }));
+    expect(screen.getByText("Target")).toBeVisible();
   });
 });

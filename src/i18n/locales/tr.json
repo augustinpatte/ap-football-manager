@@ -6057,6 +6057,8 @@
       "noWageRoom": "Maaş bütçesinde yer kalmadı."
     },
     "lastSearch": "Son arama ({{date}}): {{weighed}} oyuncu incelendi; {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} gelmek istemiyor, {{notPossible}} mümkün değil.",
-    "blockers": "Neden yeni kimseyle görüşülmüyor"
+    "blockers": "Neden yeni kimseyle görüşülmüyor",
+    "showDetails": "Ayrıntıları göster",
+    "hideDetails": "Ayrıntıları gizle"
   }
 }

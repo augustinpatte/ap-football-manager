@@ -6057,6 +6057,8 @@
       "noWageRoom": "The wage budget has no room left."
     },
     "lastSearch": "Last search ({{date}}): {{weighed}} weighed; {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling to come, {{notPossible}} not possible.",
-    "blockers": "Why nobody new is being approached"
+    "blockers": "Why nobody new is being approached",
+    "showDetails": "Show the details",
+    "hideDetails": "Hide the details"
   }
 }

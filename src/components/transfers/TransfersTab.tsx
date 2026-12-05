@@ -44,7 +44,7 @@ export default function TransfersTab(props: TransfersTabProps) {
         onGameUpdate={props.onGameUpdate}
         onSelectPlayer={props.onSelectPlayer}
       />
-      <RecruitmentStatusCard className="mb-4" refreshKey={props.gameState} />
+      <RecruitmentStatusCard className="mb-4" refreshKey={props.gameState} startsOpen={false} />
 
       {/* Surfaces the closing window and whatever is still unanswered */}
       <TransferDeadlinePanel gameState={props.gameState} onSelectPlayer={props.onSelectPlayer} />

@@ -149,6 +149,11 @@ fn export_the_command_answers_for_the_page_harness() {
     let (competition_id, fixture_index, fixture_id) = next_fixture_of(&game, &club);
     let state = StateManager::new();
     state.set_game(game);
+    // The senior list place by place and the recruiter's status, as their cards read them.
+    let senior_places =
+        super::squad_management::get_senior_places_internal(&state).expect("the senior places");
+    let recruitment_status = super::squad_management::get_recruitment_status_internal(&state)
+        .expect("the recruitment status");
     // Match preparation: the engine's own snapshot of the club's next fixture, as the match screen
     // is handed it when a match is started.
     let snapshot = super::live_match::start_live_match_internal(
@@ -173,7 +178,8 @@ fn export_the_command_answers_for_the_page_harness() {
          // Do not edit: regenerate it. Each value `satisfies` the frontend type its command returns.\n\n\
          import type { AssistantRecommendation, CandidateView, StaffOverview } from \"../../services/staffService\";\n\
          import type { MatchSnapshot } from \"../../components/match/types\";\n\
-         import type { PlayerAdvancedStatsSummary } from \"../../components/playerProfile/PlayerProfile.helpers\";\n",
+         import type { PlayerAdvancedStatsSummary } from \"../../components/playerProfile/PlayerProfile.helpers\";\n\
+         import type { RecruitmentStatus, SeniorPlaces } from \"../../services/squadManagementService\";\n",
     );
     write_export(&mut module, "staffOverview", "StaffOverview", &overview);
     write_export(
@@ -204,6 +210,13 @@ fn export_the_command_answers_for_the_page_harness() {
         "playerStatsOverviews",
         "Record<string, PlayerAdvancedStatsSummary>",
         &stats,
+    );
+    write_export(&mut module, "seniorPlaces", "SeniorPlaces", &senior_places);
+    write_export(
+        &mut module,
+        "recruitmentStatus",
+        "RecruitmentStatus",
+        &recruitment_status,
     );
     std::fs::write(OUTPUT, module).expect("the fixture is written");
 }

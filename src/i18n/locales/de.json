@@ -6057,6 +6057,8 @@
       "noWageRoom": "Das Gehaltsbudget ist ausgeschöpft."
     },
     "lastSearch": "Letzte Suche ({{date}}): {{weighed}} geprüft; {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} wollen nicht kommen, {{notPossible}} nicht möglich.",
-    "blockers": "Warum niemand Neues angesprochen wird"
+    "blockers": "Warum niemand Neues angesprochen wird",
+    "showDetails": "Details anzeigen",
+    "hideDetails": "Details ausblenden"
   }
 }

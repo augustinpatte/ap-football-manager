@@ -17,8 +17,8 @@ pub(super) struct SellTerms {
     pub starter_premium_add: f64,
     /// Counter-offers on one offer before he settles or leaves it: his patience.
     pub max_counters: u8,
-    /// An offer at this share is exceptional: worth selling an important player for, if a
-    /// replacement can really be had.
+    /// An offer at this share is exceptional: no premium is asked for a first choice whose sale
+    /// funds the side. It never waives the replacement the manager asks for.
     pub exceptional_pct: f64,
 }
 
@@ -35,7 +35,8 @@ pub(super) fn sell_terms(stance: SellingStance) -> SellTerms {
         SellingStance::Flexible => terms(90.0, 95.0, 80.0, -10.0, 1, 115.0),
         SellingStance::Balanced => terms(100.0, 100.0, 90.0, 0.0, 2, 125.0),
         SellingStance::Firm => terms(115.0, 120.0, 108.0, 15.0, 2, 145.0),
-        SellingStance::VeryFirm => terms(130.0, 138.0, 124.0, 35.0, 3, 170.0),
+        // What AI buyers can still meet: at 138 % no buyer ever did, and nothing was sold.
+        SellingStance::VeryFirm => terms(125.0, 130.0, 120.0, 35.0, 3, 170.0),
     }
 }
 

@@ -102,6 +102,7 @@ pub(super) fn world(assistant_rating: u8) -> Game {
     // The manager is content with a squad of twenty: these scenarios are about prices and
     // authority, not about a squad under the size asked for (see `delegation_playtest`).
     g.delegation.negotiation.preferred_squad_size = 20;
+    g.delegation.negotiation.secure_replacements = false;
     g
 }
 

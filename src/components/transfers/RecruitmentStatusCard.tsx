@@ -14,6 +14,9 @@ interface RecruitmentStatusCardProps {
   /** Whatever changes when the game does: a new value reads the status again. */
   refreshKey: unknown;
   className?: string;
+  /** Whether the groups, priorities and talks show from the start; the progress and what stands
+   *  in the way always do. */
+  startsOpen?: boolean;
 }
 
 /**
@@ -23,12 +26,15 @@ interface RecruitmentStatusCardProps {
 export default function RecruitmentStatusCard({
   refreshKey,
   className = "",
+  startsOpen = true,
 }: RecruitmentStatusCardProps) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<RecruitmentStatus | null>(null);
   const refresh = useRefreshFailure();
   const { reportFailure, reportSuccess, attempt } = refresh;
   const blockersId = useId();
+  const detailsId = useId();
+  const [open, setOpen] = useState(startsOpen);
 
   useEffect(() => {
     let current = true;
@@ -69,9 +75,20 @@ export default function RecruitmentStatusCard({
         {refresh.failed ? (
           <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
         ) : null}
-        <h3 className="font-heading text-lead uppercase tracking-label text-fg">
-          {t("recruitment.title")}
-        </h3>
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="font-heading text-lead uppercase tracking-label text-fg">
+            {t("recruitment.title")}
+          </h3>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            onClick={() => setOpen((shown) => !shown)}
+          >
+            {t(open ? "recruitment.hideDetails" : "recruitment.showDetails")}
+          </Button>
+        </div>
         <div>
           <p className="text-body text-fg">
             {t("recruitment.progress", {
@@ -84,57 +101,59 @@ export default function RecruitmentStatusCard({
             value={(status.plannedSize / Math.max(1, status.preferredSize)) * 100}
           />
         </div>
-        <ul className="flex flex-wrap gap-3 text-body text-fg">
-          {status.groups.map((group) => (
-            <li key={group.group} className="flex items-center gap-1">
-              <span>
-                {t("recruitment.group", {
-                  group: position(group.group),
-                  have: group.have,
-                  want: group.want,
-                })}
-              </span>
-              {group.urgent ? (
-                <Badge variant="danger" size="sm">
-                  {t("recruitment.urgent")}
-                </Badge>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <p className="text-caption text-fg-muted">
-          {t("recruitment.means", {
-            money: formatExactMoney(status.transferMoney),
-            wage: formatWeeklyWage(status.wageRoom),
-            places: status.usablePlaces,
-          })}
-        </p>
-        <section>
-          <h4 className="text-body font-bold text-fg">{t("recruitment.priorities")}</h4>
-          {status.priorities.length === 0 ? (
-            <p className="text-caption text-fg-muted">{t("recruitment.noPriority")}</p>
-          ) : (
-            <ul className="mt-1 grid gap-1 text-body text-fg">
-              {status.priorities.map((priority) => (
-                <li key={`${priority.group}-${priority.kind}`}>
-                  {position(priority.group)} · {t(`recruitment.kind.${priority.kind}`)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        {status.talks.length > 0 ? (
+        <div id={detailsId} hidden={!open} className={open ? "flex flex-col gap-3" : ""}>
+          <ul className="flex flex-wrap gap-3 text-body text-fg">
+            {status.groups.map((group) => (
+              <li key={group.group} className="flex items-center gap-1">
+                <span>
+                  {t("recruitment.group", {
+                    group: position(group.group),
+                    have: group.have,
+                    want: group.want,
+                  })}
+                </span>
+                {group.urgent ? (
+                  <Badge variant="danger" size="sm">
+                    {t("recruitment.urgent")}
+                  </Badge>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="text-caption text-fg-muted">
+            {t("recruitment.means", {
+              money: formatExactMoney(status.transferMoney),
+              wage: formatWeeklyWage(status.wageRoom),
+              places: status.usablePlaces,
+            })}
+          </p>
           <section>
-            <h4 className="text-body font-bold text-fg">{t("recruitment.talks")}</h4>
-            <ul className="mt-1 grid gap-1 text-body text-fg">
-              {status.talks.map((talk) => (
-                <li key={talk.playerId}>
-                  <span>{talk.playerName}</span> · {position(talk.group)}
-                </li>
-              ))}
-            </ul>
+            <h4 className="text-body font-bold text-fg">{t("recruitment.priorities")}</h4>
+            {status.priorities.length === 0 ? (
+              <p className="text-caption text-fg-muted">{t("recruitment.noPriority")}</p>
+            ) : (
+              <ul className="mt-1 grid gap-1 text-body text-fg">
+                {status.priorities.map((priority) => (
+                  <li key={`${priority.group}-${priority.kind}`}>
+                    {position(priority.group)} · {t(`recruitment.kind.${priority.kind}`)}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
-        ) : null}
+          {status.talks.length > 0 ? (
+            <section>
+              <h4 className="text-body font-bold text-fg">{t("recruitment.talks")}</h4>
+              <ul className="mt-1 grid gap-1 text-body text-fg">
+                {status.talks.map((talk) => (
+                  <li key={talk.playerId}>
+                    <span>{talk.playerName}</span> · {position(talk.group)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
         {status.blockers.length > 0 ? (
           <section className="rounded-lg border border-warning bg-warning-tint p-3">
             <h4 id={blockersId} className="text-body font-bold text-fg">

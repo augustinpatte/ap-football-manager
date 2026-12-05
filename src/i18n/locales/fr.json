@@ -6057,6 +6057,8 @@
       "noWageRoom": "La masse salariale n'a plus de marge."
     },
     "lastSearch": "Dernière recherche ({{date}}) : {{weighed}} étudiés ; {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} refusent de venir, {{notPossible}} impossibles.",
-    "blockers": "Pourquoi personne d'autre n'est approché"
+    "blockers": "Pourquoi personne d'autre n'est approché",
+    "showDetails": "Voir le détail",
+    "hideDetails": "Masquer le détail"
   }
 }

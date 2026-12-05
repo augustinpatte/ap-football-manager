@@ -163,6 +163,8 @@ export function fixtureHandlers(
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,
     get_academy_review: () => fixture.academyReview,
+    get_senior_places: () => commandFixture.seniorPlaces,
+    get_recruitment_status: () => commandFixture.recruitmentStatus,
     get_transfer_deadline_summary: () => fixture.transferDeadlineSummary,
     list_custom_tactics: () => fixture.customTactics,
     // The club has not changed what its play style gives it, as in a new career.

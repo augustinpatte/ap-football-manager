@@ -485,6 +485,21 @@ fn offers(club: &str, seed: u64, out: &str) {
         .max_by_key(|t| t.transfer_budget.min(t.finance))
         .map(|t| t.id.clone())
         .expect("a buyer");
+    // The buyer can always take the player: a free list, deep pockets. Only the seller's answer
+    // is under test.
+    for p in game
+        .players
+        .iter_mut()
+        .filter(|p| p.team_id.as_deref() == Some(buyer.as_str()))
+        .skip(18)
+    {
+        p.squad_role = SquadRole::Youth;
+    }
+    if let Some(team) = game.teams.iter_mut().find(|t| t.id == buyer) {
+        team.finance = 10_000_000_000;
+        team.transfer_budget = 10_000_000_000;
+        team.wage_budget = 1_000_000_000;
+    }
     let squad: Vec<(String, u64)> = seniors(&game, club)
         .iter()
         .filter(|p| p.active_loan.is_none())
@@ -496,6 +511,7 @@ fn offers(club: &str, seed: u64, out: &str) {
     for stance in ["flexible", "balanced", "firm", "veryFirm"] {
         for share in [85u64, 95, 105, 120, 140, 180] {
             let (mut sold, mut proceeds, mut waiting) = (0usize, 0u64, 0usize);
+            let mut answers: BTreeMap<String, usize> = BTreeMap::new();
             for (player_id, value) in &squad {
                 let mut copy = game.clone();
                 copy.delegation.apply_mode(DelegationMode::Full);
@@ -519,6 +535,15 @@ fn offers(club: &str, seed: u64, out: &str) {
                     p.transfer_offers = vec![offer];
                 }
                 ofm_core::staff_system::delegation::run_after_day(&mut copy);
+                for entry in &copy.delegation.log {
+                    if entry.date == today(&game)
+                        && entry.title_key.starts_with("delegation.log.offer")
+                    {
+                        *answers
+                            .entry(entry.title_key.replace("delegation.log.", ""))
+                            .or_default() += 1;
+                    }
+                }
                 let Some(p) = copy.players.iter().find(|p| &p.id == player_id) else {
                     continue;
                 };
@@ -543,7 +568,7 @@ fn offers(club: &str, seed: u64, out: &str) {
             }
             writeln!(
                 file,
-                "P16|offers|{club}|stance={stance} share={share} players={} sold={sold} meanSharePaid={} stillOpen={waiting}",
+                "P16|offers|{club}|stance={stance} share={share} players={} sold={sold} meanSharePaid={} stillOpen={waiting} answers={answers:?}",
                 squad.len(),
                 if sold == 0 { 0 } else { proceeds / sold as u64 },
             )

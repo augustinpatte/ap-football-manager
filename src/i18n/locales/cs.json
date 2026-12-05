@@ -6057,6 +6057,8 @@
       "noWageRoom": "Platový rozpočet je vyčerpán."
     },
     "lastSearch": "Poslední hledání ({{date}}): posouzeno {{weighed}}; příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, nechtějí přijít {{unwilling}}, nemožných {{notPossible}}.",
-    "blockers": "Proč se nikdo nový neoslovuje"
+    "blockers": "Proč se nikdo nový neoslovuje",
+    "showDetails": "Zobrazit podrobnosti",
+    "hideDetails": "Skrýt podrobnosti"
   }
 }

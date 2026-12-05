@@ -6057,6 +6057,8 @@
       "noWageRoom": "Il monte ingaggi non ha più margine."
     },
     "lastSearch": "Ultima ricerca ({{date}}): {{weighed}} valutati; {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non vogliono venire, {{notPossible}} impossibili.",
-    "blockers": "Perché non si avvicina nessun altro"
+    "blockers": "Perché non si avvicina nessun altro",
+    "showDetails": "Mostra i dettagli",
+    "hideDetails": "Nascondi i dettagli"
   }
 }

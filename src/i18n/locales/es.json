@@ -6057,6 +6057,8 @@
       "noWageRoom": "El presupuesto salarial está agotado."
     },
     "lastSearch": "Última búsqueda ({{date}}): {{weighed}} valorados; {{overpriced}} demasiado caros, {{unaffordable}} inasumibles, {{unwilling}} no quieren venir, {{notPossible}} imposibles.",
-    "blockers": "Por qué no se aborda a nadie más"
+    "blockers": "Por qué no se aborda a nadie más",
+    "showDetails": "Ver los detalles",
+    "hideDetails": "Ocultar los detalles"
   }
 }

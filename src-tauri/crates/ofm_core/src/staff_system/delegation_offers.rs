@@ -41,6 +41,7 @@ use super::delegation_recruitment::Eye;
 use super::delegation_search::replacement_path;
 use super::delegation_stance::{SellTerms, sell_terms};
 use crate::game::Game;
+use crate::squad_floor::group_index;
 use crate::squad_intelligence::ClubSquad;
 use crate::squad_intelligence::appetite::Appetite;
 use crate::squad_intelligence::impact::{REINVESTMENT_RATIO, STARTER_LOSS, SaleCase};
@@ -61,9 +62,9 @@ fn starter_premium_pct(rating: f64) -> f64 {
     100.0 + 30.0 * ((rating - 30.0) / 70.0).clamp(0.0, 1.0)
 }
 
-/// Days of a window that must be left for the assistant to sell a player on the promise of
-/// buying his replacement in it.
-const DAYS_TO_REPLACE: i64 = 7;
+/// Players under the preferred size at which no further needed player is sold ahead of a
+/// replacement.
+const HOLES_AT_ONCE: usize = 2;
 
 /// A contract with this many days or fewer, that the manager is letting run out, is a player who
 /// will leave for nothing.
@@ -217,16 +218,17 @@ pub(super) enum Leave {
 }
 
 /// The one answer the offers and the transfer list share. A spare player, or one whose equal is
-/// already in, may go. A player the plan needs goes only when a replacement can really be had
-/// **and** there is a reason to take the risk: an exceptional offer with the window still open,
-/// the manager not asking for replacements first, a contract he is letting run out, or books that
-/// force the sale. Books that force a sale do so even without a replacement in sight.
+/// already in, may go. A player the plan needs goes ahead of his replacement only when one can
+/// really be had **and** there is a reason: a contract the manager is letting run out, or a
+/// manager who does not ask for replacements first, and then one hole at a time. Books that force
+/// a sale do so even without a replacement in sight. No price, however high, sells a needed player
+/// before his replacement while the manager asks for replacements first.
 pub(super) fn sale_leave(
     game: &Game,
     team_id: &str,
     eye: Eye<'_>,
     player: &Player,
-    offer: Option<(f64, u64)>,
+    offer_fee: Option<u64>,
 ) -> Leave {
     if player.squad_role == SquadRole::Unregistered {
         // A player off the list is surplus only if nobody has a use or a question for him.
@@ -244,31 +246,22 @@ pub(super) fn sale_leave(
     };
     let net_loss =
         own_squad(game, team_id, eye).map_or(0.0, |squad| squad.sale(&player.id).net_loss);
-    if SquadPlan::of(game, team_id)
-        .may_leave(player, net_loss)
-        .is_free()
-    {
+    let plan = SquadPlan::of(game, team_id);
+    if plan.may_leave(player, net_loss).is_free() {
         return Leave::Go;
     }
-    let policy = &game.delegation.negotiation;
-    let in_trouble =
-        team.finance < 0 || crate::finances::calc_wages(game, team_id) > team.wage_budget;
+    if team.finance < 0 || crate::finances::calc_wages(game, team_id) > team.wage_budget {
+        return Leave::Coordinate;
+    }
     let walking = crate::contracts::has_let_expire_intent(player)
         && crate::contracts::contract_days_remaining(player.contract_end(), date(game))
             .is_some_and(|days| days <= WALKING_DAYS);
-    let tempting = offer
-        .is_some_and(|(share, _)| share >= sell_terms(policy.selling).exceptional_pct)
-        && game
-            .season_context
-            .transfer_window
-            .days_remaining
-            .is_some_and(|days| days >= DAYS_TO_REPLACE);
-    if in_trouble {
-        return Leave::Coordinate;
-    }
-    let reason_to_risk_it = tempting || walking || !policy.secure_replacements;
-    let proceeds = offer.map_or(player.market_value, |(_, fee)| fee);
-    if reason_to_risk_it && replacement_path(game, team_id, eye, player, proceeds) {
+    // Without replacements first, the next sale still waits for the last hole to be filled.
+    let one_at_a_time = !game.delegation.negotiation.secure_replacements
+        && plan.deficit(group_index(&player.natural_position)) == 0
+        && plan.total() + HOLES_AT_ONCE >= plan.preferred;
+    let proceeds = offer_fee.unwrap_or(player.market_value);
+    if (walking || one_at_a_time) && replacement_path(game, team_id, eye, player, proceeds) {
         Leave::Coordinate
     } else {
         Leave::Keep
@@ -320,7 +313,7 @@ fn judge(
     let Some(why) = sound_sale(&case, funds, share, exceptional, terms) else {
         return unwanted(Refusal::Kept);
     };
-    match sale_leave(game, team_id, eye, player, Some((share, offer.fee))) {
+    match sale_leave(game, team_id, eye, player, Some(offer.fee)) {
         Leave::Keep => return unwanted(Refusal::Unreplaced),
         Leave::Ask => return Verdict::Leave,
         Leave::Go | Leave::Coordinate => {}

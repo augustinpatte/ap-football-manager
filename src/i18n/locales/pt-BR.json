@@ -6057,6 +6057,8 @@
       "noWageRoom": "O orçamento salarial não tem folga."
     },
     "lastSearch": "Última busca ({{date}}): {{weighed}} avaliados; {{overpriced}} caros demais, {{unaffordable}} fora do orçamento, {{unwilling}} não querem vir, {{notPossible}} impossíveis.",
-    "blockers": "Por que ninguém novo é procurado"
+    "blockers": "Por que ninguém novo é procurado",
+    "showDetails": "Ver detalhes",
+    "hideDetails": "Ocultar detalhes"
   }
 }

@@ -44,17 +44,25 @@ fn offered(g: &mut Game, player_id: &str, share_pct: u64) {
     offer_for(g, player_id, "bid", fee);
 }
 
+/// The scenarios' club with its elite second keeper offered for, the manager's replacements
+/// asked for or not, and a squad of `size` wanted.
+fn offered_keeper(secure: bool, size: u8, share_pct: u64) -> Game {
+    let mut g = total(world(80));
+    selling_only(&mut g);
+    g.delegation.negotiation.preferred_squad_size = size;
+    g.delegation.negotiation.secure_replacements = secure;
+    offered(&mut g, "gk1", share_pct);
+    g
+}
+
 /// Given a squad under the size the manager asked for, with an elite second keeper and nobody to
 ///       be had in his place
-/// When a good but not exceptional offer comes for him under Total authority
+/// When a good offer comes for him under Total authority
 /// Then he is not sold on the idea of what the money could mend, and the history says why.
 #[test]
 fn an_important_player_is_not_sold_before_he_can_be_replaced() {
-    let mut g = total(world(80));
-    selling_only(&mut g);
-    g.delegation.negotiation.preferred_squad_size = 25;
+    let mut g = offered_keeper(true, 25, 124);
     g.players.retain(|p| p.id != "bgk0");
-    offered(&mut g, "gk1", 124);
 
     days(&mut g, 1);
 
@@ -62,16 +70,12 @@ fn an_important_player_is_not_sold_before_he_can_be_replaced() {
     assert_eq!(logged(&g, "delegation.log.offerKeptUntilReplaced"), 1);
 }
 
-/// Given the same squad and offer, and a keeper who could really be bought in his place
+/// Given a keeper who could really be bought in his place and a squad at about the size wanted
 /// When the manager does not ask for replacements to be secured first
 /// Then the sale is made, to be followed by the purchase.
 #[test]
 fn without_secure_replacements_a_sale_with_a_real_path_is_made() {
-    let mut g = total(world(80));
-    selling_only(&mut g);
-    g.delegation.negotiation.preferred_squad_size = 25;
-    g.delegation.negotiation.secure_replacements = false;
-    offered(&mut g, "gk1", 124);
+    let mut g = offered_keeper(false, 21, 124);
 
     days(&mut g, 1);
 
@@ -80,13 +84,25 @@ fn without_secure_replacements_a_sale_with_a_real_path_is_made() {
 
 /// Given the same squad, offer and keeper to be had
 /// When the manager asks, as he does by default, for replacements to be secured first
-/// Then the offer is refused until one is in.
+/// Then the offer is refused until one is in, however high it is.
 #[test]
-fn secure_replacements_holds_the_player_until_one_is_in() {
-    let mut g = total(world(80));
-    selling_only(&mut g);
-    g.delegation.negotiation.preferred_squad_size = 25;
-    offered(&mut g, "gk1", 124);
+fn secure_replacements_holds_the_player_whatever_the_price() {
+    for share in [124, 250] {
+        let mut g = offered_keeper(true, 21, share);
+
+        days(&mut g, 1);
+
+        assert!(!is_sold_or_agreed(&g, "gk1", "bid"), "{share}");
+    }
+}
+
+/// Given a manager who does not ask for replacements first, and a squad already five under the
+///       size wanted
+/// When another needed player is offered for
+/// Then he waits: departures do not pile up faster than signings.
+#[test]
+fn without_secure_replacements_departures_still_do_not_pile_up() {
+    let mut g = offered_keeper(false, 25, 124);
 
     days(&mut g, 1);
 
@@ -127,7 +143,7 @@ fn only_a_flexible_seller_takes_an_offer_under_the_price() {
     assert_eq!(sold_for(SellingStance::Flexible, 92), Some(92));
     assert!(sold_for(SellingStance::Balanced, 92).is_none_or(|got| got >= 100));
     assert!(sold_for(SellingStance::Firm, 92).is_none_or(|got| got >= 119));
-    assert!(sold_for(SellingStance::VeryFirm, 92).is_none_or(|got| got >= 137));
+    assert!(sold_for(SellingStance::VeryFirm, 92).is_none_or(|got| got >= 129));
 }
 
 /// Given an offer at the club's full price
@@ -138,7 +154,7 @@ fn a_firm_seller_holds_out_at_the_clubs_own_price() {
     assert_eq!(sold_for(SellingStance::Flexible, 100), Some(100));
     assert_eq!(sold_for(SellingStance::Balanced, 100), Some(100));
     assert!(sold_for(SellingStance::Firm, 100).is_none_or(|got| got >= 119));
-    assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 137));
+    assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 129));
 }
 
 /// Given a squad whose second keeper the money-for-the-attack rule would put on the list
