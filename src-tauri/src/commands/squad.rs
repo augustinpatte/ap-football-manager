@@ -534,6 +534,8 @@ pub fn set_player_squad_role_internal(
         }
 
         game.players[player_index].squad_role = target_role;
+        // What the manager did by hand stands: the assistant does not move him back.
+        ofm_core::staff_system::delegation::leave_to_manager(game, player_id);
 
         Ok(())
     })

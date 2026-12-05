@@ -221,14 +221,18 @@ impl SquadPlan {
         short
     }
 
-    /// The least a player must be worth to be a useful body for `group`: some way under the
-    /// middle of the club's core, further under when the group is badly short.
-    pub(super) fn depth_bar(&self, group: usize) -> u8 {
+    /// The rating in the middle of the club's best eighteen.
+    pub(super) fn core_middle(&self) -> u8 {
         let mut everyone: Vec<u8> = self.groups.iter().flatten().map(|p| p.ovr).collect();
         everyone.sort_unstable_by(|a, b| b.cmp(a));
         let core = &everyone[..everyone.len().min(CORE_PLAYERS)];
-        let middle = core.get(core.len() / 2).copied().unwrap_or(0);
-        middle.saturating_sub(if self.is_urgent(group) {
+        core.get(core.len() / 2).copied().unwrap_or(0)
+    }
+
+    /// The least a player must be worth to be a useful body for `group`: some way under the
+    /// middle of the club's core, further under when the group is badly short.
+    pub(super) fn depth_bar(&self, group: usize) -> u8 {
+        self.core_middle().saturating_sub(if self.is_urgent(group) {
             URGENT_ALLOWANCE
         } else {
             DEPTH_ALLOWANCE

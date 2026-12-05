@@ -405,3 +405,46 @@ fn a_youngster_fills_a_gap_before_anybody_is_bought() {
 
     assert_eq!(player(&g, "boy").squad_role, SquadRole::Senior);
 }
+
+/// Given the same full list with two places held for loanees good enough to be fringe players and
+///       one held for a loanee who would walk into the side
+/// When the assistant, short of forwards, needs a place under Total authority
+/// Then a fringe loanee's place goes and the good one's is kept (PLAYTEST16: a club with eight
+///      held places and a short forward line signed nobody all season).
+#[test]
+fn a_fringe_loanee_gives_way_but_one_who_would_play_keeps_his_place() {
+    let mut g = full_of_promises(DelegationMode::Full);
+    for p in g.players.iter_mut().filter(|p| p.id.starts_with("away")) {
+        p.ovr = 64;
+        p.potential = 64;
+    }
+    let star = g.players.iter_mut().find(|p| p.id == "away0").unwrap();
+    star.ovr = 84;
+    star.potential = 86;
+
+    days(&mut g, 1);
+
+    let released = given_up(&g);
+    assert_eq!(released.len(), 1, "{released:?}");
+    assert_ne!(released[0], "away0");
+}
+
+/// Given a full list whose only held place is for a loanee due back within weeks
+/// When the assistant needs a place
+/// Then it does not give away the place he is about to need.
+#[test]
+fn a_loanee_about_to_return_keeps_his_place() {
+    let mut g = full_of_promises(DelegationMode::Full);
+    let soon = (g.clock.current_date + chrono::Duration::days(30))
+        .format("%Y-%m-%d")
+        .to_string();
+    for p in g.players.iter_mut() {
+        if let Some(loan) = p.active_loan.as_mut() {
+            loan.end_date = soon.clone();
+        }
+    }
+
+    days(&mut g, 1);
+
+    assert!(given_up(&g).is_empty());
+}

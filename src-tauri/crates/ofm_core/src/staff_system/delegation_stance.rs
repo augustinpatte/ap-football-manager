@@ -72,9 +72,10 @@ const MANY_GAPS_SHARE_PCT: i64 = 70;
 
 pub(super) fn buy_terms(stance: BuyingStance, urgency: Urgency, gaps: usize) -> BuyTerms {
     let (opening_pct, ceiling_pct, overpriced_pct, budget_share_pct, max_rounds) = match stance {
-        BuyingStance::Economical => (90, 100, 125, 40, 4),
-        BuyingStance::Balanced => (95, 110, 145, 55, 5),
-        BuyingStance::Ambitious => (100, 125, 175, 70, 6),
+        BuyingStance::Economical => (90, 100, 125, 45, 4),
+        // The figures every career negotiated with before there was a policy.
+        BuyingStance::Balanced => (95, 110, 150, 60, 5),
+        BuyingStance::Ambitious => (100, 125, 180, 75, 6),
     };
     // A premium is paid where it is justified: a hole in the side, or a player who improves it.
     // Cover for a group that is merely under its target is not worth one, and an economical
@@ -85,7 +86,7 @@ pub(super) fn buy_terms(stance: BuyingStance, urgency: Urgency, gaps: usize) -> 
         (_, Urgency::Depth) => 0,
     };
     let depth_discount: u64 = match urgency {
-        Urgency::Depth => 15,
+        Urgency::Depth => 10,
         Urgency::Urgent | Urgency::Quality => 0,
     };
     let share = if gaps >= MANY_GAPS && urgency != Urgency::Quality {
@@ -146,6 +147,24 @@ mod tests {
             assert!(pair[0].budget_share_pct < pair[1].budget_share_pct);
         }
         assert!(all[0].opening_pct >= 88, "below the seller's counter floor");
+    }
+
+    /// Given a career that never chose a buying stance
+    /// When it prices an upgrade
+    /// Then it uses the figures delegated recruitment always used.
+    #[test]
+    fn balanced_buying_keeps_the_figures_careers_already_played_with() {
+        let terms = buy_terms(BuyingStance::default(), Urgency::Quality, 0);
+        assert_eq!(
+            terms,
+            BuyTerms {
+                opening_pct: 95,
+                ceiling_pct: 110,
+                overpriced_pct: 150,
+                budget_share_pct: 60,
+                max_rounds: 5,
+            }
+        );
     }
 
     /// Given an urgent need and mere cover

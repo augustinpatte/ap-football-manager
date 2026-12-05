@@ -24,6 +24,11 @@ const STEPS_PER_VISIT: usize = 3;
 /// him exactly.
 const OWN_PLAYER_ALLOWANCE: u8 = 3;
 const SHELVE_DECLINED_DAYS: u64 = 120;
+/// A loanee this many rating points or more under the middle of the club's core would be a fringe
+/// player on his return.
+const FRINGE_POINTS: i32 = 4;
+/// A loanee due back within this many days is about to need his place.
+const RETURNING_SOON_DAYS: i64 = 60;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Step {
@@ -91,26 +96,32 @@ fn fill_from_own(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
     None
 }
 
-/// The weakest loanee whose return place is held although he would not make the squad that is
-/// short: under the bar for a body in his own group.
+/// The loanee whose held return place the club can best do without while it is short: one who is
+/// not coming back soon and who, even counting what a young player is likely to add, would be a
+/// fringe player of this squad on his return. The least useful first.
 fn place_to_release(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
-    let short = plan.short_groups();
-    if short.is_empty() {
+    if plan.short_groups().is_empty() {
         return None;
     }
+    let today = date(game);
+    let fringe_under = i32::from(plan.core_middle()) - FRINGE_POINTS;
     game.players
         .iter()
         .filter(|p| crate::transfers::holds_return_place(p, team_id))
         .filter(|p| p.team_id.as_deref() != Some(team_id))
-        .filter(|p| p.ovr < plan.depth_bar(group_index(&p.natural_position)))
+        .filter(|p| !returns_soon(p, today))
         .filter(|p| !game.delegation.is_protected(&p.id) && available_to_the_assistant(game, &p.id))
-        .min_by(|a, b| {
-            a.ovr
-                .cmp(&b.ovr)
-                .then_with(|| a.potential.cmp(&b.potential))
-                .then_with(|| a.id.cmp(&b.id))
-        })
-        .map(|p| Step::ReleasePlace(p.id.clone()))
+        .map(|p| (crate::registration_review::usefulness(p, today), p))
+        .filter(|(usefulness, _)| *usefulness < fringe_under)
+        .min_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
+        .map(|(_, p)| Step::ReleasePlace(p.id.clone()))
+}
+
+fn returns_soon(player: &Player, today: chrono::NaiveDate) -> bool {
+    player.active_loan.as_ref().is_some_and(|loan| {
+        chrono::NaiveDate::parse_from_str(&loan.end_date, "%Y-%m-%d")
+            .is_ok_and(|end| (end - today).num_days() <= RETURNING_SOON_DAYS)
+    })
 }
 
 /// A registered player a clearly better unregistered one should replace, by the same measure the

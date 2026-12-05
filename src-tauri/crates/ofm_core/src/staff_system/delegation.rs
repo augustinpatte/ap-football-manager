@@ -149,6 +149,18 @@ pub fn run_training(game: &mut Game, weekday_num: u32) {
     training::run(game, weekday_num);
 }
 
+/// The manager moved this player on or off a list, or took a held place back, by hand: the
+/// assistant leaves him where he is for half a year.
+pub fn leave_to_manager(game: &mut Game, player_id: &str) {
+    const DAYS: u64 = 180;
+    let until = recruiting::after(game, DAYS);
+    game.delegation.recruitment.shelve(
+        player_id,
+        &until,
+        domain::delegation::ShelveReason::ManagerDeclined,
+    );
+}
+
 /// After the day: everything else that is delegated and due.
 pub fn run_after_day(game: &mut Game) {
     let Some(team_id) = user_team(game) else {
