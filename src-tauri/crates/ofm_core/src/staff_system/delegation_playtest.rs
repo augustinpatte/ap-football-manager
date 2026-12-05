@@ -837,3 +837,28 @@ fn a_youngster_under_the_standard_does_not_fill_a_gap() {
 
     assert_eq!(player(&g, "boy").squad_role, SquadRole::Youth);
 }
+
+/// Given a squad badly short up front, no money for a fee, and a forward listed for loan
+/// When the assistant visits under Total authority
+/// Then he borrows him through the ordinary loan path, within the wage room, and says so.
+#[test]
+fn total_authority_borrows_for_a_hole_nothing_can_be_bought_for() {
+    let mut g = total(world(80));
+    g.delegation.negotiation.preferred_squad_size = 25;
+    add(&mut g, "team2", "borrow", Position::Striker, 70);
+    g.players.last_mut().unwrap().loan_listed = true;
+    for team in &mut g.teams {
+        team.transfer_budget = 0;
+    }
+
+    days(&mut g, 1);
+
+    let borrowed = player(&g, "borrow");
+    let agreed = borrowed.team_id.as_deref() == Some("team1")
+        || borrowed.loan_offers.iter().any(|offer| {
+            offer.from_team_id == "team1"
+                && offer.status == domain::player::LoanOfferStatus::PendingRegistration
+        });
+    assert!(agreed, "{:?}", g.delegation.log);
+    assert_eq!(logged(&g, "delegation.log.loanAgreed"), 1);
+}
