@@ -473,6 +473,10 @@ fn full_delegation_world(seed: u64) -> Game {
     ensure_assistant(&mut game);
     give_the_club_a_budget(&mut game, 40_000_000, 30_000_000);
     game.delegation.apply_mode(DelegationMode::Full);
+    // The generated club has about twenty-one seniors, and its manager is content with twenty: the
+    // chain under test is listing, selling and replacing. Under the default of twenty-five such a
+    // club is short everywhere and the assistant lets nobody go (PLAYTEST16).
+    game.delegation.negotiation.preferred_squad_size = 20;
     game
 }
 

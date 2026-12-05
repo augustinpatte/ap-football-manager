@@ -88,6 +88,25 @@ fn play_until_the_agreed_loan_starts(
     }
 }
 
+/// Lens opens the FM24 career with its thirty places taken: its registered seniors and the places
+/// held for those out on loan. A loan takes a place like any signing, so the manager first gives
+/// up one held place, as the senior registration screen lets him (PLAYTEST16; before, the loan
+/// was registered on top of the thirty).
+fn make_room_for_a_loan(game: &mut Game) {
+    let held = ofm_core::senior_places::senior_places(game, LENS);
+    if held.usable > 0 {
+        return;
+    }
+    let loanee = held
+        .held
+        .iter()
+        .find(|place| place.reason == ofm_core::senior_places::PlaceReason::LoanReturn)
+        .expect("a place held for a loanee")
+        .player_id
+        .clone();
+    ofm_core::senior_places::set_return_place(game, LENS, &loanee, false).expect("given up");
+}
+
 fn player<'a>(game: &'a Game, id: &str) -> &'a Player {
     game.players
         .iter()
@@ -185,6 +204,9 @@ fn an_ai_club_refuses_a_stingy_loan_and_accepts_a_fair_one() {
         Some(LoanOfferStatus::Rejected)
     );
 
+    let full = make_loan_offer(&mut game, &id, &end, 100, None).expect_err("no place is free");
+    assert!(full.starts_with("be.error.freeAgents.squadFull"), "{full}");
+    make_room_for_a_loan(&mut game);
     let accepted = make_loan_offer(&mut game, &id, &end, 100, None).expect("the offer is judged");
     assert_eq!(accepted.decision, LoanOfferDecision::Accepted);
     start_the_agreed_loan(&mut game, &id);
@@ -206,6 +228,7 @@ fn a_loan_runs_its_course_and_the_player_goes_home() {
     let mut invariants = Invariants::new(&game);
     let mut day = 0;
     play_to_the_window(&mut game, &mut invariants, &mut day);
+    make_room_for_a_loan(&mut game);
     let id = loan_listed_target(&game, 120);
     let parent = player(&game, &id).team_id.clone().unwrap();
     let wage = i64::from(player(&game, &id).wage());
@@ -362,6 +385,7 @@ fn a_loan_in_progress_survives_a_save_and_a_reload() {
     let mut invariants = Invariants::new(&game);
     let mut day = 0;
     play_to_the_window(&mut game, &mut invariants, &mut day);
+    make_room_for_a_loan(&mut game);
     let id = loan_listed_target(&game, 120);
     let end = (today(&game) + Duration::days(120))
         .format("%Y-%m-%d")
