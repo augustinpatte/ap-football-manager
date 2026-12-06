@@ -790,6 +790,11 @@ impl DelegationState {
             }
             return;
         }
+        // Choosing a preset is the manager saying "yours" for every duty, as handing one duty over
+        // again is: no override he made earlier, and no eleven or plan the assistant remembers
+        // writing, survives it (`set` alone does this only for a duty that was not delegated).
+        self.stood_back_until.clear();
+        self.applied.clear();
         // Resuming after a pause restores what was there: the manager's own per-duty choices, or
         // the preset he is asking for again. A different preset than the one paused is a new
         // choice and is applied as one (pausing Total and then picking Prudent gives Prudent).
@@ -1026,6 +1031,35 @@ mod tests {
         state.set(Duty::Training, true, false);
         assert!(!state.is_standing_back(Duty::Training, "2026-08-01"));
         assert_eq!(state.applied(Duty::Training), None);
+    }
+
+    /// Given a fully delegated club whose manager changed the eleven by hand, so the assistant stands
+    ///   back from the line-up for three days
+    /// When the manager chooses the Total preset again
+    /// Then the line-up is the assistant's at once: pressing the preset is saying "yours", and it is
+    ///   the same duty already delegated that `set` alone leaves standing back.
+    #[test]
+    fn choosing_the_preset_again_ends_a_stand_back() {
+        let mut state = DelegationState::default();
+        state.apply_mode(DelegationMode::Full);
+        state.record_applied(Duty::Lineup, "a,b,c");
+        state.stand_back(Duty::Lineup, "2026-08-20");
+        state.apply_mode(DelegationMode::Full);
+        assert!(!state.is_standing_back(Duty::Lineup, "2026-08-01"));
+        assert_eq!(state.applied(Duty::Lineup), None);
+    }
+
+    /// Given a paused delegation with a remembered stand-back
+    /// When the manager resumes the preset he paused
+    /// Then the stand-back is gone too: a resume is a hand-back like any other.
+    #[test]
+    fn resuming_after_a_pause_ends_a_stand_back() {
+        let mut state = DelegationState::default();
+        state.apply_mode(DelegationMode::Full);
+        state.stand_back(Duty::Tactics, "2026-08-20");
+        state.apply_mode(DelegationMode::Manual);
+        state.apply_mode(DelegationMode::Full);
+        assert!(!state.is_standing_back(Duty::Tactics, "2026-08-01"));
     }
 
     /// Given a state saved before overrides were tracked
