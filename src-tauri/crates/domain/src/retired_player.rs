@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::career_background::CareerBackground;
 use crate::player::{
     CareerEntry, Footedness, Player, PlayerAttributes, PlayerMedia, PlayerMovementEntry,
     PlayerMovementKind, Position,
@@ -36,6 +37,9 @@ pub struct RetiredPlayer {
     pub ovr: u8,
     pub potential: u8,
     pub career: Vec<CareerEntry>,
+    /// The recorded past of an imported player.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<CareerBackground>,
     pub movements: Vec<PlayerMovementEntry>,
     pub retired_on: String,
     pub retired_season: u32,
@@ -67,6 +71,7 @@ impl RetiredPlayer {
         player.ovr = self.ovr;
         player.potential = self.potential;
         player.career = self.career.clone();
+        player.background = self.background.clone();
         for movement in &self.movements {
             // Each entry was accepted once already; one refused now means a damaged record,
             // and a profile without that entry beats no profile.
@@ -107,6 +112,7 @@ impl RetiredPlayer {
             ovr: player.ovr,
             potential: player.potential,
             career: player.career.clone(),
+            background: player.background.clone(),
             movements,
             retired_on: retired_on.to_string(),
             retired_season,

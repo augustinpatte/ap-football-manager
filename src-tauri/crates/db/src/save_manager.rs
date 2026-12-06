@@ -592,6 +592,16 @@ impl SaveManager {
         if ofm_core::retirees::archive_legacy_retirees(&mut game) > 0 {
             needs_resave = true;
         }
+        // A career from an imported world that did not yet mark its players as real gave them an
+        // invented past. Not gated on the save format: it is idempotent, and the retired players
+        // it touches are never rewritten on disk, so it applies again at every load.
+        let invented = ofm_core::imported_careers::remove_invented_histories(&mut game);
+        if invented != Default::default() {
+            info!(
+                "[save_manager] removed invented history of real players in save {save_id}: {invented:?}"
+            );
+        }
+        needs_resave |= invented.changes_save();
         let manager_count_before = game.managers.len();
         let assigned_manager_count_before = game
             .teams
@@ -5797,6 +5807,75 @@ mod tests {
         assert_eq!(
             fs::read(&unusable).unwrap(),
             b"this is not a sqlite database"
+        );
+    }
+
+    /// Given a career begun from an imported world before it marked its players as real, so a real
+    /// player carries an invented season at his current club beside a season the game played, and a
+    /// generated player carries a generated season,
+    /// When the save is opened,
+    /// Then the real player's invented season is gone, on disk too, the played one and the
+    /// generated player's are kept, and opening it again changes nothing more.
+    #[test]
+    fn opening_a_career_removes_the_invented_history_of_its_real_players_on_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let saves = dir.path().join("saves");
+        let mut game = sample_game();
+        let season = |season: u32, synthetic: bool| domain::player::CareerEntry {
+            season,
+            team_id: "team-001".into(),
+            team_name: "London FC".into(),
+            appearances: 33,
+            goals: 18,
+            assists: 6,
+            synthetic,
+        };
+        let mut real = game.players[0].clone();
+        real.id = "fm-p-40368".into();
+        real.career = vec![season(2025, true), season(2026, false)];
+        game.players[0].career = vec![season(2025, true)];
+        game.players.push(real);
+        let id = SaveManager::init(&saves)
+            .unwrap()
+            .create_save(&game, "Career")
+            .unwrap();
+
+        let mut sm = SaveManager::init(&saves).unwrap();
+        let opened = sm.load_game(&id).unwrap();
+
+        let career = |game: &Game, id: &str| {
+            game.players
+                .iter()
+                .find(|p| p.id == id)
+                .unwrap()
+                .career
+                .clone()
+        };
+        assert_eq!(career(&opened, "fm-p-40368"), vec![season(2026, false)]);
+        assert_eq!(career(&opened, "p-001"), vec![season(2025, true)]);
+        let stored: String = fresh_reader(&sm, &id)
+            .query_row(
+                "SELECT career FROM players WHERE id = 'fm-p-40368'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<Vec<domain::player::CareerEntry>>(&stored).unwrap(),
+            vec![season(2026, false)],
+            "the repair is written back, not only held in memory"
+        );
+        let again = SaveManager::init(&saves).unwrap().load_game(&id).unwrap();
+        assert_eq!(career(&again, "fm-p-40368"), vec![season(2026, false)]);
+        assert_eq!(
+            again
+                .players
+                .iter()
+                .find(|p| p.id == "fm-p-40368")
+                .unwrap()
+                .provenance
+                .earlier_career,
+            domain::player::EarlierCareer::Unavailable
         );
     }
 

@@ -633,6 +633,7 @@ mod tests {
             ovr: 70,
             potential: 70,
             career: vec![],
+            background: None,
             movements: vec![],
             retired_on: "2025-06-30".to_string(),
             retired_season: 2025,

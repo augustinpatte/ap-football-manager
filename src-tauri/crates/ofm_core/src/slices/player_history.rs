@@ -1,4 +1,5 @@
 use crate::game::Game;
+use domain::career_background::CareerBackground;
 use domain::player::{CareerEntry, PlayerMovementEntry};
 use serde::Serialize;
 
@@ -8,6 +9,8 @@ use serde::Serialize;
 pub struct PlayerHistory {
     pub player_id: String,
     pub career: Vec<CareerEntry>,
+    /// What an imported source records of his past; `None` when it records nothing.
+    pub background: Option<CareerBackground>,
     pub movement_history: Vec<PlayerMovementEntry>,
 }
 
@@ -18,6 +21,7 @@ pub fn query_player_history(game: &Game, player_id: &str) -> Option<PlayerHistor
         .map(|player| PlayerHistory {
             player_id: player.id.clone(),
             career: player.career.clone(),
+            background: player.background.clone(),
             movement_history: player.movement_history.to_vec(),
         })
 }
@@ -77,6 +81,27 @@ mod tests {
     /// Given a game whose players have a career and moves
     /// When the history of one is queried
     /// Then it is that player's, and an unknown player has none
+    /// Given a player with a recorded past from before the career,
+    /// When his history is queried,
+    /// Then the past comes with it, since the game state sent to the screen leaves it off.
+    #[test]
+    fn the_history_carries_the_recorded_past() {
+        let mut game = game_with_a_past();
+        game.players[1].background = Some(domain::career_background::CareerBackground {
+            scope: domain::career_background::StatScope::League,
+            spells: vec![domain::career_background::BackgroundSpell {
+                season: 2019,
+                club_name: "Elsewhere".into(),
+                ..Default::default()
+            }],
+        });
+
+        let history = query_player_history(&game, "p2").expect("history");
+
+        assert_eq!(history.background, game.players[1].background);
+        assert_eq!(game.ui_clone().players[1].background, None);
+    }
+
     #[test]
     fn a_players_history_is_his_own() {
         let game = game_with_a_past();

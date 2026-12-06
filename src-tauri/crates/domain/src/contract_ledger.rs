@@ -253,6 +253,7 @@ impl Player {
     /// add about a megabyte to each payload.
     pub fn elide_history_for_wire(&mut self) {
         self.career = Vec::new();
+        self.background = None;
         self.value_basis = None;
         self.movement_history.wire_without_entries = true;
     }

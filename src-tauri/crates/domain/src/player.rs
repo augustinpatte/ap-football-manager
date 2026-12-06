@@ -1,3 +1,4 @@
+use crate::career_background::CareerBackground;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -109,6 +110,11 @@ pub struct Player {
     /// Where the facts about this player came from, for what a profile may state as fact.
     #[serde(default)]
     pub provenance: PlayerProvenance,
+
+    /// What an imported source records of his past: shown on his profile, read by nothing the
+    /// game simulates. `None` for a generated player and for a source that records nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<CareerBackground>,
 
     /// What `market_value` was last set against, so the next season's revaluation can move it by
     /// what the player has become since. `None` until the first valuation pass anchors it (a save
@@ -1122,6 +1128,7 @@ impl Player {
             morale_core: PlayerMoraleCore::default(),
             jersey_number: None,
             provenance: PlayerProvenance::default(),
+            background: None,
             value_basis: None,
         }
     }

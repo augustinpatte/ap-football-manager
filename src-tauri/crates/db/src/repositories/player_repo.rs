@@ -39,6 +39,12 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
         serde_json::to_string(&p.media).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     let provenance_json = serde_json::to_string(&p.provenance)
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    let background_json = p
+        .background
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     // NULL when nobody has anchored him yet; a value he has is never lost to a save.
     let value_basis_json = p
         .value_basis
@@ -63,8 +69,8 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
           transfer_listed, loan_listed, transfer_offers, alternate_positions,
           natural_position, training_focus, morale_core, footedness, weak_foot, fitness, squad_role,
           ovr, potential, media_json, jersey_number, loan_offers, active_loan, movement_history,
-          contract_start, suspended_matches, provenance, value_basis)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42)
+          contract_start, suspended_matches, provenance, value_basis, background)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43)
          ON CONFLICT(id) DO UPDATE SET
            match_name = excluded.match_name,
            full_name = excluded.full_name,
@@ -106,7 +112,8 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
            movement_history = excluded.movement_history,
            suspended_matches = excluded.suspended_matches,
            provenance = excluded.provenance,
-           value_basis = excluded.value_basis",
+           value_basis = excluded.value_basis,
+           background = excluded.background",
     )
     .and_then(|mut statement| {
         statement.execute(params![
@@ -152,6 +159,7 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
             i64::from(p.suspended_matches),
             provenance_json,
             value_basis_json,
+            background_json,
         ])
     })
     .map_err(|error| {
@@ -285,7 +293,8 @@ pub fn load_all_players(conn: &Connection) -> Result<Vec<Player>, String> {
                     ovr, potential, COALESCE(media_json, '{}'), jersey_number,
                     COALESCE(loan_offers, '[]'), active_loan,
                     COALESCE(movement_history, '[]'),
-                    contract_start, COALESCE(suspended_matches, 0), provenance, value_basis
+                    contract_start, COALESCE(suspended_matches, 0), provenance, value_basis,
+                    background
              FROM players",
         )
         .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?;
@@ -313,7 +322,8 @@ pub fn load_players_by_team(conn: &Connection, team_id: &str) -> Result<Vec<Play
                     ovr, potential, COALESCE(media_json, '{}'), jersey_number,
                     COALESCE(loan_offers, '[]'), active_loan,
                     COALESCE(movement_history, '[]'),
-                    contract_start, COALESCE(suspended_matches, 0), provenance, value_basis
+                    contract_start, COALESCE(suspended_matches, 0), provenance, value_basis,
+                    background
              FROM players WHERE team_id = ?1",
         )
         .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?;
@@ -387,6 +397,12 @@ fn row_to_player(row: &rusqlite::Row) -> rusqlite::Result<Player> {
     // anchors him at the value he has, so an old career is never repriced.
     let value_basis = row
         .get::<_, Option<String>>(41)
+        .ok()
+        .flatten()
+        .and_then(|json| serde_json::from_str(&json).ok());
+    // NULL (a save from before the column) and unreadable JSON both read as nothing recorded.
+    let background = row
+        .get::<_, Option<String>>(42)
         .ok()
         .flatten()
         .and_then(|json| serde_json::from_str(&json).ok());
@@ -468,6 +484,7 @@ fn row_to_player(row: &rusqlite::Row) -> rusqlite::Result<Player> {
         jersey_number,
         provenance,
         value_basis,
+        background,
     };
     // The flat contract fields are derived from the ledger, so a save from before
     // the ledger needs its one entry made before anything reads them.
@@ -1528,6 +1545,63 @@ mod tests {
             moved.provenance.earlier_career,
             domain::player::EarlierCareer::Unavailable
         );
+    }
+
+    /// Given a player saved without a recorded past who then receives one, as a career does when
+    /// it takes the histories of a newer world,
+    /// When he is saved again and read back by club and in full,
+    /// Then the past is there both times, unknown counts still unknown: the update path of the
+    /// upsert writes it, not only the insert.
+    #[test]
+    fn test_a_recorded_past_survives_the_update_path_and_both_readers() {
+        let db = test_db();
+        let mut player = sample_player("p-past", Some("team-001"));
+        upsert_player(db.conn(), &player).unwrap();
+        assert_eq!(load_all_players(db.conn()).unwrap()[0].background, None);
+
+        player.background = Some(domain::career_background::CareerBackground {
+            scope: domain::career_background::StatScope::AllCompetitions,
+            spells: vec![domain::career_background::BackgroundSpell {
+                season: 2017,
+                club_name: "Outside FC".into(),
+                team_id: None,
+                loan: true,
+                youth: true,
+                appearances: Some(27),
+                goals: Some(0),
+                assists: None,
+            }],
+        });
+        upsert_player(db.conn(), &player).unwrap();
+
+        let all = load_all_players(db.conn()).unwrap();
+        let by_team = load_players_by_team(db.conn(), "team-001").unwrap();
+        assert_eq!(all[0].background, player.background);
+        assert_eq!(by_team[0].background, player.background);
+    }
+
+    /// Given a save written before the background column existed (NULL) or one holding damaged
+    /// JSON,
+    /// When it is loaded,
+    /// Then the player has no recorded past and the career still opens.
+    #[test]
+    fn test_a_save_from_before_the_background_loads_without_one() {
+        let db = test_db();
+        let player = sample_player("p-old", Some("team-001"));
+        upsert_player(db.conn(), &player).unwrap();
+
+        for stored in [None, Some("{not json")] {
+            db.conn()
+                .execute(
+                    "UPDATE players SET background = ?1 WHERE id = 'p-old'",
+                    [stored],
+                )
+                .unwrap();
+
+            let loaded = load_all_players(db.conn()).unwrap();
+
+            assert_eq!(loaded[0].background, None, "stored {stored:?}");
+        }
     }
 
     /// Given a player whose value basis is not the default (a stale revaluation season, a model),
