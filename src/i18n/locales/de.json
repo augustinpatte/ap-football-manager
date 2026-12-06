@@ -2165,7 +2165,8 @@
       "notRecorded": "Nicht erfasst",
       "leagueOnly": "Nur Ligaspiele, so wie sie deine importierte Spielerdatenbank erfasst. Pokal- und Europapokalspiele sind nicht enthalten. Die zuletzt erfasste Saison kann unvollständig sein.",
       "allCompetitions": "Alle Wettbewerbe, so wie sie deine importierte Spielerdatenbank erfasst. Die zuletzt erfasste Saison kann unvollständig sein.",
-      "endsAfter": "Nach {{season}} ist nichts erfasst."
+      "endsAfter": "Nach {{season}} ist nichts erfasst.",
+      "dashNote": "— bedeutet nicht erfasst."
     }
   },
   "teamProfile": {
@@ -3687,7 +3688,7 @@
         "registryMissing": "Das externe Spielerregister ist nicht installiert. Baue die FM24-Welt neu, um außerhalb deiner Ligen zu suchen.",
         "registryBuildFailed": "Das externe Spielerregister konnte nicht aus world.db erstellt werden.",
         "registryQueryFailed": "Das externe Spielerregister konnte nicht gelesen werden.",
-        "historyInvalid": "Die Spielerhistorie neben deiner world.db konnte nicht verwendet werden. Extrahiere sie erneut aus deinem Spielstand oder entferne sie und erstelle die Welt neu."
+        "historyInvalid": "Die Datei mit der Spielerhistorie neben deiner world.db konnte nicht verwendet werden. Extrahiere sie erneut aus deinem Spielstand oder entferne sie und erstelle die Welt neu."
       },
       "staff": {
         "badContractLength": "Ungültige Vertragslaufzeit.",
@@ -5361,7 +5362,8 @@
     "history": {
       "players": "Spieler mit erfasster Laufbahn: {{players}}",
       "none": "Keine Spielerlaufbahnen erfasst. Lege player_history.db neben world.db und erstelle die Welt neu, um sie hinzuzufügen."
-    }
+    },
+    "buildingStatus": "Die Welt wird aus deiner world.db neu erstellt. Das dauert einige Sekunden."
   },
   "about": {
     "title": "Über / Open-Source-Lizenzen",

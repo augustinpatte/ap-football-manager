@@ -1,3 +1,4 @@
+import { seasonLabel } from "../../lib/seasonLabel";
 import type { BackgroundSpellData, CareerBackgroundData } from "../../store/gameStore";
 import { Badge } from "../ui";
 
@@ -11,8 +12,6 @@ interface PlayerProfileRecordedPastProps {
   headingId: string;
   t: TranslateFn;
 }
-
-const seasonLabel = (season: number) => `${season}/${season + 1}`;
 
 function Count({ value, t }: { value: number | null | undefined; t: TranslateFn }) {
   if (value !== null && value !== undefined) return <>{value}</>;
@@ -36,24 +35,26 @@ function SpellRow({
   const club = spell.club_name || t("playerProfile.background.unnamedClub");
   return (
     <tr>
-      <td className="py-2 pr-4 font-semibold text-fg" title={club}>
-        <span className="mr-2 break-words">{club}</span>
+      <th scope="row" className="py-2 pr-4 text-left font-semibold text-fg">
+        <span className="mr-2 break-words">{club}</span>{" "}
         {spell.loan && (
           <Badge className="mr-1 align-middle">{t("playerProfile.background.loan")}</Badge>
-        )}
+        )}{" "}
         {spell.youth && (
           <Badge className="align-middle">{t("playerProfile.background.youth")}</Badge>
         )}
+      </th>
+      <td className="py-2 pl-2 text-right text-fg-muted tabular-nums">
+        {seasonLabel(spell.season)}
       </td>
-      <td className="py-2 text-right text-fg-muted tabular-nums">{seasonLabel(spell.season)}</td>
-      <td className="py-2 text-right text-fg-muted tabular-nums">
+      <td className="py-2 pl-2 text-right text-fg-muted tabular-nums">
         <Count value={spell.appearances} t={t} />
       </td>
-      <td className="py-2 text-right text-fg-muted tabular-nums">
+      <td className="py-2 pl-2 text-right text-fg-muted tabular-nums">
         <Count value={spell.goals} t={t} />
       </td>
       {withAssists && (
-        <td className="py-2 text-right text-fg-muted tabular-nums">
+        <td className="py-2 pl-2 text-right text-fg-muted tabular-nums">
           <Count value={spell.assists} t={t} />
         </td>
       )}
@@ -72,6 +73,11 @@ export default function PlayerProfileRecordedPast({
   const withAssists = spells.some((spell) => spell.assists !== null && spell.assists !== undefined);
   const last = Math.max(...spells.map((spell) => spell.season));
   const stopsEarly = careerStartYear !== undefined && last < careerStartYear - 1;
+  const unknown = (value: number | null | undefined) => value === null || value === undefined;
+  const hasUnknown = spells.some(
+    (spell) =>
+      unknown(spell.appearances) || unknown(spell.goals) || (withAssists && unknown(spell.assists)),
+  );
   return (
     <section>
       <h4
@@ -80,23 +86,23 @@ export default function PlayerProfileRecordedPast({
       >
         {t("playerProfile.background.title")}
       </h4>
-      <table aria-labelledby={headingId} className="w-full table-fixed text-xs">
+      <table aria-labelledby={headingId} className="w-full table-fixed text-caption">
         <thead>
-          <tr className="border-b border-line text-fg-muted font-heading font-bold uppercase tracking-wider">
+          <tr className="border-b border-line text-fg-muted">
             <th scope="col" className="pb-2 pr-4 text-left font-bold">
               {t("common.team")}
             </th>
-            <th scope="col" className="pb-2 w-[22%] text-right font-bold">
+            <th scope="col" className="pb-2 pl-2 w-[22%] text-right font-bold">
               {t("playerProfile.season")}
             </th>
-            <th scope="col" className="pb-2 w-[13%] text-right font-bold">
+            <th scope="col" className="pb-2 pl-2 w-[13%] text-right font-bold">
               {t("playerProfile.apps")}
             </th>
-            <th scope="col" className="pb-2 w-[13%] text-right font-bold">
+            <th scope="col" className="pb-2 pl-2 w-[13%] text-right font-bold">
               {t("playerProfile.goals")}
             </th>
             {withAssists && (
-              <th scope="col" className="pb-2 w-[13%] text-right font-bold">
+              <th scope="col" className="pb-2 pl-2 w-[13%] text-right font-bold">
                 {t("playerProfile.assists")}
               </th>
             )}
@@ -113,6 +119,9 @@ export default function PlayerProfileRecordedPast({
           ))}
         </tbody>
       </table>
+      {hasUnknown && (
+        <p className="mt-3 text-caption text-fg-muted">{t("playerProfile.background.dashNote")}</p>
+      )}
       <p className="mt-3 text-caption text-fg-muted">
         {t(
           scope === "league"

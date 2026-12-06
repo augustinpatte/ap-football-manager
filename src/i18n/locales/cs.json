@@ -2165,7 +2165,8 @@
       "notRecorded": "Nezaznamenáno",
       "leagueOnly": "Pouze ligové zápasy tak, jak je eviduje vaše importovaná databáze hráčů. Poháry a evropské zápasy nejsou zahrnuty. Poslední zaznamenaná sezóna může být neúplná.",
       "allCompetitions": "Všechny soutěže tak, jak je eviduje vaše importovaná databáze hráčů. Poslední zaznamenaná sezóna může být neúplná.",
-      "endsAfter": "Po sezóně {{season}} není nic zaznamenáno."
+      "endsAfter": "Po sezóně {{season}} není nic zaznamenáno.",
+      "dashNote": "— znamená nezaznamenáno."
     }
   },
   "teamProfile": {
@@ -5361,7 +5362,8 @@
     "history": {
       "players": "Hráči se zaznamenanou kariérou: {{players}}",
       "none": "Žádné zaznamenané kariéry hráčů. Chcete-li je přidat, vložte player_history.db vedle world.db a svět znovu sestavte."
-    }
+    },
+    "buildingStatus": "Svět se znovu sestavuje z vašeho world.db. Trvá to několik sekund."
   },
   "about": {
     "title": "O aplikaci / Open source licence",

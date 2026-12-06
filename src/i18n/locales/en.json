@@ -2165,7 +2165,8 @@
       "notRecorded": "Not recorded",
       "leagueOnly": "League matches only, as your imported player database records them. Cups and continental matches are not included. The latest season recorded can be incomplete.",
       "allCompetitions": "All competitions, as your imported player database records them. The latest season recorded can be incomplete.",
-      "endsAfter": "Nothing after {{season}} is recorded."
+      "endsAfter": "Nothing after {{season}} is recorded.",
+      "dashNote": "— means not recorded."
     }
   },
   "teamProfile": {
@@ -5361,7 +5362,8 @@
     "history": {
       "players": "Players with a recorded career: {{players}}",
       "none": "No recorded player careers. To add them, put player_history.db beside world.db and rebuild."
-    }
+    },
+    "buildingStatus": "Rebuilding from your world.db. This takes a few seconds."
   },
   "about": {
     "title": "About / Open source licences",

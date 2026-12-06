@@ -2165,7 +2165,8 @@
       "notRecorded": "Kayıtlı değil",
       "leagueOnly": "Yalnızca lig maçları, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kupa ve kıta maçları dahil değildir. Kayıtlı son sezon eksik olabilir.",
       "allCompetitions": "Tüm turnuvalar, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kayıtlı son sezon eksik olabilir.",
-      "endsAfter": "{{season}} sezonundan sonrası kayıtlı değil."
+      "endsAfter": "{{season}} sezonundan sonrası kayıtlı değil.",
+      "dashNote": "— kayıtlı değil demektir."
     }
   },
   "teamProfile": {
@@ -3687,7 +3688,7 @@
         "registryMissing": "Harici oyuncu kaydı yüklü değil. Liglerinizin dışında arama yapmak için FM24 dünyasını yeniden oluşturun.",
         "registryBuildFailed": "Harici oyuncu kaydı world.db'den oluşturulamadı.",
         "registryQueryFailed": "Harici oyuncu kaydı okunamadı.",
-        "historyInvalid": "world.db yanındaki oyuncu geçmişi dosyası kullanılamadı. Kayıt dosyanızdan yeniden çıkarın ya da kaldırıp yeniden oluşturun."
+        "historyInvalid": "world.db yanındaki oyuncu geçmişi dosyası kullanılamadı. Dosyayı kayıt dosyandan yeniden çıkar ya da kaldır, ardından dünyayı yeniden oluştur."
       },
       "staff": {
         "badContractLength": "Geçersiz sözleşme süresi.",
@@ -5348,7 +5349,7 @@
     "installing": "Dünya oluşturuluyor…",
     "notInstalled": "FM24 dünyası henüz yüklenmedi. Oyun onu kendi world.db dosyandan oluşturur; birkaç saniye sürer.",
     "chooseSource": "world.db dosyanı seç",
-    "outdated": "Bu dünya eski bir sürümle oluşturuldu. Avrupa kupaları, oyuncuların kayıtlı kariyerleri ve sonraki düzeltmeler eksik olabilir. Önce world.db dosyanızdan yeniden oluşturun.",
+    "outdated": "Bu dünya eski bir sürümle oluşturuldu. Avrupa kupaları, oyuncuların kayıtlı kariyerleri ve sonraki düzeltmeler eksik olabilir. Önce world.db dosyandan yeniden oluştur.",
     "update": "Dünyayı güncelle",
     "chooseAnother": "Başka bir world.db seç…",
     "localNotice": "FM24 verilerin bu Mac'te kalır. Uygulamaya asla dahil edilmez ve hiçbir yere gönderilmez.",
@@ -5360,8 +5361,9 @@
     },
     "history": {
       "players": "Kayıtlı kariyeri olan oyuncu: {{players}}",
-      "none": "Kayıtlı oyuncu kariyeri yok. Eklemek için player_history.db dosyasını world.db yanına koyup yeniden oluşturun."
-    }
+      "none": "Kayıtlı oyuncu kariyeri yok. Eklemek için player_history.db dosyasını world.db yanına koyup dünyayı yeniden oluştur."
+    },
+    "buildingStatus": "world.db dosyandan yeniden oluşturuluyor. Birkaç saniye sürer."
   },
   "about": {
     "title": "Hakkında / Açık kaynak lisansları",

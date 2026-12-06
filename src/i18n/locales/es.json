@@ -2165,7 +2165,8 @@
       "notRecorded": "No registrado",
       "leagueOnly": "Solo partidos de liga, tal como los registra tu base de datos de jugadores importada. No se incluyen copas ni partidos continentales. La última temporada registrada puede estar incompleta.",
       "allCompetitions": "Todas las competiciones, tal como las registra tu base de datos de jugadores importada. La última temporada registrada puede estar incompleta.",
-      "endsAfter": "No hay nada registrado después de {{season}}."
+      "endsAfter": "No hay nada registrado después de {{season}}.",
+      "dashNote": "— significa no registrado."
     }
   },
   "teamProfile": {
@@ -3687,7 +3688,7 @@
         "registryMissing": "El registro externo de jugadores no está instalado. Reconstruye el mundo FM24 para buscar fuera de tus ligas.",
         "registryBuildFailed": "No se pudo crear el registro externo de jugadores a partir de world.db.",
         "registryQueryFailed": "No se pudo leer el registro externo de jugadores.",
-        "historyInvalid": "No se pudo usar el archivo de historial de jugadores que está junto a tu world.db. Vuelve a extraerlo de tu partida guardada, o quítalo, y reconstruye."
+        "historyInvalid": "No se pudo usar el archivo de historial de jugadores que está junto a tu world.db. Vuelve a extraerlo de tu partida guardada, o quítalo, y reconstruye el mundo."
       },
       "staff": {
         "badContractLength": "Duración de contrato no válida.",
@@ -5360,8 +5361,9 @@
     },
     "history": {
       "players": "Jugadores con carrera registrada: {{players}}",
-      "none": "No hay carreras de jugadores registradas. Para añadirlas, coloca player_history.db junto a world.db y reconstruye."
-    }
+      "none": "No hay carreras de jugadores registradas. Para añadirlas, coloca player_history.db junto a world.db y reconstruye el mundo."
+    },
+    "buildingStatus": "Reconstruyendo a partir de tu world.db. Tarda unos segundos."
   },
   "about": {
     "title": "Acerca de / Licencias de código abierto",

@@ -105,6 +105,8 @@ describe("PlayerProfileCareerHistoryCard", () => {
       />,
     );
 
+    expect(screen.getByRole("rowheader", { name: /Paris Saint-Germain/ })).toBeInTheDocument();
+    expect(screen.getByText("playerProfile.background.dashNote")).toBeInTheDocument();
     expect(rowOf("Paris Saint-Germain").getByText("2017/2018")).toBeInTheDocument();
     expect(rowOf("Paris Saint-Germain").getByText("playerProfile.background.loan")).toBeVisible();
     expect(rowOf("Paris Saint-Germain").getByText("27")).toBeInTheDocument();
@@ -146,7 +148,10 @@ describe("PlayerProfileCareerHistoryCard", () => {
     render(
       <PlayerProfileCareerHistoryCard
         career={[]}
-        background={{ scope: "all_competitions", spells: [{ season: 2025, club_name: "A" }] }}
+        background={{
+          scope: "all_competitions",
+          spells: [{ season: 2025, club_name: "A", appearances: 1, goals: 0 }],
+        }}
         careerStartYear={2026}
         t={t}
       />,
@@ -155,6 +160,7 @@ describe("PlayerProfileCareerHistoryCard", () => {
     expect(screen.getByText("playerProfile.background.allCompetitions")).toBeInTheDocument();
     expect(screen.queryByText("playerProfile.background.endsAfter")).not.toBeInTheDocument();
     expect(screen.queryByText("playerProfile.assists")).not.toBeInTheDocument();
+    expect(screen.queryByText("playerProfile.background.dashNote")).not.toBeInTheDocument();
   });
 
   /**

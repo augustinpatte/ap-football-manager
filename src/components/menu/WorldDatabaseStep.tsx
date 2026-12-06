@@ -1,17 +1,9 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { type Ref, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { open } from "@tauri-apps/plugin-dialog";
 import { AlertCircle, ArrowLeft, ChevronRight, Database, Loader2, Shuffle, X } from "lucide-react";
 import { Button, Dialog } from "../ui";
-import { FM24_WORLD_ID } from "../../lib/product";
-import {
-  findFm24WorldSource,
-  getFm24InstallStatus,
-  installFm24World,
-  listWorldDatabases,
-  type WorldDatabaseInfo,
-} from "../../services/worldDatabaseService";
-import { failureText } from "../../utils/failureText";
+import type { WorldDatabaseInfo } from "../../services/worldDatabaseService";
+import { DEMO_ID, useWorldDatabases } from "./useWorldDatabases";
 
 /** What the player picked: the generated demo world, or a world file on this machine. */
 export type WorldChoice =
@@ -23,8 +15,6 @@ interface WorldDatabaseStepProps {
   onBack: () => void;
   onClose: () => void;
 }
-
-const DEMO_ID = "random";
 
 function formatStartDate(iso: string | null, language: string): string | null {
   if (!iso) return null;
@@ -43,11 +33,51 @@ interface Fm24CardProps {
   selected: boolean;
   installing: boolean;
   outdated: boolean;
-  historyPlayers: number | null;
+  /** `undefined` when the install status could not be read: nothing is claimed either way. */
+  historyPlayers: number | null | undefined;
+  statusRef: Ref<HTMLParagraphElement>;
   error: string | null;
   onSelect: () => void;
   onInstall: () => void;
   onChooseFile: () => void;
+}
+
+/** The card's one live region: always mounted, so a change of it is announced. */
+function WorldStatusLine({
+  ref,
+  installed,
+  installing,
+  outdated,
+  historyPlayers,
+}: {
+  ref: Ref<HTMLParagraphElement>;
+  installed: boolean;
+  installing: boolean;
+  outdated: boolean;
+  historyPlayers: number | null | undefined;
+}) {
+  const { t } = useTranslation();
+  const text = () => {
+    if (installing) return t("apfmWorld.buildingStatus");
+    if (!installed) return "";
+    if (outdated) return t("apfmWorld.outdated");
+    if (historyPlayers === undefined) return "";
+    return historyPlayers
+      ? t("apfmWorld.history.players", { players: historyPlayers })
+      : t("apfmWorld.history.none");
+  };
+  return (
+    <p
+      ref={ref}
+      role="status"
+      tabIndex={-1}
+      className={`text-caption rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+        outdated && !installing ? "text-warning" : "text-fg-muted"
+      }`}
+    >
+      {text()}
+    </p>
+  );
 }
 
 function Fm24Card({
@@ -56,6 +86,7 @@ function Fm24Card({
   installing,
   outdated,
   historyPlayers,
+  statusRef,
   error,
   onSelect,
   onInstall,
@@ -135,17 +166,6 @@ function Fm24Card({
               {t("apfmWorld.chooseAnother")}
             </Button>
           </div>
-          {outdated ? (
-            <p role="status" className="text-xs text-warning">
-              {t("apfmWorld.outdated")}
-            </p>
-          ) : (
-            <p className="text-xs text-fg-muted">
-              {historyPlayers
-                ? t("apfmWorld.history.players", { players: historyPlayers })
-                : t("apfmWorld.history.none")}
-            </p>
-          )}
         </>
       ) : (
         <>
@@ -161,6 +181,14 @@ function Fm24Card({
           </div>
         </>
       )}
+
+      <WorldStatusLine
+        ref={statusRef}
+        installed={world !== null}
+        installing={installing}
+        outdated={outdated}
+        historyPlayers={historyPlayers}
+      />
 
       {error && (
         <p role="alert" className="flex items-start gap-2 text-xs text-red-600 dark:text-red-400">
@@ -199,6 +227,9 @@ function OutdatedWorldDialog({
         {t("apfmWorld.outdatedConfirm.body")}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
         <Button variant="outline" size="sm" onClick={onStartAnyway}>
           {t("apfmWorld.outdatedConfirm.startAnyway")}
         </Button>
@@ -212,72 +243,30 @@ function OutdatedWorldDialog({
 
 export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldDatabaseStepProps) {
   const { t } = useTranslation();
-  const [worlds, setWorlds] = useState<WorldDatabaseInfo[] | null>(null);
-  const [selectedId, setSelectedId] = useState<string>(DEMO_ID);
-  const [installing, setInstalling] = useState(false);
-  const [outdated, setOutdated] = useState(false);
-  const [historyPlayers, setHistoryPlayers] = useState<number | null>(null);
+  const {
+    worlds,
+    fm24,
+    others,
+    selectedId,
+    setSelectedId,
+    installing,
+    outdated,
+    historyPlayers,
+    error,
+    handleInstall,
+  } = useWorldDatabases();
   const [confirmingOutdated, setConfirmingOutdated] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const focusStatus = useRef(false);
 
-  const refresh = useCallback(async (): Promise<WorldDatabaseInfo[]> => {
-    try {
-      const found = await listWorldDatabases();
-      setWorlds(found);
-      try {
-        const status = await getFm24InstallStatus();
-        setOutdated(status.outdated);
-        setHistoryPlayers(status.historyPlayers ?? null);
-      } catch {
-        setOutdated(false);
-        setHistoryPlayers(null);
-      }
-      return found;
-    } catch (failure) {
-      console.error("Failed to list worlds:", failure);
-      setWorlds([]);
-      return [];
-    }
-  }, []);
-
+  // The dialog hands focus back to Continue, which is disabled while a build runs: after
+  // "Update", the status line that announces the build takes it instead.
   useEffect(() => {
-    void refresh().then((found) => {
-      // A local world that is already installed is what this player came to play.
-      const local = found.find((world) => world.world_id === FM24_WORLD_ID);
-      if (local) setSelectedId(local.id);
-    });
-  }, [refresh]);
-
-  const fm24 = worlds?.find((world) => world.world_id === FM24_WORLD_ID) ?? null;
-  const others = (worlds ?? []).filter(
-    (world) => world.id !== DEMO_ID && world.world_id !== FM24_WORLD_ID,
-  );
-
-  const handleInstall = async (choose = false) => {
-    setInstalling(true);
-    setError(null);
-    try {
-      let source = choose ? null : await findFm24WorldSource();
-      if (!source) {
-        const picked = await open({
-          filters: [{ name: "world.db", extensions: ["db"] }],
-          multiple: false,
-          title: t("apfmWorld.chooseSource"),
-        });
-        if (typeof picked !== "string") return;
-        source = picked;
-      }
-      await installFm24World(source);
-      const found = await refresh();
-      const local = found.find((world) => world.world_id === FM24_WORLD_ID);
-      if (local) setSelectedId(local.id);
-    } catch (failure) {
-      setError(failureText(failure));
-    } finally {
-      setInstalling(false);
+    if (!confirmingOutdated && focusStatus.current) {
+      focusStatus.current = false;
+      statusRef.current?.focus();
     }
-  };
-
+  }, [confirmingOutdated]);
   const startFrom = (chosen: WorldDatabaseInfo | undefined) => {
     if (!chosen || chosen.id === DEMO_ID) {
       onNext({ kind: "demo" });
@@ -328,6 +317,7 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
             installing={installing}
             outdated={outdated}
             historyPlayers={historyPlayers}
+            statusRef={statusRef}
             error={error}
             onSelect={() => fm24 && setSelectedId(fm24.id)}
             onInstall={() => void handleInstall()}
@@ -386,6 +376,7 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
         <OutdatedWorldDialog
           onClose={() => setConfirmingOutdated(false)}
           onUpdate={() => {
+            focusStatus.current = true;
             setConfirmingOutdated(false);
             void handleInstall();
           }}

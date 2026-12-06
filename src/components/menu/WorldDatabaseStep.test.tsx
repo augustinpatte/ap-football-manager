@@ -177,7 +177,7 @@ describe("WorldDatabaseStep", () => {
     renderStep();
 
     await screen.findByText("Rebuild from world.db");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).not.toHaveTextContent("built by an older version");
   });
 
   /** Given an outdated world, when updating, then the world is rebuilt from the found source and the warning clears. */
@@ -198,7 +198,9 @@ describe("WorldDatabaseStep", () => {
     fireEvent.click(await screen.findByText("Update the world"));
 
     await waitFor(() => expect(installFm24World).toHaveBeenCalledWith("/data/world.db"));
-    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("status")).not.toHaveTextContent("built by an older version"),
+    );
   });
 
   /** Given a world.db found automatically, when choosing another file, then the picker opens and that file is installed. */
@@ -320,5 +322,65 @@ describe("WorldDatabaseStep", () => {
     renderStep();
 
     expect(await screen.findByText(new RegExp(text))).toBeInTheDocument();
+  });
+
+  /**
+   * Given the dialog about an outdated world
+   * When the player cancels
+   * Then it closes, no career starts and nothing is rebuilt.
+   */
+  it("can be cancelled without starting a career or rebuilding", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue(outdatedStatus);
+    const onNext = renderStep();
+    await screen.findByText("Update the world");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(installFm24World).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given a keyboard user on Continue who chooses to update from the dialog
+   * When the build runs
+   * Then the build is announced in the status line, and that line holds the focus instead of the
+   * page body.
+   */
+  it("announces the build and keeps the focus after updating from the dialog", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue(outdatedStatus);
+    findFm24WorldSource.mockResolvedValue("/data/world.db");
+    installFm24World.mockReturnValue(new Promise(() => {}));
+    renderStep();
+    await screen.findByText("Update the world");
+    const proceed = screen.getByRole("button", { name: "Continue" });
+    proceed.focus();
+    fireEvent.click(proceed);
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Update the world" }),
+    );
+
+    const status = screen.getByRole("status");
+    await waitFor(() => expect(status).toHaveTextContent("Rebuilding from your world.db"));
+    expect(document.activeElement).toBe(status);
+  });
+
+  /**
+   * Given an install status that cannot be read
+   * When the step opens
+   * Then nothing is claimed about recorded careers either way.
+   */
+  it("claims nothing about recorded careers when the status cannot be read", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockRejectedValue("be.error.fm24.writeFailed");
+
+    renderStep();
+
+    await screen.findByText("Rebuild from world.db");
+    expect(screen.queryByText(/recorded/i)).not.toBeInTheDocument();
   });
 });

@@ -2165,7 +2165,8 @@
       "notRecorded": "Tidak tercatat",
       "leagueOnly": "Hanya pertandingan liga, sebagaimana dicatat basis data pemain yang Anda impor. Piala dan pertandingan antarklub benua tidak disertakan. Musim terakhir yang tercatat bisa jadi belum lengkap.",
       "allCompetitions": "Semua kompetisi, sebagaimana dicatat basis data pemain yang Anda impor. Musim terakhir yang tercatat bisa jadi belum lengkap.",
-      "endsAfter": "Tidak ada catatan setelah {{season}}."
+      "endsAfter": "Tidak ada catatan setelah {{season}}.",
+      "dashNote": "— berarti tidak tercatat."
     }
   },
   "teamProfile": {
@@ -3687,7 +3688,7 @@
         "registryMissing": "Registri pemain eksternal belum terpasang. Bangun ulang dunia FM24 untuk mencari di luar liga Anda.",
         "registryBuildFailed": "Registri pemain eksternal tidak dapat dibuat dari world.db.",
         "registryQueryFailed": "Registri pemain eksternal tidak dapat dibaca.",
-        "historyInvalid": "Berkas riwayat pemain di samping world.db tidak dapat digunakan. Ekstrak ulang dari simpanan Anda, atau hapus, lalu bangun ulang."
+        "historyInvalid": "File riwayat pemain di samping world.db tidak dapat digunakan. Ekstrak ulang dari save Anda, atau hapus berkasnya, lalu bangun ulang dunia."
       },
       "staff": {
         "badContractLength": "Durasi kontrak tidak valid.",
@@ -5360,8 +5361,9 @@
     },
     "history": {
       "players": "Pemain dengan karier tercatat: {{players}}",
-      "none": "Tidak ada karier pemain yang tercatat. Untuk menambahkannya, letakkan player_history.db di samping world.db lalu bangun ulang."
-    }
+      "none": "Tidak ada karier pemain yang tercatat. Untuk menambahkannya, letakkan player_history.db di samping world.db lalu bangun ulang dunia."
+    },
+    "buildingStatus": "Membangun ulang dari world.db Anda. Perlu beberapa detik."
   },
   "about": {
     "title": "Tentang / Lisensi sumber terbuka",

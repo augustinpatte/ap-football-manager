@@ -26,6 +26,8 @@ const FINISHED_FOLDERS = [
   "./components/transfers/RecruitmentStatusCard",
   // The one display of a rating the manager may read (exact, an estimate or a standing).
   "./components/players/ReadableRating",
+  "./components/playerProfile/PlayerProfileRecordedPast",
+  "./components/playerProfile/PlayerProfileCareerHistoryCard",
   // The Global Market screen and the model it reads, finished with I2.2's UX pass.
   "./components/transfers/GlobalMarket",
   "./components/transfers/globalMarketModel",

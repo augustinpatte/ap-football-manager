@@ -2165,7 +2165,8 @@
       "notRecorded": "Não registado",
       "leagueOnly": "Apenas jogos de campeonato, tal como a sua base de dados de jogadores importada os regista. Taças e jogos continentais não estão incluídos. A última época registada pode estar incompleta.",
       "allCompetitions": "Todas as competições, tal como a sua base de dados de jogadores importada as regista. A última época registada pode estar incompleta.",
-      "endsAfter": "Nada está registado depois de {{season}}."
+      "endsAfter": "Nada está registado depois de {{season}}.",
+      "dashNote": "— significa não registado."
     }
   },
   "teamProfile": {
@@ -3687,7 +3688,7 @@
         "registryMissing": "O registo externo de jogadores não está instalado. Recria o mundo FM24 para procurar fora das tuas ligas.",
         "registryBuildFailed": "Não foi possível criar o registo externo de jogadores a partir do world.db.",
         "registryQueryFailed": "Não foi possível ler o registo externo de jogadores.",
-        "historyInvalid": "Não foi possível usar o ficheiro de histórico de jogadores junto do seu world.db. Volte a extraí-lo do seu jogo guardado, ou remova-o, e reconstrua."
+        "historyInvalid": "Não foi possível usar o ficheiro de histórico de jogadores junto do seu world.db. Volte a extraí-lo do seu jogo guardado, ou remova-o, e reconstrua o mundo."
       },
       "staff": {
         "badContractLength": "Duração de contrato inválida.",
@@ -5360,8 +5361,9 @@
     },
     "history": {
       "players": "Jogadores com carreira registada: {{players}}",
-      "none": "Não há carreiras de jogadores registadas. Para as acrescentar, coloque player_history.db junto de world.db e reconstrua."
-    }
+      "none": "Não há carreiras de jogadores registadas. Para as acrescentar, coloque player_history.db junto de world.db e reconstrua o mundo."
+    },
+    "buildingStatus": "A reconstruir a partir do seu world.db. Demora alguns segundos."
   },
   "about": {
     "title": "Acerca de / Licenças de código aberto",
