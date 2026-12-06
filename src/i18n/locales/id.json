@@ -2163,8 +2163,8 @@
       "youth": "Akademi",
       "unnamedClub": "Nama klub tidak tercatat",
       "notRecorded": "Tidak tercatat",
-      "leagueOnly": "Hanya pertandingan liga, sebagaimana dicatat basis data pemain yang Anda impor. Piala dan pertandingan antarklub benua tidak disertakan.",
-      "allCompetitions": "Semua kompetisi, sebagaimana dicatat basis data pemain yang Anda impor.",
+      "leagueOnly": "Hanya pertandingan liga, sebagaimana dicatat basis data pemain yang Anda impor. Piala dan pertandingan antarklub benua tidak disertakan. Musim terakhir yang tercatat bisa jadi belum lengkap.",
+      "allCompetitions": "Semua kompetisi, sebagaimana dicatat basis data pemain yang Anda impor. Musim terakhir yang tercatat bisa jadi belum lengkap.",
       "endsAfter": "Tidak ada catatan setelah {{season}}."
     }
   },

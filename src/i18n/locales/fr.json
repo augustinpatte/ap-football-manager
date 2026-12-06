@@ -2163,8 +2163,8 @@
       "youth": "Jeunes",
       "unnamedClub": "Nom du club non renseigné",
       "notRecorded": "Non renseigné",
-      "leagueOnly": "Matchs de championnat uniquement, tels que les enregistre votre base de joueurs importée. Les coupes et les matchs continentaux ne sont pas comptés.",
-      "allCompetitions": "Toutes compétitions, telles que les enregistre votre base de joueurs importée.",
+      "leagueOnly": "Matchs de championnat uniquement, tels que les enregistre votre base de joueurs importée. Les coupes et les matchs continentaux ne sont pas comptés. La dernière saison enregistrée peut être incomplète.",
+      "allCompetitions": "Toutes compétitions, telles que les enregistre votre base de joueurs importée. La dernière saison enregistrée peut être incomplète.",
       "endsAfter": "Rien n'est enregistré après {{season}}."
     }
   },

@@ -2163,8 +2163,8 @@
       "youth": "Altyapı",
       "unnamedClub": "Kulüp adı kayıtlı değil",
       "notRecorded": "Kayıtlı değil",
-      "leagueOnly": "Yalnızca lig maçları, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kupa ve kıta maçları dahil değildir.",
-      "allCompetitions": "Tüm turnuvalar, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi.",
+      "leagueOnly": "Yalnızca lig maçları, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kupa ve kıta maçları dahil değildir. Kayıtlı son sezon eksik olabilir.",
+      "allCompetitions": "Tüm turnuvalar, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kayıtlı son sezon eksik olabilir.",
       "endsAfter": "{{season}} sezonundan sonrası kayıtlı değil."
     }
   },

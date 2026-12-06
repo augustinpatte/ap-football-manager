@@ -2163,8 +2163,8 @@
       "youth": "Jugend",
       "unnamedClub": "Vereinsname nicht erfasst",
       "notRecorded": "Nicht erfasst",
-      "leagueOnly": "Nur Ligaspiele, so wie sie deine importierte Spielerdatenbank erfasst. Pokal- und Europapokalspiele sind nicht enthalten.",
-      "allCompetitions": "Alle Wettbewerbe, so wie sie deine importierte Spielerdatenbank erfasst.",
+      "leagueOnly": "Nur Ligaspiele, so wie sie deine importierte Spielerdatenbank erfasst. Pokal- und Europapokalspiele sind nicht enthalten. Die zuletzt erfasste Saison kann unvollständig sein.",
+      "allCompetitions": "Alle Wettbewerbe, so wie sie deine importierte Spielerdatenbank erfasst. Die zuletzt erfasste Saison kann unvollständig sein.",
       "endsAfter": "Nach {{season}} ist nichts erfasst."
     }
   },

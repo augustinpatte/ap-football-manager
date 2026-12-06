@@ -2163,8 +2163,8 @@
       "youth": "Formação",
       "unnamedClub": "Nome do clube não registado",
       "notRecorded": "Não registado",
-      "leagueOnly": "Apenas jogos de campeonato, tal como a sua base de dados de jogadores importada os regista. Taças e jogos continentais não estão incluídos.",
-      "allCompetitions": "Todas as competições, tal como a sua base de dados de jogadores importada as regista.",
+      "leagueOnly": "Apenas jogos de campeonato, tal como a sua base de dados de jogadores importada os regista. Taças e jogos continentais não estão incluídos. A última época registada pode estar incompleta.",
+      "allCompetitions": "Todas as competições, tal como a sua base de dados de jogadores importada as regista. A última época registada pode estar incompleta.",
       "endsAfter": "Nada está registado depois de {{season}}."
     }
   },

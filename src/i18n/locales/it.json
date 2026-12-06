@@ -2189,8 +2189,8 @@
       "youth": "Giovanili",
       "unnamedClub": "Nome del club non registrato",
       "notRecorded": "Non registrato",
-      "leagueOnly": "Solo partite di campionato, come le registra il database giocatori importato. Coppe e partite continentali non sono incluse.",
-      "allCompetitions": "Tutte le competizioni, come le registra il database giocatori importato.",
+      "leagueOnly": "Solo partite di campionato, come le registra il database giocatori importato. Coppe e partite continentali non sono incluse. L'ultima stagione registrata può essere incompleta.",
+      "allCompetitions": "Tutte le competizioni, come le registra il database giocatori importato. L'ultima stagione registrata può essere incompleta.",
       "endsAfter": "Nulla è registrato dopo il {{season}}."
     }
   },

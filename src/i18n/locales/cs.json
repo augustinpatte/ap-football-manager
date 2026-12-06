@@ -2163,8 +2163,8 @@
       "youth": "Mládež",
       "unnamedClub": "Název klubu není zaznamenán",
       "notRecorded": "Nezaznamenáno",
-      "leagueOnly": "Pouze ligové zápasy tak, jak je eviduje vaše importovaná databáze hráčů. Poháry a evropské zápasy nejsou zahrnuty.",
-      "allCompetitions": "Všechny soutěže tak, jak je eviduje vaše importovaná databáze hráčů.",
+      "leagueOnly": "Pouze ligové zápasy tak, jak je eviduje vaše importovaná databáze hráčů. Poháry a evropské zápasy nejsou zahrnuty. Poslední zaznamenaná sezóna může být neúplná.",
+      "allCompetitions": "Všechny soutěže tak, jak je eviduje vaše importovaná databáze hráčů. Poslední zaznamenaná sezóna může být neúplná.",
       "endsAfter": "Po sezóně {{season}} není nic zaznamenáno."
     }
   },

@@ -2163,8 +2163,8 @@
       "youth": "Cantera",
       "unnamedClub": "Nombre del club no registrado",
       "notRecorded": "No registrado",
-      "leagueOnly": "Solo partidos de liga, tal como los registra tu base de datos de jugadores importada. No se incluyen copas ni partidos continentales.",
-      "allCompetitions": "Todas las competiciones, tal como las registra tu base de datos de jugadores importada.",
+      "leagueOnly": "Solo partidos de liga, tal como los registra tu base de datos de jugadores importada. No se incluyen copas ni partidos continentales. La última temporada registrada puede estar incompleta.",
+      "allCompetitions": "Todas las competiciones, tal como las registra tu base de datos de jugadores importada. La última temporada registrada puede estar incompleta.",
       "endsAfter": "No hay nada registrado después de {{season}}."
     }
   },

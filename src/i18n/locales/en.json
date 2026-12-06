@@ -2163,8 +2163,8 @@
       "youth": "Youth",
       "unnamedClub": "Club name not recorded",
       "notRecorded": "Not recorded",
-      "leagueOnly": "League matches only, as your imported player database records them. Cups and continental matches are not included.",
-      "allCompetitions": "All competitions, as your imported player database records them.",
+      "leagueOnly": "League matches only, as your imported player database records them. Cups and continental matches are not included. The latest season recorded can be incomplete.",
+      "allCompetitions": "All competitions, as your imported player database records them. The latest season recorded can be incomplete.",
       "endsAfter": "Nothing after {{season}} is recorded."
     }
   },
