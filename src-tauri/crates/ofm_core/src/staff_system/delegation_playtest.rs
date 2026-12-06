@@ -142,8 +142,8 @@ fn sold_for(stance: SellingStance, share_pct: u64) -> Option<u64> {
 fn only_a_flexible_seller_takes_an_offer_under_the_price() {
     assert_eq!(sold_for(SellingStance::Flexible, 92), Some(92));
     assert!(sold_for(SellingStance::Balanced, 92).is_none_or(|got| got >= 100));
-    assert!(sold_for(SellingStance::Firm, 92).is_none_or(|got| got >= 119));
-    assert!(sold_for(SellingStance::VeryFirm, 92).is_none_or(|got| got >= 129));
+    assert!(sold_for(SellingStance::Firm, 92).is_none_or(|got| got >= 116));
+    assert!(sold_for(SellingStance::VeryFirm, 92).is_none_or(|got| got >= 124));
 }
 
 /// Given an offer at the club's full price
@@ -153,8 +153,8 @@ fn only_a_flexible_seller_takes_an_offer_under_the_price() {
 fn a_firm_seller_holds_out_at_the_clubs_own_price() {
     assert_eq!(sold_for(SellingStance::Flexible, 100), Some(100));
     assert_eq!(sold_for(SellingStance::Balanced, 100), Some(100));
-    assert!(sold_for(SellingStance::Firm, 100).is_none_or(|got| got >= 119));
-    assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 129));
+    assert!(sold_for(SellingStance::Firm, 100).is_none_or(|got| got >= 116));
+    assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 124));
 }
 
 /// Given a squad whose second keeper the money-for-the-attack rule would put on the list

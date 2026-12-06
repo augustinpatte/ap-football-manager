@@ -354,6 +354,11 @@ pub(crate) fn create_incoming_user_offer(
         game.messages.push(message);
     }
 }
+/// The most a buyer will pay in answer to a counter-offer, as a multiple of the larger of the
+/// selling club's own price and the buyer's own bid (and never beyond its budget). A seller asking
+/// more than this, of a buyer who bid no more than the price, is asking for what no buyer gives.
+pub(crate) const BUYER_COUNTER_CEILING_RATIO: f64 = 1.2;
+
 pub(crate) fn buyer_counter_offer_ceiling(
     current_date: NaiveDate,
     player: &domain::player::Player,
@@ -361,7 +366,7 @@ pub(crate) fn buyer_counter_offer_ceiling(
     buyer_team: &domain::team::Team,
 ) -> u64 {
     let baseline_fee = suggested_incoming_fee(current_date, player).max(current_offer_fee);
-    let ceiling = ((baseline_fee as f64) * 1.2).round() as u64;
+    let ceiling = ((baseline_fee as f64) * BUYER_COUNTER_CEILING_RATIO).round() as u64;
     ceiling.min(transfer_fee_ceiling(buyer_team))
 }
 pub(crate) fn transfer_outcome(

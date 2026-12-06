@@ -34,9 +34,12 @@ pub(super) fn sell_terms(stance: SellingStance) -> SellTerms {
     match stance {
         SellingStance::Flexible => terms(90.0, 95.0, 80.0, -10.0, 1, 115.0),
         SellingStance::Balanced => terms(100.0, 100.0, 90.0, 0.0, 2, 125.0),
-        SellingStance::Firm => terms(115.0, 120.0, 108.0, 15.0, 2, 145.0),
-        // What AI buyers can still meet: at 138 % no buyer ever did, and nothing was sold.
-        SellingStance::VeryFirm => terms(125.0, 130.0, 120.0, 35.0, 3, 170.0),
+        SellingStance::Firm => terms(112.0, 116.0, 105.0, 15.0, 2, 140.0),
+        // What a buyer who valued the player a little above the club's price can still meet: a
+        // buyer answers a counter up to 120 % of the larger of that price and his own bid, so a
+        // counter at 130 % (REALISM18: 15 careers) was met by nobody and nothing was sold, while
+        // 124 % is met by the buyers who bid 3 % over the price and by none that bid under it.
+        SellingStance::VeryFirm => terms(120.0, 124.0, 112.0, 35.0, 3, 160.0),
     }
 }
 
@@ -127,6 +130,27 @@ mod tests {
             assert!(pair[0].starter_premium_add < pair[1].starter_premium_add);
             assert!(pair[0].exceptional_pct < pair[1].exceptional_pct);
             assert!(pair[0].max_counters <= pair[1].max_counters);
+        }
+    }
+
+    /// Given the firmest seller and a buyer who valued the player a little above the club's price
+    /// (5 % over, as a keen bid is)
+    /// When the seller counters
+    /// Then the buyer can pay what he asks: a stance that asks more than any buyer will ever pay
+    ///   does not sell cautiously, it sells nothing (very firm sold nothing in a summer of offers
+    ///   when it countered at 130 %).
+    #[test]
+    fn the_firmest_seller_asks_what_a_keen_buyer_can_pay() {
+        let keen_bid_share = 105.0;
+        let ceiling = keen_bid_share * crate::transfers::BUYER_COUNTER_CEILING_RATIO;
+        for stance in [SellingStance::Firm, SellingStance::VeryFirm] {
+            let terms = sell_terms(stance);
+            assert!(
+                terms.counter_pct <= ceiling,
+                "{stance:?} counters at {} against a keen buyer's {ceiling}",
+                terms.counter_pct
+            );
+            assert!(terms.settle_pct <= terms.counter_pct);
         }
     }
 
