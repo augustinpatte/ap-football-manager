@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { useChartTheme } from "../ui/charts/chartTheme";
 
@@ -12,7 +13,7 @@ interface PossessionDonutProps {
   /** False when nothing measured the match's possession: the split is not drawn. */
   available?: boolean;
   /** What is shown in place of the split when `available` is false. */
-  unavailableLabel?: string;
+  unavailableLabel: string;
 }
 
 export function PossessionDonut({
@@ -24,9 +25,10 @@ export function PossessionDonut({
   awayColor,
   label,
   available = true,
-  unavailableLabel = "",
+  unavailableLabel,
 }: PossessionDonutProps) {
   const theme = useChartTheme();
+  const labelId = useId();
   const total = homePct + awayPct;
   const normalizedHome = total > 0 ? (homePct / total) * 100 : 50;
   const roundedHome = Math.round(normalizedHome);
@@ -39,7 +41,10 @@ export function PossessionDonut({
   if (!available) {
     return (
       <div className="flex flex-col items-center gap-1">
-        <p className="text-[10px] font-heading uppercase tracking-widest text-gray-500 dark:text-gray-400">
+        <p
+          id={labelId}
+          className="text-[10px] font-heading uppercase tracking-widest text-gray-500 dark:text-gray-400"
+        >
           {label}
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">{unavailableLabel}</p>
@@ -49,7 +54,10 @@ export function PossessionDonut({
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <p className="text-[10px] font-heading uppercase tracking-widest text-gray-500 dark:text-gray-400">
+      <p
+        id={labelId}
+        className="text-[10px] font-heading uppercase tracking-widest text-gray-500 dark:text-gray-400"
+      >
         {label}
       </p>
       <div className="relative" style={{ width: 72, height: 72 }}>
@@ -62,7 +70,8 @@ export function PossessionDonut({
               innerRadius={22}
               outerRadius={32}
               dataKey="value"
-              strokeWidth={0}
+              stroke="var(--color-panel)"
+              strokeWidth={2}
             >
               <Cell fill={homeColor} />
               <Cell fill={awayColor} />
@@ -85,22 +94,26 @@ export function PossessionDonut({
           </span>
         </div>
       </div>
-      <ul className="flex flex-col gap-0.5 text-xs text-gray-700 dark:text-gray-300">
-        <li className="flex items-center gap-1.5">
+      <ul
+        role="list"
+        aria-labelledby={labelId}
+        className="flex min-w-0 flex-col gap-0.5 text-xs text-gray-700 dark:text-gray-300"
+      >
+        <li className="flex min-w-0 items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full"
+            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-line"
             style={{ backgroundColor: homeColor }}
           />
-          <span>{`${homeTeamName} ${roundedHome}%`}</span>
+          <span className="min-w-0 break-words">{`${homeTeamName} ${roundedHome}%`}</span>
         </li>
-        <li className="flex items-center gap-1.5">
+        <li className="flex min-w-0 items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-full border-2 bg-transparent"
-            style={{ borderColor: awayColor }}
+            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-line"
+            style={{ backgroundColor: awayColor }}
           />
-          <span>{`${awayTeamName} ${roundedAway}%`}</span>
+          <span className="min-w-0 break-words">{`${awayTeamName} ${roundedAway}%`}</span>
         </li>
       </ul>
     </div>

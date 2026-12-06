@@ -220,8 +220,9 @@ describe("PostMatchScreen", (): void => {
       away_team: { ...base.away_team, name: "Beta FC" },
     });
 
-    expect(screen.getByText("Alpha FC 61%")).toBeInTheDocument();
-    expect(screen.getByText("Beta FC 39%")).toBeInTheDocument();
+    const legend = screen.getByRole("list", { name: "match.possession" });
+    expect(within(legend).getByText("Alpha FC 61%")).toBeInTheDocument();
+    expect(within(legend).getByText("Beta FC 39%")).toBeInTheDocument();
   });
 
   it("switches to Match Report tab and shows scorers section", (): void => {
