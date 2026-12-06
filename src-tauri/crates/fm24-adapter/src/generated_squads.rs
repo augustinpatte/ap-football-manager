@@ -13,7 +13,7 @@ use ofm_core::generator::WorldData;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn is_imported(id: &str) -> bool {
-    id.starts_with("fm-p-") || id.starts_with("fm-s-")
+    ofm_core::imported_careers::is_imported_person(id)
 }
 
 /// OFM pads every club to 22 players with generated ones. Only what OFM's own squad floor needs is

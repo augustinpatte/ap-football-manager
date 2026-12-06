@@ -323,22 +323,9 @@ pub async fn load_game(
     save_id: String,
 ) -> Result<String, String> {
     info!("[cmd] load_game: save_id={}", save_id);
-    let mut sm = map_save_manager_lock_error(sm_state.0.lock())?;
-    let mut game = sm.load_game(&save_id)?;
-    let stats_state = sm.load_stats_state(&save_id)?;
     let databases = crate::application::recorded_careers::databases_dir(&app_handle);
-    crate::application::recorded_careers::adopt_from_installed_world(
-        &mut game,
-        databases.as_deref(),
-    );
-    ofm_core::ai_hiring::seed_ai_managers(&mut game);
-    ofm_core::season_context::refresh_game_context(&mut game);
-
-    let mgr_name = format!("{} {}", game.manager.first_name, game.manager.last_name);
-
-    crate::application::career::install_career(&state, game, stats_state, Some(save_id.clone()));
-    crate::application::interactive_match::restore_saved_match(&state, &mut sm, &save_id);
-    Ok(mgr_name)
+    let mut sm = map_save_manager_lock_error(sm_state.0.lock())?;
+    crate::application::career::load_saved_career(&state, &mut sm, &save_id, databases.as_deref())
 }
 
 /// The one-time notice that a match saved in progress could not be resumed (a translation key).

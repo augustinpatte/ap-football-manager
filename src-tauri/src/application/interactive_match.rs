@@ -899,13 +899,11 @@ mod tests {
         (state, saves, save_id)
     }
 
-    /// Reloads the career the way `load_game` does, into a fresh application state.
+    /// Reloads the career through the same function `load_game` and the MCP load call, into a
+    /// fresh application state.
     fn reload(saves: &mut SaveManager, save_id: &str) -> StateManager {
         let state = StateManager::new();
-        let game = saves.load_game(save_id).expect("load");
-        let stats = saves.load_stats_state(save_id).expect("stats");
-        crate::application::career::install_career(&state, game, stats, Some(save_id.to_string()));
-        restore_saved_match(&state, saves, save_id);
+        crate::application::career::load_saved_career(&state, saves, save_id, None).expect("load");
         state
     }
 

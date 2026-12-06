@@ -78,9 +78,6 @@ mod tests {
         Game::new(clock, manager, vec![], players, vec![], vec![])
     }
 
-    /// Given a game whose players have a career and moves
-    /// When the history of one is queried
-    /// Then it is that player's, and an unknown player has none
     /// Given a player with a recorded past from before the career,
     /// When his history is queried,
     /// Then the past comes with it, since the game state sent to the screen leaves it off.
@@ -102,6 +99,9 @@ mod tests {
         assert_eq!(game.ui_clone().players[1].background, None);
     }
 
+    /// Given a game whose players have a career and moves
+    /// When the history of one is queried
+    /// Then it is that player's, and an unknown player has none
     #[test]
     fn a_players_history_is_his_own() {
         let game = game_with_a_past();

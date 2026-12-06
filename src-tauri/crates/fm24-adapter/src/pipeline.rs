@@ -1458,7 +1458,7 @@ mod tests {
         for i in 0..7 {
             world
                 .players
-                .push(player(&format!("fm-p-top-{i}"), "fm-c-2", 80, 50_000));
+                .push(player(&format!("fm-p-90{i}"), "fm-c-2", 80, 50_000));
         }
         let before_weak = world
             .players

@@ -164,25 +164,14 @@ pub fn game_load_save(ctx: Arc<McpContext>, save_id: String) -> Result<SaveLoade
         .0
         .lock()
         .map_err(|_| crate::SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?;
-    let mut game = sm.load_game(&save_id)?;
-    let stats_state = sm.load_stats_state(&save_id)?;
     let databases = crate::application::recorded_careers::databases_dir(&ctx.app_handle);
-    crate::application::recorded_careers::adopt_from_installed_world(
-        &mut game,
-        databases.as_deref(),
-    );
-    ofm_core::ai_hiring::seed_ai_managers(&mut game);
-    ofm_core::season_context::refresh_game_context(&mut game);
-
-    let mgr_name = format!("{} {}", game.manager.first_name, game.manager.last_name);
-
     // A loaded career must not inherit the previous career's transient session.
-    crate::application::career::install_career(
+    let mgr_name = crate::application::career::load_saved_career(
         &ctx.state_manager,
-        game,
-        stats_state,
-        Some(save_id.clone()),
-    );
+        &mut sm,
+        &save_id,
+        databases.as_deref(),
+    )?;
 
     {
         use tauri::Emitter;

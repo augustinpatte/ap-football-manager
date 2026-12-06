@@ -1,5 +1,7 @@
+use db::save_manager::SaveManager;
 use domain::stats::StatsState;
 use ofm_core::{game::Game, state::StateManager};
+use std::path::Path;
 
 /// Install a created or loaded career together with its stats and save identity.
 ///
@@ -16,6 +18,26 @@ pub(crate) fn install_career(
     save_id: Option<String>,
 ) -> u64 {
     install_career_stamped(state, game, stats, save_id).0
+}
+
+/// Opens a save as the running career: the one way the game and its agents load one. The save
+/// manager applies its repairs, the installed world gives recorded careers, and a match saved in
+/// progress is restored. Returns the manager's name.
+pub(crate) fn load_saved_career(
+    state: &StateManager,
+    saves: &mut SaveManager,
+    save_id: &str,
+    databases_dir: Option<&Path>,
+) -> Result<String, String> {
+    let mut game = saves.load_game(save_id)?;
+    let stats = saves.load_stats_state(save_id)?;
+    super::recorded_careers::adopt_from_installed_world(&mut game, databases_dir);
+    ofm_core::ai_hiring::seed_ai_managers(&mut game);
+    ofm_core::season_context::refresh_game_context(&mut game);
+    let manager = format!("{} {}", game.manager.first_name, game.manager.last_name);
+    install_career(state, game, stats, Some(save_id.to_string()));
+    super::interactive_match::restore_saved_match(state, saves, save_id);
+    Ok(manager)
 }
 
 /// [`install_career`], also returning the revision the installed game was given.

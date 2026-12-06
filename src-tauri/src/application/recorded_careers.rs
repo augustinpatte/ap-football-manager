@@ -46,6 +46,7 @@ pub(crate) fn databases_dir(app_handle: &tauri::AppHandle) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use db::save_manager::SaveManager;
     use domain::manager::Manager;
     use domain::player::{Player, PlayerAttributes, Position};
     use ofm_core::clock::GameClock;
@@ -121,6 +122,35 @@ mod tests {
                 .map(|b| b.spells[0].club_name.as_str()),
             Some("Real")
         );
+    }
+
+    /// Given a save whose real player has no recorded past and an installed world that records
+    /// it,
+    /// When the save is opened as the running career, as the game and its agents open it,
+    /// Then the running career has the past, and the manager is named.
+    #[test]
+    fn opening_a_save_gives_the_running_career_the_recorded_pasts() {
+        let dir = tempfile::tempdir().expect("dir");
+        install(dir.path());
+        let mut saves = SaveManager::init(&dir.path().join("saves")).expect("saves");
+        let id = saves
+            .create_save(&game(&["fm-p-1"]), "career")
+            .expect("save");
+        let state = ofm_core::state::StateManager::new();
+
+        let name = crate::application::career::load_saved_career(
+            &state,
+            &mut saves,
+            &id,
+            Some(&dir.path().join("databases")),
+        )
+        .expect("opens");
+
+        assert_eq!(name, "A B");
+        let past = state
+            .get_game(|g| g.players[0].background.clone())
+            .expect("a running career");
+        assert!(past.is_some());
     }
 
     /// Given a damaged installed world, and a career of generated players only,

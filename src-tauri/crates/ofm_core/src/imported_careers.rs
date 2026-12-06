@@ -3,7 +3,8 @@
 //! A career begun from an imported world before it marked its players as real gave each of them an
 //! invented past: a season at his current club for every past year, with invented figures, and
 //! past awards won with them. [`remove_invented_histories`] takes exactly that away. Seasons this
-//! game played, seasons a world file recorded and generated players' histories are never touched.
+//! game played, seasons a world file recorded, generated players' histories and managers' past
+//! awards (which a career from the current import still generates) are never touched.
 //! [`adopt_recorded_careers`] then gives such a career what a newer import of the same source
 //! actually records.
 
@@ -51,8 +52,12 @@ pub fn remove_invented_histories(game: &mut Game) -> InventedHistoryRemoval {
         .iter_mut()
         .filter(|player| is_imported_person(&player.id))
     {
-        let removed = remove_invented_seasons(&mut player.career, first_season);
-        let reclassified = player.provenance.earlier_career == EarlierCareer::Generated;
+        // A real player still read as `Generated` was saved before the import marked anyone, some
+        // of those before seasons were marked invented at all. The import never gave a real player
+        // a past season, so every one before the career began was generated.
+        let unmarked_import = player.provenance.earlier_career == EarlierCareer::Generated;
+        let removed = remove_invented_seasons(&mut player.career, first_season, unmarked_import);
+        let reclassified = unmarked_import;
         player.provenance.earlier_career = EarlierCareer::Unavailable;
         removal.roster_entries += removed;
         removal.roster_players += usize::from(removed > 0 || reclassified);
@@ -62,7 +67,9 @@ pub fn remove_invented_histories(game: &mut Game) -> InventedHistoryRemoval {
         .iter_mut()
         .filter(|retiree| is_imported_person(&retiree.id))
     {
-        removal.archived_entries += remove_invented_seasons(&mut retiree.career, first_season);
+        // The archive keeps no provenance, so only a marked season is provably invented.
+        removal.archived_entries +=
+            remove_invented_seasons(&mut retiree.career, first_season, false);
     }
     removal.awards = remove_invented_awards(game, first_season);
     removal
@@ -73,9 +80,13 @@ fn career_first_season(game: &Game) -> u32 {
     u32::try_from(game.clock.start_date.year()).unwrap_or(0)
 }
 
-fn remove_invented_seasons(career: &mut Vec<CareerEntry>, first_season: u32) -> usize {
+fn remove_invented_seasons(
+    career: &mut Vec<CareerEntry>,
+    first_season: u32,
+    unmarked_too: bool,
+) -> usize {
     let before = career.len();
-    career.retain(|entry| !(entry.synthetic && entry.season < first_season));
+    career.retain(|entry| !(entry.season < first_season && (entry.synthetic || unmarked_too)));
     before - career.len()
 }
 
@@ -104,14 +115,6 @@ fn remove_invented_awards(game: &mut Game, first_season: u32) -> usize {
                 *winner = None;
                 removed += 1;
             }
-        }
-        if record
-            .manager_of_season
-            .as_ref()
-            .is_some_and(|w| is_imported_person(&w.manager_id))
-        {
-            record.manager_of_season = None;
-            removed += 1;
         }
     }
     game.world_history.season_awards.retain(|record| {
@@ -175,23 +178,14 @@ pub fn adopt_recorded_careers(game: &mut Game, records: Vec<RecordedCareer>) -> 
 mod tests {
     use super::*;
     use crate::clock::GameClock;
+    use crate::test_support::uniform_attributes;
     use chrono::{TimeZone, Utc};
     use domain::career_background::{BackgroundSpell, CareerBackground, StatScope};
     use domain::manager::Manager;
-    use domain::player::{Player, PlayerAttributes, Position};
+    use domain::player::{Player, Position};
     use domain::retired_player::RetiredPlayer;
     use domain::team::Team;
     use domain::world_history::{HistoricalPlayerAwardWinner, HistoricalSeasonAwardsRecord};
-
-    fn attributes() -> PlayerAttributes {
-        serde_json::from_str(
-            r#"{"pace":50,"stamina":50,"strength":50,"agility":50,"passing":50,"shooting":50,
-            "tackling":50,"dribbling":50,"defending":50,"positioning":50,"vision":50,
-            "decisions":50,"composure":50,"aggression":50,"teamwork":50,"leadership":50,
-            "handling":50,"reflexes":50,"aerial":50}"#,
-        )
-        .expect("attributes")
-    }
 
     fn entry(season: u32, synthetic: bool) -> CareerEntry {
         CareerEntry {
@@ -213,7 +207,7 @@ mod tests {
             "1998-12-20".into(),
             "FR".into(),
             Position::Forward,
-            attributes(),
+            uniform_attributes(50),
         );
         player.team_id = Some("fm-c-1".into());
         player.career = career;
@@ -403,6 +397,85 @@ mod tests {
         );
         assert_eq!(removal.awards, 3);
         assert!(removal.changes_save());
+    }
+
+    /// Given a new career from the current imported world, whose real players are marked as having
+    /// no earlier career and whose real managers are given generated past seasons and awards,
+    /// When the history generator runs and the removal then runs, as it does when the save is
+    /// first reopened,
+    /// Then nothing is removed and the save is not rewritten: a new career reopens as it was.
+    #[test]
+    fn a_new_career_from_the_current_world_is_left_exactly_as_generated() {
+        let teams: Vec<Team> = (1..=4)
+            .map(|n| {
+                Team::new(
+                    format!("fm-c-{n}"),
+                    format!("Club {n}"),
+                    format!("C{n}"),
+                    "ES".into(),
+                    "City".into(),
+                    "Ground".into(),
+                    10_000,
+                )
+            })
+            .collect();
+        let mut players = Vec::new();
+        let mut managers = Vec::new();
+        for (n, team) in teams.iter().enumerate() {
+            for k in 0..3 {
+                let mut one = player(&format!("fm-p-{n}{k}"), vec![]);
+                one.team_id = Some(team.id.clone());
+                one.provenance.earlier_career = EarlierCareer::Unavailable;
+                players.push(one);
+            }
+            let mut manager = Manager::new(
+                format!("fm-s-{n}"),
+                "Real".into(),
+                format!("Coach {n}"),
+                "1970-01-01".into(),
+                "ES".into(),
+            );
+            manager.hire(team.id.clone());
+            managers.push(manager);
+        }
+        let mut career = game(players);
+        career.teams = teams;
+        for (team, manager) in career.teams.iter_mut().zip(&managers) {
+            team.manager_id = Some(manager.id.clone());
+        }
+        career.managers.extend(managers);
+        crate::history_generation::generate_past_world_history(&mut career, 2026, 4);
+        assert!(
+            career
+                .world_history
+                .season_awards
+                .iter()
+                .any(|r| r.manager_of_season.is_some()),
+            "the generator gives past manager awards, or this test checks nothing"
+        );
+        let generated = career.world_history.season_awards.clone();
+
+        let removal = remove_invented_histories(&mut career);
+
+        assert_eq!(career.world_history.season_awards, generated);
+        assert!(!removal.changes_save(), "{removal:?}");
+    }
+
+    /// Given a career saved before invented seasons were marked, so a real player's past seasons
+    /// carry no mark and nothing says where his earlier career comes from,
+    /// When the invented history is removed,
+    /// Then his pre-career seasons go, since the import never gave a real player any, and the
+    /// season the game played stays.
+    #[test]
+    fn a_career_saved_before_seasons_were_marked_loses_the_unmarked_past_too() {
+        let mut game = game(vec![player(
+            "fm-p-7",
+            vec![entry(2024, false), entry(2025, false), entry(2026, false)],
+        )]);
+
+        remove_invented_histories(&mut game);
+
+        assert_eq!(game.players[0].career, vec![entry(2026, false)]);
     }
 
     fn record(id: &str, full_name: &str, born: &str, team: &str) -> RecordedCareer {
