@@ -2155,7 +2155,18 @@
       "breached": "Broken: a suitable offer was refused, and he will not discuss a contract for now."
     },
     "suspendedShort": "Suspended",
-    "suspendedTitle": "Suspended — matches still to miss: {{matches}}"
+    "suspendedTitle": "Suspended — matches still to miss: {{matches}}",
+    "background": {
+      "title": "Before this career",
+      "inThisCareer": "In this career",
+      "loan": "Loan",
+      "youth": "Youth",
+      "unnamedClub": "Club name not recorded",
+      "notRecorded": "Not recorded",
+      "leagueOnly": "League matches only, as your imported player database records them. Cups and continental matches are not included.",
+      "allCompetitions": "All competitions, as your imported player database records them.",
+      "endsAfter": "Nothing after {{season}} is recorded."
+    }
   },
   "teamProfile": {
     "clubInfo": "Club Information",
@@ -3675,7 +3686,8 @@
         "writeFailed": "The FM24 world could not be written to the game's data folder. Check the free disk space and permissions.",
         "registryMissing": "The external player registry is not installed. Rebuild the FM24 world to search outside your leagues.",
         "registryBuildFailed": "The external player registry could not be built from world.db.",
-        "registryQueryFailed": "The external player registry could not be read."
+        "registryQueryFailed": "The external player registry could not be read.",
+        "historyInvalid": "The player history file beside your world.db could not be used. Extract it again from your save, or remove it, then rebuild."
       },
       "staff": {
         "badContractLength": "Invalid contract length.",
@@ -5336,11 +5348,20 @@
     "installing": "Building the world…",
     "notInstalled": "The FM24 world is not installed yet. The game builds it from your own world.db file; this takes a few seconds.",
     "chooseSource": "Choose your world.db file",
-    "outdated": "This world was built before the latest economy fixes. Rebuild it from your world.db to play with them.",
+    "outdated": "This world was built by an older version. It may be missing European competitions, recorded player careers and later fixes. Rebuild it from your world.db first.",
     "update": "Update the world",
     "chooseAnother": "Choose another world.db…",
     "localNotice": "Your FM24 data stays on this Mac. It is never included in the app or sent anywhere.",
-    "next": "Continue"
+    "next": "Continue",
+    "outdatedConfirm": {
+      "title": "Start with the old world?",
+      "body": "A career keeps the world it starts from. One started from this old world may have no European competitions and no recorded player careers, and rebuilding the world later will not add the competitions to it.",
+      "startAnyway": "Start with the old world"
+    },
+    "history": {
+      "players": "Players with a recorded career: {{players}}",
+      "none": "No recorded player careers. To add them, put player_history.db beside world.db and rebuild."
+    }
   },
   "about": {
     "title": "About / Open source licences",

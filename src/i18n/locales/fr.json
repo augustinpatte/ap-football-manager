@@ -2155,7 +2155,18 @@
       "breached": "Rompue : une offre convenable a été refusée, et il ne veut plus parler contrat pour l'instant."
     },
     "suspendedShort": "Suspendu",
-    "suspendedTitle": "Suspendu — matchs restant à manquer : {{matches}}"
+    "suspendedTitle": "Suspendu — matchs restant à manquer : {{matches}}",
+    "background": {
+      "title": "Avant cette carrière",
+      "inThisCareer": "Dans cette carrière",
+      "loan": "Prêt",
+      "youth": "Jeunes",
+      "unnamedClub": "Nom du club non renseigné",
+      "notRecorded": "Non renseigné",
+      "leagueOnly": "Matchs de championnat uniquement, tels que les enregistre votre base de joueurs importée. Les coupes et les matchs continentaux ne sont pas comptés.",
+      "allCompetitions": "Toutes compétitions, telles que les enregistre votre base de joueurs importée.",
+      "endsAfter": "Rien n'est enregistré après {{season}}."
+    }
   },
   "teamProfile": {
     "clubInfo": "Informations du Club",
@@ -3675,7 +3686,8 @@
         "writeFailed": "Le monde FM24 n'a pas pu être écrit dans le dossier de données du jeu. Vérifiez l'espace disque et les droits d'accès.",
         "registryMissing": "Le registre externe des joueurs n'est pas installé. Reconstruisez le monde FM24 pour chercher hors de vos championnats.",
         "registryBuildFailed": "Le registre externe des joueurs n'a pas pu être construit à partir de world.db.",
-        "registryQueryFailed": "Le registre externe des joueurs n'a pas pu être lu."
+        "registryQueryFailed": "Le registre externe des joueurs n'a pas pu être lu.",
+        "historyInvalid": "Le fichier d'historique des joueurs placé à côté de votre world.db est inutilisable. Extrayez-le de nouveau depuis votre sauvegarde, ou retirez-le, puis reconstruisez."
       },
       "staff": {
         "badContractLength": "Durée de contrat invalide.",
@@ -5336,11 +5348,20 @@
     "installing": "Construction du monde…",
     "notInstalled": "Le monde FM24 n'est pas encore installé. Le jeu le construit à partir de votre propre fichier world.db ; cela prend quelques secondes.",
     "chooseSource": "Choisissez votre fichier world.db",
-    "outdated": "Ce monde a été construit avant les derniers correctifs économiques. Reconstruisez-le depuis votre world.db pour en profiter.",
+    "outdated": "Ce monde a été construit par une ancienne version. Il peut lui manquer les compétitions européennes, les carrières enregistrées des joueurs et des corrections plus récentes. Reconstruisez-le d'abord à partir de votre world.db.",
     "update": "Mettre à jour le monde",
     "chooseAnother": "Choisir un autre world.db…",
     "localNotice": "Vos données FM24 restent sur ce Mac. Elles ne sont jamais incluses dans l'application ni envoyées ailleurs.",
-    "next": "Continuer"
+    "next": "Continuer",
+    "outdatedConfirm": {
+      "title": "Commencer avec l'ancien monde ?",
+      "body": "Une carrière garde le monde dans lequel elle commence. Lancée depuis cet ancien monde, elle peut n'avoir ni compétitions européennes ni carrières de joueurs enregistrées, et reconstruire le monde plus tard n'y ajoutera pas les compétitions.",
+      "startAnyway": "Commencer avec l'ancien monde"
+    },
+    "history": {
+      "players": "Joueurs avec une carrière enregistrée : {{players}}",
+      "none": "Aucune carrière de joueur enregistrée. Pour les ajouter, placez player_history.db à côté de world.db puis reconstruisez le monde."
+    }
   },
   "about": {
     "title": "À propos / Licences open source",

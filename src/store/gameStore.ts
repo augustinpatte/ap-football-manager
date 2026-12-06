@@ -125,6 +125,8 @@ export type {
   TeamMatchRolesData,
   TeamData,
   PlayerSeasonStats,
+  BackgroundSpellData,
+  CareerBackgroundData,
   CareerEntry,
   PlayerMovementEntry,
   PlayerMovementKind,

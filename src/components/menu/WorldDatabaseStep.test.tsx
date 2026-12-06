@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n, { i18nReady } from "../../i18n";
@@ -153,7 +153,7 @@ describe("WorldDatabaseStep", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("failed its integrity checks");
   });
 
-  /** Given a world installed before the economy fixes, when the step opens, then it says so and offers the update as the main action. */
+  /** Given a world installed by an older version, when the step opens, then it says so and offers the update as the main action. */
   it("flags an outdated world and offers to rebuild it", async () => {
     listWorldDatabases.mockResolvedValue([demo, fm24]);
     getFm24InstallStatus.mockResolvedValue({
@@ -165,7 +165,7 @@ describe("WorldDatabaseStep", () => {
 
     renderStep();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("latest economy fixes");
+    expect(await screen.findByRole("status")).toHaveTextContent("built by an older version");
     expect(screen.getByText("Update the world")).toBeInTheDocument();
     expect(screen.queryByText("Rebuild from world.db")).not.toBeInTheDocument();
   });
@@ -229,5 +229,96 @@ describe("WorldDatabaseStep", () => {
     expect(screen.getByText("Continue")).toBeDisabled();
     finish({});
     await waitFor(() => expect(screen.getByText("Continue")).toBeEnabled());
+  });
+
+  const outdatedStatus = { installed: true, outdated: true, revision: 4, currentRevision: 11 };
+
+  /**
+   * Given the outdated world selected
+   * When the player continues
+   * Then no career starts yet: a dialog says what a career from it would lack, and only the
+   * explicit choice to start anyway hands the old world on.
+   */
+  it("asks before starting a career from an outdated world", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue(outdatedStatus);
+    const onNext = renderStep();
+    await screen.findByText("Update the world");
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Start with the old world?" });
+    expect(dialog).toHaveTextContent("European competitions");
+    expect(onNext).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Start with the old world" }));
+    expect(onNext).toHaveBeenCalledWith({
+      kind: "file",
+      path: "/data/databases/apfm-fm24-2026.json",
+      baseYear: 2026,
+    });
+  });
+
+  /**
+   * Given the dialog about an outdated world
+   * When the player chooses to update
+   * Then the world is rebuilt, the dialog closes and no career starts.
+   */
+  it("rebuilds the world from the dialog without starting a career", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue(outdatedStatus);
+    findFm24WorldSource.mockResolvedValue("/data/world.db");
+    installFm24World.mockResolvedValue({});
+    const onNext = renderStep();
+    await screen.findByText("Update the world");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Update the world" }),
+    );
+
+    await waitFor(() => expect(installFm24World).toHaveBeenCalledWith("/data/world.db"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given an outdated FM24 world but the demo selected
+   * When the player continues
+   * Then the demo starts without a question.
+   */
+  it("asks nothing when the outdated world is not the one selected", async () => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue(outdatedStatus);
+    const onNext = renderStep();
+    await screen.findByText("Update the world");
+    fireEvent.click(screen.getByRole("button", { name: /Demo world/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(onNext).toHaveBeenCalledWith({ kind: "demo" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given a current world with recorded careers, then one without
+   * When the step opens
+   * Then the card says how many players have one, or how to get them.
+   */
+  it.each([
+    [7347, "Players with a recorded career: 7347"],
+    [null, "No recorded player careers"],
+  ])("says what recorded careers the installed world holds (%s)", async (players, text) => {
+    listWorldDatabases.mockResolvedValue([demo, fm24]);
+    getFm24InstallStatus.mockResolvedValue({
+      installed: true,
+      outdated: false,
+      revision: 11,
+      currentRevision: 11,
+      historyPlayers: players,
+    });
+
+    renderStep();
+
+    expect(await screen.findByText(new RegExp(text))).toBeInTheDocument();
   });
 });

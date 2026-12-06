@@ -2155,7 +2155,18 @@
       "breached": "Porušen: vhodná nabídka byla odmítnuta a o smlouvě teď nechce mluvit."
     },
     "suspendedShort": "Suspendován",
-    "suspendedTitle": "Suspendován — zápasy, které ještě vynechá: {{matches}}"
+    "suspendedTitle": "Suspendován — zápasy, které ještě vynechá: {{matches}}",
+    "background": {
+      "title": "Před touto kariérou",
+      "inThisCareer": "V této kariéře",
+      "loan": "Hostování",
+      "youth": "Mládež",
+      "unnamedClub": "Název klubu není zaznamenán",
+      "notRecorded": "Nezaznamenáno",
+      "leagueOnly": "Pouze ligové zápasy tak, jak je eviduje vaše importovaná databáze hráčů. Poháry a evropské zápasy nejsou zahrnuty.",
+      "allCompetitions": "Všechny soutěže tak, jak je eviduje vaše importovaná databáze hráčů.",
+      "endsAfter": "Po sezóně {{season}} není nic zaznamenáno."
+    }
   },
   "teamProfile": {
     "clubInfo": "Informace o klubu",
@@ -3675,7 +3686,8 @@
         "writeFailed": "Svět FM24 se nepodařilo zapsat do datové složky hry. Zkontrolujte volné místo na disku a oprávnění.",
         "registryMissing": "Externí registr hráčů není nainstalován. Znovu sestavte svět FM24, abyste mohli hledat mimo své ligy.",
         "registryBuildFailed": "Externí registr hráčů se nepodařilo sestavit z world.db.",
-        "registryQueryFailed": "Externí registr hráčů se nepodařilo načíst."
+        "registryQueryFailed": "Externí registr hráčů se nepodařilo načíst.",
+        "historyInvalid": "Soubor s historií hráčů vedle vašeho world.db nelze použít. Znovu ho extrahujte z uložené hry, nebo ho odstraňte a svět znovu sestavte."
       },
       "staff": {
         "badContractLength": "Neplatná délka smlouvy.",
@@ -5336,11 +5348,20 @@
     "installing": "Vytváření světa…",
     "notInstalled": "Svět FM24 ještě není nainstalován. Hra jej vytvoří z vašeho souboru world.db; trvá to několik sekund.",
     "chooseSource": "Vyberte svůj soubor world.db",
-    "outdated": "Tento svět byl vytvořen před posledními ekonomickými opravami. Vytvořte jej znovu ze svého world.db.",
+    "outdated": "Tento svět vytvořila starší verze. Mohou v něm chybět evropské poháry, zaznamenané kariéry hráčů a pozdější opravy. Nejprve ho znovu sestavte ze svého world.db.",
     "update": "Aktualizovat svět",
     "chooseAnother": "Vybrat jiný world.db…",
     "localNotice": "Vaše data z FM24 zůstávají v tomto Macu. Nikdy nejsou součástí aplikace ani se nikam neodesílají.",
-    "next": "Pokračovat"
+    "next": "Pokračovat",
+    "outdatedConfirm": {
+      "title": "Začít se starým světem?",
+      "body": "Kariéra si ponechá svět, ve kterém začala. Kariéra z tohoto starého světa nemusí mít evropské poháry ani zaznamenané kariéry hráčů a pozdější přestavba světa do ní soutěže nedoplní.",
+      "startAnyway": "Začít se starým světem"
+    },
+    "history": {
+      "players": "Hráči se zaznamenanou kariérou: {{players}}",
+      "none": "Žádné zaznamenané kariéry hráčů. Chcete-li je přidat, vložte player_history.db vedle world.db a svět znovu sestavte."
+    }
   },
   "about": {
     "title": "O aplikaci / Open source licence",

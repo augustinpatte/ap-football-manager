@@ -35,6 +35,7 @@ export function usePlayerHistory(player: PlayerData, currentDate: string): Playe
   return {
     player_id: playerId,
     career: player.career,
+    background: player.background,
     movement_history: player.movement_history ?? [],
   };
 }

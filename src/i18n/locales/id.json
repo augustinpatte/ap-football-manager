@@ -2155,7 +2155,18 @@
       "breached": "Dilanggar: tawaran layak ditolak, dan untuk sementara ia tidak mau membahas kontrak."
     },
     "suspendedShort": "Diskors",
-    "suspendedTitle": "Diskors — pertandingan yang masih dilewatkan: {{matches}}"
+    "suspendedTitle": "Diskors — pertandingan yang masih dilewatkan: {{matches}}",
+    "background": {
+      "title": "Sebelum karier ini",
+      "inThisCareer": "Dalam karier ini",
+      "loan": "Pinjaman",
+      "youth": "Akademi",
+      "unnamedClub": "Nama klub tidak tercatat",
+      "notRecorded": "Tidak tercatat",
+      "leagueOnly": "Hanya pertandingan liga, sebagaimana dicatat basis data pemain yang Anda impor. Piala dan pertandingan antarklub benua tidak disertakan.",
+      "allCompetitions": "Semua kompetisi, sebagaimana dicatat basis data pemain yang Anda impor.",
+      "endsAfter": "Tidak ada catatan setelah {{season}}."
+    }
   },
   "teamProfile": {
     "clubInfo": "Informasi Klub",
@@ -3675,7 +3686,8 @@
         "writeFailed": "Dunia FM24 tidak dapat ditulis ke folder data game. Periksa ruang disk dan izin akses.",
         "registryMissing": "Registri pemain eksternal belum terpasang. Bangun ulang dunia FM24 untuk mencari di luar liga Anda.",
         "registryBuildFailed": "Registri pemain eksternal tidak dapat dibuat dari world.db.",
-        "registryQueryFailed": "Registri pemain eksternal tidak dapat dibaca."
+        "registryQueryFailed": "Registri pemain eksternal tidak dapat dibaca.",
+        "historyInvalid": "Berkas riwayat pemain di samping world.db tidak dapat digunakan. Ekstrak ulang dari simpanan Anda, atau hapus, lalu bangun ulang."
       },
       "staff": {
         "badContractLength": "Durasi kontrak tidak valid.",
@@ -5336,11 +5348,20 @@
     "installing": "Membangun dunia…",
     "notInstalled": "Dunia FM24 belum dipasang. Game membangunnya dari file world.db Anda sendiri; butuh beberapa detik.",
     "chooseSource": "Pilih file world.db Anda",
-    "outdated": "Dunia ini dibuat sebelum perbaikan ekonomi terbaru. Bangun ulang dari world.db Anda untuk memakainya.",
+    "outdated": "Dunia ini dibuat oleh versi lama. Kompetisi Eropa, karier pemain yang tercatat, dan perbaikan terbaru mungkin tidak ada. Bangun ulang dulu dari world.db Anda.",
     "update": "Perbarui dunia",
     "chooseAnother": "Pilih world.db lain…",
     "localNotice": "Data FM24 Anda tetap di Mac ini. Data itu tidak pernah disertakan dalam aplikasi maupun dikirim ke mana pun.",
-    "next": "Lanjutkan"
+    "next": "Lanjutkan",
+    "outdatedConfirm": {
+      "title": "Mulai dengan dunia lama?",
+      "body": "Karier mempertahankan dunia tempat ia dimulai. Karier dari dunia lama ini mungkin tanpa kompetisi Eropa dan tanpa karier pemain yang tercatat, dan membangun ulang dunia nanti tidak akan menambahkan kompetisinya.",
+      "startAnyway": "Mulai dengan dunia lama"
+    },
+    "history": {
+      "players": "Pemain dengan karier tercatat: {{players}}",
+      "none": "Tidak ada karier pemain yang tercatat. Untuk menambahkannya, letakkan player_history.db di samping world.db lalu bangun ulang."
+    }
   },
   "about": {
     "title": "Tentang / Lisensi sumber terbuka",

@@ -55,6 +55,8 @@ export interface Fm24InstallStatus {
   outdated: boolean;
   revision: number | null;
   currentRevision: number;
+  /** Players the installed world gives a recorded career; absent or null when it has none. */
+  historyPlayers?: number | null;
 }
 
 export function getFm24InstallStatus(): Promise<Fm24InstallStatus> {

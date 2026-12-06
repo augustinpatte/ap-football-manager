@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AlertCircle, ArrowLeft, ChevronRight, Database, Loader2, Shuffle, X } from "lucide-react";
-import { Button } from "../ui";
+import { Button, Dialog } from "../ui";
 import { FM24_WORLD_ID } from "../../lib/product";
 import {
   findFm24WorldSource,
@@ -43,6 +43,7 @@ interface Fm24CardProps {
   selected: boolean;
   installing: boolean;
   outdated: boolean;
+  historyPlayers: number | null;
   error: string | null;
   onSelect: () => void;
   onInstall: () => void;
@@ -54,6 +55,7 @@ function Fm24Card({
   selected,
   installing,
   outdated,
+  historyPlayers,
   error,
   onSelect,
   onInstall,
@@ -133,9 +135,15 @@ function Fm24Card({
               {t("apfmWorld.chooseAnother")}
             </Button>
           </div>
-          {outdated && (
-            <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+          {outdated ? (
+            <p role="status" className="text-xs text-warning">
               {t("apfmWorld.outdated")}
+            </p>
+          ) : (
+            <p className="text-xs text-fg-muted">
+              {historyPlayers
+                ? t("apfmWorld.history.players", { players: historyPlayers })
+                : t("apfmWorld.history.none")}
             </p>
           )}
         </>
@@ -165,12 +173,51 @@ function Fm24Card({
   );
 }
 
+function OutdatedWorldDialog({
+  onClose,
+  onUpdate,
+  onStartAnyway,
+}: {
+  onClose: () => void;
+  onUpdate: () => void;
+  onStartAnyway: () => void;
+}) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const bodyId = useId();
+  return (
+    <Dialog
+      labelledBy={titleId}
+      describedBy={bodyId}
+      onClose={onClose}
+      className="w-full max-w-md rounded-xl p-5 flex flex-col gap-3"
+    >
+      <h3 id={titleId} className="text-heading font-heading font-bold uppercase text-fg">
+        {t("apfmWorld.outdatedConfirm.title")}
+      </h3>
+      <p id={bodyId} className="text-body text-fg-muted">
+        {t("apfmWorld.outdatedConfirm.body")}
+      </p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={onStartAnyway}>
+          {t("apfmWorld.outdatedConfirm.startAnyway")}
+        </Button>
+        <Button variant="primary" size="sm" onClick={onUpdate}>
+          {t("apfmWorld.update")}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldDatabaseStepProps) {
   const { t } = useTranslation();
   const [worlds, setWorlds] = useState<WorldDatabaseInfo[] | null>(null);
   const [selectedId, setSelectedId] = useState<string>(DEMO_ID);
   const [installing, setInstalling] = useState(false);
   const [outdated, setOutdated] = useState(false);
+  const [historyPlayers, setHistoryPlayers] = useState<number | null>(null);
+  const [confirmingOutdated, setConfirmingOutdated] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async (): Promise<WorldDatabaseInfo[]> => {
@@ -178,9 +225,12 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
       const found = await listWorldDatabases();
       setWorlds(found);
       try {
-        setOutdated((await getFm24InstallStatus()).outdated);
+        const status = await getFm24InstallStatus();
+        setOutdated(status.outdated);
+        setHistoryPlayers(status.historyPlayers ?? null);
       } catch {
         setOutdated(false);
+        setHistoryPlayers(null);
       }
       return found;
     } catch (failure) {
@@ -228,13 +278,22 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
     }
   };
 
-  const handleNext = () => {
-    const chosen = (worlds ?? []).find((world) => world.id === selectedId);
+  const startFrom = (chosen: WorldDatabaseInfo | undefined) => {
     if (!chosen || chosen.id === DEMO_ID) {
       onNext({ kind: "demo" });
       return;
     }
     onNext({ kind: "file", path: chosen.path, baseYear: chosen.base_year });
+  };
+
+  const handleNext = () => {
+    const chosen = (worlds ?? []).find((world) => world.id === selectedId);
+    // A career keeps the world it starts from for good, so an old one is chosen knowingly.
+    if (outdated && chosen && chosen.id === fm24?.id) {
+      setConfirmingOutdated(true);
+      return;
+    }
+    startFrom(chosen);
   };
 
   return (
@@ -268,6 +327,7 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
             selected={fm24 !== null && selectedId === fm24.id}
             installing={installing}
             outdated={outdated}
+            historyPlayers={historyPlayers}
             error={error}
             onSelect={() => fm24 && setSelectedId(fm24.id)}
             onInstall={() => void handleInstall()}
@@ -320,6 +380,20 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
             </span>
           </button>
         </>
+      )}
+
+      {confirmingOutdated && (
+        <OutdatedWorldDialog
+          onClose={() => setConfirmingOutdated(false)}
+          onUpdate={() => {
+            setConfirmingOutdated(false);
+            void handleInstall();
+          }}
+          onStartAnyway={() => {
+            setConfirmingOutdated(false);
+            startFrom(fm24 ?? undefined);
+          }}
+        />
       )}
 
       <div className="flex justify-between gap-3 mt-2">

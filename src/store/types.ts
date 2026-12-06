@@ -370,6 +370,8 @@ export interface PlayerMediaData {
 
 export interface PlayerData {
   provenance?: PlayerProvenanceData;
+  /** A real player's recorded past. Left off the whole game state; a profile fetches it. */
+  background?: CareerBackgroundData | null;
   /**
    * What `market_value` was last set against, for the season's revaluation. Backend bookkeeping the
    * screens never read; kept loosely typed so a change of its shape is not a frontend change.
@@ -513,6 +515,27 @@ export type LoanTermsSource = "unrecorded" | "agreed" | "sourced" | "estimated";
 
 /** `unavailable`: a real player the data has no earlier career for; none is shown or invented. */
 export type EarlierCareerData = "generated" | "unavailable";
+
+/** One spell at one club in one season, as an imported source records it before this career. */
+export interface BackgroundSpellData {
+  /** The first calendar year of the season: 2017 for 2017/18. */
+  season: number;
+  /** Empty when the source holds no name for the club. */
+  club_name: string;
+  team_id?: string | null;
+  loan?: boolean;
+  youth?: boolean;
+  /** Absent when the source does not record the count: unknown, not zero. */
+  appearances?: number | null;
+  goals?: number | null;
+  assists?: number | null;
+}
+
+export interface CareerBackgroundData {
+  /** Which matches the counts cover. */
+  scope: "league" | "all_competitions";
+  spells: BackgroundSpellData[];
+}
 
 export interface PlayerProvenanceData {
   earlier_career?: EarlierCareerData;

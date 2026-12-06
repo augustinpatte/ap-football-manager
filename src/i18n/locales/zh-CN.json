@@ -2155,7 +2155,18 @@
       "breached": "已违背：合适的报价被拒绝，他目前不愿谈合同。"
     },
     "suspendedShort": "停赛",
-    "suspendedTitle": "停赛 — 还需缺席的比赛场次：{{matches}}"
+    "suspendedTitle": "停赛 — 还需缺席的比赛场次：{{matches}}",
+    "background": {
+      "title": "本次生涯之前",
+      "inThisCareer": "本次生涯中",
+      "loan": "租借",
+      "youth": "青年队",
+      "unnamedClub": "俱乐部名称未记录",
+      "notRecorded": "未记录",
+      "leagueOnly": "仅联赛场次，以你导入的球员数据库记录为准，不含杯赛和洲际比赛。",
+      "allCompetitions": "所有赛事，以你导入的球员数据库记录为准。",
+      "endsAfter": "{{season}} 之后没有记录。"
+    }
   },
   "teamProfile": {
     "clubInfo": "俱乐部信息",
@@ -3675,7 +3686,8 @@
         "writeFailed": "无法将 FM24 世界写入游戏数据文件夹。请检查磁盘空间和权限。",
         "registryMissing": "外部球员注册表尚未安装。请重新构建 FM24 世界，以便在你的联赛之外搜索。",
         "registryBuildFailed": "无法从 world.db 构建外部球员注册表。",
-        "registryQueryFailed": "无法读取外部球员注册表。"
+        "registryQueryFailed": "无法读取外部球员注册表。",
+        "historyInvalid": "无法使用 world.db 旁边的球员历史文件。请从存档中重新提取，或删除该文件后重新生成。"
       },
       "staff": {
         "badContractLength": "合同期限无效。",
@@ -5336,11 +5348,20 @@
     "installing": "正在构建世界…",
     "notInstalled": "尚未安装 FM24 世界。游戏会用你自己的 world.db 文件构建它，只需几秒钟。",
     "chooseSource": "选择你的 world.db 文件",
-    "outdated": "此世界是在最新经济修正之前构建的。请从你的 world.db 重新构建以应用修正。",
+    "outdated": "此世界由旧版本生成，可能缺少欧洲赛事、球员的历史生涯记录以及后续修复。请先用你的 world.db 重新生成。",
     "update": "更新世界",
     "chooseAnother": "选择其他 world.db…",
     "localNotice": "你的 FM24 数据保留在这台 Mac 上，绝不会包含在应用中，也不会发送到任何地方。",
-    "next": "继续"
+    "next": "继续",
+    "outdatedConfirm": {
+      "title": "使用旧世界开始？",
+      "body": "生涯会一直使用开始时的世界。用这个旧世界开始的生涯可能没有欧洲赛事，也没有球员历史生涯记录，之后重新生成世界也不会为它补上赛事。",
+      "startAnyway": "使用旧世界开始"
+    },
+    "history": {
+      "players": "有历史生涯记录的球员：{{players}}",
+      "none": "没有球员历史生涯记录。如需添加，请将 player_history.db 放在 world.db 旁边并重新生成。"
+    }
   },
   "about": {
     "title": "关于 / 开源许可",

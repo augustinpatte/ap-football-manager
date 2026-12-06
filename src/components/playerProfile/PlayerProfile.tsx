@@ -380,6 +380,8 @@ export default function PlayerProfile({
         <PlayerProfileCareerHistoryCard
           career={history.career}
           earlierCareer={player.provenance?.earlier_career}
+          background={history.background}
+          careerStartYear={new Date(gameState.clock.start_date).getUTCFullYear()}
           t={t}
         />
 

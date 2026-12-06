@@ -1,11 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 
-import type { CareerEntry, PlayerMovementEntry } from "../store/types";
+import type { CareerBackgroundData, CareerEntry, PlayerMovementEntry } from "../store/types";
 
 /** What the game state leaves off every player: one profile loads its own. */
 export interface PlayerHistory {
   player_id: string;
   career: CareerEntry[];
+  background?: CareerBackgroundData | null;
   movement_history: PlayerMovementEntry[];
 }
 

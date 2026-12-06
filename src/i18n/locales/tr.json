@@ -2155,7 +2155,18 @@
       "breached": "Bozuldu: uygun bir teklif reddedildi ve şimdilik sözleşme konuşmak istemiyor."
     },
     "suspendedShort": "Cezalı",
-    "suspendedTitle": "Cezalı — kaçıracağı maç sayısı: {{matches}}"
+    "suspendedTitle": "Cezalı — kaçıracağı maç sayısı: {{matches}}",
+    "background": {
+      "title": "Bu kariyerden önce",
+      "inThisCareer": "Bu kariyerde",
+      "loan": "Kiralık",
+      "youth": "Altyapı",
+      "unnamedClub": "Kulüp adı kayıtlı değil",
+      "notRecorded": "Kayıtlı değil",
+      "leagueOnly": "Yalnızca lig maçları, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kupa ve kıta maçları dahil değildir.",
+      "allCompetitions": "Tüm turnuvalar, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi.",
+      "endsAfter": "{{season}} sezonundan sonrası kayıtlı değil."
+    }
   },
   "teamProfile": {
     "clubInfo": "Kulüp Bilgisi",
@@ -3675,7 +3686,8 @@
         "writeFailed": "FM24 dünyası oyunun veri klasörüne yazılamadı. Disk alanını ve izinleri kontrol et.",
         "registryMissing": "Harici oyuncu kaydı yüklü değil. Liglerinizin dışında arama yapmak için FM24 dünyasını yeniden oluşturun.",
         "registryBuildFailed": "Harici oyuncu kaydı world.db'den oluşturulamadı.",
-        "registryQueryFailed": "Harici oyuncu kaydı okunamadı."
+        "registryQueryFailed": "Harici oyuncu kaydı okunamadı.",
+        "historyInvalid": "world.db yanındaki oyuncu geçmişi dosyası kullanılamadı. Kayıt dosyanızdan yeniden çıkarın ya da kaldırıp yeniden oluşturun."
       },
       "staff": {
         "badContractLength": "Geçersiz sözleşme süresi.",
@@ -5336,11 +5348,20 @@
     "installing": "Dünya oluşturuluyor…",
     "notInstalled": "FM24 dünyası henüz yüklenmedi. Oyun onu kendi world.db dosyandan oluşturur; birkaç saniye sürer.",
     "chooseSource": "world.db dosyanı seç",
-    "outdated": "Bu dünya son ekonomi düzeltmelerinden önce oluşturuldu. Onlardan yararlanmak için world.db dosyandan yeniden oluştur.",
+    "outdated": "Bu dünya eski bir sürümle oluşturuldu. Avrupa kupaları, oyuncuların kayıtlı kariyerleri ve sonraki düzeltmeler eksik olabilir. Önce world.db dosyanızdan yeniden oluşturun.",
     "update": "Dünyayı güncelle",
     "chooseAnother": "Başka bir world.db seç…",
     "localNotice": "FM24 verilerin bu Mac'te kalır. Uygulamaya asla dahil edilmez ve hiçbir yere gönderilmez.",
-    "next": "Devam"
+    "next": "Devam",
+    "outdatedConfirm": {
+      "title": "Eski dünyayla başlansın mı?",
+      "body": "Bir kariyer başladığı dünyayı korur. Bu eski dünyadan başlatılan kariyerde Avrupa kupaları ve kayıtlı oyuncu kariyerleri olmayabilir; dünyayı sonradan yeniden oluşturmak turnuvaları ona eklemez.",
+      "startAnyway": "Eski dünyayla başla"
+    },
+    "history": {
+      "players": "Kayıtlı kariyeri olan oyuncu: {{players}}",
+      "none": "Kayıtlı oyuncu kariyeri yok. Eklemek için player_history.db dosyasını world.db yanına koyup yeniden oluşturun."
+    }
   },
   "about": {
     "title": "Hakkında / Açık kaynak lisansları",
