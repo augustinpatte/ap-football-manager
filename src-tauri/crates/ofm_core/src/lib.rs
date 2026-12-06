@@ -52,6 +52,7 @@ pub mod generator;
 pub mod group_stage;
 pub mod hall_of_fame;
 pub mod history_generation;
+pub mod imported_careers;
 pub mod inbox;
 pub mod inbox_archive;
 pub mod interactive_match;

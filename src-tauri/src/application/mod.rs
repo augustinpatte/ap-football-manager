@@ -8,6 +8,7 @@ pub mod live_session;
 #[cfg(test)]
 mod playable_journey;
 pub mod press_conference;
+pub(crate) mod recorded_careers;
 pub mod saving;
 pub mod team_talk;
 pub mod time_advancement;

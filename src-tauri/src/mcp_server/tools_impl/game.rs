@@ -166,6 +166,11 @@ pub fn game_load_save(ctx: Arc<McpContext>, save_id: String) -> Result<SaveLoade
         .map_err(|_| crate::SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?;
     let mut game = sm.load_game(&save_id)?;
     let stats_state = sm.load_stats_state(&save_id)?;
+    let databases = crate::application::recorded_careers::databases_dir(&ctx.app_handle);
+    crate::application::recorded_careers::adopt_from_installed_world(
+        &mut game,
+        databases.as_deref(),
+    );
     ofm_core::ai_hiring::seed_ai_managers(&mut game);
     ofm_core::season_context::refresh_game_context(&mut game);
 

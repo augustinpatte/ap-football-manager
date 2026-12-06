@@ -317,6 +317,7 @@ pub async fn delete_save(
 
 #[tauri::command]
 pub async fn load_game(
+    app_handle: tauri::AppHandle,
     state: State<'_, Arc<StateManager>>,
     sm_state: State<'_, Arc<SaveManagerState>>,
     save_id: String,
@@ -325,6 +326,11 @@ pub async fn load_game(
     let mut sm = map_save_manager_lock_error(sm_state.0.lock())?;
     let mut game = sm.load_game(&save_id)?;
     let stats_state = sm.load_stats_state(&save_id)?;
+    let databases = crate::application::recorded_careers::databases_dir(&app_handle);
+    crate::application::recorded_careers::adopt_from_installed_world(
+        &mut game,
+        databases.as_deref(),
+    );
     ofm_core::ai_hiring::seed_ai_managers(&mut game);
     ofm_core::season_context::refresh_game_context(&mut game);
 
