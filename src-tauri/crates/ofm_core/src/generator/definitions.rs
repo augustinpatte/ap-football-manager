@@ -399,6 +399,37 @@ pub struct WorldDataMetadata {
     /// carried on the same scale for as long as it lasts. Absent for a generated world.
     #[serde(default, skip_serializing_if = "scale_is_native")]
     pub value_scale: crate::value_scale::ValueScale,
+    /// What an importer built this world from, so an installed world can be told from the one a
+    /// newer importer or a newer source would build. Absent for any other world.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<WorldBuildInfo>,
+}
+
+/// The inputs of an imported world.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WorldBuildInfo {
+    pub importer_revision: u32,
+    /// SHA-256 of the source database the world was built from.
+    pub source_sha256: String,
+    /// SHA-256 of the game save that database was extracted from, when it records it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_save_sha256: Option<String>,
+    /// SHA-256 of the authored competition data (entrants of the European competitions).
+    pub competition_data_sha256: String,
+    /// The recorded careers imported with it; `None` when the world was built without any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<WorldHistoryInfo>,
+}
+
+/// The coverage of the recorded careers a world carries.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WorldHistoryInfo {
+    pub format_version: u32,
+    /// SHA-256 of the history file.
+    pub sha256: String,
+    pub producer: String,
+    /// Players of the world given a recorded career.
+    pub players: usize,
 }
 
 fn scale_is_native(scale: &crate::value_scale::ValueScale) -> bool {
@@ -414,6 +445,7 @@ impl Default for WorldDataMetadata {
             base_year: None,
             snapshot_date: None,
             value_scale: crate::value_scale::ValueScale::native(),
+            build: None,
         }
     }
 }

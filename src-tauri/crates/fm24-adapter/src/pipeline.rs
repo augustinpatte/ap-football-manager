@@ -18,6 +18,7 @@ use crate::free_agents::{self, FreeAgentPlan, PoolStats};
 use crate::generated_squads::{
     calibrate_generated_players, is_imported, reprice_generated_players, trim_generated_players,
 };
+use crate::history::{self, HistoryContext, HistoryReport};
 use crate::ids;
 use crate::journal::Journal;
 use crate::passes::{apply_provenance, apply_valuation, fit_world_value_scale};
@@ -29,8 +30,9 @@ use crate::staff;
 use domain::manager::Manager;
 use domain::player::{Position, SquadRole};
 use ofm_core::generator::{
-    DefinitionSources, PlayerDef, TeamColorsDef, TeamDef, WorldData, WorldDataKind, WorldMetaDef,
-    build_world_from_package_seeded, load_world_package, validate_package,
+    DefinitionSources, PlayerDef, TeamColorsDef, TeamDef, WorldBuildInfo, WorldData, WorldDataKind,
+    WorldHistoryInfo, WorldMetaDef, build_world_from_package_seeded, load_world_package,
+    validate_package,
 };
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -107,6 +109,8 @@ pub struct Run {
     pub package_dir: PathBuf,
     pub package_errors: Vec<String>,
     pub world: WorldData,
+    /// What the history file gave the world; `None` when there is no file beside world.db.
+    pub history: Option<HistoryReport>,
     pub journal: Journal,
     pub mapping: Vec<MappingRow>,
     pub finance: Vec<FinanceRecord>,
@@ -523,6 +527,21 @@ pub fn run(world_db: &Path, package_dir: &Path, cfg: &Config) -> Result<Run> {
         &players,
         &mut journal,
     );
+    let history = recorded_careers(
+        &mut world,
+        &source,
+        world_db,
+        &source_sha256_before,
+        cfg,
+        &mut journal,
+    )?;
+    world.metadata.build = Some(WorldBuildInfo {
+        importer_revision: crate::install::WORLD_REVISION,
+        source_sha256: source_sha256_before.clone(),
+        source_save_sha256: Some(schema.source_sha256.clone()),
+        competition_data_sha256: crate::europe::data_sha256(),
+        history: history.as_ref().map(|(info, _)| info.clone()),
+    });
     let (removed, promoted_academy_players) = if cfg.squad.trim_generated_to_floor {
         trim_generated_players(
             &mut world,
@@ -575,6 +594,7 @@ pub fn run(world_db: &Path, package_dir: &Path, cfg: &Config) -> Result<Run> {
         package_dir: package_dir.to_path_buf(),
         package_errors,
         world,
+        history: history.map(|(_, report)| report),
         journal,
         mapping,
         finance: finance_records,
@@ -592,6 +612,38 @@ pub fn run(world_db: &Path, package_dir: &Path, cfg: &Config) -> Result<Run> {
             generated_clubs,
         }),
     })
+}
+
+/// Attaches the recorded careers of the history file beside `world.db`, when there is one. A file
+/// that is present and cannot be used stops the import: a world silently without the careers the
+/// player asked for would look like a world whose source has none.
+fn recorded_careers(
+    world: &mut WorldData,
+    source: &Source,
+    world_db: &Path,
+    world_db_sha256: &str,
+    cfg: &Config,
+    journal: &mut Journal,
+) -> Result<Option<(WorldHistoryInfo, HistoryReport)>> {
+    let path = world_db.with_file_name(history::HISTORY_FILE_NAME);
+    if !path.is_file() {
+        journal.info(
+            "history.absent",
+            "world",
+            "no history file beside world.db: no player has a recorded earlier career".to_string(),
+        );
+        return Ok(None);
+    }
+    let context = HistoryContext {
+        world_db_sha256: world_db_sha256.to_string(),
+        club_ids_by_save_ref: source.club_ids_by_save_ref()?,
+        // The career opens during the base year: the season begun the year before is the last
+        // one that can be over.
+        cutoff_season: u32::try_from(cfg.world.base_year - 1).unwrap_or(0),
+    };
+    let (info, report) = history::apply_history(world, &path, &context)?;
+    journal.info("history.applied", "world", format!("{report:?}"));
+    Ok(Some((info, report)))
 }
 
 fn describe_package_error(error: &ofm_core::generator::package::PackageError) -> String {

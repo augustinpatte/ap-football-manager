@@ -18,6 +18,7 @@ pub mod europe;
 pub mod finance;
 pub mod free_agents;
 pub mod generated_squads;
+pub mod history;
 pub mod ids;
 pub mod install;
 pub mod journal;

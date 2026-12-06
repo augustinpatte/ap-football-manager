@@ -19,6 +19,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const EUROPE_CSV: &str = include_str!("../config/europe_2026_27.csv");
 
+/// SHA-256 of the authored entrants of the European competitions built into this importer.
+pub(crate) fn data_sha256() -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(Sha256::digest(EUROPE_CSV.as_bytes()))
+}
+
 /// Clubs per European competition's league phase (the engine's own constant).
 pub const FIELD_SIZE: usize = domain::league_phase::LEAGUE_PHASE_FIELD_SIZE;
 

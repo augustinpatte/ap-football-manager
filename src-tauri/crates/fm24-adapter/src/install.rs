@@ -6,6 +6,7 @@
 //! machine from the player's data.
 
 use crate::{Config, Result, checks, pipeline, report};
+use domain::career_background::RecordedCareer;
 use std::path::{Path, PathBuf};
 
 /// Which generation of the world an installation builds. Raise it whenever a correction changes the
@@ -34,7 +35,10 @@ use std::path::{Path, PathBuf};
 /// clubs, the UEFA league phases and their berth rules. A world installed under revision 9 has no
 /// Europe at all, so it must not be reported current: it is offered for regeneration and never
 /// replaced without an explicit install.
-pub const WORLD_REVISION: u32 = 10;
+/// Revision 11 (DATA17): a history file beside world.db gives real players their recorded careers,
+/// and the world records what it was built from. A career already saved receives the recorded
+/// careers from an installed world of this revision when it is opened.
+pub const WORLD_REVISION: u32 = 11;
 
 /// What an installation produced, in the terms the world screen shows.
 #[derive(Debug, Clone)]
@@ -54,6 +58,9 @@ pub struct InstallStatus {
     pub revision: Option<u32>,
     pub current_revision: u32,
     pub outdated: bool,
+    /// Players the installed world gives a recorded career; `None` when it was built without a
+    /// history file, or by a version that did not record it.
+    pub history_players: Option<u32>,
 }
 
 /// The marker lives beside `databases/`, never inside it: the world listing reads every file there.
@@ -67,17 +74,54 @@ fn marker_path(databases_dir: &Path) -> PathBuf {
 pub fn install_status(databases_dir: &Path) -> InstallStatus {
     let world = databases_dir.join(format!("{}.json", Config::default_config().world.id));
     let installed = world.is_file();
-    let revision = std::fs::read_to_string(marker_path(databases_dir))
+    let marker = std::fs::read_to_string(marker_path(databases_dir))
         .ok()
-        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .and_then(|marker| marker["revision"].as_u64())
-        .and_then(|revision| u32::try_from(revision).ok());
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+    let number = |key: &str| {
+        marker
+            .as_ref()
+            .and_then(|marker| marker[key].as_u64())
+            .and_then(|value| u32::try_from(value).ok())
+    };
+    let revision = number("revision");
     InstallStatus {
         installed,
         revision,
         current_revision: WORLD_REVISION,
         outdated: installed && revision.is_none_or(|found| found < WORLD_REVISION),
+        history_players: number("historyPlayers"),
     }
+}
+
+/// The refusal the install screen shows for a failed run: a history file problem is named, since
+/// the player can fix it (extract it again, or remove it).
+fn refusal_key(error: &str) -> &'static str {
+    if error.starts_with(crate::history::HISTORY_ERROR_PREFIX) {
+        "be.error.fm24.historyInvalid"
+    } else {
+        "be.error.fm24.importFailed"
+    }
+}
+
+/// The recorded careers of the installed world, with what identifies each player. Empty without
+/// reading the world file when its marker records none.
+pub fn recorded_careers(databases_dir: &Path) -> Result<Vec<RecordedCareer>> {
+    if install_status(databases_dir).history_players.unwrap_or(0) == 0 {
+        return Ok(Vec::new());
+    }
+    #[derive(serde::Deserialize)]
+    struct World {
+        players: Vec<RecordedCareer>,
+    }
+    let path = databases_dir.join(format!("{}.json", Config::default_config().world.id));
+    let file = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let world: World = serde_json::from_reader(std::io::BufReader::new(file))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(world
+        .players
+        .into_iter()
+        .filter(|player| player.background.is_some())
+        .collect())
 }
 
 /// Builds the world from `world_db` and installs it as `<databases_dir>/<world id>.json`.
@@ -94,7 +138,7 @@ pub fn install_world(world_db: &Path, work_dir: &Path, databases_dir: &Path) -> 
     // The package directory is rebuilt by the pipeline; start clean so a previous run cannot leak in.
     let _ = std::fs::remove_dir_all(work_dir);
     let run = pipeline::run(world_db, &work_dir.join("package"), &cfg)
-        .map_err(|_| "be.error.fm24.importFailed".to_string())?;
+        .map_err(|error| refusal_key(&error).to_string())?;
     let results = checks::run_checks(&run);
     if results.iter().any(|c| c.blocking && !c.ok) {
         return Err("be.error.fm24.checksFailed".to_string());
@@ -107,7 +151,11 @@ pub fn install_world(world_db: &Path, work_dir: &Path, databases_dir: &Path) -> 
     std::fs::copy(&written.world_path, &staging)
         .and_then(|_| std::fs::rename(&staging, &destination))
         .map_err(|_| "be.error.fm24.writeFailed".to_string())?;
-    let marker = serde_json::json!({ "revision": WORLD_REVISION, "sha256": written.world_sha256 });
+    let marker = serde_json::json!({
+        "revision": WORLD_REVISION,
+        "sha256": written.world_sha256,
+        "historyPlayers": run.history.as_ref().map(|report| report.players_applied),
+    });
     std::fs::write(marker_path(databases_dir), marker.to_string())
         .map_err(|_| "be.error.fm24.writeFailed".to_string())?;
     Ok(Installed {
@@ -223,6 +271,95 @@ mod tests {
         )
         .unwrap();
         assert!(!install_status(&databases).outdated);
+    }
+
+    /// Given a world installed under revision 10, which carries no recorded careers
+    /// When the status is read
+    /// Then it is outdated and reports no history coverage; a current marker reports the coverage
+    ///      it records
+    #[test]
+    fn a_world_installed_under_revision_10_is_outdated_and_the_marker_reports_history_coverage() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let databases = dir.path().join("databases");
+        std::fs::create_dir_all(&databases).unwrap();
+        let id = Config::default_config().world.id;
+        std::fs::write(databases.join(format!("{id}.json")), "world of revision 10").unwrap();
+        std::fs::write(marker_path(&databases), "{\"revision\":10}").unwrap();
+
+        let old = install_status(&databases);
+
+        assert!(old.outdated);
+        assert_eq!((old.revision, old.history_players), (Some(10), None));
+
+        std::fs::write(
+            marker_path(&databases),
+            format!("{{\"revision\":{WORLD_REVISION},\"historyPlayers\":0}}"),
+        )
+        .unwrap();
+        let current = install_status(&databases);
+        assert!(!current.outdated);
+        assert_eq!(current.history_players, Some(0));
+    }
+
+    /// Given a run that failed on the history file, and one that failed on anything else
+    /// When the install refusal is chosen
+    /// Then the first names the history file and the second the import
+    #[test]
+    fn a_history_file_failure_has_its_own_refusal() {
+        let history = format!(
+            "{}built for another world.db",
+            crate::history::HISTORY_ERROR_PREFIX
+        );
+
+        assert_eq!(refusal_key(&history), "be.error.fm24.historyInvalid");
+        assert_eq!(refusal_key("no such table"), "be.error.fm24.importFailed");
+    }
+
+    /// Given an installed world whose marker records imported careers
+    /// When its recorded careers are read
+    /// Then each player who has one is returned with what identifies him, and nobody else; a
+    ///      marker without careers reads nothing, and a damaged world is an error
+    #[test]
+    fn the_recorded_careers_of_the_installed_world_are_read_only_when_it_has_them() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let databases = dir.path().join("databases");
+        std::fs::create_dir_all(&databases).unwrap();
+        let id = Config::default_config().world.id;
+        let world = databases.join(format!("{id}.json"));
+        std::fs::write(
+            &world,
+            r#"{"name":"w","players":[
+              {"id":"fm-p-1","full_name":"A","date_of_birth":"2000-01-01","ovr":80,
+               "background":{"scope":"league","spells":[{"season":2024,"club_name":"C"}]}},
+              {"id":"fm-p-2","full_name":"B","date_of_birth":"2001-01-01"}]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            marker_path(&databases),
+            "{\"revision\":11,\"historyPlayers\":1}",
+        )
+        .unwrap();
+
+        let read = recorded_careers(&databases).expect("read");
+
+        assert_eq!(read.len(), 1);
+        assert_eq!(
+            (read[0].id.as_str(), read[0].full_name.as_str()),
+            ("fm-p-1", "A")
+        );
+        assert_eq!(read[0].background.as_ref().map(|b| b.spells.len()), Some(1));
+
+        std::fs::write(&world, "not json").unwrap();
+        assert!(recorded_careers(&databases).is_err());
+        std::fs::write(
+            marker_path(&databases),
+            "{\"revision\":11,\"historyPlayers\":null}",
+        )
+        .unwrap();
+        assert_eq!(
+            recorded_careers(&databases).expect("nothing to read"),
+            vec![]
+        );
     }
 
     /// Given a source that is not a database

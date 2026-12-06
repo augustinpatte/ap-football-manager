@@ -360,6 +360,20 @@ impl Source {
             .map_err(|e| format!("import_run: {e}"))
     }
 
+    /// The save's own club references (`club.save_ref`) to world.db club ids. Only a history file
+    /// refers to clubs this way.
+    pub fn club_ids_by_save_ref(&self) -> Result<BTreeMap<i64, i64>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT save_ref, id FROM club WHERE save_ref IS NOT NULL ORDER BY id")
+            .map_err(|e| format!("club.save_ref: {e}"))?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<rusqlite::Result<_>>()
+            .map_err(|e| e.to_string())
+    }
+
     /// (competition, club) pairs of the perimeter: clubs of the playable or simulated leagues in
     /// `season`, as recorded by the save. Sorted by competition then club id.
     pub fn perimeter(&self, season: i64) -> Result<Vec<(i64, i64)>> {

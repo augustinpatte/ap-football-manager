@@ -32,6 +32,8 @@ pub struct Fm24InstallStatus {
     pub outdated: bool,
     pub revision: Option<u32>,
     pub current_revision: u32,
+    /// Players the installed world gives a recorded career; `None` when it has no history file.
+    pub history_players: Option<u32>,
 }
 
 /// Is the FM24 world installed, and is it the current generation (else the screen offers to rebuild)?
@@ -47,6 +49,7 @@ pub fn get_fm24_install_status(app_handle: tauri::AppHandle) -> Result<Fm24Insta
         outdated: status.outdated,
         revision: status.revision,
         current_revision: status.current_revision,
+        history_players: status.history_players,
     })
 }
 

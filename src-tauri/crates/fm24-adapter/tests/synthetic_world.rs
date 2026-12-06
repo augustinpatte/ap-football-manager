@@ -18,7 +18,8 @@ CREATE TABLE competition_target (competition_key TEXT PRIMARY KEY, level INTEGER
 CREATE TABLE competition_rule (competition_key TEXT, rule_key TEXT, value TEXT, status TEXT);
 CREATE TABLE competition_season (id INTEGER PRIMARY KEY, competition_id INTEGER, season INTEGER);
 CREATE TABLE competition_season_team (competition_season_id INTEGER, team_id INTEGER);
-CREATE TABLE club (id INTEGER PRIMARY KEY, fm_uid INTEGER, name TEXT, short_name TEXT, nation_id INTEGER, reputation INTEGER);
+CREATE TABLE club (id INTEGER PRIMARY KEY, fm_uid INTEGER, name TEXT, short_name TEXT, nation_id INTEGER, reputation INTEGER,
+  save_ref INTEGER);
 CREATE TABLE club_colours (club_id INTEGER PRIMARY KEY, primary_rgb TEXT, secondary_rgb TEXT, source TEXT);
 CREATE TABLE club_finance_start (club_id INTEGER PRIMARY KEY, tv_gbp INTEGER, other_revenue_gbp INTEGER, wage_bill_gbp_week INTEGER,
   other_costs_gbp INTEGER, wage_budget_gbp_week INTEGER, transfer_budget_gbp INTEGER, balance_gbp INTEGER, source TEXT);
@@ -99,7 +100,7 @@ fn build_db(path: &Path) {
         (466, "AS Monaco", "Monaco", 6000),
     ] {
         conn.execute(
-            "INSERT INTO club VALUES (?,?,?,?,1,?)",
+            "INSERT INTO club VALUES (?1,?2,?3,?4,1,?5,?1 + 40)",
             params![club, club + 1000, name, short, rep],
         )
         .unwrap();
@@ -134,7 +135,7 @@ fn build_db(path: &Path) {
         .unwrap();
     }
     conn.execute(
-        "INSERT INTO club VALUES (7777,8777,'Outside FC','Outside',1,2000)",
+        "INSERT INTO club VALUES (7777,8777,'Outside FC','Outside',1,2000,7817)",
         [],
     )
     .unwrap();
@@ -773,5 +774,118 @@ fn the_academy_and_loan_check_fails_for_each_incoherence_it_guards() {
     assert!(
         blocking && !ok && text.contains("still in his owner's lineup"),
         "{text}"
+    );
+}
+
+/// A history file for the synthetic world: player 1000 played for Monaco (save reference 506) on
+/// loan in 2024/25, and at an outside club before that.
+fn write_history(dir: &Path, world_db_sha256: &str) {
+    let db = Connection::open(dir.join(fm24_adapter::history::HISTORY_FILE_NAME)).unwrap();
+    db.execute_batch(&format!(
+        "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         CREATE TABLE player (person_id INTEGER PRIMARY KEY, birth_date TEXT NOT NULL);
+         CREATE TABLE spell (person_id INTEGER, ordinal INTEGER, season INTEGER,
+           club_save_ref INTEGER, club_name TEXT NOT NULL, loan INTEGER, youth INTEGER,
+           appearances INTEGER, goals INTEGER, assists INTEGER);
+         INSERT INTO meta VALUES ('format_version','1'), ('producer','test'), ('scope','league'),
+           ('world_db_sha256','{world_db_sha256}');
+         INSERT INTO player VALUES (1000,'1998-05-04');
+         INSERT INTO spell VALUES (1000,0,2023,9999,'Far Away FC',0,0,30,NULL,NULL),
+           (1000,1,2024,506,'Monaco',1,0,12,3,NULL);"
+    ))
+    .unwrap();
+}
+
+/// Given a history file beside world.db,
+/// When the world is built,
+/// Then the player it names has his recorded career, mapped to the world's clubs, with no season
+/// invented or counted, and the world says what it was built from.
+#[test]
+fn a_history_file_beside_world_db_gives_a_real_player_his_recorded_career() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("world.db");
+    build_db(&db);
+    let sha = fm24_adapter::source::Source::sha256(&db).unwrap();
+    write_history(dir.path(), &sha);
+
+    let run = run_once(dir.path());
+
+    let player = run
+        .world
+        .players
+        .iter()
+        .find(|p| p.id == "fm-p-1000")
+        .unwrap();
+    assert!(
+        player.career.is_empty(),
+        "nothing is added to the simulated career"
+    );
+    let spells = &player
+        .background
+        .as_ref()
+        .expect("a recorded career")
+        .spells;
+    let read: Vec<_> = spells
+        .iter()
+        .map(|s| {
+            (
+                s.season,
+                s.club_name.as_str(),
+                s.team_id.as_deref(),
+                s.loan,
+                s.appearances,
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        vec![
+            (2023, "Far Away FC", None, false, Some(30)),
+            (2024, "AS Monaco", Some("fm-c-466"), true, Some(12)),
+        ]
+    );
+    let build = run.world.metadata.build.as_ref().expect("build facts");
+    assert_eq!(
+        build.importer_revision,
+        fm24_adapter::install::WORLD_REVISION
+    );
+    assert_eq!(build.source_sha256, sha);
+    assert_eq!(build.source_save_sha256.as_deref(), Some("0"));
+    assert_eq!(build.history.as_ref().map(|h| h.players), Some(1));
+}
+
+/// Given no history file,
+/// When the world is built,
+/// Then no player has a recorded career and the world says it carries none.
+#[test]
+fn without_a_history_file_the_world_records_that_it_has_none() {
+    let dir = tempfile::tempdir().unwrap();
+
+    let run = run_once(dir.path());
+
+    assert!(run.world.players.iter().all(|p| p.background.is_none()));
+    let build = run.world.metadata.build.as_ref().expect("build facts");
+    assert_eq!(build.history, None);
+}
+
+/// Given a history file built for another world.db,
+/// When the world is built,
+/// Then the import stops with a history error rather than silently dropping the careers.
+#[test]
+fn a_history_file_for_another_source_stops_the_import() {
+    let dir = tempfile::tempdir().unwrap();
+    build_db(&dir.path().join("world.db"));
+    write_history(dir.path(), "another");
+
+    let result = pipeline::run(
+        &dir.path().join("world.db"),
+        &dir.path().join("package"),
+        &synthetic_config(),
+    );
+
+    let error = result.err().expect("refused");
+    assert!(
+        error.starts_with(fm24_adapter::history::HISTORY_ERROR_PREFIX),
+        "{error}"
     );
 }

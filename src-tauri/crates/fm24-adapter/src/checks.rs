@@ -41,6 +41,7 @@ fn check(
 pub fn run_checks(run: &Run) -> Vec<Check> {
     let mut checks = Vec::new();
     let world = &run.world;
+    checks.push(crate::history::coverage_check(run));
 
     // --- source and perimeter ----------------------------------------------------------------
     checks.push(check(
