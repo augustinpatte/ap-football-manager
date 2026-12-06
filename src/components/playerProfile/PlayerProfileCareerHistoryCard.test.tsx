@@ -48,13 +48,14 @@ describe("PlayerProfileCareerHistoryCard", () => {
   /**
    * Given a real player whose earlier career is unavailable and who has no season in this game yet
    * When the card renders
-   * Then it states that no verified record exists, instead of the empty "first season" line or a table.
+   * Then there is no card at all: an empty history is not worth a heading and a sentence.
    */
-  it("states that no verified earlier career exists, rather than showing none silently", () => {
-    render(<PlayerProfileCareerHistoryCard career={[]} earlierCareer="unavailable" t={t} />);
+  it("hides the card when no earlier career is recorded and none has been played", () => {
+    const { container } = render(
+      <PlayerProfileCareerHistoryCard career={[]} earlierCareer="unavailable" t={t} />,
+    );
 
-    expect(screen.getByText("playerProfile.careerUnavailable")).toBeInTheDocument();
-    expect(screen.queryByText("playerProfile.noCareer")).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   /**
@@ -76,15 +77,14 @@ describe("PlayerProfileCareerHistoryCard", () => {
   });
 
   /**
-   * Given a player of a generated world (or a save from before provenance)
+   * Given a player of a generated world (or a save from before provenance) who has played nothing yet
    * When the card renders with no provenance
-   * Then the empty state is the ordinary one and no unavailable note appears.
+   * Then there is no card, and no unavailable note appears anywhere.
    */
-  it("keeps the ordinary empty state for a generated career", () => {
-    render(<PlayerProfileCareerHistoryCard career={[]} t={t} />);
+  it("hides the card for a generated player with no seasons yet", () => {
+    const { container } = render(<PlayerProfileCareerHistoryCard career={[]} t={t} />);
 
-    expect(screen.getByText("playerProfile.noCareer")).toBeInTheDocument();
-    expect(screen.queryByText("playerProfile.careerUnavailable")).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   /**

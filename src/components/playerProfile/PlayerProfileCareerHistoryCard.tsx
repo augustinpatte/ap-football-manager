@@ -28,6 +28,8 @@ export default function PlayerProfileCareerHistoryCard({
   const recorded = background && background.spells.length > 0 ? background : null;
   // "No verified record" is false once the past is shown.
   const unavailable = earlierCareer === "unavailable" && !recorded;
+  // Nothing recorded and nothing played: an empty history is left out rather than explained.
+  if (career.length === 0 && !recorded) return null;
   return (
     <Card>
       <CardHeader>{t("playerProfile.careerHistory")}</CardHeader>
@@ -110,11 +112,7 @@ export default function PlayerProfileCareerHistoryCard({
               </p>
             )}
           </div>
-        ) : recorded ? null : unavailable ? (
-          <p className="text-body text-fg-muted py-4">{t("playerProfile.careerUnavailable")}</p>
-        ) : (
-          <p className="text-body text-fg-muted text-center py-4">{t("playerProfile.noCareer")}</p>
-        )}
+        ) : null}
       </CardBody>
     </Card>
   );

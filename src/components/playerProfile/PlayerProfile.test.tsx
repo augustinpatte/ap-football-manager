@@ -881,7 +881,7 @@ describe("PlayerProfile contract surfaces", () => {
     expect(screen.getByText("playerProfile.background.endsAfter")).toBeInTheDocument();
   });
 
-  it("says a real player's earlier career is unavailable instead of showing an empty one", () => {
+  it("leaves the career history out for a real player with no recorded past and no season played", () => {
     const player = createPlayer({ provenance: { earlier_career: "unavailable" } });
     const gameState = createGameState(player);
 
@@ -889,7 +889,8 @@ describe("PlayerProfile contract surfaces", () => {
       <PlayerProfile player={player} gameState={gameState} isOwnClub onGameUpdate={vi.fn()} />,
     );
 
-    expect(screen.getByText("playerProfile.careerUnavailable")).toBeInTheDocument();
+    expect(screen.queryByText("playerProfile.careerHistory")).not.toBeInTheDocument();
+    expect(screen.queryByText("playerProfile.careerUnavailable")).not.toBeInTheDocument();
   });
 
   it("allows selecting the player's team from the hero header", () => {
