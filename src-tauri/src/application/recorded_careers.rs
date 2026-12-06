@@ -145,3 +145,159 @@ mod tests {
         assert_eq!(adopt_from_installed_world(&mut real, None), 0);
     }
 }
+
+/// A source-backed check on a copy of a real FM24 career, never run without it:
+/// `APFM_CAREER_COPY=<saves dir> APFM_INSTALLED_COPY=<databases dir> cargo test --lib
+/// -- --ignored a_real_career_copy`. Both directories are copied again before anything is read.
+#[cfg(test)]
+mod real_career {
+    use super::*;
+    use db::save_manager::SaveManager;
+
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).expect("dir");
+        for entry in std::fs::read_dir(from).expect("read") {
+            let entry = entry.expect("entry");
+            if entry.file_type().expect("type").is_file() {
+                std::fs::copy(entry.path(), to.join(entry.file_name())).expect("copy");
+            }
+        }
+    }
+
+    fn synthetic_entries_of_real_players(game: &Game) -> usize {
+        game.players
+            .iter()
+            .filter(|p| imported_careers::is_imported_person(&p.id))
+            .map(|p| p.career.iter().filter(|e| e.synthetic).count())
+            .sum()
+    }
+
+    fn pre_career_awards_of_real_people(game: &Game) -> usize {
+        let first = game.clock.start_date.format("%Y").to_string();
+        let first: u32 = first.parse().expect("year");
+        game.world_history
+            .season_awards
+            .iter()
+            .filter(|r| r.season < first)
+            .flat_map(|r| {
+                [
+                    &r.golden_boot,
+                    &r.assist_king,
+                    &r.player_of_year,
+                    &r.clean_sheet_king,
+                    &r.most_appearances,
+                    &r.young_player,
+                ]
+            })
+            .filter(|w| {
+                w.as_ref()
+                    .is_some_and(|w| imported_careers::is_imported_person(&w.player_id))
+            })
+            .count()
+    }
+
+    /// Everything about each player except the history the repair and adoption may change.
+    fn sporting_state(game: &Game) -> Vec<serde_json::Value> {
+        game.players
+            .iter()
+            .map(|p| {
+                let mut value = serde_json::to_value(p).expect("player");
+                let object = value.as_object_mut().expect("object");
+                for key in ["career", "background", "provenance"] {
+                    object.remove(key);
+                }
+                value
+            })
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "needs a copy of a real FM24 career: APFM_CAREER_COPY and APFM_INSTALLED_COPY"]
+    fn a_real_career_copy_is_repaired_once_and_stays_repaired() {
+        let var = |name: &str| std::env::var_os(name).map(PathBuf::from).expect(name);
+        let (saves_copy, databases_copy) = (var("APFM_CAREER_COPY"), var("APFM_INSTALLED_COPY"));
+        let scratch = tempfile::tempdir().expect("dir");
+        let saves = scratch.path().join("saves");
+        copy_dir(&saves_copy, &saves);
+        let databases = scratch.path().join("databases");
+        copy_dir(&databases_copy, &databases);
+        std::fs::copy(
+            databases_copy.with_file_name("fm24-install.json"),
+            scratch.path().join("fm24-install.json"),
+        )
+        .expect("marker");
+        let id = SaveManager::init(&saves)
+            .expect("saves")
+            .load_saves()
+            .expect("index")[0]
+            .id
+            .clone();
+
+        let mut manager = SaveManager::init(&saves).expect("saves");
+        let before_adoption = manager.load_game(&id).expect("load");
+        let mut game = before_adoption.clone();
+        assert_eq!(synthetic_entries_of_real_players(&game), 0);
+        assert_eq!(pre_career_awards_of_real_people(&game), 0);
+        let adopted = adopt_from_installed_world(&mut game, Some(&databases));
+        assert_eq!(
+            sporting_state(&game),
+            sporting_state(&before_adoption),
+            "adopting a past changes nothing else about anyone"
+        );
+        let imported = game
+            .players
+            .iter()
+            .filter(|p| imported_careers::is_imported_person(&p.id))
+            .count();
+        println!(
+            "players {} imported {imported} adopted {adopted} retired {} awards-seasons {}",
+            game.players.len(),
+            game.retired_players.len(),
+            game.world_history.season_awards.len()
+        );
+        for wanted in std::env::var("APFM_SHOW_PLAYERS")
+            .unwrap_or_default()
+            .split(',')
+            .filter(|s| !s.is_empty())
+        {
+            if let Some(p) = game.players.iter().find(|p| p.id == wanted) {
+                println!("== {} {} career={:?}", p.full_name, p.id, p.career);
+                match &p.background {
+                    Some(b) => b.spells.iter().for_each(|s| {
+                        println!(
+                            "   {} {}{}{} apps={:?} goals={:?}",
+                            s.season,
+                            s.club_name,
+                            if s.loan { " (loan)" } else { "" },
+                            if s.youth { " (youth)" } else { "" },
+                            s.appearances,
+                            s.goals
+                        )
+                    }),
+                    None => println!("   no recorded past"),
+                }
+            }
+        }
+        manager.save_game(&game, &id).expect("save");
+
+        let mut reader = SaveManager::init(&saves).expect("saves");
+        let mut reopened = reader.load_game(&id).expect("reload");
+        assert_eq!(synthetic_entries_of_real_players(&reopened), 0);
+        assert_eq!(
+            adopt_from_installed_world(&mut reopened, Some(&databases)),
+            0,
+            "adopted once"
+        );
+        let past = |g: &Game| -> Vec<_> {
+            g.players
+                .iter()
+                .map(|p| (p.id.clone(), p.background.clone(), p.career.clone()))
+                .collect()
+        };
+        assert_eq!(
+            past(&reopened),
+            past(&game),
+            "the pasts survive a fresh reader"
+        );
+    }
+}

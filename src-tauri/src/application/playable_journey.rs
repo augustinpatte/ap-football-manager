@@ -1605,3 +1605,185 @@ fn the_manager_can_leave_a_player_off_the_list_register_him_again_and_is_refused
         .count();
     assert!(seniors_keepers >= ofm_core::squad_floor::MIN_PLAYERS_PER_GROUP[0].1);
 }
+
+/// DATA17: the managed club's Champions League night in the imported world, in every way a match
+/// day can be advanced.
+mod champions_league_night {
+    use super::*;
+    use domain::finance::CashKind;
+    use domain::league::FixtureStatus;
+    use ofm_core::fast_forward::{FastForwardRequest, InterruptPolicy};
+    use std::collections::BTreeMap;
+
+    const REAL_MADRID: &str = "fm-c-1113";
+
+    fn today(game: &Game) -> String {
+        game.clock.current_date.format("%Y-%m-%d").to_string()
+    }
+
+    fn continental_today(game: &Game) -> Option<String> {
+        let date = today(game);
+        game.competitions
+            .iter()
+            .filter(|c| c.id == "eu-ucl")
+            .flat_map(|c| &c.fixtures)
+            .find(|f| {
+                f.date == date
+                    && f.status == FixtureStatus::Scheduled
+                    && (f.home_team_id == REAL_MADRID || f.away_team_id == REAL_MADRID)
+            })
+            .map(|f| f.id.clone())
+    }
+
+    /// The club's fixture results, its Champions League table row, and its prize posts.
+    fn ledger(game: &Game) -> (BTreeMap<String, bool>, u32, usize) {
+        let results = game
+            .competitions
+            .iter()
+            .flat_map(|c| &c.fixtures)
+            .filter(|f| f.home_team_id == REAL_MADRID || f.away_team_id == REAL_MADRID)
+            .map(|f| (f.id.clone(), f.status == FixtureStatus::Completed))
+            .collect();
+        let played = game
+            .competitions
+            .iter()
+            .find(|c| c.id == "eu-ucl")
+            .and_then(|c| c.standings.iter().find(|s| s.team_id == REAL_MADRID))
+            .map_or(0, |s| s.played);
+        let prizes = count_posts(game, REAL_MADRID, CashKind::PrizeMoney);
+        (results, played, prizes)
+    }
+
+    fn assert_the_night_counted_once(before: &Game, after: &Game, fixture: &str, path: &str) {
+        let (results_before, played_before, prizes_before) = ledger(before);
+        let (results_after, played_after, prizes_after) = ledger(after);
+        let newly: Vec<&String> = results_after
+            .iter()
+            .filter(|(id, done)| **done && results_before.get(*id) != Some(&true))
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(
+            newly,
+            vec![fixture],
+            "{path}: exactly this match was completed"
+        );
+        assert_eq!(
+            played_after,
+            played_before + 1,
+            "{path}: the table counts it once"
+        );
+        let result = after
+            .competitions
+            .iter()
+            .flat_map(|c| &c.fixtures)
+            .find(|f| f.id == fixture)
+            .and_then(|f| f.result.clone().map(|r| (f.clone(), r)))
+            .expect("a result");
+        let (f, r) = result;
+        let (own, other) = if f.home_team_id == REAL_MADRID {
+            (r.home_goals, r.away_goals)
+        } else {
+            (r.away_goals, r.home_goals)
+        };
+        let owed = usize::from(own >= other);
+        assert_eq!(
+            prizes_after,
+            prizes_before + owed,
+            "{path}: a win or a draw pays once, a defeat nothing ({own}-{other})"
+        );
+        println!("D17|mode|{path}|{fixture}|{own}-{other}|prizePosts+{owed}");
+    }
+
+    fn session_on(game: &Game) -> Session {
+        let dir = tempfile::tempdir().expect("a temporary folder");
+        let mut saves = SaveManager::init(dir.path()).expect("a save folder");
+        let id = saves
+            .create_save_with_stats(game, &StatsState::default(), "night")
+            .expect("save");
+        let state = StateManager::new();
+        install_career(&state, game.clone(), StatsState::default(), Some(id));
+        Session { state, saves, dir }
+    }
+
+    fn reread(session: &mut Session) -> Game {
+        persist_active_game(&session.state, &mut session.saves).expect("save");
+        let id = session.state.get_save_id().expect("a save");
+        SaveManager::init(session.dir.path())
+            .expect("the folder reopens")
+            .load_game(&id)
+            .expect("the save loads")
+    }
+
+    /// The career's facts without their order: an imported world holds its national teams in
+    /// build order, a reload in name order, and each international match has its own dice.
+    fn sorted_facts(game: &Game) -> Vec<String> {
+        let mut lines: Vec<String> = fingerprint(game).lines().map(str::to_string).collect();
+        lines.sort_unstable();
+        lines
+    }
+
+    /// Given a new Real Madrid career in the corrected imported world, on the day of its first
+    /// Champions League match,
+    /// When the day is played live, as a spectator, delegated, instantly and by fast-forward,
+    /// Then every way completes exactly that match, once, in the table and the books, closes the
+    /// session, and the result survives a reload.
+    #[test]
+    #[ignore = "needs APFM_WORLD_JSON=<corrected FM24 world>; run with --release -- --ignored"]
+    fn a_champions_league_night_is_played_in_every_match_mode() {
+        let path = season_harness::fm24::world_path_from_env().expect("APFM_WORLD_JSON");
+        let game = season_harness::fm24::build_fm24_career(&path, REAL_MADRID, 3)
+            .expect("the career builds");
+        let career = session_on(&game);
+        let mut days = 0;
+        let fixture = loop {
+            if let Some(id) = continental_today(&career.game()) {
+                break id;
+            }
+            advance_time_with_mode(&career.state, "delegate").expect("a day advances");
+            days += 1;
+            assert!(days < 200, "no Champions League night in 200 days");
+        };
+        let eve = career.game();
+        println!("D17|night|{fixture}|{}", today(&eve));
+        for path in ["live", "spectator", "delegate", "instant", "fast-forward"] {
+            let mut session = session_on(&eve);
+            match path {
+                "live" | "spectator" => {
+                    let response =
+                        advance_time_with_mode(&session.state, path).expect("the day starts");
+                    assert_eq!(response.action, "live_match", "{path}");
+                    play_interactive_match(&session.state);
+                }
+                "fast-forward" => {
+                    let next = (eve.clock.current_date + chrono::Duration::days(1))
+                        .format("%Y-%m-%d")
+                        .to_string();
+                    crate::application::fast_forward::fast_forward(
+                        &session.state,
+                        &FastForwardRequest {
+                            target_date: next,
+                            policy: InterruptPolicy::ToTargetDate,
+                        },
+                        &mut |_| {},
+                    )
+                    .expect("fast-forward");
+                }
+                mode => {
+                    advance_time_with_mode(&session.state, mode).expect("the day advances");
+                }
+            }
+            assert!(
+                session.state.with_live_match(|_| ()).is_none(),
+                "{path}: a live session was left open"
+            );
+            let after = session.game();
+            assert_the_night_counted_once(&eve, &after, &fixture, path);
+            let reloaded = reread(&mut session);
+            assert_eq!(ledger(&reloaded), ledger(&after), "{path}: after a reload");
+            assert!(
+                sorted_facts(&reloaded) == sorted_facts(&after),
+                "{path}: the reloaded career differs from the saved one"
+            );
+        }
+    }
+}
