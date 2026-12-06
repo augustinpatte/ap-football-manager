@@ -848,6 +848,39 @@ describe("PlayerProfile contract surfaces", () => {
     expect(screen.queryByText("Outside FC")).not.toBeInTheDocument();
   });
 
+  /**
+   * Given a profile whose history the backend answers with a recorded past ending two seasons
+   * before the career began
+   * When the profile opens
+   * Then the past is listed on it and the gap before this career is said.
+   */
+  it("shows the recorded past the backend answers with, and where it stops", async () => {
+    const player = createPlayer({ provenance: { earlier_career: "unavailable" } });
+    const gameState = createGameState(player);
+    vi.mocked(invoke).mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "get_player_history"
+          ? {
+              player_id: player.id,
+              career: [],
+              movement_history: [],
+              background: {
+                scope: "league",
+                spells: [{ season: 2023, club_name: "Recorded FC", appearances: 9, goals: 0 }],
+              },
+            }
+          : null,
+      ),
+    );
+
+    render(
+      <PlayerProfile player={player} gameState={gameState} isOwnClub onGameUpdate={vi.fn()} />,
+    );
+
+    expect(await screen.findByText("Recorded FC")).toBeInTheDocument();
+    expect(screen.getByText("playerProfile.background.endsAfter")).toBeInTheDocument();
+  });
+
   it("says a real player's earlier career is unavailable instead of showing an empty one", () => {
     const player = createPlayer({ provenance: { earlier_career: "unavailable" } });
     const gameState = createGameState(player);

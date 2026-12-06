@@ -158,6 +158,9 @@ describe("PlayerProfileCareerHistoryCard", () => {
     );
 
     expect(screen.getByText("playerProfile.background.allCompetitions")).toBeInTheDocument();
+    // A recorded zero is a fact and is shown as one.
+    expect(rowOf("A").getByText("0")).toBeInTheDocument();
+    expect(rowOf("A").queryByText("playerProfile.background.notRecorded")).not.toBeInTheDocument();
     expect(screen.queryByText("playerProfile.background.endsAfter")).not.toBeInTheDocument();
     expect(screen.queryByText("playerProfile.assists")).not.toBeInTheDocument();
     expect(screen.queryByText("playerProfile.background.dashNote")).not.toBeInTheDocument();
@@ -183,5 +186,28 @@ describe("PlayerProfileCareerHistoryCard", () => {
     const played = screen.getByRole("table", { name: "playerProfile.background.inThisCareer" });
     expect(within(played).getByText("Club FC")).toBeInTheDocument();
     expect(within(past).queryByText("Club FC")).not.toBeInTheDocument();
+    expect(screen.queryByText("playerProfile.careerUnavailable")).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given a source that records assists for a spell
+   * When the card renders
+   * Then an assists column shows them.
+   */
+  it("shows assists when the source records them", () => {
+    render(
+      <PlayerProfileCareerHistoryCard
+        career={[]}
+        background={{
+          scope: "all_competitions",
+          spells: [{ season: 2024, club_name: "A", appearances: 30, goals: 7, assists: 12 }],
+        }}
+        careerStartYear={2026}
+        t={t}
+      />,
+    );
+
+    expect(screen.getByText("playerProfile.assists")).toBeInTheDocument();
+    expect(rowOf("A").getByText("12")).toBeInTheDocument();
   });
 });

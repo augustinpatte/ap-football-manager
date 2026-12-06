@@ -125,11 +125,10 @@ pub(crate) fn apply_history(
     Ok((info, report))
 }
 
-/// Recorded careers belong to imported real players alone, and nothing of them reaches the
-/// simulated career. The detail says how much of the world they cover.
-pub(crate) fn coverage_check(run: &crate::pipeline::Run) -> crate::checks::Check {
-    let failures: Vec<String> = run
-        .world
+/// The players holding a recorded career they may not: not marked as a real player with no
+/// earlier career, or with a season in the simulated career.
+fn misplaced_careers(world: &WorldData) -> Vec<String> {
+    world
         .players
         .iter()
         .filter(|p| p.background.is_some())
@@ -137,7 +136,13 @@ pub(crate) fn coverage_check(run: &crate::pipeline::Run) -> crate::checks::Check
             p.provenance.earlier_career != EarlierCareer::Unavailable || !p.career.is_empty()
         })
         .map(|p| p.id.clone())
-        .collect();
+        .collect()
+}
+
+/// Recorded careers belong to imported real players alone, and nothing of them reaches the
+/// simulated career. The detail says how much of the world they cover.
+pub(crate) fn coverage_check(run: &crate::pipeline::Run) -> crate::checks::Check {
+    let failures = misplaced_careers(&run.world);
     let ok = failures.is_empty();
     let detail = match &run.history {
         _ if !ok => format!("{} failure(s), e.g. {}", failures.len(), failures[0]),
@@ -439,6 +444,16 @@ mod tests {
                     None,
                 ),
                 Row(1, 2018, None, "", false, false, None, None),
+                Row(
+                    1,
+                    2017,
+                    Some(999),
+                    "AS Monaco",
+                    false,
+                    false,
+                    Some(1),
+                    Some(0),
+                ),
             ],
         );
 
@@ -474,11 +489,12 @@ mod tests {
                     Some(13),
                     None
                 ),
+                (2017, "AS Monaco", None, false, Some(1), Some(0), None),
                 (2018, "", None, false, None, None, None),
             ]
         );
         assert_eq!(world.players[1].background, None);
-        assert_eq!((info.players, report.spells_applied), (1, 3));
+        assert_eq!((info.players, report.spells_applied), (1, 4));
     }
 
     /// Given a record whose birth date is not the world's, and a person who is not in the world,
@@ -568,6 +584,34 @@ mod tests {
             vec![2025]
         );
         assert_eq!(report.spells_after_cutoff, 1);
+    }
+
+    /// Given a world in which a recorded career sits on a player not marked as real, on one with a
+    /// simulated season and on one correctly placed,
+    /// When the misplaced ones are listed,
+    /// Then the first two are named and the third is not.
+    #[test]
+    fn a_career_on_the_wrong_player_is_named() {
+        let mut world = world();
+        let past = || Some(CareerBackground::default());
+        let mut played = player("fm-p-3", "2000-01-01");
+        played.provenance.earlier_career = EarlierCareer::Unavailable;
+        played.background = past();
+        played.career.push(domain::player::CareerEntry {
+            season: 2025,
+            team_id: "t".into(),
+            team_name: "t".into(),
+            appearances: 1,
+            goals: 0,
+            assists: 0,
+            synthetic: false,
+        });
+        world.players[0].background = past();
+        world.players[1].provenance.earlier_career = EarlierCareer::Unavailable;
+        world.players[1].background = past();
+        world.players.push(played);
+
+        assert_eq!(misplaced_careers(&world), vec!["fm-p-1", "fm-p-3"]);
     }
 
     /// Given a history file built for another world.db,

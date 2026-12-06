@@ -131,19 +131,39 @@ pub fn recorded_careers(databases_dir: &Path) -> Result<Vec<RecordedCareer>> {
 /// the listing would pick up; any blocking check that fails refuses the install and keeps the
 /// world already there.
 pub fn install_world(world_db: &Path, work_dir: &Path, databases_dir: &Path) -> Result<Installed> {
+    install_world_with(&Config::default_config(), world_db, work_dir, databases_dir)
+}
+
+/// [`install_world`] under a configuration of the caller's, so a synthetic source can be installed.
+pub fn install_world_with(
+    cfg: &Config,
+    world_db: &Path,
+    work_dir: &Path,
+    databases_dir: &Path,
+) -> Result<Installed> {
     if !world_db.is_file() {
         return Err("be.error.fm24.worldDbMissing".to_string());
     }
-    let cfg = Config::default_config();
     // The package directory is rebuilt by the pipeline; start clean so a previous run cannot leak in.
     let _ = std::fs::remove_dir_all(work_dir);
-    let run = pipeline::run(world_db, &work_dir.join("package"), &cfg)
+    let run = pipeline::run(world_db, &work_dir.join("package"), cfg)
         .map_err(|error| refusal_key(&error).to_string())?;
     let results = checks::run_checks(&run);
     if results.iter().any(|c| c.blocking && !c.ok) {
         return Err("be.error.fm24.checksFailed".to_string());
     }
-    let written = report::write_all(&run, &results, work_dir)
+    publish(&run, &results, work_dir, databases_dir)
+}
+
+/// Writes a built world and its sidecars, puts the world among `databases_dir` and records in the
+/// marker beside it what was installed. `results` are the checks the run passed.
+pub fn publish(
+    run: &pipeline::Run,
+    results: &[checks::Check],
+    work_dir: &Path,
+    databases_dir: &Path,
+) -> Result<Installed> {
+    let written = report::write_all(run, results, work_dir)
         .map_err(|_| "be.error.fm24.writeFailed".to_string())?;
     std::fs::create_dir_all(databases_dir).map_err(|_| "be.error.fm24.writeFailed".to_string())?;
     let destination = databases_dir.join(format!("{}.json", run.cfg.world.id));

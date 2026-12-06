@@ -294,7 +294,14 @@ mod tests {
     /// own seasons are exactly as before.
     #[test]
     fn a_real_player_loses_only_his_invented_seasons() {
-        let played = vec![entry(2026, false), entry(2026, false), entry(2027, false)];
+        // Two clubs in 2026/27: he moved during the season.
+        let loaned_out = CareerEntry {
+            team_id: "fm-c-2".into(),
+            team_name: "Elsewhere".into(),
+            appearances: 7,
+            ..entry(2026, false)
+        };
+        let played = vec![entry(2026, false), loaned_out, entry(2027, false)];
         let mut career = vec![entry(2024, true), entry(2025, true)];
         career.extend(played.clone());
         let mut game = game(vec![player("fm-p-40368", career)]);
@@ -348,14 +355,25 @@ mod tests {
     /// rewritten, since the archive on disk never is.
     #[test]
     fn a_retired_real_player_loses_his_invented_seasons_in_memory() {
-        let retiree = player("fm-p-9", vec![entry(2025, true), entry(2026, false)]);
+        // The unmarked season before the career is kept: the archive cannot say it was invented.
+        let retiree = player(
+            "fm-p-9",
+            vec![entry(2024, false), entry(2025, true), entry(2026, false)],
+        );
+        let generated = player("gen-9", vec![entry(2025, true)]);
         let mut game = game(vec![]);
-        game.retired_players
-            .push(RetiredPlayer::from_player(&retiree, "2027-06-30", 2026));
+        for one in [&retiree, &generated] {
+            game.retired_players
+                .push(RetiredPlayer::from_player(one, "2027-06-30", 2026));
+        }
 
         let removal = remove_invented_histories(&mut game);
 
-        assert_eq!(game.retired_players[0].career, vec![entry(2026, false)]);
+        assert_eq!(
+            game.retired_players[0].career,
+            vec![entry(2024, false), entry(2026, false)]
+        );
+        assert_eq!(game.retired_players[1].career, vec![entry(2025, true)]);
         assert_eq!(removal.archived_entries, 1);
         assert!(!removal.changes_save());
     }
@@ -478,6 +496,35 @@ mod tests {
         assert_eq!(game.players[0].career, vec![entry(2026, false)]);
     }
 
+    /// Given a real player saved before he was marked as real, with no past season at all,
+    /// When the invented history is removed,
+    /// Then marking him is itself a change the save must keep.
+    #[test]
+    fn marking_a_real_player_is_written_back() {
+        let mut game = game(vec![player("fm-p-5", vec![])]);
+
+        let removal = remove_invented_histories(&mut game);
+
+        assert_eq!((removal.roster_players, removal.roster_entries), (1, 0));
+        assert!(removal.changes_save());
+    }
+
+    /// Given a record naming a club the career has,
+    /// When adopted,
+    /// Then the spell keeps that club's id.
+    #[test]
+    fn an_adopted_spell_keeps_the_id_of_a_club_the_career_has() {
+        let mut game = game(vec![player("fm-p-1", vec![])]);
+
+        adopt_recorded_careers(
+            &mut game,
+            vec![record("fm-p-1", "Name fm-p-1", "1998-12-20", "fm-c-1")],
+        );
+
+        let spells = &game.players[0].background.as_ref().expect("adopted").spells;
+        assert_eq!(spells[0].team_id.as_deref(), Some("fm-c-1"));
+    }
+
     fn record(id: &str, full_name: &str, born: &str, team: &str) -> RecordedCareer {
         RecordedCareer {
             id: id.into(),
@@ -507,7 +554,8 @@ mod tests {
         real.provenance.earlier_career = EarlierCareer::Unavailable;
         let namesake = player("fm-p-2", vec![]);
         let generated = player("gen-3", vec![]);
-        let mut game = game(vec![real.clone(), namesake, generated]);
+        let renamed = player("fm-p-4", vec![]);
+        let mut game = game(vec![real.clone(), namesake, generated, renamed]);
         assert!(lacks_recorded_careers(&game));
 
         let adopted = adopt_recorded_careers(
@@ -516,6 +564,7 @@ mod tests {
                 record("fm-p-1", "Name fm-p-1", "1998-12-20", "fm-c-999"),
                 record("fm-p-2", "Name fm-p-2", "1998-12-21", "fm-c-1"),
                 record("gen-3", "Name gen-3", "1998-12-20", "fm-c-1"),
+                record("fm-p-4", "Someone Else", "1998-12-20", "fm-c-1"),
             ],
         );
 
@@ -529,6 +578,7 @@ mod tests {
         assert_eq!(as_json(&game.players[..1]), as_json(&[real]));
         assert_eq!(game.players[1].background, None);
         assert_eq!(game.players[2].background, None);
+        assert_eq!(game.players[3].background, None);
         assert!(!lacks_recorded_careers(&game));
     }
 

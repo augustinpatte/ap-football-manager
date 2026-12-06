@@ -5834,11 +5834,23 @@ mod tests {
         real.id = "fm-p-40368".into();
         real.career = vec![season(2025, true), season(2026, false)];
         game.players[0].career = vec![season(2025, true)];
-        game.players.push(real);
+        game.players.push(real.clone());
         let id = SaveManager::init(&saves)
             .unwrap()
             .create_save(&game, "Career")
             .unwrap();
+        // Every other repair of an old save runs first and is written back, so only this one can
+        // cause the rewrite below. Then the invented history is put back, as an older build wrote it.
+        let mut settling = SaveManager::init(&saves).unwrap();
+        let mut settled = settling.load_game(&id).unwrap();
+        let player = settled
+            .players
+            .iter_mut()
+            .find(|p| p.id == "fm-p-40368")
+            .unwrap();
+        player.career = real.career.clone();
+        player.provenance = Default::default();
+        settling.save_game(&settled, &id).unwrap();
 
         let mut sm = SaveManager::init(&saves).unwrap();
         let opened = sm.load_game(&id).unwrap();

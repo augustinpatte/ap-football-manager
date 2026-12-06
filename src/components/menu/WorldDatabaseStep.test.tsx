@@ -334,11 +334,14 @@ describe("WorldDatabaseStep", () => {
     getFm24InstallStatus.mockResolvedValue(outdatedStatus);
     const onNext = renderStep();
     await screen.findByText("Update the world");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    const proceed = screen.getByRole("button", { name: "Continue" });
+    proceed.focus();
+    fireEvent.click(proceed);
 
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(proceed);
     expect(onNext).not.toHaveBeenCalled();
     expect(installFm24World).not.toHaveBeenCalled();
   });
@@ -382,5 +385,34 @@ describe("WorldDatabaseStep", () => {
 
     await screen.findByText("Rebuild from world.db");
     expect(screen.queryByText(/recorded/i)).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given no installed world yet
+   * When the player installs it
+   * Then the same status line, there before the click, announces the build and then the result.
+   */
+  it("keeps one status line through a first install so it is announced", async () => {
+    listWorldDatabases.mockResolvedValueOnce([demo]).mockResolvedValue([demo, fm24]);
+    findFm24WorldSource.mockResolvedValue("/data/world.db");
+    let finish: (value: unknown) => void = () => {};
+    installFm24World.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    getFm24InstallStatus.mockResolvedValue({
+      installed: true,
+      outdated: false,
+      revision: 11,
+      currentRevision: 11,
+      historyPlayers: 7347,
+    });
+    renderStep();
+    const install = await screen.findByText("Install the FM24 world");
+    const status = screen.getByRole("status");
+
+    fireEvent.click(install);
+
+    await waitFor(() => expect(status).toHaveTextContent("Rebuilding from your world.db"));
+    finish({});
+    await waitFor(() => expect(status).toHaveTextContent("7347"));
+    expect(screen.getByRole("status")).toBe(status);
   });
 });

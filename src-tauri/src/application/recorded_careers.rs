@@ -153,26 +153,67 @@ mod tests {
         assert!(past.is_some());
     }
 
-    /// Given a damaged installed world, and a career of generated players only,
-    /// When loaded,
+    /// Given a damaged installed world,
+    /// When a career with a real player is loaded against it, or against none,
     /// Then nothing is adopted and nothing fails.
     #[test]
-    fn a_damaged_world_or_a_generated_career_changes_nothing() {
+    fn a_damaged_world_changes_nothing() {
         let dir = tempfile::tempdir().expect("dir");
         install(dir.path());
         let databases = dir.path().join("databases");
         std::fs::write(databases.join("apfm-fm24-2026.json"), "damaged").expect("write");
-
         let mut real = game(&["fm-p-1"]);
-        let mut generated = game(&["gen-1"]);
 
         assert_eq!(adopt_from_installed_world(&mut real, Some(&databases)), 0);
         assert_eq!(real.players[0].background, None);
-        assert_eq!(
-            adopt_from_installed_world(&mut generated, Some(&databases)),
-            0
-        );
         assert_eq!(adopt_from_installed_world(&mut real, None), 0);
+    }
+
+    /// Given a valid installed world and a career of generated players only,
+    /// When loaded,
+    /// Then nothing is adopted: there is no real player to give a past to.
+    #[test]
+    fn a_generated_career_adopts_nothing_from_a_valid_world() {
+        let dir = tempfile::tempdir().expect("dir");
+        install(dir.path());
+        let mut generated = game(&["gen-1"]);
+
+        let adopted =
+            adopt_from_installed_world(&mut generated, Some(&dir.path().join("databases")));
+
+        assert_eq!(adopted, 0);
+        assert_eq!(generated.players[0].background, None);
+    }
+
+    /// Given the two places a save is opened from, the game's command and the agents' tool,
+    /// When their source is read,
+    /// Then each opens it through the one load function, with the installed worlds' directory:
+    /// neither can be driven in a test without a running app, so their wiring is checked here.
+    #[test]
+    fn the_app_and_the_agents_open_saves_through_the_one_load_function() {
+        for (source, function) in [
+            (
+                include_str!("../commands/game/mod.rs"),
+                "pub async fn load_game(",
+            ),
+            (
+                include_str!("../mcp_server/tools_impl/game.rs"),
+                "pub fn game_load_save(",
+            ),
+        ] {
+            let start = source.find(function).expect(function);
+            let body = &source[start..start + source[start..].find("\n}\n").expect("end")];
+            assert!(
+                body.contains("recorded_careers::databases_dir(&"),
+                "{function}"
+            );
+            assert!(body.contains("load_saved_career("), "{function}");
+            assert!(body.contains("databases.as_deref()"), "{function}");
+            assert!(
+                !body.contains(".load_game(&"),
+                "{function} loads on its own"
+            );
+        }
     }
 }
 

@@ -791,7 +791,8 @@ fn write_history(dir: &Path, world_db_sha256: &str) {
            ('world_db_sha256','{world_db_sha256}');
          INSERT INTO player VALUES (1000,'1998-05-04');
          INSERT INTO spell VALUES (1000,0,2023,9999,'Far Away FC',0,0,30,NULL,NULL),
-           (1000,1,2024,506,'Monaco',1,0,12,3,NULL);"
+           (1000,1,2024,506,'Monaco',1,0,12,3,NULL),
+           (1000,2,2026,506,'Monaco',0,0,2,0,NULL);"
     ))
     .unwrap();
 }
@@ -887,5 +888,120 @@ fn a_history_file_for_another_source_stops_the_import() {
     assert!(
         error.starts_with(fm24_adapter::history::HISTORY_ERROR_PREFIX),
         "{error}"
+    );
+}
+
+/// Given the synthetic world with a history file, installed as the game's button installs it,
+/// When the install status and the installed careers are read,
+/// Then the marker records how many players have a career and those careers are read back; and a
+///      history file for another source is refused by name, keeping the installed world.
+#[test]
+fn installing_records_the_careers_in_the_marker_and_names_a_bad_history_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("world.db");
+    build_db(&db);
+    write_history(
+        dir.path(),
+        &fm24_adapter::source::Source::sha256(&db).unwrap(),
+    );
+    let databases = dir.path().join("databases");
+
+    let run = run_once(dir.path());
+
+    // A synthetic source cannot meet the real perimeter's checks: they are not what is tested.
+    let installed = fm24_adapter::install::publish(&run, &[], &dir.path().join("work"), &databases)
+        .expect("publishes");
+
+    let status = fm24_adapter::install::install_status(&databases);
+    assert_eq!(status.history_players, Some(1));
+    let careers = fm24_adapter::install::recorded_careers(&databases).expect("read");
+    assert_eq!(
+        careers.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        vec!["fm-p-1000"]
+    );
+
+    std::fs::remove_file(dir.path().join(fm24_adapter::history::HISTORY_FILE_NAME)).unwrap();
+    write_history(dir.path(), "another");
+    let before = std::fs::read(&installed.world_path).unwrap();
+    let refused = fm24_adapter::install::install_world_with(
+        &synthetic_config(),
+        &db,
+        &dir.path().join("work"),
+        &databases,
+    );
+    assert_eq!(
+        refused.err().as_deref(),
+        Some("be.error.fm24.historyInvalid")
+    );
+    assert_eq!(std::fs::read(&installed.world_path).unwrap(), before);
+}
+
+/// Given a history file written by the extractor itself (`scripts/fm-history`, run with the
+/// system's Python), from lists it would decode out of a save,
+/// When the world is built beside it,
+/// Then the importer reads it: the two sides agree on the format.
+#[test]
+fn the_extractors_own_file_is_read_by_the_importer() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("world.db");
+    build_db(&db);
+    let scripts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../scripts/fm-history");
+    let program = "import sys; sys.path.insert(0, sys.argv[1]); import extract_career_history as x
+from pathlib import Path
+spells = [x.Spell(2023, False, False, 30, None, 1), x.Spell(2024, True, False, 12, 3, 2),
+          x.Spell(2024, False, False, None, 0, 7)]
+x.write_sidecar(Path(sys.argv[3]), Path(sys.argv[2]), lists=[spells], owners={501000: 0},
+    clubs={1: x.Club(save_ref=None, name='Far Away FC'), 2: x.Club(save_ref=506, name='Monaco')},
+    source_sha256='0')";
+    let python = std::process::Command::new("python3")
+        .args(["-I", "-B", "-c", program])
+        .arg(&scripts)
+        .arg(&db)
+        .arg(dir.path().join(fm24_adapter::history::HISTORY_FILE_NAME))
+        .output();
+    let output = match python {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("SKIPPED: no python3, so the extractor's format was not checked");
+            return;
+        }
+        other => other.expect("python3 runs"),
+    };
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // world.db's import_run names the save it came from; the extractor checks it.
+    let run = run_once(dir.path());
+
+    let spells = &run
+        .world
+        .players
+        .iter()
+        .find(|p| p.id == "fm-p-1000")
+        .unwrap()
+        .background
+        .as_ref()
+        .expect("read")
+        .spells;
+    let read: Vec<_> = spells
+        .iter()
+        .map(|s| {
+            (
+                s.season,
+                s.club_name.as_str(),
+                s.team_id.as_deref(),
+                s.appearances,
+                s.goals,
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        vec![
+            (2023, "Far Away FC", None, Some(30), None),
+            (2024, "AS Monaco", Some("fm-c-466"), Some(12), Some(3)),
+            (2024, "", None, None, Some(0)),
+        ]
     );
 }

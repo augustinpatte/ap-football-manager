@@ -158,7 +158,8 @@ class Sidecar(unittest.TestCase):
             INSERT INTO person VALUES (2, 600, '1990-01-01', 'partagé');
             INSERT INTO person VALUES (3, 600, '1991-01-01', 'partagé');
             INSERT INTO person VALUES (4, 700, '1980-01-01', 'unique');
-            INSERT INTO player VALUES (1), (2), (3);
+            INSERT INTO person VALUES (5, 800, '1999-09-09', 'unique');
+            INSERT INTO player VALUES (1), (2), (3), (5);
             INSERT INTO club VALUES (11, 826);
             INSERT INTO import_run VALUES (1, 'abc', '24.3.0');
             """
@@ -178,29 +179,37 @@ class Sidecar(unittest.TestCase):
             world, out = Path(folder) / "world.db", Path(folder) / "history.db"
             self.world(world)
 
+            other = [x.decode_spell(record(2001, apps=1, goals=1, club=826))]
             summary = x.write_sidecar(
                 out,
                 world,
-                lists=[spells, spells, spells],
-                owners={500: 0, 600: 1, 700: 2},
+                lists=[other, spells, other, other],
+                owners={500: 1, 600: 2, 700: 3, 800: 0},
                 clubs={826: x.Club(save_ref=826, name="AS Monaco")},
                 source_sha256="abc",
             )
 
+            digest = x.sha256_of(world)
             db = sqlite3.connect(out)
             rows = db.execute(
                 "SELECT person_id, season, club_save_ref, club_name, loan, appearances, goals, "
-                "assists FROM spell ORDER BY ordinal"
+                "assists FROM spell ORDER BY person_id, ordinal"
             ).fetchall()
             meta = dict(db.execute("SELECT key, value FROM meta"))
-            births = db.execute("SELECT person_id, birth_date FROM player").fetchall()
+            births = db.execute("SELECT person_id, birth_date FROM player ORDER BY person_id").fetchall()
             db.close()
         self.assertEqual(
             rows,
-            [(1, 2016, 826, "AS Monaco", 0, 29, 15, None), (1, 2017, None, "", 1, None, 0, None)],
+            [
+                (1, 2016, 826, "AS Monaco", 0, 29, 15, None),
+                (1, 2017, None, "", 1, None, 0, None),
+                (5, 2001, 826, "AS Monaco", 0, 1, 1, None),
+            ],
         )
-        self.assertEqual(births, [(1, "1998-12-20")])
+        self.assertEqual(births, [(1, "1998-12-20"), (5, "1999-09-09")])
         self.assertEqual(meta["source_sha256"], "abc")
+        self.assertEqual(meta["format_version"], "1")
+        self.assertEqual(meta["world_db_sha256"], digest)
         self.assertEqual(meta["scope"], "league")
         self.assertEqual(summary.spells_without_a_club, 1)
         self.assertEqual(summary.shared_ids, 2)

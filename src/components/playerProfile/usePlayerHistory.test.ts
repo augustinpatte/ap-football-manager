@@ -116,4 +116,20 @@ describe("usePlayerHistory", () => {
     await waitFor(() => expect(getPlayerHistory).toHaveBeenCalledTimes(2));
     expect(result.current.career[0]?.season).toBe(2019);
   });
+
+  /**
+   * Given a player the game no longer answers for (a retiree) whose own record carries his past
+   * When a profile opens
+   * Then the past on the record is shown.
+   */
+  it("falls back to the past the player record carries", async () => {
+    vi.mocked(getPlayerHistory).mockResolvedValue(null);
+    const background = { scope: "league" as const, spells: [{ season: 2020, club_name: "Old" }] };
+    const retiree = { ...playerNamed("r"), background };
+
+    const { result } = renderHook(() => usePlayerHistory(retiree, "2035-08-01"));
+
+    await waitFor(() => expect(getPlayerHistory).toHaveBeenCalledWith("r"));
+    expect(result.current.background).toEqual(background);
+  });
 });

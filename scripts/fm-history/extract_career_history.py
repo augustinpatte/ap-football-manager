@@ -16,6 +16,8 @@ spell, league appearances and league goals (either may be unrecorded). Assists a
 See docs/APFM_PLAYER_HISTORY_IMPORT.md for the sidecar format, which any lawful source can fill.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import os
