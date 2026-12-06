@@ -92,7 +92,7 @@ pub fn acknowledge_user_team_contract_warnings(game: &mut Game) -> usize {
     for player in game
         .players
         .iter_mut()
-        .filter(|player| player.team_id.as_deref() == Some(team_id.as_str()))
+        .filter(|player| player.contract_club_id() == Some(team_id.as_str()))
     {
         if contract_needs_attention(player, today) {
             mark_contract_warning_handled(player, today);

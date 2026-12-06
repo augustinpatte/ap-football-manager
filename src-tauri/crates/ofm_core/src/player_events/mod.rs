@@ -97,7 +97,7 @@ pub fn generate_takeover_contract_review_message(game: &mut Game) {
     let mut final_weeks_contracts = 0;
 
     for player in &game.players {
-        if player.team_id.as_deref() != Some(user_team_id) {
+        if player.contract_club_id() != Some(user_team_id) {
             continue;
         }
 
@@ -151,7 +151,7 @@ pub fn generate_contract_concern_messages(game: &mut Game, apply_morale_pressure
     let mut new_messages: Vec<InboxMessage> = Vec::new();
 
     for player in game.players.iter_mut() {
-        if player.team_id.as_deref() != Some(&user_team_id) {
+        if player.contract_club_id() != Some(user_team_id.as_str()) {
             continue;
         }
 

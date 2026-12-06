@@ -182,7 +182,8 @@ fn renewal_candidates(game: &Game, team_id: &str) -> Vec<Terms> {
     let mut terms: Vec<Terms> = game
         .players
         .iter()
-        .filter(|p| p.team_id.as_deref() == Some(team_id) && !p.retired)
+        // The contract is the owner's: a player on loan is his owner's to renew, not his borrower's.
+        .filter(|p| p.contract_club_id() == Some(team_id) && !p.retired)
         .filter(|p| p.wage() > 0 && contract_is_running_down(p, today))
         .filter(|p| !has_let_expire_intent(p) && !has_active_manager_block(p, today))
         .filter(|p| !attempted_recently(p, today) && !declined_recently(game, &p.id, today))
@@ -328,7 +329,7 @@ pub(super) fn renew_player(
     let index = game
         .players
         .iter()
-        .position(|p| p.id == player_id && p.team_id.as_deref() == Some(team_id))
+        .position(|p| p.id == player_id && p.contract_club_id() == Some(team_id))
         .ok_or("be.error.playerNotInClub")?;
     let team = game
         .teams
@@ -482,6 +483,202 @@ mod tests {
                 .iter()
                 .any(|e| e.title_key == "delegation.log.playerRenewed")
         );
+    }
+
+    /// Sends `id` out on loan from "team1" to "team2" for a season: `team_id` becomes the borrower's
+    /// while the contract stays his owner's.
+    fn loan_out(g: &mut Game, id: &str) {
+        let p = g.players.iter_mut().find(|p| p.id == id).unwrap();
+        p.team_id = Some("team2".into());
+        p.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "team1".into(),
+            loan_team_id: "team2".into(),
+            loan_team_name: None,
+            start_date: "2026-07-01".into(),
+            end_date: "2027-06-30".into(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+    }
+
+    fn contract_end_of(g: &Game, id: &str) -> Option<String> {
+        g.players
+            .iter()
+            .find(|p| p.id == id)
+            .and_then(|p| p.contract_end().map(str::to_owned))
+    }
+
+    /// Given a valuable player of the club out on loan whose contract is running down, and full
+    /// delegation, when the renewals duty runs, then his owner renews him (the contract is the
+    /// owner's, not the borrower's), he stays on loan, and the history says so.
+    #[test]
+    fn a_loaned_out_player_is_renewed_by_the_club_that_owns_his_contract() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        let before = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_ne!(
+            before,
+            contract_end_of(&g, "s14"),
+            "the loanee was left to expire"
+        );
+        let loanee = g.players.iter().find(|p| p.id == "s14").unwrap();
+        assert_eq!(
+            loanee.team_id.as_deref(),
+            Some("team2"),
+            "still with the borrower"
+        );
+        assert!(loanee.active_loan.is_some());
+        assert!(
+            g.delegation
+                .log
+                .iter()
+                .any(|e| e.title_key == "delegation.log.playerRenewed")
+        );
+    }
+
+    /// Given the owner has decided to let a loanee's contract run out, when the renewals duty
+    /// runs, then he is not renewed: the assistant honours the manager's intent for a loanee as
+    /// for anyone.
+    #[test]
+    fn a_loanee_the_club_means_to_release_is_not_renewed() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        crate::contracts::set_contract_exit_intent(&mut g, "s14", None).unwrap();
+        let before = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_eq!(before, contract_end_of(&g, "s14"));
+        assert!(g.delegation.proposals.is_empty());
+    }
+
+    /// Given a loanee whose renewal is above the manager's wage ceiling, when the duty runs, then
+    /// the contract is left alone and a proposal waits; approving it renews him although he is
+    /// out on loan.
+    #[test]
+    fn a_loanee_renewal_above_the_wage_limit_waits_for_the_manager() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        g.delegation.limits.max_player_wage = 1;
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        let before = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_eq!(
+            before,
+            contract_end_of(&g, "s14"),
+            "nothing is signed above the limit"
+        );
+        assert_eq!(g.delegation.proposals.len(), 1);
+        let id = g.delegation.proposals[0].id.clone();
+        super::super::delegation::resolve_proposal(&mut g, &id, true).unwrap();
+        assert_ne!(before, contract_end_of(&g, "s14"));
+    }
+
+    /// Given a loanee who will not deal with a weak assistant (morale and trust at the floor), when
+    /// the duty runs, then no contract is forced on him and the failed attempt is left to the
+    /// manager.
+    #[test]
+    fn a_loanee_who_refuses_is_not_renewed() {
+        let mut g = game(Some(10), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        let p = g.players.iter_mut().find(|p| p.id == "s14").unwrap();
+        p.morale = 5;
+        p.morale_core.manager_trust = 0;
+        let before = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_eq!(before, contract_end_of(&g, "s14"));
+    }
+
+    /// Given a loanee renewed by his owner, when the game is saved and loaded, then the loan, the
+    /// new contract and the owner's right to him all come back.
+    #[test]
+    fn a_renewed_loanee_survives_a_save_and_load() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        let original = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_ne!(
+            original,
+            contract_end_of(&g, "s14"),
+            "a renewal has to have happened"
+        );
+        let reloaded: Game = serde_json::from_str(&serde_json::to_string(&g).unwrap()).unwrap();
+        let loanee = reloaded.players.iter().find(|p| p.id == "s14").unwrap();
+        assert_eq!(
+            loanee.contract_end().map(str::to_owned),
+            contract_end_of(&g, "s14")
+        );
+        assert_eq!(loanee.contract_club_id(), Some("team1"));
+        assert!(loanee.active_loan.is_some());
+    }
+
+    /// Given a loanee renewed during his loan, when the loan ends, then he comes back to his owner
+    /// on the new contract instead of leaving as a free agent.
+    #[test]
+    fn a_renewed_loanee_comes_home_on_his_new_contract() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        let original = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        let renewed = contract_end_of(&g, "s14");
+        assert_ne!(original, renewed, "a renewal has to have happened");
+        let today = g.clock.current_date.format("%Y-%m-%d").to_string();
+        g.players
+            .iter_mut()
+            .find(|p| p.id == "s14")
+            .and_then(|p| p.active_loan.as_mut())
+            .unwrap()
+            .end_date = today;
+        crate::transfers::process_loan_returns(&mut g);
+        let home = g.players.iter().find(|p| p.id == "s14").unwrap();
+        assert_eq!(home.team_id.as_deref(), Some("team1"));
+        assert!(home.active_loan.is_none());
+        assert_eq!(home.contract_end().map(str::to_owned), renewed);
+    }
+
+    /// Given a player on loan *to* the club whose parent's contract is running down, when the
+    /// renewals duty runs, then the borrower does not renew him: the contract is not its own.
+    #[test]
+    fn a_player_on_loan_to_the_club_is_not_renewed_by_it() {
+        let mut g = game(Some(90), 6);
+        full(&mut g);
+        expiring_player(&mut g, "s14");
+        let p = g.players.iter_mut().find(|p| p.id == "s14").unwrap();
+        p.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "team2".into(),
+            loan_team_id: "team1".into(),
+            loan_team_name: None,
+            start_date: "2026-07-01".into(),
+            end_date: "2027-06-30".into(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        let before = contract_end_of(&g, "s14");
+        player_renewals(&mut g, "team1");
+        assert_eq!(before, contract_end_of(&g, "s14"));
+        assert!(g.delegation.proposals.is_empty());
     }
 
     /// Given a proposed renewal the manager declines, when the duty runs again the next week,

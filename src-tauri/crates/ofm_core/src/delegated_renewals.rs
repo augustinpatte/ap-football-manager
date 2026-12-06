@@ -51,7 +51,7 @@ pub fn delegate_renewals(
         .iter()
         .enumerate()
         .filter_map(|(index, player)| {
-            if player.team_id.as_deref() != Some(team.id.as_str())
+            if player.contract_club_id() != Some(team.id.as_str())
                 || player.contract_end().is_none()
             {
                 return None;
