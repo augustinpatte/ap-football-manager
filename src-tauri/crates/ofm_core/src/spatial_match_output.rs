@@ -698,6 +698,7 @@ mod tests {
                 away_team_id: "away".into(),
                 home_player_ids: vec!["h1".into(), "h2".into()],
                 away_player_ids: vec!["a1".into(), "a2".into()],
+                positions: Default::default(),
             },
             &decoded.result,
         )
@@ -733,6 +734,7 @@ mod tests {
                 away_team_id: "away".into(),
                 home_player_ids: vec!["h1".into(), "h2".into()],
                 away_player_ids: vec!["a1".into(), "a2".into()],
+                positions: Default::default(),
             },
             &decoded.result,
         )
@@ -773,6 +775,7 @@ mod tests {
                 away_team_id: "away".into(),
                 home_player_ids: vec!["h1".into(), "h2".into()],
                 away_player_ids: vec!["a1".into(), "a2".into()],
+                positions: Default::default(),
             },
             &decoded.result,
         )
@@ -861,6 +864,7 @@ mod tests {
                 away_team_id: "away".into(),
                 home_player_ids: vec!["h1".into(), "h2".into()],
                 away_player_ids: vec!["a1".into(), "a2".into()],
+                positions: Default::default(),
             },
             &decoded.result,
         )

@@ -3325,7 +3325,8 @@
       "token": {
         "condition": "kondisi {{condition}} persen"
       }
-    }
+    },
+    "possessionUnavailable": "Tidak tercatat"
   },
   "endOfSeason": {
     "seasonComplete": "Musim Selesai",

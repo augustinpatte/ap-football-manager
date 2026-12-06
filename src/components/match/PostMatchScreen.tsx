@@ -607,6 +607,8 @@ export default function PostMatchScreen({
                   homeColor={homeTeamColor}
                   awayColor={awayTeamColor}
                   label={t("match.possession")}
+                  available={snapshot.possession_available !== false}
+                  unavailableLabel={t("match.possessionUnavailable")}
                 />
               </div>
               <QuickStat label={t("match.shots")} home={homeShots} away={awayShots} />

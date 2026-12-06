@@ -259,6 +259,7 @@ mod tests {
             total_minutes: 90,
             home_stats: stats.clone(),
             away_stats: stats,
+            player_ratings: Default::default(),
             events: events
                 .iter()
                 .map(|(side, kind)| CompactMatchEvent {

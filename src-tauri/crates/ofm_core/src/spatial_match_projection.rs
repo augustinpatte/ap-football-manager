@@ -5,8 +5,8 @@
 //! The projection validates input and builds a report, but never applies it to a game.
 
 use engine::{
-    EventType, GoalDetail, GoalSource, MatchEvent, MatchReport, PlayerMatchStats, Side, TeamStats,
-    Zone,
+    EventType, GoalDetail, GoalSource, MatchEvent, MatchReport, PlayerMatchStats, Position, Side,
+    TeamStats, Zone,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -19,6 +19,9 @@ pub struct ProjectionContext {
     pub away_team_id: String,
     pub home_player_ids: Vec<String>,
     pub away_player_ids: Vec<String>,
+    /// The position each of those players plays in this match, for the one thing that depends on
+    /// it: what his mark credits. A player missing from it is not rated.
+    pub positions: HashMap<String, Position>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -221,6 +224,14 @@ pub fn project(
     }
     let mut player_stats = project_player_stats(&input.player_stats)?;
     record_discipline(&mut player_stats, &projected_events.events);
+    crate::spatial_rating::record_timeline_work(&mut player_stats, input);
+    for (id, mark) in crate::spatial_rating::rate_match(input, context, &player_stats) {
+        if let Some(stats) = player_stats.get_mut(&id)
+            && stats.rating <= 0.0
+        {
+            stats.rating = mark;
+        }
+    }
     Ok(ProjectedMatch {
         report: MatchReport {
             home_goals,
@@ -693,6 +704,7 @@ mod tests {
             away_team_id: "a".into(),
             home_player_ids: vec!["h1".into(), "h2".into(), "h3".into()],
             away_player_ids: vec!["a1".into(), "a2".into(), "a3".into()],
+            positions: Default::default(),
         }
     }
     fn result(score: SpatialScore, events: Vec<SpatialEvent>) -> SpatialMatchResult {
@@ -858,6 +870,73 @@ mod tests {
             (1, 1, Some(1), Some(0))
         );
     }
+    /// Given M12's own mark of 0.0 and no recorded passing, when a match with a goal is projected,
+    /// then each player who was on has a mark of this crate's making, the scorer's above a quiet
+    /// teammate's, and the shots his timeline records are on his statistics; a player of no known
+    /// position and one who was not on the pitch stay unrated.
+    #[test]
+    fn a_projected_match_carries_marks_and_recorded_shots() {
+        let mut output = result(
+            SpatialScore { home: 1, away: 0 },
+            vec![
+                event(
+                    1_000,
+                    SpatialSide::Home,
+                    SpatialEventKind::Shot {
+                        player_id: "h2".into(),
+                        outcome: SpatialShotOutcome::Goal,
+                    },
+                ),
+                event(
+                    1_001,
+                    SpatialSide::Home,
+                    SpatialEventKind::Goal {
+                        scorer_id: "h2".into(),
+                        assist_id: None,
+                        own_goal: false,
+                    },
+                ),
+            ],
+        );
+        let stat = |id: &str, goals: u8, minutes: u8| SpatialPlayerStats {
+            player_id: id.into(),
+            minutes_played: minutes,
+            goals,
+            assists: 0,
+            shots: goals,
+            passes_attempted: 0,
+            passes_completed: 0,
+            tackles_won: 0,
+            interceptions: 0,
+            rating: 0.0,
+        };
+        output.player_stats = vec![
+            stat("h1", 0, 90),
+            stat("h2", 1, 90),
+            stat("h3", 0, 90),
+            stat("a1", 0, 90),
+        ];
+        let mut context = context();
+        for id in ["h1", "h2", "h3", "a1"] {
+            context.positions.insert(id.into(), Position::Forward);
+        }
+        context.positions.remove("h3");
+        let report = project(&context, &output).unwrap().report;
+        let mark = |id: &str| report.player_stats[id].rating;
+        assert!(
+            mark("h2") > mark("h1") + 0.5,
+            "{} {}",
+            mark("h2"),
+            mark("h1")
+        );
+        assert_eq!(mark("h3"), 0.0, "no known position, so no mark");
+        assert!(
+            mark("a1") > 0.0 && mark("a1") < mark("h1"),
+            "the beaten side's quiet player rates below the winners'"
+        );
+        assert_eq!(report.player_stats["h2"].shots_on_target, 1);
+    }
+
     /// Given a non-goal event, when projected, then it does not alter the contractual score.
     #[test]
     fn non_goal_events_do_not_count() {

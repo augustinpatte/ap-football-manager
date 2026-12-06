@@ -65,8 +65,10 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
     events = goalEventsFromStoredResult(stored);
   }
 
-  // The pre-match snapshot's possession is a 50/50 placeholder; the engine's report is the match's.
-  const reported = input.spatialResult?.homePossession;
+  // The pre-match snapshot's possession is a 50/50 placeholder; the engine's report is the match's,
+  // and the one the career stored is the same report when the page is opened again later.
+  const reported =
+    input.spatialResult?.homePossession ?? stored?.report?.home_stats.possession_pct ?? undefined;
   const possession =
     reported === undefined
       ? {}
@@ -74,6 +76,34 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
   const possessionAgrees =
     reported === undefined ||
     (snapshot.home_possession_pct === reported && snapshot.away_possession_pct === 100 - reported);
-  if (snapshotAgrees && events === snapshot.events && possessionAgrees) return snapshot;
-  return { ...snapshot, home_score: homeGoals, away_score: awayGoals, events, ...possession };
+  // A snapshot the live engine finished measured its own possession; any other one is the
+  // pre-match placeholder, and with no report to replace it nothing measured the match's.
+  const unmeasured = reported === undefined && snapshot.phase !== "Finished";
+  const storedMarks = stored?.report?.player_ratings;
+  const marks =
+    storedMarks && Object.keys(storedMarks).length > 0 && !hasMarks(snapshot)
+      ? { player_ratings: storedMarks }
+      : {};
+  if (
+    snapshotAgrees &&
+    events === snapshot.events &&
+    possessionAgrees &&
+    !unmeasured &&
+    Object.keys(marks).length === 0
+  ) {
+    return snapshot;
+  }
+  return {
+    ...snapshot,
+    home_score: homeGoals,
+    away_score: awayGoals,
+    events,
+    ...possession,
+    ...marks,
+    ...(unmeasured ? { possession_available: false } : {}),
+  };
+}
+
+function hasMarks(snapshot: MatchSnapshot): boolean {
+  return Object.keys(snapshot.player_ratings ?? {}).length > 0;
 }

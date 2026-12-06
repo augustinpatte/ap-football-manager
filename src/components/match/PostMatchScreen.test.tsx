@@ -175,6 +175,55 @@ describe("PostMatchScreen", (): void => {
     expect(screen.queryByText("Unused Sub")).not.toBeInTheDocument();
   });
 
+  const renderReport = (snapshot: ReturnType<typeof makeSnapshot>): void => {
+    render(
+      <ThemeProvider>
+        <PostMatchScreen
+          snapshot={snapshot}
+          gameState={makeGameState()}
+          userSide="Home"
+          isSpectator={false}
+          importantEvents={[]}
+          onContinue={() => {}}
+          onFinish={() => {}}
+        />
+      </ThemeProvider>,
+    );
+    fireEvent.click(screen.getByText("match.matchReport"));
+  };
+
+  /**
+   * Given a finished match for which nothing measured the possession
+   * When the match report is opened
+   * Then the possession reads as not recorded, and no 50/50 split is drawn in its place.
+   */
+  it("says the possession was not recorded instead of drawing a placeholder split", (): void => {
+    renderReport({ ...makeSnapshot(), possession_available: false });
+
+    expect(screen.getByText("match.possessionUnavailable")).toBeInTheDocument();
+    expect(screen.queryByText("50%")).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given a match whose measured possession is 61 / 39 and two clubs the chart cannot tell apart
+   *       by colour
+   * When the match report is opened
+   * Then each share is printed beside its club's name.
+   */
+  it("names each club beside its share of the ball", (): void => {
+    const base = makeSnapshot();
+    renderReport({
+      ...base,
+      home_possession_pct: 61,
+      away_possession_pct: 39,
+      home_team: { ...base.home_team, name: "Alpha FC" },
+      away_team: { ...base.away_team, name: "Beta FC" },
+    });
+
+    expect(screen.getByText("Alpha FC 61%")).toBeInTheDocument();
+    expect(screen.getByText("Beta FC 39%")).toBeInTheDocument();
+  });
+
   it("switches to Match Report tab and shows scorers section", (): void => {
     render(
       <ThemeProvider>

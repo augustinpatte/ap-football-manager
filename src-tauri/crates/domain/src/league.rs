@@ -458,6 +458,11 @@ pub struct CompactMatchReport {
     pub home_stats: CompactTeamMatchStats,
     pub away_stats: CompactTeamMatchStats,
     pub events: Vec<CompactMatchEvent>,
+    /// The marks out of ten of the players the engine rated, by player id. Kept only for a match
+    /// the user's club played (the post-match page is the one reader), so a save does not carry
+    /// 22 numbers for every fixture of the world. Absent from reports saved before marks were kept.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub player_ratings: std::collections::BTreeMap<String, f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

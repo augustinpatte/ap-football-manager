@@ -173,4 +173,107 @@ describe("settleSnapshot", () => {
     expect(settled.home_possession_pct).toBe(41);
     expect(settled.away_possession_pct).toBe(59);
   });
+
+  const reportWith = (
+    possession: number,
+    ratings: Record<string, number> = {},
+  ): NonNullable<FixtureData["result"]> => ({
+    ...storedFourTwo,
+    report: {
+      total_minutes: 90,
+      home_stats: { possession_pct: possession, shots: 9, shots_on_target: 4, fouls: 8, corners: 3, yellow_cards: 1, red_cards: 0 },
+      away_stats: { possession_pct: 100 - possession, shots: 6, shots_on_target: 2, fouls: 9, corners: 2, yellow_cards: 2, red_cards: 0 },
+      events: [],
+      player_ratings: ratings,
+    },
+  });
+
+  /**
+   * Given a match reloaded after it was played, so there is no simulation answer, whose stored
+   *       report says the home side held 64 % of the ball
+   * When the snapshot is settled
+   * Then the possession is the stored one, not the pre-match 50/50 placeholder.
+   */
+  it("reads the possession from the stored report when the page is reopened", () => {
+    const settled = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+      fixture: fixtureWith(reportWith(64)),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect([settled.home_possession_pct, settled.away_possession_pct]).toEqual([64, 36]);
+    expect(settled.possession_available).not.toBe(false);
+  });
+
+  /**
+   * Given a stored report that kept the players' marks and a snapshot that has none
+   * When the snapshot is settled
+   * Then the snapshot carries those marks, so the ratings tab has numbers instead of dashes.
+   */
+  it("carries the stored marks into the snapshot", () => {
+    const settled = settleSnapshot(snapshot(), {
+      fixture: fixtureWith(reportWith(55, { h1: 8.1, a1: 5.4 })),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.player_ratings).toEqual({ h1: 8.1, a1: 5.4 });
+  });
+
+  /**
+   * Given a live-played snapshot that already has the engine's marks and a stored report with others
+   * When the snapshot is settled
+   * Then the live marks are kept: the snapshot of the match that was played is authoritative.
+   */
+  it("keeps the marks of a snapshot that already has them", () => {
+    const live = snapshot({ phase: "Finished", player_ratings: { h1: 7.7 } });
+    const settled = settleSnapshot(live, {
+      fixture: fixtureWith(reportWith(55, { h1: 6.0 })),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.player_ratings).toEqual({ h1: 7.7 });
+  });
+
+  /**
+   * Given a finished match for which nothing recorded the possession: a pre-match snapshot, no
+   *       simulation answer, a stored result without a report
+   * When the snapshot is settled
+   * Then the possession is marked unavailable instead of presenting the 50/50 placeholder.
+   */
+  it("marks the possession unavailable when nothing measured it", () => {
+    const settled = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+      fixture: fixtureWith(storedFourTwo),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.possession_available).toBe(false);
+  });
+
+  /**
+   * Given a match played on the classic live engine, whose finished snapshot measured its own
+   *       possession
+   * When the snapshot is settled
+   * Then the possession is not marked unavailable.
+   */
+  it("trusts the possession of a snapshot the live engine finished", () => {
+    const live = snapshot({
+      phase: "Finished",
+      home_score: 4,
+      away_score: 2,
+      home_possession_pct: 57,
+      away_possession_pct: 43,
+      events: [goal("Home", 5, "h1")],
+    });
+    const settled = settleSnapshot(live, {
+      fixture: fixtureWith(storedFourTwo),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.possession_available).not.toBe(false);
+    expect(settled.home_possession_pct).toBe(57);
+  });
 });

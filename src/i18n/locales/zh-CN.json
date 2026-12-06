@@ -3325,7 +3325,8 @@
       "token": {
         "condition": "体能 {{condition}}%"
       }
-    }
+    },
+    "possessionUnavailable": "未记录"
   },
   "endOfSeason": {
     "seasonComplete": "赛季结束",

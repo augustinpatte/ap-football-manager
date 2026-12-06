@@ -101,6 +101,7 @@ pub mod slices;
 pub mod spatial_adapter;
 pub mod spatial_match_output;
 pub mod spatial_match_projection;
+mod spatial_rating;
 pub mod spatial_runner;
 pub mod squad_floor;
 mod squad_intelligence;

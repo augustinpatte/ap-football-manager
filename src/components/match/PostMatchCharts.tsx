@@ -9,6 +9,10 @@ interface PossessionDonutProps {
   homeColor: string;
   awayColor: string;
   label: string;
+  /** False when nothing measured the match's possession: the split is not drawn. */
+  available?: boolean;
+  /** What is shown in place of the split when `available` is false. */
+  unavailableLabel?: string;
 }
 
 export function PossessionDonut({
@@ -19,6 +23,8 @@ export function PossessionDonut({
   homeColor,
   awayColor,
   label,
+  available = true,
+  unavailableLabel = "",
 }: PossessionDonutProps) {
   const theme = useChartTheme();
   const total = homePct + awayPct;
@@ -29,6 +35,17 @@ export function PossessionDonut({
     { name: homeTeamName, value: roundedHome },
     { name: awayTeamName, value: roundedAway },
   ];
+
+  if (!available) {
+    return (
+      <div className="flex flex-col items-center gap-1">
+        <p className="text-[10px] font-heading uppercase tracking-widest text-gray-500 dark:text-gray-400">
+          {label}
+        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{unavailableLabel}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center gap-1">
@@ -68,10 +85,24 @@ export function PossessionDonut({
           </span>
         </div>
       </div>
-      <div className="flex gap-3 text-[9px] font-heading uppercase tracking-wider">
-        <span style={{ color: homeColor }}>{roundedHome}%</span>
-        <span style={{ color: awayColor }}>{roundedAway}%</span>
-      </div>
+      <ul className="flex flex-col gap-0.5 text-xs text-gray-700 dark:text-gray-300">
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: homeColor }}
+          />
+          <span>{`${homeTeamName} ${roundedHome}%`}</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-2.5 rounded-full border-2 bg-transparent"
+            style={{ borderColor: awayColor }}
+          />
+          <span>{`${awayTeamName} ${roundedAway}%`}</span>
+        </li>
+      </ul>
     </div>
   );
 }

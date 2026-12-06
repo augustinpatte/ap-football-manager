@@ -3325,7 +3325,8 @@
       "token": {
         "condition": "kondisyon yüzde {{condition}}"
       }
-    }
+    },
+    "possessionUnavailable": "Kaydedilmedi"
   },
   "endOfSeason": {
     "seasonComplete": "Sezon Tamamlandı",

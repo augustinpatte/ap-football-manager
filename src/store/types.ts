@@ -801,6 +801,8 @@ export interface CompactMatchReportData {
   home_stats: CompactTeamMatchStatsData;
   away_stats: CompactTeamMatchStatsData;
   events: CompactMatchEventData[];
+  /** Marks out of ten by player id, kept only for a match the user's club played. */
+  player_ratings?: Record<string, number>;
 }
 
 export interface StandingData {

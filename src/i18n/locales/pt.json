@@ -3325,7 +3325,8 @@
       "token": {
         "condition": "condição {{condition}} por cento"
       }
-    }
+    },
+    "possessionUnavailable": "Não registada"
   },
   "endOfSeason": {
     "seasonComplete": "Época Completa",

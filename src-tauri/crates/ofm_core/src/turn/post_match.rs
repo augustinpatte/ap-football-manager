@@ -21,7 +21,7 @@ fn compact_team_stats(stats: &engine::TeamStats, possession_pct: u8) -> CompactT
     }
 }
 
-fn compact_match_report(report: &engine::MatchReport) -> CompactMatchReport {
+fn compact_match_report(report: &engine::MatchReport, keep_ratings: bool) -> CompactMatchReport {
     let home_possession_pct = report.home_possession.round().clamp(0.0, 100.0) as u8;
     let away_possession_pct = (100.0 - report.home_possession).round().clamp(0.0, 100.0) as u8;
 
@@ -59,6 +59,16 @@ fn compact_match_report(report: &engine::MatchReport) -> CompactMatchReport {
         home_stats: compact_team_stats(&report.home_stats, home_possession_pct),
         away_stats: compact_team_stats(&report.away_stats, away_possession_pct),
         events,
+        player_ratings: if keep_ratings {
+            report
+                .player_stats
+                .iter()
+                .filter(|(_, stats)| crate::match_rating::is_rated(stats.rating))
+                .map(|(id, stats)| (id.clone(), stats.rating))
+                .collect()
+        } else {
+            Default::default()
+        },
     }
 }
 
@@ -149,12 +159,17 @@ pub(super) fn apply_match_report_in<F>(
 
     let (home_scorers, away_scorers) = scorers_by_side(report);
 
+    let users_match = game
+        .manager
+        .team_id
+        .as_deref()
+        .is_some_and(|club| club == home_team_id || club == away_team_id);
     let result = MatchResult {
         home_goals: report.home_goals,
         away_goals: report.away_goals,
         home_scorers,
         away_scorers,
-        report: Some(compact_match_report(report)),
+        report: Some(compact_match_report(report, users_match)),
         home_penalties: report.home_penalties,
         away_penalties: report.away_penalties,
     };
@@ -916,6 +931,71 @@ mod tests {
             .collect()
     }
 
+    fn stored_ratings(game: &Game) -> std::collections::BTreeMap<String, f32> {
+        game.league.as_ref().unwrap().fixtures[0]
+            .result
+            .as_ref()
+            .unwrap()
+            .report
+            .as_ref()
+            .unwrap()
+            .player_ratings
+            .clone()
+    }
+
+    /// Given a finished match of the user's club in which two players were rated and one was not,
+    /// When the report is applied, Then the stored match report keeps the two marks (so the
+    /// post-match page can show them after a reload) and not the unrated player.
+    #[test]
+    fn the_users_match_keeps_its_marks_in_the_stored_report() {
+        let mut game = match_game();
+        let stats = HashMap::from([
+            (
+                "home-0".to_string(),
+                PlayerMatchStats {
+                    rating: 7.4,
+                    ..Default::default()
+                },
+            ),
+            (
+                "away-0".to_string(),
+                PlayerMatchStats {
+                    rating: 5.2,
+                    ..Default::default()
+                },
+            ),
+            (
+                "home-1".to_string(),
+                PlayerMatchStats {
+                    rating: 0.0,
+                    ..Default::default()
+                },
+            ),
+        ]);
+        apply_match_report(&mut game, 0, "home", "away", &report(stats));
+        let kept = stored_ratings(&game);
+        assert_eq!(kept.len(), 2, "{kept:?}");
+        assert_eq!(kept["home-0"], 7.4);
+        assert_eq!(kept["away-0"], 5.2);
+    }
+
+    /// Given a match between two other clubs, When the report is applied, Then no marks are stored
+    /// with it: a save would otherwise carry 22 numbers for every fixture of the world.
+    #[test]
+    fn another_clubs_match_stores_no_marks() {
+        let mut game = match_game();
+        game.manager.team_id = Some("elsewhere".into());
+        let stats = HashMap::from([(
+            "home-0".to_string(),
+            PlayerMatchStats {
+                rating: 7.4,
+                ..Default::default()
+            },
+        )]);
+        apply_match_report(&mut game, 0, "home", "away", &report(stats));
+        assert!(stored_ratings(&game).is_empty());
+    }
+
     /// Given a real match day for user and AI squads, when process_day runs,
     /// then every captured player carries an engine rating on the 1-10 scale.
     #[test]
@@ -1343,7 +1423,7 @@ mod tests {
             )
             .with_player("away-9"),
         ];
-        let compact = compact_match_report(&own);
+        let compact = compact_match_report(&own, false);
         assert_eq!(compact.events.len(), 2);
         assert_eq!(compact.events[0].side, "Home");
         assert_eq!(compact.events[0].player_id, None);

@@ -3325,7 +3325,8 @@
       "token": {
         "condition": "kondice {{condition}} procent"
       }
-    }
+    },
+    "possessionUnavailable": "Nezaznamenáno"
   },
   "endOfSeason": {
     "seasonComplete": "Sezóna dokončena",

@@ -3351,7 +3351,8 @@
       "token": {
         "condition": "condizione {{condition}} per cento"
       }
-    }
+    },
+    "possessionUnavailable": "Non registrato"
   },
   "notifications": {
     "attentionRequired": "Attenzione Richiesta",

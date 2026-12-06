@@ -250,6 +250,36 @@ fn projection_context(adapted: &AdaptedMatch) -> ProjectionContext {
             .iter()
             .map(|player| player.id.clone())
             .collect(),
+        positions: adapted
+            .input
+            .home
+            .players
+            .iter()
+            .chain(&adapted.input.away.players)
+            .map(|player| (player.id.clone(), group_of_adapted(player.natural_position)))
+            .collect(),
+    }
+}
+
+/// The four groups a mark's weights are written for, from the adapter's finer position.
+fn group_of_adapted(position: crate::spatial_adapter::SpatialPosition) -> engine::Position {
+    use crate::spatial_adapter::SpatialPosition as P;
+    match position {
+        P::Gk => engine::Position::Goalkeeper,
+        P::Rb | P::Cb | P::Lb | P::Rwb | P::Lwb => engine::Position::Defender,
+        P::Dm | P::Cm | P::Am | P::Rm | P::Lm => engine::Position::Midfielder,
+        P::Rw | P::Lw | P::Ss | P::St => engine::Position::Forward,
+    }
+}
+
+/// [`group_of_adapted`] for the engine's own position type, which an interactive session holds.
+fn group_of_engine_input(position: apfm_match_lab::model::Position) -> engine::Position {
+    use apfm_match_lab::model::Position as P;
+    match position {
+        P::Gk => engine::Position::Goalkeeper,
+        P::Rb | P::Cb | P::Lb | P::Rwb | P::Lwb => engine::Position::Defender,
+        P::Dm | P::Cm | P::Am | P::Rm | P::Lm => engine::Position::Midfielder,
+        P::Rw | P::Lw | P::Ss | P::St => engine::Position::Forward,
     }
 }
 
@@ -264,6 +294,13 @@ pub fn session_projection_context(input: &MatchInput) -> ProjectionContext {
         away_team_id: input.away.id.0.clone(),
         home_player_ids: ids(&input.home),
         away_player_ids: ids(&input.away),
+        positions: input
+            .home
+            .players
+            .iter()
+            .chain(&input.away.players)
+            .map(|p| (p.id.0.clone(), group_of_engine_input(p.natural_position)))
+            .collect(),
     }
 }
 

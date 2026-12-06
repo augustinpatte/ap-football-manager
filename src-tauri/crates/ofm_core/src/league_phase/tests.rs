@@ -388,6 +388,7 @@ fn extra_time_in_the_second_leg_is_recorded() {
             red_cards: 0,
         },
         events: Vec::new(),
+        player_ratings: Default::default(),
     };
     let fixture = &mut league.fixtures[second];
     fixture.status = FixtureStatus::Completed;

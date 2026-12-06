@@ -1327,6 +1327,7 @@ mod tests {
             home_stats: side.clone(),
             away_stats: side,
             events: Vec::new(),
+            player_ratings: Default::default(),
         }
     }
 

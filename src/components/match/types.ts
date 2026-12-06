@@ -116,6 +116,11 @@ export interface MatchSnapshot {
   penalty_shootout?: PenaltyShootoutSnapshot | null;
   /** Engine marks out of ten by player id; filled once the match is over. */
   player_ratings?: Record<string, number>;
+  /**
+   * `false` when nothing recorded the home side's share of the ball for this finished match, so
+   * the page shows it as unavailable rather than the pre-match 50/50 placeholder.
+   */
+  possession_available?: boolean;
 }
 
 export interface MinuteResult {
