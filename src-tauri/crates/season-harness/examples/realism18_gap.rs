@@ -99,6 +99,11 @@ fn main() -> Result<(), String> {
         .split(',')
         .map(|g| g.parse().expect("gap"))
         .collect();
+    // Lets several processes play disjoint samples of the same cell.
+    let seed_offset: u64 = std::env::var("R18_SEED_OFFSET")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
     let football = match engine {
         "five" => Football::FiveZone,
         "m12" => Football::M12,
@@ -113,7 +118,7 @@ fn main() -> Result<(), String> {
         for venue in ["home", "away"] {
             let results: Vec<SideResult> = (0..matches)
                 .map(|n| {
-                    game.seed = 1_000_003u64.wrapping_mul(u64::from(gap) + 1) + n;
+                    game.seed = 1_000_003u64.wrapping_mul(u64::from(gap) + 1) + n + seed_offset;
                     if venue == "home" {
                         play(&mut game, football, &subject, &reference)
                             .expect("plays")

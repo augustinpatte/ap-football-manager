@@ -194,6 +194,12 @@ fn main() -> Result<(), String> {
                         theirs.mean_ovr,
                         theirs.mean_condition,
                     );
+                    if let Some(team) = game.teams.iter().find(|t| t.id == *club) {
+                        println!(
+                            "R18|tactics|{today}|{:?}|{:?}",
+                            team.play_style, team.tactics_phase
+                        );
+                    }
                     println!("R18|xi|{today}|mine|{}", mine.names);
                     println!("R18|xi|{today}|theirs|{}", theirs.names);
                 }

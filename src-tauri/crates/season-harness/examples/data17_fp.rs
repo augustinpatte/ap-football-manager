@@ -40,7 +40,12 @@ fn main() -> Result<(), String> {
         scenario_manager(),
         PastHistory {
             start_year: FM24_START_YEAR,
-            depth_years: 12,
+            // REALISM18: `R18_HISTORY_DEPTH=0` plays the same career with no generated past, to show
+            // whether the invented history changes anything the game simulates.
+            depth_years: std::env::var("R18_HISTORY_DEPTH")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(12),
         },
         world,
         ReputationBasis::Authored(&Default::default()),
