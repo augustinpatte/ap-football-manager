@@ -62,3 +62,8 @@ world.db
 apfm-fm24-*.json
 apfm-fm24-*.extension.jsonl
 fm24-import/
+
+# Player histories extracted from a user's own game save: personal data, never committed
+player_history*.db
+*.fm
+__pycache__/
