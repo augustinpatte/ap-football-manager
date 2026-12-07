@@ -143,6 +143,14 @@ fn main() -> Result<(), String> {
                 .iter()
                 .filter(|r| r.goals_against - r.goals_for >= 3.0)
                 .count();
+            let margin4 = results
+                .iter()
+                .filter(|r| (r.goals_for - r.goals_against).abs() >= 4.0)
+                .count();
+            let nil_nil = results
+                .iter()
+                .filter(|r| r.goals_for == 0.0 && r.goals_against == 0.0)
+                .count();
             let (pts, pts_se) = season_harness::match_study::mean_se(
                 &results.iter().map(|r| r.points).collect::<Vec<_>>(),
             );
@@ -155,14 +163,17 @@ fn main() -> Result<(), String> {
             let (wl, wh) = wilson(wins, n);
             let (ll, lh) = wilson(losses, n);
             let shots = results.iter().map(|r| r.shots).sum::<f64>() / n as f64;
+            let sot = results.iter().map(|r| r.on_target).sum::<f64>() / n as f64;
             println!(
-                "R18G|{engine}|{scenario}|base={base}|gap={gap}|{venue}|n={n}|W={:.3}[{wl:.3},{wh:.3}]|D={:.3}|L={:.3}[{ll:.3},{lh:.3}]|pts={pts:.3}±{pts_se:.3}|gf={gf:.3}±{gf_se:.3}|ga={ga:.3}±{ga_se:.3}|cleanSheets={:.3}|win3plus={:.3}|loss3plus={:.3}|shots={shots:.1}",
+                "R18G|{engine}|{scenario}|base={base}|gap={gap}|{venue}|n={n}|W={:.3}[{wl:.3},{wh:.3}]|D={:.3}|L={:.3}[{ll:.3},{lh:.3}]|pts={pts:.3}±{pts_se:.3}|gf={gf:.3}±{gf_se:.3}|ga={ga:.3}±{ga_se:.3}|cleanSheets={:.3}|win3plus={:.3}|loss3plus={:.3}|shots={shots:.1}|sot={sot:.2}|margin4={:.4}|nilnil={:.4}",
                 wins as f64 / n as f64,
                 draws as f64 / n as f64,
                 losses as f64 / n as f64,
                 clean as f64 / n as f64,
                 big_win as f64 / n as f64,
                 big_loss as f64 / n as f64,
+                margin4 as f64 / n as f64,
+                nil_nil as f64 / n as f64,
             );
         }
     }
