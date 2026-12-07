@@ -50,7 +50,9 @@ pub(crate) fn free_agent_signed_message(
     i18n_params.insert("years".to_string(), contract_years.to_string());
 
     InboxMessage::new(
-        format!("free_agent_signed_{}", player_id),
+        // One message per signing, not per player: a player a club signs, lets go and signs again
+        // would otherwise repeat the id, which a reload then collapses into one message.
+        format!("free_agent_signed_{player_id}_{date}"),
         String::new(),
         String::new(),
         String::new(),
@@ -142,6 +144,23 @@ mod tests {
     use chrono::{TimeZone, Utc};
     use domain::manager::Manager;
     use domain::player::Position;
+
+    /// Given the same free agent signed twice by the same club, a season apart
+    /// When the two inbox messages are made
+    /// Then their ids differ: an inbox id is unique, a repeated one is replaced on a reload and the
+    ///   reloaded game is not the one that was saved (found when the assistant, who now scouts free
+    ///   agents, re-signed a player in a ten-season career).
+    #[test]
+    fn signing_the_same_free_agent_twice_makes_two_distinct_inbox_messages() {
+        let first = free_agent_signed_message("p1", "Player", "Club", 3, "2038-01-09");
+        let again = free_agent_signed_message("p1", "Player", "Club", 3, "2039-01-09");
+        assert_ne!(first.id, again.id);
+        assert_eq!(
+            first.id,
+            free_agent_signed_message("p1", "Player", "Club", 3, "2038-01-09").id,
+            "the same signing on the same day keeps its id"
+        );
+    }
 
     fn game_with_player(team_id: Option<&str>) -> Game {
         let mut team = Team::new(

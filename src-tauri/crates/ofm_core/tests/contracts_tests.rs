@@ -642,7 +642,7 @@ fn free_agent_offer_accepts_and_assigns_player_to_manager_team() {
     let message = game
         .messages
         .iter()
-        .find(|message| message.id == "free_agent_signed_free-agent-1")
+        .find(|message| message.id.starts_with("free_agent_signed_free-agent-1_"))
         .expect("free-agent signing should create an inbox message");
     assert_eq!(
         message.subject_key.as_deref(),
