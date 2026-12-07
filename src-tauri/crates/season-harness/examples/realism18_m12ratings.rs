@@ -128,6 +128,44 @@ fn main() -> Result<(), String> {
             marks.len()
         );
     }
+    let shares = |marks: &[f32]| {
+        let n = marks.len().max(1) as f32;
+        (
+            marks.iter().filter(|m| **m < 5.5).count() as f32 / n,
+            marks.iter().filter(|m| **m > 7.5).count() as f32 / n,
+        )
+    };
+    for (i, marks) in by_group.iter().enumerate() {
+        let (low, high) = shares(marks);
+        println!("R18R|m12|{}|below5.5={low:.3}|above7.5={high:.3}", names[i]);
+    }
+    // The same pairings on the five-zone engine, whose marks the morale thresholds were set for.
+    let mut five: Vec<Vec<f32>> = vec![Vec::new(); 4];
+    for n in 0..matches {
+        let home = &league[(n as usize) % league.len()];
+        let away = &league[((n as usize) * 7 + 3) % league.len()];
+        if home == away {
+            continue;
+        }
+        game.seed = 31_000 + n;
+        let fixture = season_harness::match_study::play_fixture(&mut game, home, away)?;
+        for (id, stats) in &fixture.report.player_stats {
+            if stats.rating > 0.0
+                && let Some(g) = group_of.get(id)
+            {
+                five[*g].push(stats.rating);
+            }
+        }
+    }
+    for (i, marks) in five.iter().enumerate() {
+        let (low, high) = shares(marks);
+        let mean = marks.iter().sum::<f32>() / marks.len().max(1) as f32;
+        println!(
+            "R18R|five|{}|n={}|mean={mean:.2}|below5.5={low:.3}|above7.5={high:.3}",
+            names[i],
+            marks.len()
+        );
+    }
     println!(
         "R18R|decided={decided}|everyWinnerAboveEveryLoser={winners_all_above}|meanSpreadWithinATeam={:.2}",
         spread_in_team.iter().sum::<f32>() / spread_in_team.len().max(1) as f32

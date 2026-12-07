@@ -72,6 +72,14 @@ fn compact_match_report(report: &engine::MatchReport, keep_ratings: bool) -> Com
     }
 }
 
+/// Whether the user's club is one of the two sides.
+fn involves_user_club(game: &Game, home_team_id: &str, away_team_id: &str) -> bool {
+    game.manager
+        .team_id
+        .as_deref()
+        .is_some_and(|club| club == home_team_id || club == away_team_id)
+}
+
 /// Whether the fixture exists and has not been finalised yet.
 fn fixture_is_open(game: &Game, fixture_index: usize) -> bool {
     game.league
@@ -159,11 +167,7 @@ pub(super) fn apply_match_report_in<F>(
 
     let (home_scorers, away_scorers) = scorers_by_side(report);
 
-    let users_match = game
-        .manager
-        .team_id
-        .as_deref()
-        .is_some_and(|club| club == home_team_id || club == away_team_id);
+    let users_match = involves_user_club(game, home_team_id, away_team_id);
     let result = MatchResult {
         home_goals: report.home_goals,
         away_goals: report.away_goals,

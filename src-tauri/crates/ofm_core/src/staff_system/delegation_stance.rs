@@ -38,7 +38,8 @@ pub(super) fn sell_terms(stance: SellingStance) -> SellTerms {
         // What a buyer who valued the player a little above the club's price can still meet: a
         // buyer answers a counter up to 120 % of the larger of that price and his own bid, so a
         // counter at 130 % (REALISM18: 15 careers) was met by nobody and nothing was sold, while
-        // 124 % is met by the buyers who bid 3 % over the price and by none that bid under it.
+        // 124 % is met by the buyers who bid about 3.4 % or more over the price (1.2 x 103.4 %) and by none
+        // that bid under it.
         SellingStance::VeryFirm => terms(120.0, 124.0, 112.0, 35.0, 3, 160.0),
     }
 }
