@@ -37,6 +37,8 @@ fn audit(report: &MatchReport, bad: &mut BTreeMap<&'static str, usize>, m12: boo
             side,
             &[EventType::ShotOnTarget, EventType::ShotSaved],
         ) + count(report, side, goal_kinds);
+        // A missed penalty is a shot in the report's own accounting (`engine::report` counts a
+        // `PenaltyMiss` as one team and one player shot, never on target), so it is a shot event here.
         let shots = count(
             report,
             side,
@@ -45,6 +47,7 @@ fn audit(report: &MatchReport, bad: &mut BTreeMap<&'static str, usize>, m12: boo
                 EventType::ShotSaved,
                 EventType::ShotOffTarget,
                 EventType::ShotBlocked,
+                EventType::PenaltyMiss,
             ],
         ) + count(report, side, goal_kinds);
         if usize::from(stats.shots) != shots {

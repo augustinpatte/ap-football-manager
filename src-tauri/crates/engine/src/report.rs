@@ -454,4 +454,38 @@ mod tests {
         // In-match penalties still count.
         assert_eq!(report.goals[1].goal_source, GoalSource::Penalty);
     }
+
+    /// Given one event of every kind that is a shot, among them a missed penalty
+    /// When the report is built
+    /// Then each is exactly one team shot and one player shot, so the team's count is the events'
+    ///   and the players' count is the team's: one accounting path, nothing counted twice. A missed
+    ///   penalty is a shot that is not on target (the event does not say whether the keeper saved it).
+    /// (A harness that read `PenaltyMiss` as no shot saw 23 of 400 sides disagree with the report.)
+    #[test]
+    fn every_shot_event_is_one_team_shot_and_one_player_shot() {
+        let events = vec![
+            event(10, EventType::ShotOnTarget, Side::Home, "h1"),
+            event(11, EventType::ShotSaved, Side::Home, "h2"),
+            event(12, EventType::ShotOffTarget, Side::Home, "h3"),
+            event(13, EventType::ShotBlocked, Side::Home, "h4"),
+            event(14, EventType::PenaltyMiss, Side::Home, "h5"),
+            event(15, EventType::Goal, Side::Home, "h6"),
+            event(16, EventType::PenaltyGoal, Side::Home, "h7"),
+        ];
+        let report = MatchReport::from_events(events, 50, 50, 90);
+
+        assert_eq!(report.home_stats.shots, 7);
+        assert_eq!(report.home_stats.shots_on_target, 4); // on target, saved, goal, penalty goal
+        assert_eq!(report.home_stats.shots_off_target, 1);
+        assert_eq!(report.home_stats.shots_blocked, 1);
+        let by_player: u16 = report
+            .player_stats
+            .values()
+            .map(|p| u16::from(p.shots))
+            .sum();
+        assert_eq!(by_player, report.home_stats.shots);
+        assert_eq!(report.player_stats["h5"].shots, 1);
+        assert_eq!(report.player_stats["h5"].shots_on_target, 0);
+        assert_eq!(report.away_stats.shots, 0);
+    }
 }
