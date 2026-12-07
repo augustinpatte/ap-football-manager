@@ -4,6 +4,7 @@ import { ManagerCareerChart } from "./ManagerCareerChart";
 import { formatDate } from "../../lib/helpers";
 import { useTranslation } from "react-i18next";
 import { countryName } from "../../lib/countries";
+import { factualRecords } from "../../lib/historyProvenance";
 import ContextMenu from "../ContextMenu";
 import { buildViewTeamMenuItem } from "../playerActions/playerContextMenuItems";
 
@@ -17,6 +18,7 @@ export default function ManagerTab({ gameState, onSelectTeam }: ManagerTabProps)
   const mgr = gameState.manager;
   const myTeam = gameState.teams.find((tm) => tm.id === mgr.team_id);
   const stats = mgr.career_stats;
+  const careerHistory = factualRecords(mgr.career_history);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -142,13 +144,13 @@ export default function ManagerTab({ gameState, onSelectTeam }: ManagerTabProps)
       </Card>
 
       {/* Career history */}
-      {mgr.career_history.length > 0 && (
+      {careerHistory.length > 0 && (
         <Card className="md:col-span-3">
           <CardHeader>{t("manager.careerHistory")}</CardHeader>
           <CardBody className="p-0">
             <div className="px-4 pt-4 pb-2">
               <ManagerCareerChart
-                history={mgr.career_history}
+                history={careerHistory}
                 wonLabel={t("manager.wins")}
                 drawnLabel={t("manager.draws")}
                 lostLabel={t("manager.losses")}
@@ -178,7 +180,7 @@ export default function ManagerTab({ gameState, onSelectTeam }: ManagerTabProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-navy-600">
-                {mgr.career_history.map((entry, i) => {
+                {careerHistory.map((entry, i) => {
                   const canSelectTeam =
                     !!onSelectTeam && gameState.teams.some((team) => team.id === entry.team_id);
                   const historyRow = (

@@ -106,6 +106,7 @@ function createGameState(withHistory: boolean): GameStateData {
             {
               team_id: "team-0",
               team_name: "Old Town FC",
+              origin: "Recorded",
               start_date: "2021-07-01",
               end_date: null,
               matches: 40,

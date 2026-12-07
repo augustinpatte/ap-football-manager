@@ -606,6 +606,7 @@ mod tests {
         let mut archive = WorldHistoryArchive::default();
         archive.upsert_rivalry("team-1", "team-2", 84, Some(2027));
         archive.record_season_awards(HistoricalSeasonAwardsRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2031,
             golden_boot: Some(HistoricalPlayerAwardWinner {
                 player_id: "player-9".to_string(),

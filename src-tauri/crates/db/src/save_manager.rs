@@ -602,6 +602,10 @@ impl SaveManager {
             );
         }
         needs_resave |= invented.changes_save();
+        // Which records of the past were played and which made up: written from facts, idempotent,
+        // and read by presentation only. A save that gained origins is rewritten with them.
+        let classified = ofm_core::record_origins::classify_loaded_career(&mut game);
+        needs_resave |= classified.0 > 0;
         let manager_count_before = game.managers.len();
         let assigned_manager_count_before = game
             .teams
@@ -5807,6 +5811,74 @@ mod tests {
         assert_eq!(
             fs::read(&unusable).unwrap(),
             b"this is not a sqlite database"
+        );
+    }
+
+    /// Given a save written before records kept an origin, holding a real club's made-up season, a
+    /// fictional club's generated one and a season played in the career,
+    /// When it is opened, written back and opened again,
+    /// Then each record has the origin its facts decide (Invented, Generated, Recorded), the
+    /// origins are on disk, and the second opening classifies nothing more.
+    #[test]
+    fn opening_an_old_career_classifies_its_records_of_the_past_and_keeps_them() {
+        use domain::record_origin::RecordOrigin;
+        let dir = tempfile::tempdir().unwrap();
+        let saves = dir.path().join("saves");
+        let mut game = sample_game();
+        let start_year = chrono::Datelike::year(&game.clock.start_date) as u32;
+        let record = |season: u32| domain::team::TeamSeasonRecord {
+            origin: RecordOrigin::Unverified,
+            season,
+            league_position: 3,
+            tier: None,
+            played: 38,
+            won: 20,
+            drawn: 8,
+            lost: 10,
+            goals_for: 60,
+            goals_against: 40,
+        };
+        let mut fictional = game.teams[0].clone();
+        fictional.id = "team-002".into();
+        fictional.manager_id = None;
+        fictional.history = vec![record(start_year - 2)];
+        game.teams.push(fictional);
+        game.teams[0].id = "fm-c-77".into();
+        game.teams[0].history = vec![record(start_year - 2), record(start_year)];
+        for player in &mut game.players {
+            if player.team_id.as_deref() == Some("team-001") {
+                player.team_id = Some("fm-c-77".into());
+            }
+        }
+        let id = SaveManager::init(&saves)
+            .unwrap()
+            .create_save(&game, "Career")
+            .unwrap();
+
+        let mut sm = SaveManager::init(&saves).unwrap();
+        let opened = sm.load_game(&id).unwrap();
+        let origins = |game: &Game, index: usize| -> Vec<RecordOrigin> {
+            game.teams[index].history.iter().map(|r| r.origin).collect()
+        };
+        assert_eq!(
+            origins(&opened, 0),
+            [RecordOrigin::Invented, RecordOrigin::Recorded]
+        );
+        assert_eq!(origins(&opened, 1), [RecordOrigin::Generated]);
+
+        let mut again = SaveManager::init(&saves).unwrap();
+        let reopened = again.load_game(&id).unwrap();
+        assert_eq!(origins(&reopened, 0), origins(&opened, 0));
+        let stored: String = fresh_reader(&again, &id)
+            .query_row(
+                "SELECT history FROM teams WHERE id = 'fm-c-77'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(
+            stored.contains("\"Invented\""),
+            "the origin is on disk: {stored}"
         );
     }
 

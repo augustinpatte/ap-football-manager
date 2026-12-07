@@ -473,6 +473,7 @@ mod tests {
             losses: 5,
             trophies: 1,
             best_finish: Some(1),
+            origin: domain::record_origin::RecordOrigin::Recorded,
         };
         manager
     }
@@ -1001,6 +1002,7 @@ mod tests {
     fn manager_of_season_prefers_title_winning_manager() {
         let mut alpha = make_team("team1", "Alpha FC");
         alpha.history.push(domain::team::TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: 1,
             tier: None,
@@ -1015,6 +1017,7 @@ mod tests {
 
         let mut beta = make_team("team2", "Beta FC");
         beta.history.push(domain::team::TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: 2,
             tier: None,
@@ -1044,6 +1047,7 @@ mod tests {
     fn manager_of_season_uses_current_season_win_rate() {
         let mut alpha = make_team("team1", "Alpha FC");
         alpha.history.push(domain::team::TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: 1,
             tier: None,
@@ -1065,6 +1069,7 @@ mod tests {
             losses: 15,
             trophies: 3,
             best_finish: Some(1),
+            origin: domain::record_origin::RecordOrigin::Recorded,
         };
         game.managers = vec![manager.clone()];
         game.manager = manager;

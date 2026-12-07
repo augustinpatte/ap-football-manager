@@ -51,7 +51,8 @@ fn championship_seasons_by_club(game: &Game) -> HashMap<&str, HashSet<u32>> {
             let seasons = team
                 .history
                 .iter()
-                .filter(|record| record.league_position == 1)
+                // A title that was never won is not a title, whatever the simulation made of it.
+                .filter(|record| record.origin.presents_as_fact() && record.league_position == 1)
                 .map(|record| record.season)
                 .collect();
             (team.id.as_str(), seasons)
@@ -136,6 +137,7 @@ mod tests {
         );
         for season in title_seasons {
             team.history.push(TeamSeasonRecord {
+                origin: domain::record_origin::RecordOrigin::Recorded,
                 season: *season,
                 league_position: 1,
                 tier: None,
@@ -240,6 +242,30 @@ mod tests {
         let game = game_with(vec![active, careerless], vec![]);
 
         assert!(hall_of_fame_legends(&game).is_empty());
+    }
+
+    /// Given a real club whose seasons 1 and 2 were made up at creation (finishing first) and a
+    ///       season 3 title it really won,
+    /// When legends are listed,
+    /// Then only the title it won counts: an invented championship is not a title.
+    #[test]
+    fn an_invented_championship_is_not_a_title() {
+        let vale = veteran(
+            "p-vale",
+            "Victor Vale",
+            vec![
+                career(1, "t-a", "Alpha FC", 30, 10),
+                career(2, "t-a", "Alpha FC", 30, 10),
+                career(3, "t-a", "Alpha FC", 30, 10),
+            ],
+        );
+        let mut alpha = champion_team("t-a", "Alpha FC", &[1, 2, 3]);
+        for record in alpha.history.iter_mut().filter(|r| r.season < 3) {
+            record.origin = domain::record_origin::RecordOrigin::Invented;
+        }
+        let game = game_with(vec![vale], vec![alpha]);
+
+        assert_eq!(hall_of_fame_legends(&game)[0].titles, 1);
     }
 
     /// Given a club that won the league in 2 of the 3 seasons he played there, when legends are

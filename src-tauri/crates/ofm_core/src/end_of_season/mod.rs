@@ -1029,6 +1029,7 @@ pub(crate) fn record_and_pay_finished_division(
         };
         if let Some(team) = game.teams.iter_mut().find(|t| t.id == team_id) {
             team.history.push(TeamSeasonRecord {
+                origin: domain::record_origin::RecordOrigin::Recorded,
                 season,
                 league_position: position,
                 tier: Some(tier),
@@ -1261,6 +1262,7 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
             game.manager
                 .career_history
                 .push(domain::manager::ManagerCareerEntry {
+                    origin: domain::record_origin::RecordOrigin::Recorded,
                     team_id: user_team_id.clone(),
                     team_name,
                     start_date: today_str,

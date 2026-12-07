@@ -1,4 +1,5 @@
 import type { GameStateData, TeamData, TeamSeasonRecord } from "../../store/gameStore";
+import { factualRecords } from "../../lib/historyProvenance";
 
 export interface PastChampionEntry {
   season: number;
@@ -9,7 +10,7 @@ export interface PastChampionEntry {
 export function derivePastChampions(gameState: GameStateData): PastChampionEntry[] {
   return gameState.teams
     .flatMap((team) => {
-      return team.history
+      return factualRecords(team.history)
         .filter((record) => record.league_position === 1)
         .map((record) => ({ season: record.season, team, record }));
     })

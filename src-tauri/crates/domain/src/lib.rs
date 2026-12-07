@@ -18,6 +18,7 @@ pub mod negotiation;
 pub mod negotiation_policy;
 pub mod news;
 pub mod player;
+pub mod record_origin;
 pub mod retired_player;
 pub mod season;
 pub mod staff;

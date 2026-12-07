@@ -2,15 +2,36 @@ import type { TeamData } from "../../store/gameStore";
 import { Card, CardBody, CardHeader } from "../ui";
 import type { TeamProfileTranslate } from "./TeamProfile.types";
 import { TeamSeasonHistoryChart } from "./TeamSeasonHistoryChart";
+import { factualRecords } from "../../lib/historyProvenance";
 
 interface TeamProfileHistoryCardProps {
   history: TeamData["history"];
   t: TeamProfileTranslate;
 }
 
-export default function TeamProfileHistoryCard({ history, t }: TeamProfileHistoryCardProps) {
-  if (history.length === 0) {
+export default function TeamProfileHistoryCard({
+  history: allSeasons,
+  t,
+}: TeamProfileHistoryCardProps) {
+  // Seasons the generator made up for a real club never happened: they stay in the save (the
+  // simulation starts from them) but are not shown as results.
+  const history = factualRecords(allSeasons);
+  const withheld = allSeasons.length - history.length;
+  if (allSeasons.length === 0) {
     return null;
+  }
+  const note = withheld > 0 && (
+    <p className="px-5 py-3 text-caption text-fg-muted">
+      {t("teamProfile.earlierSeasonsNotRecorded")}
+    </p>
+  );
+  if (history.length === 0) {
+    return (
+      <Card className="lg:col-span-3">
+        <CardHeader>{t("teamProfile.seasonHistory")}</CardHeader>
+        <CardBody className="p-0">{note}</CardBody>
+      </Card>
+    );
   }
 
   return (
@@ -86,6 +107,7 @@ export default function TeamProfileHistoryCard({ history, t }: TeamProfileHistor
             ))}
           </tbody>
         </table>
+        {note}
       </CardBody>
     </Card>
   );

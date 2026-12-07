@@ -400,6 +400,10 @@ pub struct TeamSeasonRecord {
     pub lost: u32,
     pub goals_for: u32,
     pub goals_against: u32,
+    /// Whether this season was played or made up at creation. A save from before this was kept
+    /// reads as unverified until `ofm_core::record_origins` classifies it.
+    #[serde(default)]
+    pub origin: crate::record_origin::RecordOrigin,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -561,6 +565,7 @@ mod season_record_tests {
     #[test]
     fn a_tier_round_trips_and_an_absent_one_adds_no_key() {
         let with = TeamSeasonRecord {
+            origin: crate::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: 1,
             tier: Some(2),

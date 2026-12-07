@@ -310,6 +310,7 @@ fn upsert_team_history(game: &mut Game, season: u32, tables: &[Vec<StandingEntry
 
         team.history.retain(|record| record.season != season);
         let record = TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Unverified,
             season,
             league_position: *league_position,
             tier: None,
@@ -350,6 +351,8 @@ fn prepare_seeded_managers(game: &mut Game, first_season: u32) {
         {
             if entry.matches == 0 && entry.wins == 0 && entry.draws == 0 && entry.losses == 0 {
                 entry.start_date = start_date.clone();
+                // The tenure now begins on a date made up for it: to be classified with the rest.
+                entry.origin = domain::record_origin::RecordOrigin::Unverified;
             }
             manager
                 .career_history
@@ -364,6 +367,7 @@ fn prepare_seeded_managers(game: &mut Game, first_season: u32) {
             .map(|team| team.name.clone())
             .unwrap_or_default();
         manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Unverified,
             team_id,
             team_name,
             start_date: start_date.clone(),
@@ -392,6 +396,8 @@ fn upsert_manager_history(game: &mut Game, tables: &[Vec<StandingEntry>]) {
         };
         let total_matches = standing.won + standing.drawn + standing.lost;
 
+        // The totals are about to include seasons nobody played: to be classified with the rest.
+        manager.career_stats.origin = domain::record_origin::RecordOrigin::Unverified;
         manager.career_stats.matches_managed += total_matches;
         manager.career_stats.wins += standing.won;
         manager.career_stats.draws += standing.drawn;
@@ -626,6 +632,7 @@ fn map_manager_award_entry(
 fn record_historical_awards(game: &mut Game, season: u32, awards: &SeasonAwards) {
     game.world_history
         .record_season_awards(HistoricalSeasonAwardsRecord {
+            origin: domain::record_origin::RecordOrigin::Unverified,
             season,
             golden_boot: map_player_award_entry(awards.golden_boot.first()),
             assist_king: map_player_award_entry(awards.assist_king.first()),
@@ -714,6 +721,13 @@ pub fn generate_past_world_history(game: &mut Game, start_year: i32, history_dep
 
     game.clock.current_date = original_date;
     game.league = original_league;
+    // Everything above was made up for seasons the career never played; say so, once, from the
+    // subjects' identity. The simulation reads the records exactly as before.
+    crate::record_origins::classify_unverified(
+        game,
+        start_year.max(0) as u32,
+        crate::record_origins::Moment::Creation,
+    );
 }
 
 #[cfg(test)]
@@ -880,6 +894,7 @@ mod tests {
         game.manager.team_id = Some(team_id.clone());
         game.teams[0].manager_id = Some(game.manager.id.clone());
         game.teams[0].history.push(TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2031,
             league_position: 2,
             tier: None,
@@ -907,6 +922,7 @@ mod tests {
         });
 
         game.manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id,
             team_name,
             start_date: "2031-07-01".to_string(),
@@ -939,6 +955,90 @@ mod tests {
                 .collect::<Vec<_>>(),
             "worldHistory": serde_json::to_value(&game.world_history).unwrap(),
         })
+    }
+
+    /// Given a world whose clubs and managers are the real-world import's (`fm-c-` / `fm-s-` ids)
+    ///       beside a fictional world of the same shape,
+    /// When their past is generated,
+    /// Then the real world's invented seasons, tenures, totals and awards are all marked Invented
+    ///      and the fictional world's Generated, while the simulation's own inputs (the last
+    ///      season's position, the manager's win rate) are exactly what they were.
+    #[test]
+    fn a_real_worlds_generated_past_is_marked_invented_and_a_fictional_one_generated() {
+        use domain::record_origin::RecordOrigin;
+
+        let renamed = |mut game: Game| {
+            for (n, team) in game.teams.iter_mut().enumerate() {
+                let old = std::mem::replace(&mut team.id, format!("fm-c-{}", n + 1));
+                for player in game
+                    .players
+                    .iter_mut()
+                    .filter(|p| p.team_id.as_deref() == Some(old.as_str()))
+                {
+                    player.team_id = Some(team.id.clone());
+                }
+                for staff in game
+                    .staff
+                    .iter_mut()
+                    .filter(|s| s.team_id.as_deref() == Some(old.as_str()))
+                {
+                    staff.team_id = Some(team.id.clone());
+                }
+            }
+            game
+        };
+        let mut fictional = make_game();
+        let mut real = renamed(make_game());
+        generate_past_world_history(&mut fictional, 2032, 3);
+        generate_past_world_history(&mut real, 2032, 3);
+
+        assert!(
+            fictional
+                .teams
+                .iter()
+                .flat_map(|t| &t.history)
+                .all(|r| r.origin == RecordOrigin::Generated)
+        );
+        assert!(
+            real.teams
+                .iter()
+                .flat_map(|t| &t.history)
+                .all(|r| r.origin == RecordOrigin::Invented)
+        );
+        assert!(
+            real.teams.iter().all(|t| t.history.len() == 3),
+            "the simulation still has its past"
+        );
+        assert!(
+            real.teams.iter().all(|t| t.history.last().is_some()),
+            "job offers still read the last season"
+        );
+        // Managers are fictional in both (seeded ids), so their totals are the fictional world's.
+        assert!(
+            fictional
+                .managers
+                .iter()
+                .filter(|m| m.id != fictional.manager.id)
+                .all(|m| m.career_stats.origin
+                    == if m.career_stats.matches_managed > 0 {
+                        RecordOrigin::Generated
+                    } else {
+                        RecordOrigin::Recorded
+                    })
+        );
+        // Same seeds, same tables: the origin is the only difference between the two worlds' pasts.
+        let positions = |g: &Game| {
+            g.teams
+                .iter()
+                .map(|t| {
+                    t.history
+                        .iter()
+                        .map(|r| (r.season, r.league_position))
+                        .collect::<Vec<_>>()
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(positions(&fictional), positions(&real));
     }
 
     #[test]

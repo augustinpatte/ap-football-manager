@@ -365,6 +365,7 @@ pub(super) fn make_historical_snapshot_world() -> WorldData {
 
     let mut archive = WorldHistoryArchive::default();
     archive.record_season_awards(HistoricalSeasonAwardsRecord {
+        origin: domain::record_origin::RecordOrigin::Recorded,
         season: 2030,
         golden_boot: None,
         assist_king: None,

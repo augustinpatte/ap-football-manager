@@ -498,6 +498,7 @@ mod tests {
         let db = test_db();
         let mut team = sample_team("team-001", "History FC");
         team.history.push(TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: 3,
             tier: Some(1),
@@ -509,6 +510,7 @@ mod tests {
             goals_against: 30,
         });
         team.history.push(TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2024,
             league_position: 9,
             tier: None,

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import type { GameStateData, ManagerData, TeamData } from "../../store/gameStore";
 import { countryName } from "../../lib/countries";
+import { factualRecords, isFactualRecord } from "../../lib/historyProvenance";
 import { Badge, Card, CardBody, CardHeader, CountryFlag } from "../ui";
 
 interface ManagersWorldTabProps {
@@ -24,7 +25,13 @@ interface ManagerEntry {
 
 type DirectoryEntry = VacancyEntry | ManagerEntry;
 
+// Totals that include seasons the generator made up for a real manager are not a record.
+const NOT_RECORDED = "–";
+
 function winRateLabel(manager: ManagerData): string {
+  if (!isFactualRecord(manager.career_stats)) {
+    return NOT_RECORDED;
+  }
   const matches = manager.career_stats.matches_managed;
   if (matches === 0) {
     return "0%";
@@ -50,13 +57,16 @@ function vacancyEntries(gameState: GameStateData): VacancyEntry[] {
 }
 
 function latestRecordedMatches(team: TeamData): string {
-  const latestSeason = team.history.reduce<TeamData["history"][number] | null>((latest, record) => {
-    if (!latest || record.season > latest.season) {
-      return record;
-    }
+  const latestSeason = factualRecords(team.history).reduce<TeamData["history"][number] | null>(
+    (latest, record) => {
+      if (!latest || record.season > latest.season) {
+        return record;
+      }
 
-    return latest;
-  }, null);
+      return latest;
+    },
+    null,
+  );
 
   return latestSeason ? latestSeason.played.toString() : "-";
 }
@@ -218,7 +228,11 @@ export default function ManagersWorldTab({ gameState, onSelectTeam }: ManagersWo
                     <StatTile
                       icon={<UsersRound className="h-4 w-4" />}
                       label={t("managersWorld.matches")}
-                      value={manager.career_stats.matches_managed.toString()}
+                      value={
+                        isFactualRecord(manager.career_stats)
+                          ? manager.career_stats.matches_managed.toString()
+                          : NOT_RECORDED
+                      }
                     />
                     <StatTile
                       icon={<Briefcase className="h-4 w-4" />}

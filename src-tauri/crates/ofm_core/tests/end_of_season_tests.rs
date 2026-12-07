@@ -2480,6 +2480,7 @@ fn manager_career_history_entry_updated_on_second_season() {
     game.manager
         .career_history
         .push(domain::manager::ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id: "team1".to_string(),
             team_name: "Test FC".to_string(),
             start_date: "2025-08-01".to_string(),

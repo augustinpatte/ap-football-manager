@@ -332,6 +332,7 @@ mod tests {
         manager.hire("team1".to_string());
         manager.satisfaction = satisfaction;
         manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id: "team1".to_string(),
             team_name: "Test FC".to_string(),
             start_date: "2026-07-01".to_string(),

@@ -820,6 +820,7 @@ mod tests {
         };
         let mut club = team("club", club_reputation);
         club.history.push(TeamSeasonRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season: 2025,
             league_position: last_season.0,
             tier: last_season.1,

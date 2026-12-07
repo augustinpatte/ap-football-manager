@@ -55,6 +55,11 @@ pub struct ManagerCareerStats {
     pub losses: u32,
     pub trophies: u32,
     pub best_finish: Option<u32>,
+    /// Where the totals above come from: played in this career, or including seasons made up at
+    /// creation (the simulation reads them either way, as `Manager::rating` does; only the
+    /// screens that present them as a record ask).
+    #[serde(default)]
+    pub origin: crate::record_origin::RecordOrigin,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,6 +73,9 @@ pub struct ManagerCareerEntry {
     pub draws: u32,
     pub losses: u32,
     pub best_league_position: Option<u32>,
+    /// Whether this tenure happened in the career's own world or was made up at creation.
+    #[serde(default)]
+    pub origin: crate::record_origin::RecordOrigin,
 }
 
 impl ManagerCareerEntry {
@@ -82,6 +90,8 @@ impl ManagerCareerEntry {
             draws: 0,
             losses: 0,
             best_league_position: None,
+            // A tenure opened by the running game, never by the history generator.
+            origin: crate::record_origin::RecordOrigin::Recorded,
         }
     }
 }
@@ -109,7 +119,10 @@ impl Manager {
             fan_approval: 50,
             team_id: None,
             warning_stage: 0,
-            career_stats: ManagerCareerStats::default(),
+            career_stats: ManagerCareerStats {
+                origin: crate::record_origin::RecordOrigin::Recorded,
+                ..ManagerCareerStats::default()
+            },
             career_history: Vec::new(),
             interim: false,
             known_as: None,

@@ -46,7 +46,12 @@ export interface FinancialTransactionData {
   kind: TransactionKind;
 }
 
+/** Where a record of the past came from; see `domain::record_origin::RecordOrigin`. */
+export type RecordOrigin = "Unverified" | "Recorded" | "Generated" | "Invented";
+
 export interface TeamSeasonRecord {
+  /** Absent only in a hand-built fixture: the backend always writes it. */
+  origin?: RecordOrigin;
   season: number;
   league_position: number;
   played: number;
@@ -689,6 +694,7 @@ export interface MessageData {
 }
 
 export interface ManagerCareerStats {
+  origin?: RecordOrigin;
   matches_managed: number;
   wins: number;
   draws: number;
@@ -698,6 +704,7 @@ export interface ManagerCareerStats {
 }
 
 export interface ManagerCareerEntry {
+  origin?: RecordOrigin;
   team_id: string;
   team_name: string;
   start_date: string;

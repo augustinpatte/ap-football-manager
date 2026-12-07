@@ -119,6 +119,7 @@ function createGameState(): GameStateData {
         history: [
           {
             season: 2024,
+            origin: "Recorded",
             league_position: 7,
             played: 32,
             won: 11,
@@ -129,6 +130,7 @@ function createGameState(): GameStateData {
           },
           {
             season: 2025,
+            origin: "Recorded",
             league_position: 5,
             played: 46,
             won: 18,
@@ -199,5 +201,51 @@ describe("ManagersWorldTab", () => {
     render(<ManagersWorldTab gameState={createGameState()} />);
 
     expect(screen.getByText("46")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a real manager whose 380 matches are totals the generator made up at creation, and a
+   *       fictional manager whose totals are recorded
+   * When the directory renders them
+   * Then the made-up totals read as not recorded (no 380, no win rate) and the recorded ones show.
+   */
+  it("does not present a real manager's made-up totals as a record", () => {
+    const state = createGameState();
+    state.managers = [
+      createManager({
+        id: "fm-s-1",
+        display_name: "Real Coach",
+        career_stats: {
+          origin: "Invented",
+          matches_managed: 380,
+          wins: 200,
+          draws: 80,
+          losses: 100,
+          trophies: 4,
+          best_finish: 1,
+        },
+      }),
+      createManager({
+        id: "m-2",
+        display_name: "Made Up",
+        team_id: "team-2",
+        career_stats: {
+          origin: "Generated",
+          matches_managed: 120,
+          wins: 60,
+          draws: 20,
+          losses: 40,
+          trophies: 1,
+          best_finish: 2,
+        },
+      }),
+    ];
+    render(<ManagersWorldTab gameState={state} />);
+
+    expect(screen.queryByText("380")).toBeNull();
+    expect(screen.queryByText("53%")).toBeNull();
+    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
   });
 });

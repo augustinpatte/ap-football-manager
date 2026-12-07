@@ -84,6 +84,7 @@ pub mod playoff_sim;
 pub mod promotion;
 pub mod random_events;
 pub mod rating_view;
+pub mod record_origins;
 mod registration_review;
 pub mod reputation;
 pub mod retirees;

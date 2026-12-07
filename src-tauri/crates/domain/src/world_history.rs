@@ -48,6 +48,9 @@ pub struct WorldRivalry {
     pub intensity: u8,
     #[serde(default)]
     pub started_season: Option<u32>,
+    /// Whether the rivalry grew from seasons that were played or from ones made up at creation.
+    #[serde(default)]
+    pub origin: crate::record_origin::RecordOrigin,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -67,6 +70,9 @@ pub struct HistoricalSeasonAwardsRecord {
     pub young_player: Option<HistoricalPlayerAwardWinner>,
     #[serde(default)]
     pub manager_of_season: Option<HistoricalManagerAwardWinner>,
+    /// Whether this season's awards were won in play or computed from a season made up at creation.
+    #[serde(default)]
+    pub origin: crate::record_origin::RecordOrigin,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -277,6 +283,7 @@ impl WorldRivalry {
             team_b_id,
             intensity: intensity.min(100),
             started_season,
+            origin: crate::record_origin::RecordOrigin::Recorded,
         })
     }
 }
@@ -342,6 +349,7 @@ mod tests {
     fn record_season_awards_replaces_existing_season_and_keeps_latest_first() {
         let mut archive = WorldHistoryArchive::default();
         archive.record_season_awards(HistoricalSeasonAwardsRecord {
+            origin: crate::record_origin::RecordOrigin::Recorded,
             season: 2025,
             golden_boot: Some(HistoricalPlayerAwardWinner {
                 player_id: "player-1".to_string(),
@@ -358,6 +366,7 @@ mod tests {
             manager_of_season: None,
         });
         archive.record_season_awards(HistoricalSeasonAwardsRecord {
+            origin: crate::record_origin::RecordOrigin::Recorded,
             season: 2026,
             golden_boot: None,
             assist_king: None,
@@ -368,6 +377,7 @@ mod tests {
             manager_of_season: None,
         });
         archive.record_season_awards(HistoricalSeasonAwardsRecord {
+            origin: crate::record_origin::RecordOrigin::Recorded,
             season: 2025,
             golden_boot: Some(HistoricalPlayerAwardWinner {
                 player_id: "player-2".to_string(),

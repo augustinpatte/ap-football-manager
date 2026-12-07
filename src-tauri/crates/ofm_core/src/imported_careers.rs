@@ -256,6 +256,7 @@ mod tests {
 
     fn awards(season: u32, golden: &str, assists: &str) -> HistoricalSeasonAwardsRecord {
         HistoricalSeasonAwardsRecord {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             season,
             golden_boot: winner(golden),
             assist_king: winner(assists),

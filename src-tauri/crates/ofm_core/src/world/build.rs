@@ -355,6 +355,7 @@ mod tests {
         world.metadata.kind = crate::generator::WorldDataKind::HistoricalSnapshot;
         for (index, team) in world.teams.iter_mut().enumerate() {
             team.history = vec![domain::team::TeamSeasonRecord {
+                origin: domain::record_origin::RecordOrigin::Recorded,
                 season: 2031,
                 league_position: (index % 7 + 1) as u32,
                 tier: None,

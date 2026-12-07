@@ -123,6 +123,7 @@ function createGameState(): GameStateData {
         history: [
           {
             season: 1,
+            origin: "Recorded",
             league_position: 1,
             played: 38,
             won: 25,
@@ -141,6 +142,7 @@ function createGameState(): GameStateData {
         history: [
           {
             season: 2,
+            origin: "Recorded",
             league_position: 1,
             played: 38,
             won: 24,

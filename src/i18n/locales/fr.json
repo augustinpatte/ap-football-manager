@@ -2178,6 +2178,7 @@
     "squadOverview": "Aperçu de l'Effectif",
     "squadSize": "Taille de l'Effectif",
     "seasonHistory": "Historique des Saisons",
+    "earlierSeasonsNotRecorded": "Les saisons antérieures au début de cette carrière ne sont pas enregistrées pour les clubs réels.",
     "balance": "Solde",
     "totalWages": "Total Salaires",
     "managerLabel": "Entraîneur :",

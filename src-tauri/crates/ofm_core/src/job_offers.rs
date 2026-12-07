@@ -39,7 +39,14 @@ fn opportunity_from(team: &domain::team::Team) -> JobOpportunity {
         team_name: team.name.clone(),
         city: team.city.clone(),
         reputation: team.reputation,
-        last_league_position: team.history.last().map(|h| h.league_position),
+        // Shown to the player as the club's last finish, so only a season that happened counts:
+        // a real club's made-up past would be a falsehood in the offer.
+        last_league_position: team
+            .history
+            .iter()
+            .rev()
+            .find(|record| record.origin.presents_as_fact())
+            .map(|record| record.league_position),
     }
 }
 
@@ -583,6 +590,47 @@ pub fn apply_job_offer_response(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Given a real club whose only recorded past is one made up at creation, and a fictional
+    ///       club with a generated one,
+    /// When a job opportunity is built for each,
+    /// Then the real club shows no last finish and the fictional club its generated one.
+    #[test]
+    fn an_offer_never_quotes_a_finish_that_was_made_up_for_a_real_club() {
+        use domain::record_origin::RecordOrigin;
+        let club = |id: &str, origin| {
+            let mut team = domain::team::Team::new(
+                id.into(),
+                "Club".into(),
+                "CLB".into(),
+                "England".into(),
+                "City".into(),
+                "Ground".into(),
+                10_000,
+            );
+            team.history.push(domain::team::TeamSeasonRecord {
+                origin,
+                season: 2025,
+                league_position: 4,
+                tier: None,
+                played: 38,
+                won: 18,
+                drawn: 8,
+                lost: 12,
+                goals_for: 50,
+                goals_against: 44,
+            });
+            team
+        };
+        assert_eq!(
+            opportunity_from(&club("fm-c-9", RecordOrigin::Invented)).last_league_position,
+            None
+        );
+        assert_eq!(
+            opportunity_from(&club("team-9", RecordOrigin::Generated)).last_league_position,
+            Some(4)
+        );
+    }
     use crate::clock::GameClock;
     use chrono::{TimeZone, Utc};
     use domain::manager::Manager;
@@ -1144,6 +1192,7 @@ mod tests {
         let mut game = make_game(50, true);
         // Seed an open career entry at the current team so we can verify it closes.
         game.manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id: "team1".to_string(),
             team_name: "Old FC".to_string(),
             start_date: "2026-07-01".to_string(),
@@ -1259,6 +1308,7 @@ mod tests {
     fn switch_manager_team_closes_old_career_entry_and_opens_new_one() {
         let mut game = make_game(50, true);
         game.manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id: "team1".to_string(),
             team_name: "Old FC".to_string(),
             start_date: "2026-07-01".to_string(),
@@ -1444,6 +1494,7 @@ mod tests {
     fn appoint_manager_dispatches_to_switch_when_employed() {
         let mut game = make_game(50, true);
         game.manager.career_history.push(ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
             team_id: "team1".to_string(),
             team_name: "Old FC".to_string(),
             start_date: "2026-07-01".to_string(),
