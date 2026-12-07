@@ -51,7 +51,7 @@ recorded career; the card shows it.
 
 ## 3. False histories (Mission B1)
 
-Traced for Mbappé (source person 40368):
+Traced for Mbappé:
 
 | Stage | What exists |
 |---|---|
@@ -180,22 +180,23 @@ mismatch**. The 492 academy players registered with another club's side are play
 their owner (intended).
 
 **Your revision-4 world** predates the conversion of revision 6 (level from Current Ability instead of the mean of the
-converted attributes):
+converted attributes). The source's own ability figures were removed from this table by REALISM18 (they are the source
+database's values, not needed to read the result):
 
-| Player | source CA/PA | your world | corrected |
-|---|---|---|---|
-| Mbappé | 191/199 | 84 | **95** |
-| Vinícius | 187/189 | 82 | 94 |
-| Bellingham | 185/191 | 82 | 93 |
-| Courtois | 190/200 | 85 | 95 |
-| Valverde | 170/177 | 70 | 89 |
-| Alexander-Arnold | 164/172 | 70 | 88 |
-| Dumfries | 158/190 | 68 | 86 |
-| Endrick (prospect) | 143/184 | 69 | 81 (pot. 93) |
-| Huijsen (prospect) | 134/164 | 67 | 79 |
-| Carvajal (Castilla) | 90/126 | 54 | 62 |
-| Haaland | 190/195 | 82 | 95 |
-| Salah (age 34) | 183/187 | absent | 93 |
+| Player | your world | corrected |
+|---|---|---|
+| Mbappé | 84 | **95** |
+| Vinícius | 82 | 94 |
+| Bellingham | 82 | 93 |
+| Courtois | 85 | 95 |
+| Valverde | 70 | 89 |
+| Alexander-Arnold | 70 | 88 |
+| Dumfries | 68 | 86 |
+| Endrick (prospect) | 69 | 81 (pot. 93) |
+| Huijsen (prospect) | 67 | 79 |
+| Carvajal (Castilla) | 54 | 62 |
+| Haaland | 82 | 95 |
+| Salah (age 34) | absent | 93 |
 
 **Consequence for the next mission:** PLAYTEST16's opening best XI of 78.7 equals your world exactly; its delegation and
 squad-strength studies ran on revision 4. **REALISM18 should measure on a revision-10+ world.** Nothing was inflated: the
