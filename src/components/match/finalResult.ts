@@ -23,6 +23,19 @@ interface SettleInput {
   spatialResult: FinalGoals | null;
 }
 
+/**
+ * Phases in which the classic live engine has played the match out. A snapshot in any other phase
+ * was taken while the match was still going: it is a view of the match that may be older than the
+ * report, whatever its score happens to read.
+ */
+const PLAYED_OUT_PHASES = new Set(["FullTime", "ExtraTimeEnd", "Finished"]);
+
+function sameMarks(a: Record<string, number> | undefined, b: Record<string, number>): boolean {
+  const own = a ?? {};
+  const keys = Object.keys(b);
+  return Object.keys(own).length === keys.length && keys.every((id) => own[id] === b[id]);
+}
+
 function goalEventsFromStoredResult(result: StoredResult): MatchEvent[] {
   const goals = (side: "Home" | "Away", scorers: StoredResult["home_scorers"]): MatchEvent[] =>
     scorers.map((scorer) => ({
@@ -59,7 +72,13 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
   let events: MatchEvent[] = [];
   if (input.spatialResult && input.spatialResult.events.length > 0) {
     events = input.spatialResult.events;
-  } else if (snapshotAgrees && snapshot.events.length > 0) {
+  } else if (
+    snapshotAgrees &&
+    snapshot.events.length > 0 &&
+    (PLAYED_OUT_PHASES.has(snapshot.phase) || !stored)
+  ) {
+    // An unfinished snapshot whose score happens to equal the final one has not seen every goal;
+    // only one the engine played out, or one with no stored result to contradict it, is kept.
     events = snapshot.events;
   } else if (stored) {
     events = goalEventsFromStoredResult(stored);
@@ -75,13 +94,19 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
       : { home_possession_pct: reported, away_possession_pct: 100 - reported };
   const possessionAgrees =
     reported === undefined ||
-    (snapshot.home_possession_pct === reported && snapshot.away_possession_pct === 100 - reported);
+    (snapshot.home_possession_pct === reported &&
+      snapshot.away_possession_pct === 100 - reported &&
+      snapshot.possession_available !== false);
   // A snapshot the live engine finished measured its own possession; any other one is the
   // pre-match placeholder, and with no report to replace it nothing measured the match's.
   const unmeasured = reported === undefined && snapshot.phase !== "Finished";
+  // The stored report's marks are the match's own; a snapshot's are only a view of it, possibly an
+  // older one, so they give way. A report that rated nobody contradicts nothing.
   const storedMarks = stored?.report?.player_ratings;
   const marks =
-    storedMarks && Object.keys(storedMarks).length > 0 && !hasMarks(snapshot)
+    storedMarks &&
+    Object.keys(storedMarks).length > 0 &&
+    !sameMarks(snapshot.player_ratings, storedMarks)
       ? { player_ratings: storedMarks }
       : {};
   if (
@@ -99,11 +124,11 @@ export function settleSnapshot(snapshot: MatchSnapshot, input: SettleInput): Mat
     away_score: awayGoals,
     events,
     ...possession,
+    // Authoritative possession ends an earlier "nobody measured it".
+    ...(reported !== undefined && snapshot.possession_available === false
+      ? { possession_available: true }
+      : {}),
     ...marks,
     ...(unmeasured ? { possession_available: false } : {}),
   };
-}
-
-function hasMarks(snapshot: MatchSnapshot): boolean {
-  return Object.keys(snapshot.player_ratings ?? {}).length > 0;
 }

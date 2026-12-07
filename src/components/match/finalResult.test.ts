@@ -261,11 +261,12 @@ describe("settleSnapshot", () => {
   });
 
   /**
-   * Given a live-played snapshot that already has the engine's marks and a stored report with others
+   * Given a live-played snapshot that holds marks and a stored report that holds others
    * When the snapshot is settled
-   * Then the live marks are kept: the snapshot of the match that was played is authoritative.
+   * Then the stored marks win: the stored fixture is the authoritative result, and a snapshot is a
+   *   view of the match that may be older than the report.
    */
-  it("keeps the marks of a snapshot that already has them", () => {
+  it("replaces a snapshot's marks with the stored ones", () => {
     const live = snapshot({ phase: "Finished", player_ratings: { h1: 7.7 } });
     const settled = settleSnapshot(live, {
       fixture: fixtureWith(reportWith(55, { h1: 6.0 })),
@@ -273,7 +274,108 @@ describe("settleSnapshot", () => {
       spatialResult: null,
     });
 
+    expect(settled.player_ratings).toEqual({ h1: 6.0 });
+  });
+
+  /**
+   * Given a stored report with no marks (a match nobody rated) and a snapshot that has some
+   * When the snapshot is settled
+   * Then the snapshot's marks are left: nothing authoritative contradicts them.
+   */
+  it("keeps a snapshot's marks when the stored report has none", () => {
+    const live = snapshot({ phase: "Finished", player_ratings: { h1: 7.7 } });
+    const settled = settleSnapshot(live, {
+      fixture: fixtureWith(reportWith(55, {})),
+      finalized: true,
+      spatialResult: null,
+    });
+
     expect(settled.player_ratings).toEqual({ h1: 7.7 });
+  });
+
+  /**
+   * Given a stale mid-match snapshot whose score happens to equal the final result (4-2), holding
+   *       the events it had seen so far, and a stored result with all six scorers
+   * When the snapshot is settled
+   * Then the goal events are the stored result's: a score that matches does not make an unfinished
+   *   snapshot's event list complete.
+   */
+  it("does not keep the events of an unfinished snapshot whose score happens to match", () => {
+    const stale = snapshot({
+      phase: "SecondHalf",
+      home_score: 4,
+      away_score: 2,
+      events: [goal("Home", 5, "h1")],
+    });
+    const settled = settleSnapshot(stale, {
+      fixture: fixtureWith(storedFourTwo),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.events).toHaveLength(6);
+    expect(settled.events.filter((e) => e.side === "Away")).toHaveLength(2);
+  });
+
+  /**
+   * Given a stale snapshot carrying ratings, and a stored report whose ratings differ
+   * When the snapshot is settled
+   * Then the stored ratings are what the screens read.
+   */
+  it("does not let a stale snapshot's ratings override the stored ones", () => {
+    const stale = snapshot({
+      phase: "SecondHalf",
+      home_score: 4,
+      away_score: 2,
+      player_ratings: { h1: 5.2 },
+    });
+    const settled = settleSnapshot(stale, {
+      fixture: fixtureWith(reportWith(55, { h1: 8.4 })),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.player_ratings).toEqual({ h1: 8.4 });
+  });
+
+  /**
+   * Given a match that really was measured at 50 % each
+   * When the snapshot is settled
+   * Then the possession reads 50/50 and is available: a measured even split is not "unavailable".
+   */
+  it("treats a measured 50/50 possession as a measurement", () => {
+    const settled = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+      fixture: fixtureWith(reportWith(50)),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect([settled.home_possession_pct, settled.away_possession_pct]).toEqual([50, 50]);
+    expect(settled.possession_available).not.toBe(false);
+  });
+
+  /**
+   * Given a snapshot that was marked unavailable earlier (nothing had measured the match), and a
+   *       later answer that carries the engine's measurement
+   * When the snapshot is settled again
+   * Then the possession is the measurement and is no longer marked unavailable.
+   */
+  it("lifts the unavailable mark when authoritative possession arrives", () => {
+    const earlier = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+      fixture: fixtureWith(storedFourTwo),
+      finalized: true,
+      spatialResult: null,
+    });
+    expect(earlier.possession_available).toBe(false);
+
+    const later = settleSnapshot(earlier, {
+      fixture: fixtureWith(reportWith(36)),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect([later.home_possession_pct, later.away_possession_pct]).toEqual([36, 64]);
+    expect(later.possession_available).not.toBe(false);
   });
 
   /**
