@@ -224,6 +224,12 @@ pub struct WageRise {
     /// the squad planning first and the intake last, and the intake is exempt from the budget, so a
     /// senior signed inside the budget can leave the day's closing bill past it by exactly this.
     pub same_day_exempt_intake: i64,
+    /// What the club's recurring income (gate, sponsorship, prizes) and its recurring costs other
+    /// than player wages (staff, upkeep, facilities) came to over the 365 days before the decision.
+    /// Observation only: no rule of the observer reads them; they let a decision be judged against
+    /// the books the club had (CLOSURE21 §C).
+    pub income_365: i64,
+    pub other_costs_365: i64,
     /// What left the club's bill that day (contracts ended, players sold or lent out), as a count
     /// and a weekly amount, and what loans came to an end at it; and the seniors it has in the
     /// signee's group beyond the planning horizon, against that group's floor.
@@ -289,6 +295,26 @@ impl WageRise {
         self.bill_after - self.same_day_exempt_intake <= self.wage_budget_now
     }
 
+    /// The decision and the books it was taken under, one line, for the offline judgement of a
+    /// candidate rule against what clubs actually did (`decision|…`).
+    pub fn decision_line(&self) -> String {
+        format!(
+            "decision|date={} club={} kind={} via={} added={} bill={} budget={} cash={} income365={} other_costs365={} required={} verdict={}",
+            self.date,
+            self.club_id,
+            self.kind.name(),
+            self.via,
+            self.weekly_added,
+            self.bill_before,
+            self.wage_budget,
+            self.cash,
+            self.income_365,
+            self.other_costs_365,
+            self.required_by_planning,
+            self.verdict().name()
+        )
+    }
+
     /// One line naming the decision and the books it saw, for a log.
     pub fn describe(&self) -> String {
         format!(
@@ -346,6 +372,33 @@ impl WageRise {
             }
         }
     }
+}
+
+/// Each club's recurring income and its recurring costs other than player wages over the 365 days
+/// before `today` (the journal's posts of earlier days: what the club had when it decided).
+fn trailing_books(game: &Game, today: NaiveDate) -> HashMap<String, (i64, i64)> {
+    let since = (today - chrono::Duration::days(365))
+        .format("%Y-%m-%d")
+        .to_string();
+    let until = today.format("%Y-%m-%d").to_string();
+    let mut books: HashMap<String, (i64, i64)> = HashMap::new();
+    for post in game.cash_journal.iter() {
+        if post.date.as_str() < since.as_str() || post.date.as_str() >= until.as_str() {
+            continue;
+        }
+        let entry = match post.kind {
+            CashKind::Matchday
+            | CashKind::Sponsorship
+            | CashKind::CommercialCampaign
+            | CashKind::PrizeMoney => (post.amount, 0),
+            CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => (0, -post.amount),
+            _ => continue,
+        };
+        let total = books.entry(post.club_id.clone()).or_default();
+        total.0 += entry.0;
+        total.1 += entry.1;
+    }
+    books
 }
 
 /// The weekly commitment each club carries for each player, as the previous day left it.
@@ -748,8 +801,18 @@ impl WageWatch {
                 bill_after: bill_after.get(club.as_str()).copied().unwrap_or(0),
                 wage_budget_now: teams.get(club.as_str()).copied().unwrap_or(0),
                 same_day_exempt_intake: 0,
+                income_365: 0,
+                other_costs_365: 0,
                 context: String::new(),
             });
+        }
+        if rises.iter().any(|rise| rise.kind.is_discretionary()) {
+            let trailing = trailing_books(game, today);
+            for rise in &mut rises {
+                let (income, other_costs) = trailing.get(&rise.club_id).copied().unwrap_or((0, 0));
+                rise.income_365 = income;
+                rise.other_costs_365 = other_costs;
+            }
         }
         let exempt = exempt_intake_by_club(&rises);
         for rise in &mut rises {
@@ -953,6 +1016,9 @@ impl EconomicHealth {
 impl SeasonObserver for EconomicHealth {
     fn on_day_end(&mut self, game: &Game, _season: u32, _day: u32) {
         for rise in self.watch.after_day(game) {
+            if rise.kind.is_discretionary() && !rise.youth_recruit {
+                self.lines.push((_season, rise.decision_line()));
+            }
             let entry = self.season_rises.entry(rise.kind).or_default();
             entry.0 += 1;
             entry.1 += rise.weekly_added;
@@ -1200,6 +1266,8 @@ mod tests {
             bill_after: bill,
             wage_budget_now: budget,
             same_day_exempt_intake: 0,
+            income_365: 0,
+            other_costs_365: 0,
             context: String::new(),
         }
     }
