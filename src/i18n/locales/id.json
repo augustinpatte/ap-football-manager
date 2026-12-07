@@ -2510,6 +2510,7 @@
     "fouls": "Pelanggaran",
     "corners": "Tendangan Sudut",
     "yellowCards": "Kartu Kuning",
+    "redCards": "Kartu Merah",
     "bench": "Cadangan",
     "substitutions": "Pergantian Pemain",
     "substitutionsTitle": "Pergantian Pemain",
@@ -3326,7 +3327,9 @@
         "condition": "kondisi {{condition}} persen"
       }
     },
-    "possessionUnavailable": "Tidak tercatat"
+    "possessionUnavailable": "Tidak tercatat",
+    "afterExtraTime": "Setelah perpanjangan waktu",
+    "statNotRecorded": "Tidak tercatat"
   },
   "endOfSeason": {
     "seasonComplete": "Musim Selesai",

@@ -2510,6 +2510,7 @@
     "fouls": "Faltas",
     "corners": "Córners",
     "yellowCards": "Tarjetas Amarillas",
+    "redCards": "Tarjetas Rojas",
     "bench": "Banquillo",
     "substitutions": "Sustituciones",
     "substitutionsTitle": "Sustituciones",
@@ -3326,7 +3327,9 @@
         "condition": "condición {{condition}} por ciento"
       }
     },
-    "possessionUnavailable": "No registrada"
+    "possessionUnavailable": "No registrada",
+    "afterExtraTime": "Tras la prórroga",
+    "statNotRecorded": "Sin registro"
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Completa",

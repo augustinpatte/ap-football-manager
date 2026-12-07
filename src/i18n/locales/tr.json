@@ -2510,6 +2510,7 @@
     "fouls": "Faul",
     "corners": "Korner",
     "yellowCards": "Sarı Kart",
+    "redCards": "Kırmızı Kart",
     "bench": "Yedek Kulübesi",
     "substitutions": "Oyuncu Değişiklikleri",
     "substitutionsTitle": "Oyuncu Değişiklikleri",
@@ -3326,7 +3327,9 @@
         "condition": "kondisyon yüzde {{condition}}"
       }
     },
-    "possessionUnavailable": "Kaydedilmedi"
+    "possessionUnavailable": "Kaydedilmedi",
+    "afterExtraTime": "Uzatmalar sonunda",
+    "statNotRecorded": "Kaydedilmedi"
   },
   "endOfSeason": {
     "seasonComplete": "Sezon Tamamlandı",

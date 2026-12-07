@@ -2536,6 +2536,7 @@
     "fouls": "Falli",
     "corners": "Calci d'angolo",
     "yellowCards": "Cartellini gialli",
+    "redCards": "Cartellini Rossi",
     "bench": "Panchina",
     "substitutions": "Sostituzioni",
     "substitutionsTitle": "Sostituzioni",
@@ -3352,7 +3353,9 @@
         "condition": "condizione {{condition}} per cento"
       }
     },
-    "possessionUnavailable": "Non registrato"
+    "possessionUnavailable": "Non registrato",
+    "afterExtraTime": "Dopo i tempi supplementari",
+    "statNotRecorded": "Non registrato"
   },
   "notifications": {
     "attentionRequired": "Attenzione Richiesta",

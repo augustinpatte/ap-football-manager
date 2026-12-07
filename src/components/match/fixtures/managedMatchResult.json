@@ -1,0 +1,130 @@
+{
+  "home_goals": 1,
+  "away_goals": 3,
+  "home_scorers": [
+    {
+      "player_id": "home-p14",
+      "minute": 87
+    }
+  ],
+  "away_scorers": [
+    {
+      "player_id": "away-p7",
+      "minute": 14
+    },
+    {
+      "player_id": "away-p10",
+      "minute": 67
+    },
+    {
+      "player_id": "away-p5",
+      "minute": 72
+    }
+  ],
+  "report": {
+    "total_minutes": 90,
+    "home_stats": {
+      "possession_pct": 47,
+      "shots": 11,
+      "shots_on_target": 3,
+      "fouls": 3,
+      "corners": 0,
+      "yellow_cards": 1,
+      "red_cards": 0
+    },
+    "away_stats": {
+      "possession_pct": 53,
+      "shots": 16,
+      "shots_on_target": 9,
+      "fouls": 3,
+      "corners": 1,
+      "yellow_cards": 0,
+      "red_cards": 0
+    },
+    "events": [
+      {
+        "minute": 14,
+        "event_type": "Goal",
+        "side": "Away",
+        "player_id": "away-p7",
+        "secondary_player_id": null,
+        "own_goal_by": null
+      },
+      {
+        "minute": 42,
+        "event_type": "YellowCard",
+        "side": "Home",
+        "player_id": "home-p4",
+        "secondary_player_id": null,
+        "own_goal_by": null
+      },
+      {
+        "minute": 45,
+        "event_type": "Substitution",
+        "side": "Home",
+        "player_id": "home-p5",
+        "secondary_player_id": "home-p12",
+        "own_goal_by": null
+      },
+      {
+        "minute": 67,
+        "event_type": "Goal",
+        "side": "Away",
+        "player_id": "away-p10",
+        "secondary_player_id": null,
+        "own_goal_by": null
+      },
+      {
+        "minute": 72,
+        "event_type": "Goal",
+        "side": "Away",
+        "player_id": "away-p5",
+        "secondary_player_id": null,
+        "own_goal_by": null
+      },
+      {
+        "minute": 82,
+        "event_type": "Substitution",
+        "side": "Away",
+        "player_id": "away-p4",
+        "secondary_player_id": "away-p14",
+        "own_goal_by": null
+      },
+      {
+        "minute": 87,
+        "event_type": "Goal",
+        "side": "Home",
+        "player_id": "home-p14",
+        "secondary_player_id": null,
+        "own_goal_by": null
+      }
+    ],
+    "player_ratings": {
+      "away-p0": 6.1433334,
+      "away-p1": 6.5833335,
+      "away-p10": 6.613333,
+      "away-p12": 6.5733333,
+      "away-p13": 6.463333,
+      "away-p14": 6.3873334,
+      "away-p2": 6.5333333,
+      "away-p3": 6.4333334,
+      "away-p5": 7.583333,
+      "away-p6": 6.503333,
+      "away-p7": 7.603333,
+      "home-p10": 5.5466666,
+      "home-p11": 5.836667,
+      "home-p12": 5.915,
+      "home-p13": 5.8966665,
+      "home-p14": 6.116667,
+      "home-p2": 5.8066664,
+      "home-p3": 5.7766666,
+      "home-p4": 5.366667,
+      "home-p5": 5.9233336,
+      "home-p6": 5.9866667,
+      "home-p7": 5.7566667,
+      "home-p8": 5.766667
+    }
+  },
+  "home_penalties": null,
+  "away_penalties": null
+}

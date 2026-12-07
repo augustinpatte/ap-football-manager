@@ -2510,6 +2510,7 @@
     "fouls": "Fautes",
     "corners": "Corners",
     "yellowCards": "Cartons Jaunes",
+    "redCards": "Cartons Rouges",
     "bench": "Banc",
     "substitutions": "Remplacements",
     "substitutionsTitle": "Remplacements",
@@ -3326,7 +3327,9 @@
         "condition": "forme {{condition}} pour cent"
       }
     },
-    "possessionUnavailable": "Non enregistrée"
+    "possessionUnavailable": "Non enregistrée",
+    "afterExtraTime": "Après prolongation",
+    "statNotRecorded": "Non enregistré"
   },
   "endOfSeason": {
     "seasonComplete": "Saison Terminée",

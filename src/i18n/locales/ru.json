@@ -2510,6 +2510,7 @@
     "fouls": "Фолы",
     "corners": "Угловые",
     "yellowCards": "Жёлтые карточки",
+    "redCards": "Красные карточки",
     "bench": "Скамейка",
     "substitutions": "Замены",
     "substitutionsTitle": "Замены",
@@ -3326,7 +3327,9 @@
         "condition": "форма: {{condition}}%"
       }
     },
-    "possessionUnavailable": "Не записано"
+    "possessionUnavailable": "Не записано",
+    "afterExtraTime": "После дополнительного времени",
+    "statNotRecorded": "Нет данных"
   },
   "endOfSeason": {
     "seasonComplete": "Сезон завершён",

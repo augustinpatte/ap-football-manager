@@ -14,6 +14,9 @@ import { getTalkIcon } from "./TeamTalkIcons";
 import { Badge, TeamLogo, ThemeToggle } from "../ui";
 import { QuickStat, renderScorers, PlayerRatingsPanel } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
+import { resolveMatchStatistics } from "./postMatchStats";
+import { eventsFromStoredResult } from "./finalResult";
+import type { FixtureData } from "../../store/gameStore";
 import {
   Trophy,
   TrendingDown,
@@ -33,6 +36,11 @@ interface PostMatchScreenProps {
   userSide: "Home" | "Away" | null;
   isSpectator: boolean;
   importantEvents: MatchEvent[];
+  /**
+   * The result the career stored for this fixture: the authoritative record of the match's
+   * statistics, key events and shootout once it is finalised. Absent while no career holds one.
+   */
+  storedResult?: NonNullable<FixtureData["result"]> | null;
   spatialResult?: {
     homeGoals: number;
     awayGoals: number;
@@ -45,6 +53,8 @@ interface PostMatchScreenProps {
 }
 
 type PostMatchTab = "teamTalk" | "matchReport" | "playerRatings" | "tactics";
+
+const PLAYED_OUT_PHASES = new Set(["FullTime", "ExtraTimeEnd", "Finished"]);
 
 const SET_PIECE_CLEAR_EVENTS = new Set([
   "ShotOffTarget",
@@ -98,6 +108,7 @@ export default function PostMatchScreen({
   userSide,
   isSpectator,
   importantEvents,
+  storedResult,
   spatialResult,
   onContinue,
   onFinish,
@@ -137,9 +148,16 @@ export default function PostMatchScreen({
 
   // The match score stays the regulation/ET score; a level tie decided on
   // penalties resolves the verdict via the shootout tally instead.
-  const shootout = snapshot.penalty_shootout;
+  // A managed or reopened match has no live shootout snapshot: the career's stored tally is it.
+  const storedShootout =
+    storedResult?.home_penalties != null && storedResult.away_penalties != null
+      ? { home_scored: storedResult.home_penalties, away_scored: storedResult.away_penalties }
+      : null;
+  const shootout = snapshot.penalty_shootout ?? storedShootout;
   const userPens = userSide === "Home" ? shootout?.home_scored : shootout?.away_scored;
   const oppPens = userSide === "Home" ? shootout?.away_scored : shootout?.home_scored;
+  // The report's clock runs past 90 only when extra time was played.
+  const afterExtraTime = (storedResult?.report?.total_minutes ?? 0) > 100;
 
   const resultType =
     userScore > oppScore
@@ -152,7 +170,14 @@ export default function PostMatchScreen({
             : "loss"
           : "draw";
 
-  const keyEvents = importantEvents.filter((e) =>
+  // The key moments to list: what the screen collected live, else what the career recorded.
+  const timeline =
+    importantEvents.length > 0
+      ? importantEvents
+      : storedResult
+        ? eventsFromStoredResult(storedResult)
+        : reportEvents;
+  const keyEvents = timeline.filter((e) =>
     [
       "Goal",
       "PenaltyGoal",
@@ -164,23 +189,14 @@ export default function PostMatchScreen({
     ].includes(e.event_type),
   );
 
-  const homeEvents = reportEvents.filter((e) => e.side === "Home");
-  const awayEvents = reportEvents.filter((e) => e.side === "Away");
-  const countType = (events: MatchEvent[], type: string) =>
-    events.filter((e) => e.event_type === type).length;
-
-  const homeShots =
-    countType(homeEvents, "Goal") +
-    countType(homeEvents, "PenaltyGoal") +
-    countType(homeEvents, "ShotSaved") +
-    countType(homeEvents, "ShotOffTarget") +
-    countType(homeEvents, "ShotBlocked");
-  const awayShots =
-    countType(awayEvents, "Goal") +
-    countType(awayEvents, "PenaltyGoal") +
-    countType(awayEvents, "ShotSaved") +
-    countType(awayEvents, "ShotOffTarget") +
-    countType(awayEvents, "ShotBlocked");
+  // Only a classic match the engine played out holds every event; a stored result's goals or the
+  // key moments above would under-count, so they are never counted.
+  const liveTimelineIsComplete = !spatialResult && PLAYED_OUT_PHASES.has(snapshot.phase);
+  const stats = resolveMatchStatistics({
+    report: storedResult?.report,
+    events: reportEvents,
+    eventsAreComplete: liveTimelineIsComplete,
+  });
 
   const suggestedTalks: TeamTalkTone[] =
     resultType === "win"
@@ -310,11 +326,13 @@ export default function PostMatchScreen({
               </span>
               <div className="text-center">
                 <p className="text-xs font-heading uppercase tracking-widest text-accent-700 dark:text-accent-400">
-                  {t("match.fullTime")}
+                  {afterExtraTime ? t("match.afterExtraTime") : t("match.fullTime")}
                 </p>
-                <p className="text-base font-heading font-bold text-gray-500 dark:text-gray-500">
-                  {t("match.ft")}
-                </p>
+                {!afterExtraTime && (
+                  <p className="text-base font-heading font-bold text-gray-500 dark:text-gray-500">
+                    {t("match.ft")}
+                  </p>
+                )}
                 {shootout && (
                   <p className="text-sm font-heading font-bold text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap">
                     {t("match.pen")} {shootout.home_scored}–{shootout.away_scored}
@@ -578,17 +596,23 @@ export default function PostMatchScreen({
             className="grid grid-cols-2 gap-6"
           >
             {/* Scorers */}
-            <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300">
-              <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+            <section
+              aria-labelledby="post-match-scorers"
+              className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300"
+            >
+              <h3
+                id="post-match-scorers"
+                className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3"
+              >
                 {t("match.scorers")}
               </h3>
-              {renderScorers(snapshot, importantEvents, "Home", t)}
-              {renderScorers(snapshot, importantEvents, "Away", t)}
+              {renderScorers(snapshot, timeline, "Home", t)}
+              {renderScorers(snapshot, timeline, "Away", t)}
               {keyEvents.filter((e) => e.event_type === "Goal" || e.event_type === "PenaltyGoal")
                 .length === 0 && (
                 <p className="text-xs text-gray-600 dark:text-gray-500">{t("match.noGoals")}</p>
               )}
-            </div>
+            </section>
 
             {/* Quick Stats */}
             <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300">
@@ -611,16 +635,27 @@ export default function PostMatchScreen({
                   unavailableLabel={t("match.possessionUnavailable")}
                 />
               </div>
-              <QuickStat label={t("match.shots")} home={homeShots} away={awayShots} />
+              <QuickStat label={t("match.shots")} home={stats.home.shots} away={stats.away.shots} />
               <QuickStat
-                label={t("match.fouls")}
-                home={countType(homeEvents, "Foul")}
-                away={countType(awayEvents, "Foul")}
+                label={t("match.shotsOnTarget")}
+                home={stats.home.shotsOnTarget}
+                away={stats.away.shotsOnTarget}
               />
+              <QuickStat label={t("match.fouls")} home={stats.home.fouls} away={stats.away.fouls} />
               <QuickStat
                 label={t("match.corners")}
-                home={countType(homeEvents, "Corner")}
-                away={countType(awayEvents, "Corner")}
+                home={stats.home.corners}
+                away={stats.away.corners}
+              />
+              <QuickStat
+                label={t("match.yellowCards")}
+                home={stats.home.yellowCards}
+                away={stats.away.yellowCards}
+              />
+              <QuickStat
+                label={t("match.redCards")}
+                home={stats.home.redCards}
+                away={stats.away.redCards}
               />
             </div>
 
@@ -658,8 +693,14 @@ export default function PostMatchScreen({
 
             {/* Substitutions */}
             {snapshot.substitutions.length > 0 && (
-              <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300">
-                <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+              <section
+                aria-labelledby="post-match-substitutions"
+                className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300"
+              >
+                <h3
+                  id="post-match-substitutions"
+                  className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3"
+                >
                   {t("match.substitutions")}
                 </h3>
                 <div className="flex flex-col gap-2">
@@ -679,7 +720,7 @@ export default function PostMatchScreen({
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
           </div>
 
@@ -712,6 +753,20 @@ export default function PostMatchScreen({
           >
             {/* Goal Sources — spans both columns */}
             {(() => {
+              // How a goal came about needs the corner or free kick before it: the stored report
+              // keeps goals, not the build-up, so a match not played out live cannot say.
+              if (!liveTimelineIsComplete) {
+                return (
+                  <div className="col-span-2 bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300">
+                    <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+                      {t("match.goalSources")}
+                    </h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-500">
+                      {t("match.statNotRecorded")}
+                    </p>
+                  </div>
+                );
+              }
               const homeSrc = computeGoalSources(reportEvents, "Home");
               const awaySrc = computeGoalSources(reportEvents, "Away");
               const homeTotal =

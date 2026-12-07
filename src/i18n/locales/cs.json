@@ -2510,6 +2510,7 @@
     "fouls": "Fauly",
     "corners": "Rohové kopy",
     "yellowCards": "Žluté karty",
+    "redCards": "Červené karty",
     "bench": "Lavička",
     "substitutions": "Střídání",
     "substitutionsTitle": "Střídání",
@@ -3326,7 +3327,9 @@
         "condition": "kondice {{condition}} procent"
       }
     },
-    "possessionUnavailable": "Nezaznamenáno"
+    "possessionUnavailable": "Nezaznamenáno",
+    "afterExtraTime": "Po prodloužení",
+    "statNotRecorded": "Nezaznamenáno"
   },
   "endOfSeason": {
     "seasonComplete": "Sezóna dokončena",

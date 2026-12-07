@@ -2510,6 +2510,7 @@
     "fouls": "Fouls",
     "corners": "Ecken",
     "yellowCards": "Gelbe Karten",
+    "redCards": "Rote Karten",
     "bench": "Bank",
     "substitutions": "Wechsel",
     "substitutionsTitle": "Wechsel",
@@ -3326,7 +3327,9 @@
         "condition": "Kondition {{condition}} Prozent"
       }
     },
-    "possessionUnavailable": "Nicht erfasst"
+    "possessionUnavailable": "Nicht erfasst",
+    "afterExtraTime": "Nach Verlängerung",
+    "statNotRecorded": "Nicht erfasst"
   },
   "endOfSeason": {
     "seasonComplete": "Saison beendet",

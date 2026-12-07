@@ -568,6 +568,90 @@ mod tests {
             .any(|p| p.id == on && p.stats.appearances >= 1));
     }
 
+    /// Given a managed M12 match played to full time with a substitution,
+    /// When it is finalised through the canonical path, saved and read back by a fresh reader,
+    /// Then the stored compact report carries the team statistics the canonical timeline shows
+    /// (shots, corners, fouls, cards) and still carries them after the reload, because the
+    /// post-match page reads them from there and from nowhere else.
+    #[test]
+    fn the_stored_report_of_a_managed_match_agrees_with_its_timeline_and_survives_a_reload() {
+        let directory = TempDir::new().expect("saves directory");
+        let state = StateManager::new();
+        let game = game_with_spatial_fixture();
+        let mut saves = SaveManager::init(directory.path()).expect("save manager");
+        let save_id = saves.create_save(&game, "interactive").expect("save");
+        state.set_save_id(save_id.clone());
+        state.set_game(game);
+
+        begin(&state);
+        to_halftime(&state);
+        let (off, on) = legal_swap(&snapshot(&state).view);
+        let swap = order(
+            &state,
+            "swap",
+            UserOrder::Substitute {
+                player_off_id: off,
+                player_on_id: on,
+            },
+        );
+        assert!(swap.receipt.accepted, "{:?}", swap.receipt);
+        to_full_time(&state);
+        let end = snapshot(&state);
+        let timeline: Vec<serde_json::Value> = end
+            .events
+            .iter()
+            .filter_map(|e| serde_json::to_value(&e.event).ok())
+            .collect();
+        let count = |kind: &str, side: &str| {
+            timeline
+                .iter()
+                .filter(|v| v["type"] == kind && v["side"] == side)
+                .count() as u16
+        };
+
+        let finalised = finish_interactive_match_internal(&state).expect("finalisation");
+        saves
+            .save_game(&finalised.game, &save_id)
+            .expect("save the career");
+        drop(saves);
+        let mut reader = SaveManager::init(directory.path()).expect("fresh reader");
+        let reloaded = reader.load_game(&save_id).expect("reload");
+
+        for (label, game) in [("finalised", &finalised.game), ("reloaded", &reloaded)] {
+            let result = game.competitions[0].fixtures[0]
+                .result
+                .as_ref()
+                .expect("a stored result");
+            let report = result.report.as_ref().expect("a compact report");
+            for (side, stats) in [("home", &report.home_stats), ("away", &report.away_stats)] {
+                assert_eq!(stats.shots, count("shot", side), "{label} {side} shots");
+                assert_eq!(
+                    stats.corners,
+                    count("corner", side),
+                    "{label} {side} corners"
+                );
+                assert_eq!(stats.fouls, count("foul", side), "{label} {side} fouls");
+                assert!(
+                    stats.shots_on_target <= stats.shots,
+                    "{label} {side}: on target cannot exceed shots"
+                );
+            }
+            assert!(
+                report.home_stats.shots + report.away_stats.shots
+                    > u16::from(result.home_goals + result.away_goals),
+                "{label}: a real match has more shots than goals"
+            );
+        }
+        // The record the frontend fixture is made from: written only when asked.
+        if let Ok(path) = std::env::var("OFM_WRITE_MATCH_FIXTURE") {
+            let result = reloaded.competitions[0].fixtures[0]
+                .result
+                .as_ref()
+                .unwrap();
+            std::fs::write(path, serde_json::to_string_pretty(result).unwrap()).unwrap();
+        }
+    }
+
     /// Given a match that has not reached full time,
     /// When it is finished,
     /// Then it is refused with a key, the career is untouched, and the match can still be played.

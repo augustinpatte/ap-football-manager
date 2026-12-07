@@ -446,4 +446,107 @@ describe("settleSnapshot", () => {
     expect(settled.possession_available).not.toBe(false);
     expect(settled.home_possession_pct).toBe(57);
   });
+
+  /**
+   * Given a managed match whose finish returned no events and whose stored report recorded a
+   *       caution, a missed penalty, an own goal and two substitutions
+   * When the snapshot is settled against the stored result
+   * Then its events are the report's key moments (not just the scorers) and its substitutions are
+   *      the report's, with the own goal naming the player who scored it.
+   */
+  it("reads the key moments and the substitutions from the stored report", () => {
+    const stored = {
+      ...storedFourTwo,
+      report: {
+        total_minutes: 90,
+        home_stats: {
+          possession_pct: 55,
+          shots: 9,
+          shots_on_target: 4,
+          fouls: 7,
+          corners: 3,
+          yellow_cards: 1,
+          red_cards: 0,
+        },
+        away_stats: {
+          possession_pct: 45,
+          shots: 6,
+          shots_on_target: 2,
+          fouls: 9,
+          corners: 1,
+          yellow_cards: 0,
+          red_cards: 0,
+        },
+        events: [
+          {
+            minute: 70,
+            event_type: "Substitution",
+            side: "Home",
+            player_id: "h9",
+            secondary_player_id: "h1",
+            own_goal_by: null,
+          },
+          {
+            minute: 20,
+            event_type: "PenaltyMiss",
+            side: "Home",
+            player_id: "h1",
+            secondary_player_id: null,
+            own_goal_by: null,
+          },
+          {
+            minute: 33,
+            event_type: "YellowCard",
+            side: "Away",
+            player_id: "a2",
+            secondary_player_id: null,
+            own_goal_by: null,
+          },
+          {
+            minute: 40,
+            event_type: "Goal",
+            side: "Home",
+            player_id: null,
+            secondary_player_id: null,
+            own_goal_by: "a3",
+          },
+        ],
+      },
+    } as unknown as NonNullable<FixtureData["result"]>;
+
+    const settled = settleSnapshot(snapshot(), {
+      fixture: fixtureWith(stored),
+      finalized: true,
+      spatialResult: { homeGoals: 4, awayGoals: 2, events: [] },
+    });
+
+    expect(settled.events.map((e) => [e.minute, e.event_type])).toEqual([
+      [20, "PenaltyMiss"],
+      [33, "YellowCard"],
+      [40, "Goal"],
+      [70, "Substitution"],
+    ]);
+    expect(settled.events[2].detail).toEqual({ OwnGoal: { by: "a3" } });
+    expect(settled.substitutions).toEqual([
+      { minute: 70, side: "Home", player_on_id: "h9", player_off_id: "h1" },
+    ]);
+  });
+
+  /**
+   * Given a match the classic engine played out whose snapshot already lists its substitution
+   * When it is settled against a stored report
+   * Then the snapshot's own substitutions are kept (it saw them all).
+   */
+  it("keeps the substitutions of a snapshot the engine played out", () => {
+    const own = [{ minute: 60, side: "Home", player_off_id: "h1", player_on_id: "h2" }];
+    const stored = {
+      ...storedFourTwo,
+      report: { total_minutes: 90, home_stats: {}, away_stats: {}, events: [] },
+    } as unknown as NonNullable<FixtureData["result"]>;
+    const settled = settleSnapshot(
+      snapshot({ phase: "Finished", home_score: 4, away_score: 2, substitutions: own as never }),
+      { fixture: fixtureWith(stored), finalized: true, spatialResult: null },
+    );
+    expect(settled.substitutions).toEqual(own);
+  });
 });

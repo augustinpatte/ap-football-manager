@@ -2510,6 +2510,7 @@
     "fouls": "犯规",
     "corners": "角球",
     "yellowCards": "黄牌",
+    "redCards": "红牌",
     "bench": "替补席",
     "substitutions": "换人",
     "substitutionsTitle": "换人",
@@ -3326,7 +3327,9 @@
         "condition": "体能 {{condition}}%"
       }
     },
-    "possessionUnavailable": "未记录"
+    "possessionUnavailable": "未记录",
+    "afterExtraTime": "加时赛后",
+    "statNotRecorded": "未记录"
   },
   "endOfSeason": {
     "seasonComplete": "赛季结束",

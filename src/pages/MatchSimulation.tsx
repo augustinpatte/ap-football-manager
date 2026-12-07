@@ -665,6 +665,7 @@ export default function MatchSimulation() {
             userSide={userSide}
             isSpectator={isSpectator}
             importantEvents={importantEvents}
+            storedResult={hasFinalizedMatch ? (currentFixture?.result ?? null) : null}
             spatialResult={postMatchResult}
             onContinue={handlePostMatchContinue}
             onFinish={handleFinishMatch}

@@ -2510,6 +2510,7 @@
     "fouls": "Fouls",
     "corners": "Corners",
     "yellowCards": "Yellow Cards",
+    "redCards": "Red Cards",
     "bench": "Bench",
     "substitutions": "Substitutions",
     "substitutionsTitle": "Substitutions",
@@ -3326,7 +3327,9 @@
         "condition": "condition {{condition}} percent"
       }
     },
-    "possessionUnavailable": "Not recorded"
+    "possessionUnavailable": "Not recorded",
+    "afterExtraTime": "After extra time",
+    "statNotRecorded": "Not recorded"
   },
   "endOfSeason": {
     "seasonComplete": "Season Complete",
