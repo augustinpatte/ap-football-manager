@@ -77,8 +77,10 @@ fn main() -> Result<(), String> {
                 minutes.push(sub.minute);
                 before_60 += usize::from(sub.minute < 60);
                 after_80 += usize::from(sub.minute >= 80);
-                if let (Some(on), Some(off)) = (&sub.player_id, &sub.secondary_player_id) {
-                    if let (Some(a), Some(b)) = (info.get(on), info.get(off)) {
+                if let (Some(on), Some(off)) = (&sub.player_id, &sub.secondary_player_id)
+                    && let (Some(a), Some(b)) = (info.get(on), info.get(off))
+                {
+                    {
                         matrix[b.1.min(3)][a.1.min(3)] += 1;
                         let hurt = injured
                             .iter()

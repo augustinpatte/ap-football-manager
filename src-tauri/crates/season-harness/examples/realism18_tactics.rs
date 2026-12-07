@@ -38,7 +38,7 @@ fn main() -> Result<(), String> {
     let opponents: Vec<String> = game
         .competitions
         .iter()
-        .find(|c| c.participant_ids.iter().any(|id| *id == club) && c.participant_ids.len() >= 16)
+        .find(|c| c.participant_ids.contains(&club) && c.participant_ids.len() >= 16)
         .ok_or("league")?
         .participant_ids
         .iter()

@@ -153,7 +153,7 @@ fn main() -> Result<(), String> {
         .find(|c| {
             c.kind == CompetitionType::League
                 && c.scope == CompetitionScope::Domestic
-                && c.participant_ids.iter().any(|id| *id == club)
+                && c.participant_ids.contains(&club)
         })
         .map(|c| c.id.clone());
     let mut recorder = Recorder {

@@ -28,7 +28,6 @@ struct Preview {
     mean_ovr: f64,
     mean_condition: f64,
     names: String,
-    bench_ovr: f64,
     best_available: f64,
 }
 
@@ -51,7 +50,6 @@ fn describe(team: &engine::TeamData) -> Preview {
             .map(|p| format!("{}:{:?}:{}/{}", p.name, p.position, p.ovr, p.condition))
             .collect::<Vec<_>>()
             .join(", "),
-        bench_ovr: 0.0,
         best_available: 0.0,
     }
 }
