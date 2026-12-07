@@ -68,8 +68,11 @@ pub(super) fn review_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) {
 
 /// What the assistant listed last time and still has listed. A player the manager took off the list
 /// is the manager's decision: set aside, and forgotten. A player who has since become needed (or
-/// been protected) comes off the list. Returns the players still listed by the assistant.
+/// been protected) comes off the list, and so does one he listed as mere surplus once the manager's
+/// selling stance is one that does not list a spare nobody has asked about. Returns the players
+/// still listed by the assistant.
 fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<String> {
+    let declined_surplus = surplus_the_stance_no_longer_lists(game, team_id);
     let mine: Vec<String> = game.delegation.sales.listed.clone();
     let mut still_listed = HashSet::new();
     for id in mine {
@@ -94,13 +97,35 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
         // The same question the listing asks, so a player never comes off the list one week to go
         // back on it the next.
         let needed = game.delegation.is_protected(&id) || is_kept(game, team_id, eye, &id);
-        if needed {
+        if needed || declined_surplus.contains(&id) {
             delist(game, &id);
         } else {
             still_listed.insert(id);
         }
     }
     still_listed
+}
+
+/// The players on the assistant's own list whose only reason to be there is that the side has no
+/// use for them, when the selling stance does not list that reason. A listing for the books, a sale
+/// that funds the side or a player leaving anyway is never among them, and neither is one the
+/// manager made himself (the list holds the assistant's own listings only).
+fn surplus_the_stance_no_longer_lists(game: &Game, team_id: &str) -> HashSet<String> {
+    if listing_terms(game.delegation.negotiation.selling).lists_mere_surplus
+        || game.delegation.sales.listed.is_empty()
+    {
+        return HashSet::new();
+    }
+    let Some(team) = game.teams.iter().find(|t| t.id == team_id) else {
+        return HashSet::new();
+    };
+    let bill = crate::finances::calc_wages(game, team_id);
+    ranked_sellable(game, team, bill, date(game))
+        .into_iter()
+        .filter(|candidate| candidate.reason == crate::ai_squad_sales::Reason::Surplus)
+        .map(|candidate| game.players[candidate.index].id.clone())
+        .filter(|id| game.delegation.sales.listed.contains(id))
+        .collect()
 }
 
 /// Whether the assistant may not have this player on the list as things stand: the squad cannot

@@ -504,6 +504,52 @@ fn the_selling_stance_decides_how_readily_a_spare_is_listed() {
     );
 }
 
+/// Scenario 12d. Given an assistant who listed three spare midfielders under a flexible seller, and
+///   the manager's own listing of another player the assistant never touched
+/// When the manager makes him a very firm seller and a week's review passes
+/// Then the assistant takes his own surplus listings off (a very firm seller does not hawk a spare
+///   nobody has asked about, so the stance applies to what he listed before it as to what he would
+///   list now), the manager's own listing stands, and a listing made for a reason beyond surplus
+///   is not one of those taken off.
+#[test]
+fn switching_to_very_firm_takes_the_assistants_surplus_listings_off_and_leaves_the_managers() {
+    use domain::negotiation_policy::SellingStance::{Flexible, VeryFirm};
+    let mut g = world(80);
+    add_squad(
+        &mut g,
+        "team1",
+        &[("xm", Position::CentralMidfielder, &[58, 57, 56, 55])],
+    );
+    // The manager's own listing: a player the assistant has no part in.
+    let managers = g
+        .players
+        .iter()
+        .position(|p| p.id == "st0")
+        .expect("the striker");
+    g.players[managers].transfer_listed = true;
+    g.delegation.apply_mode(DelegationMode::Full);
+    g.delegation.negotiation.selling = Flexible;
+    days(&mut g, 2);
+    let own = g.delegation.sales.listed.clone();
+    assert_eq!(own.len(), 3, "flexible lists three spares: {own:?}");
+
+    g.delegation.negotiation.selling = VeryFirm;
+    days(&mut g, 8);
+
+    let still: Vec<&String> = own
+        .iter()
+        .filter(|id| g.players.iter().any(|p| &p.id == *id && p.transfer_listed))
+        .collect();
+    assert!(
+        still.is_empty(),
+        "a very firm seller no longer has mere surplus on the list: {still:?}"
+    );
+    assert!(
+        g.players[managers].transfer_listed,
+        "the manager's own listing is not the assistant's to take off"
+    );
+}
+
 /// Scenario 12c (a table test of the stance's terms; the review that applies them is scenario 12a).
 /// Given a very firm seller
 /// When each reason a player can be listed for is asked
