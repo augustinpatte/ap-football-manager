@@ -374,31 +374,63 @@ impl WageRise {
     }
 }
 
-/// Each club's recurring income and its recurring costs other than player wages over the 365 days
-/// before `today` (the journal's posts of earlier days: what the club had when it decided).
-fn trailing_books(game: &Game, today: NaiveDate) -> HashMap<String, (i64, i64)> {
-    let since = (today - chrono::Duration::days(365))
-        .format("%Y-%m-%d")
-        .to_string();
-    let until = today.format("%Y-%m-%d").to_string();
-    let mut books: HashMap<String, (i64, i64)> = HashMap::new();
-    for post in game.cash_journal.iter() {
-        if post.date.as_str() < since.as_str() || post.date.as_str() >= until.as_str() {
-            continue;
+/// Each club's recurring income and its recurring costs other than player wages, by day, read
+/// incrementally from the append-only cash journal (a full scan every day made a long career
+/// several times slower). Observation only.
+#[derive(Default)]
+struct TrailingBooks {
+    seen: usize,
+    by_club: HashMap<String, std::collections::VecDeque<(String, i64, i64)>>,
+}
+
+impl TrailingBooks {
+    fn absorb(&mut self, game: &Game) {
+        let journal: &[domain::finance::CashPost] = &game.cash_journal;
+        if journal.len() < self.seen {
+            // A fold rewrote the journal: start again from what it holds now.
+            self.seen = 0;
+            self.by_club.clear();
         }
-        let entry = match post.kind {
-            CashKind::Matchday
-            | CashKind::Sponsorship
-            | CashKind::CommercialCampaign
-            | CashKind::PrizeMoney => (post.amount, 0),
-            CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => (0, -post.amount),
-            _ => continue,
-        };
-        let total = books.entry(post.club_id.clone()).or_default();
-        total.0 += entry.0;
-        total.1 += entry.1;
+        for post in &journal[self.seen..] {
+            let (income, other) = match post.kind {
+                CashKind::Matchday
+                | CashKind::Sponsorship
+                | CashKind::CommercialCampaign
+                | CashKind::PrizeMoney => (post.amount, 0),
+                CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => (0, -post.amount),
+                _ => continue,
+            };
+            let days = self.by_club.entry(post.club_id.clone()).or_default();
+            match days.back_mut() {
+                Some(last) if last.0 == post.date => {
+                    last.1 += income;
+                    last.2 += other;
+                }
+                _ => days.push_back((post.date.clone(), income, other)),
+            }
+        }
+        self.seen = journal.len();
     }
-    books
+
+    /// The 365 days before `today`: what the club had when it decided.
+    fn before(&mut self, today: NaiveDate) -> HashMap<String, (i64, i64)> {
+        let since = (today - chrono::Duration::days(365))
+            .format("%Y-%m-%d")
+            .to_string();
+        let until = today.format("%Y-%m-%d").to_string();
+        let mut books = HashMap::new();
+        for (club, days) in &mut self.by_club {
+            while days.front().is_some_and(|day| day.0 < since) {
+                days.pop_front();
+            }
+            let (income, other) = days
+                .iter()
+                .filter(|day| day.0 < until)
+                .fold((0i64, 0i64), |(i, o), day| (i + day.1, o + day.2));
+            books.insert(club.clone(), (income, other));
+        }
+        books
+    }
 }
 
 /// The weekly commitment each club carries for each player, as the previous day left it.
@@ -595,6 +627,7 @@ pub struct WageWatch {
     /// rebased during the day is not one the club's decision could have known.
     previous_budget: HashMap<String, i64>,
     user_club: String,
+    trail: TrailingBooks,
 }
 
 impl WageWatch {
@@ -604,6 +637,7 @@ impl WageWatch {
             previous_cash: club_cash(game),
             previous_budget: club_budgets(game),
             user_club: game.manager.team_id.clone().unwrap_or_default(),
+            trail: TrailingBooks::default(),
         }
     }
 
@@ -807,7 +841,8 @@ impl WageWatch {
             });
         }
         if rises.iter().any(|rise| rise.kind.is_discretionary()) {
-            let trailing = trailing_books(game, today);
+            self.trail.absorb(game);
+            let trailing = self.trail.before(today);
             for rise in &mut rises {
                 let (income, other_costs) = trailing.get(&rise.club_id).copied().unwrap_or((0, 0));
                 rise.income_365 = income;
