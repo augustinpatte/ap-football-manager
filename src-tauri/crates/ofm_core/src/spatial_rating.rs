@@ -375,7 +375,7 @@ mod tests {
             if let SpatialEventKind::Goal {
                 scorer_id,
                 assist_id,
-                ..
+                own_goal: false,
             } = &event.kind
             {
                 for stat in &mut stats {
@@ -585,36 +585,152 @@ mod tests {
         assert!(before["h2"] < after["h2"] - 0.05, "{before:?} {after:?}");
     }
 
-    /// Given a player sent off, When goals follow, Then they are not charged to him.
+    fn sent_off_keeper(card: SpatialCard, goals_after: u32) -> f32 {
+        let mut events = vec![at(
+            600_000,
+            SpatialSide::Home,
+            SpatialEventKind::Card {
+                player_id: "h1".into(),
+                card,
+            },
+        )];
+        for n in 0..goals_after {
+            events.push(goal(2_000_000 + n, SpatialSide::Away, "a3", None));
+        }
+        marks(&result((0, goals_after as u8), events, &[("h1", 10)]))["h1"]
+    }
+
+    /// Given a goalkeeper sent off (straight red, or a second yellow) after ten minutes
+    /// When three goals follow
+    /// Then none is charged to him: his mark differs from the same dismissal in a goalless match
+    ///   only by the defeat's share of his ten minutes (0.3 x 0.15), not by three conceded goals (0.6).
     #[test]
-    fn a_goal_after_a_dismissal_is_not_charged_to_the_dismissed_player() {
-        let events = vec![
-            at(
-                600_000,
-                SpatialSide::Home,
-                SpatialEventKind::Card {
-                    player_id: "h2".into(),
-                    card: SpatialCard::Red,
+    fn goals_after_a_dismissal_are_not_charged_to_the_dismissed_player() {
+        for card in [SpatialCard::Red, SpatialCard::SecondYellow] {
+            let after_three = sent_off_keeper(card, 3);
+            let goalless = sent_off_keeper(card, 0);
+            let defeat_share = RESULT_EDGE * 0.15;
+            assert!(
+                (goalless - defeat_share - after_three).abs() < 0.01,
+                "{card:?}: {after_three} against {goalless}"
+            );
+        }
+    }
+
+    /// A quiet full match of the home midfielder `h4`, and the same match with `extra` events: the
+    /// difference between his two marks.
+    fn h4_delta(extra: Vec<SpatialEvent>, score: (u8, u8)) -> f32 {
+        let quiet = marks(&result(score, vec![], &[]))["h4"];
+        marks(&result(score, extra, &[]))["h4"] - quiet
+    }
+
+    fn by_h4(kind: SpatialEventKind) -> Vec<SpatialEvent> {
+        vec![at(1_000, SpatialSide::Home, kind)]
+    }
+
+    /// Given the same goalless match
+    /// When the home midfielder commits a foul, is booked, is sent off on a second yellow, puts a
+    ///   shot on target, misses the target, or makes an interception
+    /// Then his mark moves by exactly that event's weight on the shared scale.
+    #[test]
+    fn each_recorded_event_moves_the_mark_by_its_own_weight() {
+        let cases: [(SpatialEventKind, f32); 6] = [
+            (
+                SpatialEventKind::Foul {
+                    player_id: "h4".into(),
                 },
+                -FOUL_PENALTY,
             ),
-            goal(2_000_000, SpatialSide::Away, "a3", None),
-        ];
-        let input = result((0, 1), events, &[("h2", 10)]);
-        let sent_off = marks(&input)["h2"];
-        let other = marks(&result(
-            (0, 0),
-            vec![at(
-                600_000,
-                SpatialSide::Home,
+            (
                 SpatialEventKind::Card {
-                    player_id: "h2".into(),
-                    card: SpatialCard::Red,
+                    player_id: "h4".into(),
+                    card: SpatialCard::Yellow,
                 },
-            )],
-            &[("h2", 10)],
-        ))["h2"];
-        assert!((sent_off - other).abs() < 0.2, "{sent_off} {other}");
-        assert!(sent_off < 5.0, "{sent_off}");
+                -YELLOW_PENALTY,
+            ),
+            (
+                SpatialEventKind::Card {
+                    player_id: "h4".into(),
+                    card: SpatialCard::SecondYellow,
+                },
+                -RED_PENALTY,
+            ),
+            (
+                SpatialEventKind::Shot {
+                    player_id: "h4".into(),
+                    outcome: SpatialShotOutcome::Saved,
+                },
+                SHOT_ON_TARGET_BONUS,
+            ),
+            (
+                SpatialEventKind::Shot {
+                    player_id: "h4".into(),
+                    outcome: SpatialShotOutcome::OffTarget,
+                },
+                -SHOT_OFF_TARGET_PENALTY,
+            ),
+            (
+                SpatialEventKind::Interception {
+                    player_id: "h4".into(),
+                },
+                WON_BALL_BONUS,
+            ),
+        ];
+        for (kind, weight) in cases {
+            let delta = h4_delta(by_h4(kind.clone()), (0, 0));
+            assert!(
+                (delta - weight).abs() < 0.001,
+                "{kind:?}: {delta} against {weight}"
+            );
+        }
+    }
+
+    /// Given a 0-1 defeat
+    /// When the goal is the home midfielder's own goal instead of an away forward's
+    /// Then his mark is lower by the own-goal penalty.
+    #[test]
+    fn an_own_goal_costs_its_scorer() {
+        let own_goal = vec![at(
+            1_000,
+            SpatialSide::Away,
+            SpatialEventKind::Goal {
+                scorer_id: "h4".into(),
+                assist_id: None,
+                own_goal: true,
+            },
+        )];
+        let theirs = marks(&result(
+            (0, 1),
+            vec![goal(1_000, SpatialSide::Away, "a3", None)],
+            &[],
+        ))["h4"];
+        let his = marks(&result((0, 1), own_goal, &[]))["h4"];
+        assert!(
+            (theirs - his - OWN_GOAL_PENALTY).abs() < 0.001,
+            "{theirs} {his}"
+        );
+    }
+
+    /// Given a goalless match in which nobody did anything recorded
+    /// When rated
+    /// Then each group sits at the base moved by its measured level correction (a keeper and a
+    ///   defender also keep a clean sheet): the corrections are wired, not only declared.
+    #[test]
+    fn a_quiet_match_shows_each_groups_level_correction() {
+        let m = marks(&result((0, 0), vec![], &[]));
+        let expect = [
+            ("h1", BASE_RATING + GOALKEEPER_CLEAN_SHEET_BONUS - 0.56),
+            ("h2", BASE_RATING + DEFENDER_CLEAN_SHEET_BONUS + 0.33),
+            ("h4", BASE_RATING + 0.10),
+            ("h3", BASE_RATING - 0.27),
+        ];
+        for (id, mark) in expect {
+            assert!(
+                (m[id] - mark).abs() < 0.001,
+                "{id}: {} against {mark}",
+                m[id]
+            );
+        }
     }
 
     /// Given a player whose position nobody could name, When rated, Then he stays unrated: the

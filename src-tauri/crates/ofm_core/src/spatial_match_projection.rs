@@ -937,6 +937,75 @@ mod tests {
         assert_eq!(report.player_stats["h2"].shots_on_target, 1);
     }
 
+    /// Given the same goalless match projected twice, once with a foul and a caution for one player
+    ///   and a second caution for another
+    /// When the reports are read
+    /// Then the marks fall by exactly the foul and caution weights and the dismissal's: the cards
+    ///   and fouls the projection writes are the ones the mark reads.
+    #[test]
+    fn a_projected_match_marks_the_fouls_and_cards_it_records() {
+        let stat = |id: &str| SpatialPlayerStats {
+            player_id: id.into(),
+            minutes_played: 90,
+            goals: 0,
+            assists: 0,
+            shots: 0,
+            passes_attempted: 0,
+            passes_completed: 0,
+            tackles_won: 0,
+            interceptions: 0,
+            rating: 0.0,
+        };
+        let mut context = context();
+        for id in ["h1", "h2", "a1"] {
+            context.positions.insert(id.into(), Position::Midfielder);
+        }
+        let marks = |events: Vec<SpatialEvent>| {
+            let mut output = result(SpatialScore::default(), events);
+            output.player_stats = vec![stat("h1"), stat("h2"), stat("a1")];
+            let report = project(&context, &output).unwrap().report;
+            (
+                report.player_stats["h1"].rating,
+                report.player_stats["h2"].rating,
+            )
+        };
+        let quiet = marks(vec![]);
+        let booked = marks(vec![
+            event(
+                1_000,
+                SpatialSide::Home,
+                SpatialEventKind::Foul {
+                    player_id: "h1".into(),
+                },
+            ),
+            event(
+                2_000,
+                SpatialSide::Home,
+                SpatialEventKind::Card {
+                    player_id: "h1".into(),
+                    card: SpatialCard::Yellow,
+                },
+            ),
+            event(
+                3_000,
+                SpatialSide::Home,
+                SpatialEventKind::Card {
+                    player_id: "h2".into(),
+                    card: SpatialCard::SecondYellow,
+                },
+            ),
+        ]);
+        let rating = engine::rating::FOUL_PENALTY + engine::rating::YELLOW_PENALTY;
+        assert!(
+            (quiet.0 - booked.0 - rating).abs() < 0.001,
+            "{quiet:?} {booked:?}"
+        );
+        assert!(
+            (quiet.1 - booked.1 - engine::rating::RED_PENALTY).abs() < 0.001,
+            "{quiet:?} {booked:?}"
+        );
+    }
+
     /// Given a non-goal event, when projected, then it does not alter the contractual score.
     #[test]
     fn non_goal_events_do_not_count() {

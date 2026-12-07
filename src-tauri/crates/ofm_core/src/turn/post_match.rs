@@ -983,6 +983,24 @@ mod tests {
         assert_eq!(kept["away-0"], 5.2);
     }
 
+    /// Given the user's club playing away
+    /// When the report is applied
+    /// Then its marks are kept too: the user's match is either side of the fixture.
+    #[test]
+    fn the_users_away_match_keeps_its_marks_too() {
+        let mut game = match_game();
+        game.manager.team_id = Some("away".into());
+        let stats = HashMap::from([(
+            "away-0".to_string(),
+            PlayerMatchStats {
+                rating: 6.9,
+                ..Default::default()
+            },
+        )]);
+        apply_match_report(&mut game, 0, "home", "away", &report(stats));
+        assert_eq!(stored_ratings(&game).get("away-0"), Some(&6.9));
+    }
+
     /// Given a match between two other clubs, When the report is applied, Then no marks are stored
     /// with it: a save would otherwise carry 22 numbers for every fixture of the world.
     #[test]

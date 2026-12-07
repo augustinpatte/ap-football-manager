@@ -827,6 +827,84 @@ pub(crate) mod tests {
     /// Given complete OFM squads, tactics, fixture identifiers and a fixed seed,
     /// when M12 runs through the production adapter and projection, then it yields a validated,
     /// coherent and deterministic native match report.
+    /// Given a complete fixture played by M12 through the runner the game uses
+    /// When its report comes back
+    /// Then every player who was on for ten minutes or more has a mark, the goalkeepers included,
+    ///   so the marks reach a real match and not only a hand-built projection context.
+    #[test]
+    fn a_match_m12_plays_comes_back_with_marks_for_everyone_who_played() {
+        let game = game_with_complete_m12_fixture();
+        let replay = build_selected_fixture_replay(&game, 0, "competition-m12-1", "fixture-m12-1")
+            .expect("M12 runs");
+        let played: Vec<_> = replay
+            .report
+            .player_stats
+            .iter()
+            .filter(|(_, s)| s.minutes_played >= engine::rating::MIN_RATED_MINUTES)
+            .collect();
+        assert!(played.len() >= 22, "{} players played", played.len());
+        for (id, stats) in &played {
+            assert!(
+                crate::match_rating::is_rated(stats.rating),
+                "{id} has no mark"
+            );
+        }
+        for keeper in ["home-p0", "away-p0"] {
+            if let Some(stats) = replay.report.player_stats.get(keeper) {
+                assert!(crate::match_rating::is_rated(stats.rating), "{keeper}");
+            }
+        }
+    }
+
+    /// Given the adapted input of a fixture and the same input as the engine's own type (what an
+    /// interactive session holds)
+    /// When the two projection contexts are built
+    /// Then they name every player of both squads in the same group, and a starter's group is his
+    ///   lineup slot's.
+    #[test]
+    fn both_projection_contexts_rate_every_player_in_the_same_group() {
+        let game = game_with_complete_m12_fixture();
+        let adapted =
+            adapt_selected_fixture(&game, 0, "competition-m12-1", "fixture-m12-1").expect("adapts");
+        let input = MatchInput::from_json(&serde_json::to_string(&adapted.input).unwrap())
+            .expect("the engine reads the adapted input");
+        let from_adapted = super::projection_context(&adapted).positions;
+        let from_session = super::session_projection_context(&input).positions;
+        assert_eq!(from_adapted, from_session);
+        assert_eq!(
+            from_adapted.len(),
+            adapted.input.home.players.len() + adapted.input.away.players.len()
+        );
+        for slot in adapted
+            .input
+            .home
+            .lineup
+            .iter()
+            .chain(&adapted.input.away.lineup)
+        {
+            assert_eq!(
+                from_adapted[&slot.player],
+                super::group_of_adapted(slot.role)
+            );
+        }
+    }
+
+    /// Given a player whose natural position is centre-back but whose lineup slot is a striker's,
+    ///   and a goalkeeper on the bench
+    /// When the groups are read
+    /// Then the starter is rated as a forward (where he plays) and the substitute keeper as a keeper.
+    #[test]
+    fn a_starter_is_rated_where_he_plays_and_a_substitute_where_he_belongs() {
+        use crate::spatial_adapter::SpatialPosition as P;
+        let groups = super::deployed_groups(
+            [("cb".to_string(), P::Cb), ("gk2".to_string(), P::Gk)].into_iter(),
+            [("cb".to_string(), P::St)].into_iter(),
+            super::group_of_adapted,
+        );
+        assert_eq!(groups["cb"], engine::Position::Forward);
+        assert_eq!(groups["gk2"], engine::Position::Goalkeeper);
+    }
+
     #[test]
     fn m12_execution_projects_a_deterministic_coherent_match_report() {
         let game = game_with_complete_m12_fixture();

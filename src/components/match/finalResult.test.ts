@@ -237,6 +237,30 @@ describe("settleSnapshot", () => {
   });
 
   /**
+   * Given a finished snapshot whose score, events and possession already agree with the stored
+   *       result, and which only lacks the marks
+   * When the snapshot is settled
+   * Then the stored marks are added: agreement on everything else is not a reason to keep dashes.
+   */
+  it("adds the stored marks to a snapshot that agrees on everything else", () => {
+    const agreeing = snapshot({
+      phase: "Finished",
+      home_score: 4,
+      away_score: 2,
+      home_possession_pct: 55,
+      away_possession_pct: 45,
+      events: [goal("Home", 5, "h1")],
+    });
+    const settled = settleSnapshot(agreeing, {
+      fixture: fixtureWith(reportWith(55, { h1: 8.1 })),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.player_ratings).toEqual({ h1: 8.1 });
+  });
+
+  /**
    * Given a live-played snapshot that already has the engine's marks and a stored report with others
    * When the snapshot is settled
    * Then the live marks are kept: the snapshot of the match that was played is authoritative.

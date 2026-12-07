@@ -599,6 +599,14 @@ mod tests {
         let before = contract_end_of(&g, "s14");
         player_renewals(&mut g, "team1");
         assert_eq!(before, contract_end_of(&g, "s14"));
+        assert!(
+            g.delegation
+                .log
+                .iter()
+                .any(|e| e.title_key == "delegation.log.playerRenewalLeft"),
+            "he was asked and said no, not left out: {:?}",
+            g.delegation.log
+        );
     }
 
     /// Given a loanee renewed by his owner, when the game is saved and loaded, then the loan, the
@@ -650,6 +658,50 @@ mod tests {
         assert_eq!(home.team_id.as_deref(), Some("team1"));
         assert!(home.active_loan.is_none());
         assert_eq!(home.contract_end().map(str::to_owned), renewed);
+    }
+
+    /// Given a player of the club out on loan whose contract has three months left, and a player on
+    ///   loan to the club whose parent's contract is ending too
+    /// When the day's contract concerns are raised and the manager then carries on past them
+    /// Then the owner hears about his loanee and not about the borrowed player, and carrying on
+    ///   acknowledges exactly the loanee's warning.
+    #[test]
+    fn the_owner_is_warned_about_his_loanee_and_not_about_a_borrowed_player() {
+        let mut g = game(Some(90), 6);
+        expiring_player(&mut g, "s14");
+        loan_out(&mut g, "s14");
+        expiring_player(&mut g, "s13");
+        let borrowed = g.players.iter_mut().find(|p| p.id == "s13").unwrap();
+        borrowed.active_loan = Some(domain::player::ActiveLoan {
+            parent_team_id: "team2".into(),
+            loan_team_id: "team1".into(),
+            loan_team_name: None,
+            start_date: "2026-07-01".into(),
+            end_date: "2027-06-30".into(),
+            wage_contribution_pct: 50,
+            buy_option_fee: None,
+            loan_start_minutes: 0,
+            loan_start_appearances: 0,
+            development_reported_minutes: 0,
+            development_reported_appearances: 0,
+            terms_source: Default::default(),
+            return_place_held: true,
+        });
+        crate::player_events::generate_contract_concern_messages(&mut g, false);
+        let concern = |id: &str| {
+            g.messages
+                .iter()
+                .any(|m| m.id.starts_with(&format!("contract_concern_{id}_")))
+        };
+        assert!(concern("s14"), "the owner is told about his loanee");
+        assert!(
+            !concern("s13"),
+            "the borrower is not told about another club's contract"
+        );
+        assert_eq!(
+            crate::contracts::acknowledge_user_team_contract_warnings(&mut g),
+            1
+        );
     }
 
     /// Given a player on loan *to* the club whose parent's contract is running down, when the

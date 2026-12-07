@@ -157,6 +157,15 @@ fn a_firm_seller_holds_out_at_the_clubs_own_price() {
     assert!(sold_for(SellingStance::VeryFirm, 100).is_none_or(|got| got >= 124));
 }
 
+/// Given a keen buyer who offers 5 % over the club's price for the spare player
+/// When the firm and the very firm sellers answer
+/// Then both sell, each at its own asking price or above: a firm stance is dear, not closed.
+#[test]
+fn a_firm_seller_sells_to_a_keen_buyer_at_its_price() {
+    assert!(sold_for(SellingStance::Firm, 105).is_some_and(|got| got >= 116));
+    assert!(sold_for(SellingStance::VeryFirm, 105).is_some_and(|got| got >= 124));
+}
+
 /// Given a squad whose second keeper the money-for-the-attack rule would put on the list
 /// When the assistant reviews it for five weeks under Total authority
 /// Then the keeper is never listed only to be taken off again the week after.
