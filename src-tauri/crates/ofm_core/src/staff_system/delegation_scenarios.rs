@@ -469,6 +469,68 @@ fn total_lists_surplus_and_sells_a_listed_spare() {
     assert!(is_sold_or_agreed(&g, &spare, "for-the-listed"));
 }
 
+/// How many of team1's players the assistant has listed after the same squad, week and authority
+/// under the given selling stance.
+fn listed_under(stance: domain::negotiation_policy::SellingStance) -> usize {
+    let mut g = world(80);
+    add_squad(
+        &mut g,
+        "team1",
+        &[("xm", Position::CentralMidfielder, &[58, 57, 56, 55])],
+    );
+    g.delegation.apply_mode(DelegationMode::Full);
+    g.delegation.negotiation.selling = stance;
+    days(&mut g, 2);
+    g.players
+        .iter()
+        .filter(|p| p.team_id.as_deref() == Some("team1") && p.transfer_listed)
+        .count()
+}
+
+/// Scenario 12a. Given one squad with four spare midfielders and Total authority
+/// When the same two days are played under each selling stance
+/// Then a more flexible seller lists at least as many of them as a firmer one: the stance decides
+///   how readily a spare is put up for sale, not only the price he is sold at. Flexible lists
+///   three, balanced and firm two, and very firm, who does not hawk a spare nobody has asked about,
+///   none.
+#[test]
+fn the_selling_stance_decides_how_readily_a_spare_is_listed() {
+    use domain::negotiation_policy::SellingStance::{Balanced, Firm, Flexible, VeryFirm};
+    let counts = [Flexible, Balanced, Firm, VeryFirm].map(listed_under);
+    assert_eq!(
+        counts,
+        [3, 2, 2, 0],
+        "listed under flexible/balanced/firm/very firm"
+    );
+}
+
+/// Scenario 12c. Given a squad whose books call for a sale (a listed player nobody bought, the
+///   club well over its wage budget) and a very firm seller
+/// When the same review runs
+/// Then the stance does not freeze the squad: the reasons that are not mere surplus (the books, a
+///   player leaving anyway, a sale that funds the side) are still listed.
+#[test]
+fn a_very_firm_seller_still_lists_the_players_who_are_leaving_anyway() {
+    use crate::ai_squad_sales::Reason;
+    use domain::negotiation_policy::SellingStance;
+    for reason in [
+        Reason::FundsAStrongerSide,
+        Reason::TheBooks,
+        Reason::LeavingAnyway,
+    ] {
+        assert!(
+            super::delegation_stance::listing_terms(SellingStance::VeryFirm).lists(reason),
+            "{reason:?} must still be listed by a very firm seller"
+        );
+    }
+    assert!(
+        !super::delegation_stance::listing_terms(SellingStance::VeryFirm).lists(Reason::Surplus)
+    );
+    assert!(
+        super::delegation_stance::listing_terms(SellingStance::Flexible).lists(Reason::Surplus)
+    );
+}
+
 /// Scenario 12b. Given the same squad under Prudent
 /// When a week passes
 /// Then nobody is listed: the listing is proposed, with the reason.

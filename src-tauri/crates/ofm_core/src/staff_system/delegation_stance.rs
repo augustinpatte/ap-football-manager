@@ -2,7 +2,10 @@
 //! assistant asks, offers and walks away at; it grants no authority and lifts no financial, consent
 //! or registration rule, all of which are the transfer engine's and apply to every step.
 
+use domain::delegation::ASSISTANT_LISTING_CAPACITY;
 use domain::negotiation_policy::{BuyingStance, SellingStance};
+
+use crate::ai_squad_sales::Reason;
 
 /// How the assistant sells.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,6 +44,39 @@ pub(super) fn sell_terms(stance: SellingStance) -> SellTerms {
         // 124 % is met by the buyers who bid about 3.4 % or more over the price (1.2 x 103.4 %) and by none
         // that bid under it.
         SellingStance::VeryFirm => terms(120.0, 124.0, 112.0, 35.0, 3, 160.0),
+    }
+}
+
+/// How readily the assistant puts a player up for sale before anyone has asked for him.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct ListingTerms {
+    /// Players he may have listed at once.
+    pub capacity: usize,
+    /// Whether he lists a player the side merely has no use for. The reasons that are not mere
+    /// surplus (the books, a player leaving anyway, a sale that funds the side) are always listed,
+    /// so no stance freezes a squad.
+    pub lists_mere_surplus: bool,
+}
+
+impl ListingTerms {
+    /// Whether a player listed for this reason is one this seller puts on the list.
+    pub(super) fn lists(self, reason: Reason) -> bool {
+        self.lists_mere_surplus || reason != Reason::Surplus
+    }
+}
+
+/// A flexible seller keeps one more spare on the list than the balanced default, and a very firm
+/// one, who will not hawk a player nobody has asked about, lists a spare only for a reason
+/// beyond surplus and never more than one at once.
+pub(super) fn listing_terms(stance: SellingStance) -> ListingTerms {
+    let (capacity, lists_mere_surplus) = match stance {
+        SellingStance::Flexible => (ASSISTANT_LISTING_CAPACITY + 1, true),
+        SellingStance::Balanced | SellingStance::Firm => (ASSISTANT_LISTING_CAPACITY, true),
+        SellingStance::VeryFirm => (1, false),
+    };
+    ListingTerms {
+        capacity,
+        lists_mere_surplus,
     }
 }
 

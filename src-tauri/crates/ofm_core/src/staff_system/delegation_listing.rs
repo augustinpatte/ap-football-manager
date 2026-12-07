@@ -8,7 +8,8 @@
 //!
 //! * a **protected** player is never listed, and a player the manager listed himself (or took off the
 //!   list again) is never touched: what the manager did by hand stands;
-//! * with **Total authority** he lists at most [`ASSISTANT_LISTING_CAPACITY`] players, once a week,
+//! * with **Total authority** he lists at most [`ASSISTANT_LISTING_CAPACITY`] players (one more
+//!   or fewer by the selling stance, see [`listing_terms`]), once a week,
 //!   keeping the squad above the floor; he takes his own listings off when the player turns out to
 //!   be needed, and pays off a player nobody bought when the books call for it;
 //! * otherwise he **proposes** the listing, one at a time, with the reasons; a refused one is not
@@ -17,14 +18,13 @@
 use std::collections::HashSet;
 
 use chrono::NaiveDate;
-use domain::delegation::{
-    ASSISTANT_LISTING_CAPACITY, DecisionOutcome, Duty, ProposalAction, ShelveReason,
-};
+use domain::delegation::{DecisionOutcome, Duty, ProposalAction, ShelveReason};
 
 use super::delegation::{date, log, param, record, stamp};
 use super::delegation_offers::{Leave, sale_leave};
 use super::delegation_policy::{Authorization, authorize_sale};
 use super::delegation_recruitment::Eye;
+use super::delegation_stance::listing_terms;
 use crate::ai_squad_sales::{ListingCandidate, ranked_sellable, release_unsold_surplus};
 use crate::game::Game;
 
@@ -203,13 +203,15 @@ fn list_what_is_not_needed(game: &mut Game, team_id: &str, eye: Eye<'_>) {
                 .any(|p| p.id == **id && p.transfer_listed)
         })
         .count();
-    let room = ASSISTANT_LISTING_CAPACITY.saturating_sub(held);
+    let terms = listing_terms(game.delegation.negotiation.selling);
+    let room = terms.capacity.saturating_sub(held);
     if room == 0 {
         return;
     }
     let wanted: Vec<ListingCandidate> = ranked_sellable(game, &team, bill, today_date)
         .into_iter()
         .filter(|candidate| may_list(game, candidate, &today))
+        .filter(|candidate| terms.lists(candidate.reason))
         .filter(|candidate| !is_kept(game, team_id, eye, &game.players[candidate.index].id))
         .take(room)
         .collect();
