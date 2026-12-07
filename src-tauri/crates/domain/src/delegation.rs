@@ -685,8 +685,7 @@ impl DelegationState {
         if delegated && !self.is_delegated(duty) {
             // Handing a duty over again is the manager saying "yours": no memory of an old
             // override survives it.
-            self.applied.retain(|(d, _)| *d != duty);
-            self.stood_back_until.retain(|(d, _)| *d != duty);
+            self.hand_back(Some(duty));
         }
         match self.settings.iter_mut().find(|s| s.duty == duty) {
             Some(setting) => {
@@ -750,6 +749,14 @@ impl DelegationState {
         }
     }
 
+    /// The duty (`None`: every duty) is the assistant's again: no override of the manager's and no
+    /// setting the assistant remembers writing survives. The one rule for "yours".
+    fn hand_back(&mut self, duty: Option<Duty>) {
+        let other = |d: &Duty| duty.is_some_and(|duty| *d != duty);
+        self.applied.retain(|(d, _)| other(d));
+        self.stood_back_until.retain(|(d, _)| other(d));
+    }
+
     pub fn forget_applied(&mut self, duty: Duty) {
         self.applied.retain(|(d, _)| *d != duty);
     }
@@ -793,8 +800,7 @@ impl DelegationState {
         // Choosing a preset is the manager saying "yours" for every duty, as handing one duty over
         // again is: no override he made earlier, and no eleven or plan the assistant remembers
         // writing, survives it (`set` alone does this only for a duty that was not delegated).
-        self.stood_back_until.clear();
-        self.applied.clear();
+        self.hand_back(None);
         // Resuming after a pause restores what was there: the manager's own per-duty choices, or
         // the preset he is asking for again. A different preset than the one paused is a new
         // choice and is applied as one (pausing Total and then picking Prudent gives Prudent).

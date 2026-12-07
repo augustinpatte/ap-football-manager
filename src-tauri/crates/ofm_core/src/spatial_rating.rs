@@ -10,32 +10,23 @@ use std::collections::HashMap;
 
 use engine::PlayerMatchStats;
 use engine::Position;
-use engine::rating::MIN_RATED_MINUTES;
+use engine::rating::{
+    ASSIST_BONUS, BASE_RATING, DEFENDER_CLEAN_SHEET_BONUS, FOUL_PENALTY, GOAL_BONUS,
+    GOALKEEPER_CLEAN_SHEET_BONUS, MAX_RATING, MIN_CLEAN_SHEET_MINUTES, MIN_RATED_MINUTES,
+    MIN_RATING, RED_PENALTY, RESULT_EDGE, SHOT_OFF_TARGET_PENALTY, SHOT_ON_TARGET_BONUS,
+    WON_BALL_BONUS, YELLOW_PENALTY,
+};
 
 use crate::spatial_match_projection::{
     ProjectionContext, SpatialCard, SpatialEventKind, SpatialMatchResult, SpatialShotOutcome,
     SpatialSide,
 };
 
-const BASE_RATING: f32 = 6.0;
-const MIN_RATING: f32 = 1.0;
-const MAX_RATING: f32 = 10.0;
-const GOAL_BONUS: f32 = 0.6;
-const ASSIST_BONUS: f32 = 0.5;
+// What only M12's timeline gives a mark, and so the five-zone scale does not have.
 const OWN_GOAL_PENALTY: f32 = 0.8;
-const YELLOW_PENALTY: f32 = 0.35;
-const RED_PENALTY: f32 = 1.5;
-const FOUL_PENALTY: f32 = 0.06;
-const SHOT_ON_TARGET_BONUS: f32 = 0.12;
-const SHOT_OFF_TARGET_PENALTY: f32 = 0.04;
-const INTERCEPTION_BONUS: f32 = 0.05;
 const SAVE_BONUS: f32 = 0.2;
 const GOALKEEPER_CONCEDED_PENALTY: f32 = 0.2;
 const DEFENDER_CONCEDED_PENALTY: f32 = 0.10;
-const GOALKEEPER_CLEAN_SHEET_BONUS: f32 = 0.6;
-const DEFENDER_CLEAN_SHEET_BONUS: f32 = 0.4;
-const MIN_CLEAN_SHEET_MINUTES: u8 = 60;
-const RESULT_EDGE: f32 = 0.3;
 
 /// Writes into each player's statistics what M12's timeline records and its statistics leave at
 /// zero: the shots on target and the interceptions he made. A count M12 did supply is kept.
@@ -79,16 +70,12 @@ impl Presence {
     }
 }
 
-/// What a player did that the timeline records, beyond the goals and assists his statistics hold.
+/// What a player did that only the timeline records. Everything his statistics already hold
+/// (goals, assists, shots on target, interceptions, fouls, cards) is read from them, once.
 #[derive(Default)]
 struct Recorded {
     own_goals: u8,
-    shots_on_target: u8,
     shots_off_target: u8,
-    interceptions: u8,
-    fouls: u8,
-    yellow_cards: u8,
-    sent_off: bool,
     saves: u8,
     goals_conceded_on_pitch: u8,
 }
@@ -193,12 +180,8 @@ fn read_timeline<'a>(
             }
             SpatialEventKind::Shot { player_id, outcome } => {
                 let shooter = recorded.entry(player_id.as_str()).or_default();
-                match outcome {
-                    SpatialShotOutcome::Saved | SpatialShotOutcome::Goal => {
-                        shooter.shots_on_target += 1
-                    }
-                    SpatialShotOutcome::OffTarget => shooter.shots_off_target += 1,
-                    SpatialShotOutcome::Blocked | SpatialShotOutcome::HitWoodwork => {}
+                if *outcome == SpatialShotOutcome::OffTarget {
+                    shooter.shots_off_target += 1;
                 }
                 if *outcome == SpatialShotOutcome::Saved {
                     // the keeper who made the save is the one in goal for the other side just then
@@ -210,26 +193,6 @@ fn read_timeline<'a>(
                     if let Some((id, _)) = keeper {
                         recorded.entry(id).or_default().saves += 1;
                     }
-                }
-            }
-            SpatialEventKind::Interception { player_id } => {
-                recorded
-                    .entry(player_id.as_str())
-                    .or_default()
-                    .interceptions += 1;
-            }
-            SpatialEventKind::Foul { player_id } => {
-                recorded.entry(player_id.as_str()).or_default().fouls += 1;
-            }
-            SpatialEventKind::Card { player_id, card } => {
-                let entry = recorded.entry(player_id.as_str()).or_default();
-                match card {
-                    SpatialCard::Yellow => entry.yellow_cards += 1,
-                    SpatialCard::SecondYellow => {
-                        entry.yellow_cards += 1;
-                        entry.sent_off = true;
-                    }
-                    SpatialCard::Red => entry.sent_off = true,
                 }
             }
             _ => {}
@@ -261,21 +224,21 @@ fn rate(own: &PlayerMatchStats, seen: Option<&Recorded>, position: Position, res
     let none = Recorded::default();
     let seen = seen.unwrap_or(&none);
     let share = (f32::from(own.minutes_played) / 90.0).clamp(0.15, 1.2);
-    let sent_off = seen.sent_off;
-    let cards = if sent_off {
+    // A second yellow is a caution and a dismissal in the statistics; it costs the dismissal only.
+    let cards = if own.red_cards > 0 {
         RED_PENALTY
     } else {
-        f32::from(seen.yellow_cards) * YELLOW_PENALTY
+        f32::from(own.yellow_cards) * YELLOW_PENALTY
     };
     let decisive = f32::from(own.goals) * GOAL_BONUS + f32::from(own.assists) * ASSIST_BONUS
         - f32::from(seen.own_goals) * OWN_GOAL_PENALTY
         - cards
         + back_line_credit(own, seen, position);
-    let work = f32::from(seen.shots_on_target) * SHOT_ON_TARGET_BONUS
+    let work = f32::from(own.shots_on_target) * SHOT_ON_TARGET_BONUS
         - f32::from(seen.shots_off_target) * SHOT_OFF_TARGET_PENALTY
-        + f32::from(seen.interceptions) * INTERCEPTION_BONUS
+        + f32::from(own.interceptions) * WON_BALL_BONUS
         + f32::from(seen.saves) * SAVE_BONUS
-        - f32::from(seen.fouls) * FOUL_PENALTY
+        - f32::from(own.fouls_committed) * FOUL_PENALTY
         + group_level_correction(position);
     (BASE_RATING + work * share.min(1.0) + decisive + result * share).clamp(MIN_RATING, MAX_RATING)
 }
@@ -442,8 +405,10 @@ mod tests {
         }
     }
 
+    /// The statistics `project` hands the rating: M12's own, the timeline's shots on target and
+    /// interceptions, and the fouls and cards `record_discipline` writes from the timeline.
     fn stats_of(input: &SpatialMatchResult) -> HashMap<String, PlayerMatchStats> {
-        input
+        let mut stats: HashMap<String, PlayerMatchStats> = input
             .player_stats
             .iter()
             .map(|s| {
@@ -458,7 +423,31 @@ mod tests {
                     },
                 )
             })
-            .collect()
+            .collect();
+        record_timeline_work(&mut stats, input);
+        for event in &input.events {
+            match &event.kind {
+                SpatialEventKind::Foul { player_id } => {
+                    if let Some(entry) = stats.get_mut(player_id) {
+                        entry.fouls_committed += 1;
+                    }
+                }
+                SpatialEventKind::Card { player_id, card } => {
+                    if let Some(entry) = stats.get_mut(player_id) {
+                        match card {
+                            SpatialCard::Yellow => entry.yellow_cards += 1,
+                            SpatialCard::SecondYellow => {
+                                entry.yellow_cards += 1;
+                                entry.red_cards += 1;
+                            }
+                            SpatialCard::Red => entry.red_cards += 1,
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        stats
     }
 
     fn marks(input: &SpatialMatchResult) -> HashMap<String, f32> {

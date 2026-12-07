@@ -587,6 +587,7 @@ pub(crate) mod tests {
                 .filter(|player| player.team_id.as_deref() == Some("away"))
                 .map(|player| player.id.clone())
                 .collect(),
+            positions: Default::default(),
         };
 
         assert!(matches!(

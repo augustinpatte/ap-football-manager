@@ -250,15 +250,41 @@ fn projection_context(adapted: &AdaptedMatch) -> ProjectionContext {
             .iter()
             .map(|player| player.id.clone())
             .collect(),
-        positions: adapted
-            .input
-            .home
-            .players
-            .iter()
-            .chain(&adapted.input.away.players)
-            .map(|player| (player.id.clone(), group_of_adapted(player.natural_position)))
-            .collect(),
+        positions: deployed_groups(
+            adapted
+                .input
+                .home
+                .players
+                .iter()
+                .chain(&adapted.input.away.players)
+                .map(|p| (p.id.clone(), p.natural_position)),
+            adapted
+                .input
+                .home
+                .lineup
+                .iter()
+                .chain(&adapted.input.away.lineup)
+                .map(|slot| (slot.player.clone(), slot.role)),
+            group_of_adapted,
+        ),
     }
+}
+
+/// The group each player is rated in: where he plays if he starts (his lineup slot, as the
+/// five-zone engine's marks do), otherwise his natural position, which is where a substitute is
+/// put until he takes a slot.
+fn deployed_groups<P: Copy>(
+    natural: impl Iterator<Item = (String, P)>,
+    lineup: impl Iterator<Item = (String, P)>,
+    group: impl Fn(P) -> engine::Position,
+) -> std::collections::HashMap<String, engine::Position> {
+    let mut groups: std::collections::HashMap<String, engine::Position> = natural
+        .map(|(id, position)| (id, group(position)))
+        .collect();
+    for (id, position) in lineup {
+        groups.insert(id, group(position));
+    }
+    groups
 }
 
 /// The four groups a mark's weights are written for, from the adapter's finer position.
@@ -294,13 +320,21 @@ pub fn session_projection_context(input: &MatchInput) -> ProjectionContext {
         away_team_id: input.away.id.0.clone(),
         home_player_ids: ids(&input.home),
         away_player_ids: ids(&input.away),
-        positions: input
-            .home
-            .players
-            .iter()
-            .chain(&input.away.players)
-            .map(|p| (p.id.0.clone(), group_of_engine_input(p.natural_position)))
-            .collect(),
+        positions: deployed_groups(
+            input
+                .home
+                .players
+                .iter()
+                .chain(&input.away.players)
+                .map(|p| (p.id.0.clone(), p.natural_position)),
+            input
+                .home
+                .lineup
+                .iter()
+                .chain(&input.away.lineup)
+                .map(|slot| (slot.player.0.clone(), slot.role)),
+            group_of_engine_input,
+        ),
     }
 }
 

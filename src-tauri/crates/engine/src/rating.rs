@@ -9,17 +9,25 @@ use crate::types::{PlayerData, Position};
 /// unrated mark of `0.0` that downstream consumers skip.
 pub const MIN_RATED_MINUTES: u8 = 10;
 
-const BASE_RATING: f32 = 6.0;
-const MIN_RATING: f32 = 1.0;
-const MAX_RATING: f32 = 10.0;
-const GOAL_BONUS: f32 = 0.6;
-const ASSIST_BONUS: f32 = 0.5;
-const YELLOW_PENALTY: f32 = 0.35;
-const RED_PENALTY: f32 = 1.5;
-const GOALKEEPER_CLEAN_SHEET_BONUS: f32 = 0.6;
-const DEFENDER_CLEAN_SHEET_BONUS: f32 = 0.4;
+pub const BASE_RATING: f32 = 6.0;
+pub const MIN_RATING: f32 = 1.0;
+pub const MAX_RATING: f32 = 10.0;
+pub const GOAL_BONUS: f32 = 0.6;
+pub const ASSIST_BONUS: f32 = 0.5;
+pub const YELLOW_PENALTY: f32 = 0.35;
+pub const RED_PENALTY: f32 = 1.5;
+pub const GOALKEEPER_CLEAN_SHEET_BONUS: f32 = 0.6;
+pub const DEFENDER_CLEAN_SHEET_BONUS: f32 = 0.4;
 /// A clean sheet is only his if he was there for most of it.
-const MIN_CLEAN_SHEET_MINUTES: u8 = 60;
+pub const MIN_CLEAN_SHEET_MINUTES: u8 = 60;
+/// What the result of the match adds to or takes from every player of a side, per full match.
+pub const RESULT_EDGE: f32 = 0.3;
+/// A shot on target and a shot that missed, and what a foul and a won ball (tackle or
+/// interception) are worth, per event. Shared with the mark of a match M12 played.
+pub const SHOT_ON_TARGET_BONUS: f32 = 0.12;
+pub const SHOT_OFF_TARGET_PENALTY: f32 = 0.04;
+pub const FOUL_PENALTY: f32 = 0.06;
+pub const WON_BALL_BONUS: f32 = 0.05;
 
 /// What a player's team did while he was on, which his own stats cannot say.
 struct Appearance {
@@ -34,8 +42,8 @@ impl MatchReport {
     /// own position and side.
     pub fn assign_ratings(&mut self, home: &[&PlayerData], away: &[&PlayerData]) {
         let home_result = match self.home_goals.cmp(&self.away_goals) {
-            std::cmp::Ordering::Greater => 0.3,
-            std::cmp::Ordering::Less => -0.3,
+            std::cmp::Ordering::Greater => RESULT_EDGE,
+            std::cmp::Ordering::Less => -RESULT_EDGE,
             std::cmp::Ordering::Equal => 0.0,
         };
         let sides = [
@@ -80,11 +88,11 @@ fn rate(stats: &PlayerMatchStats, appearance: &Appearance) -> f32 {
         - card_penalty(stats)
         + clean_sheet_bonus(stats, appearance);
 
-    let attacking = stats.shots_on_target as f32 * 0.12
-        - stats.shots.saturating_sub(stats.shots_on_target) as f32 * 0.04;
-    let defending = (stats.tackles_won + stats.interceptions) as f32 * 0.05;
+    let attacking = stats.shots_on_target as f32 * SHOT_ON_TARGET_BONUS
+        - stats.shots.saturating_sub(stats.shots_on_target) as f32 * SHOT_OFF_TARGET_PENALTY;
+    let defending = (stats.tackles_won + stats.interceptions) as f32 * WON_BALL_BONUS;
     let work = attacking + defending + passing_score(stats, share)
-        - stats.fouls_committed as f32 * 0.06
+        - stats.fouls_committed as f32 * FOUL_PENALTY
         - typical_work(appearance.position);
 
     (BASE_RATING + work * share.min(1.0) + decisive + appearance.result_bonus * share)

@@ -227,7 +227,7 @@ pub fn project(
     crate::spatial_rating::record_timeline_work(&mut player_stats, input);
     for (id, mark) in crate::spatial_rating::rate_match(input, context, &player_stats) {
         if let Some(stats) = player_stats.get_mut(&id)
-            && stats.rating <= 0.0
+            && !crate::match_rating::is_rated(stats.rating)
         {
             stats.rating = mark;
         }
