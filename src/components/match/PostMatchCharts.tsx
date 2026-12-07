@@ -95,6 +95,7 @@ export function PossessionDonut({
         </div>
       </div>
       <ul
+        // biome-ignore lint/a11y/noRedundantRoles: Safari and VoiceOver drop a list's semantics once list-style is none, which Tailwind's preflight sets; the explicit role keeps it announced as a list
         role="list"
         aria-labelledby={labelId}
         className="flex min-w-0 flex-col gap-0.5 text-xs text-gray-700 dark:text-gray-300"
