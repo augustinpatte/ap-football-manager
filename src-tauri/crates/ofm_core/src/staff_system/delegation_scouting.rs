@@ -116,8 +116,10 @@ fn pick_targets(game: &Game, team_id: &str, rating: f64, wanted: usize) -> Vec<(
             .current_report_on(id, season_start)
             .is_some()
     };
+    // A player with no club is as much a target as one at another club: he costs no fee, and
+    // nobody can sign one the club has never had a report on.
     let eligible = |p: &Player| {
-        p.team_id.as_deref().is_some_and(|t| t != team_id)
+        (p.team_id.as_deref().is_some_and(|t| t != team_id) || p.is_on_free_market())
             && !p.retired
             && !watched.contains(p.id.as_str())
             && !has_current_report(&p.id)
@@ -171,7 +173,8 @@ fn squad_candidates<'g>(
         .players
         .iter()
         .filter(|p| eligible(p))
-        .filter(|p| p.market_value <= budget.max(1))
+        // A free agent has no fee to afford.
+        .filter(|p| p.team_id.is_none() || p.market_value <= budget.max(1))
         .filter(|p| weak.is_empty() || weak.contains(&p.natural_position.to_group_position()))
         .filter_map(|p| {
             let age = domain::age::age_on(today, &p.date_of_birth)?;

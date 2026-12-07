@@ -960,6 +960,46 @@ mod tests {
         assert_eq!(g.scouting_assignments[0].player_id, solid);
     }
 
+    /// Given a free agent rated far above the one other candidate (whose market value is also far
+    ///   above the club's budget, which a free agent's is irrelevant to: he costs no fee)
+    /// When the scouting duty runs with an idle scout
+    /// Then the scout goes to the free agent: a player with no club is as much a target as one with
+    ///   a club, and until now was never looked at, so no assistant could ever know one to sign.
+    #[test]
+    fn the_scouting_duty_sends_the_scout_to_a_free_agent_worth_a_look() {
+        let (mut g, free_agent, other) = club_with_one_scout_and_two_prospects();
+        {
+            let p = g.players.iter_mut().find(|p| p.id == free_agent).unwrap();
+            p.team_id = None;
+            p.ovr = 80;
+            p.market_value = 50_000_000;
+        }
+        g.players.iter_mut().find(|p| p.id == other).unwrap().ovr = 40;
+        delegate(&mut g, Duty::Scouting, false);
+        scouting::run(&mut g, "team1", 80.0);
+        assert_eq!(g.scouting_assignments.len(), 1);
+        assert_eq!(g.scouting_assignments[0].player_id, free_agent);
+    }
+
+    /// Given a retired player with no club, rated above everybody
+    /// When the scouting duty runs with an idle scout
+    /// Then the scout is sent to somebody else: only a player a club could actually sign counts as
+    ///   free, and he cannot be signed.
+    #[test]
+    fn the_scouting_duty_never_sends_a_scout_after_a_retired_player() {
+        let (mut g, retired, _) = club_with_one_scout_and_two_prospects();
+        {
+            let p = g.players.iter_mut().find(|p| p.id == retired).unwrap();
+            p.team_id = None;
+            p.retired = true;
+            p.ovr = 99;
+        }
+        delegate(&mut g, Duty::Scouting, false);
+        scouting::run(&mut g, "team1", 80.0);
+        assert_eq!(g.scouting_assignments.len(), 1);
+        assert_ne!(g.scouting_assignments[0].player_id, retired);
+    }
+
     /// Given a player on the manager's shortlist with no report, and a better-rated candidate
     /// When the scouting duty runs
     /// Then the scout goes to the shortlisted player first: the manager asked for him.
