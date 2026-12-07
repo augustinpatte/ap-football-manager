@@ -221,7 +221,7 @@ describe("the post-match report of a managed match", () => {
    * Given the same match as the career stored it and a fresh reader loaded it back (the fixture is
    *       that reload), with the page holding no event list of its own
    * When the report is opened again
-   * Then it shows the same figures, the same ratings and the same possession as the immediate one.
+   * Then it shows the same statistics as the immediate one, and the stored marks of the same players.
    */
   it("shows the same report when the stored match is opened again after a reload", () => {
     const game = finishedGame(managedResult) as unknown as GameStateData;
@@ -250,5 +250,13 @@ describe("the post-match report of a managed match", () => {
     expect(statRow("match.fouls")).toEqual(["3", "3"]);
     expect(statRow("match.corners")).toEqual(["0", "1"]);
     expect(statRow("match.yellowCards")).toEqual(["1", "0"]);
+    fireEvent.click(screen.getByRole("tab", { name: /match\.playerRatings/ }));
+    const marks = managedResult.report.player_ratings as Record<string, number>;
+    const best = Math.max(
+      ...Object.keys(marks)
+        .filter((id) => id.startsWith("home-"))
+        .map((id) => marks[id]),
+    );
+    expect(screen.getAllByText(best.toFixed(1)).length).toBeGreaterThan(0);
   });
 });

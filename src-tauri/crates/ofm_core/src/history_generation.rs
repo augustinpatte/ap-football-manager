@@ -667,6 +667,13 @@ fn update_historical_rivalries(game: &mut Game, season: u32, standings: &[Standi
             intensity,
             started_season,
         );
+        // A rivalry made from seasons nobody played: classified with the rest at the end.
+        if let Some(rivalry) = game.world_history.rivalries.iter_mut().find(|rivalry| {
+            rivalry.team_a_id.as_str() == team_a.min(team_b).as_str()
+                && rivalry.team_b_id.as_str() == team_a.max(team_b).as_str()
+        }) {
+            rivalry.origin = domain::record_origin::RecordOrigin::Unverified;
+        }
     }
 }
 

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { GameStateData, ManagerData, TeamData } from "../../store/gameStore";
 import { countryName } from "../../lib/countries";
 import { factualRecords, isFactualRecord } from "../../lib/historyProvenance";
-import { Badge, Card, CardBody, CardHeader, CountryFlag } from "../ui";
+import { Badge, Card, CardBody, CardHeader, CountryFlag, NotRecorded } from "../ui";
 
 interface ManagersWorldTabProps {
   gameState: GameStateData;
@@ -26,11 +26,10 @@ interface ManagerEntry {
 type DirectoryEntry = VacancyEntry | ManagerEntry;
 
 // Totals that include seasons the generator made up for a real manager are not a record.
-const NOT_RECORDED = "–";
 
-function winRateLabel(manager: ManagerData): string {
+function winRateLabel(manager: ManagerData): ReactNode {
   if (!isFactualRecord(manager.career_stats)) {
-    return NOT_RECORDED;
+    return <NotRecorded />;
   }
   const matches = manager.career_stats.matches_managed;
   if (matches === 0) {
@@ -56,7 +55,7 @@ function vacancyEntries(gameState: GameStateData): VacancyEntry[] {
     .map((team) => ({ kind: "vacancy", team }));
 }
 
-function latestRecordedMatches(team: TeamData): string {
+function latestRecordedMatches(team: TeamData): ReactNode {
   const latestSeason = factualRecords(team.history).reduce<TeamData["history"][number] | null>(
     (latest, record) => {
       if (!latest || record.season > latest.season) {
@@ -68,7 +67,7 @@ function latestRecordedMatches(team: TeamData): string {
     null,
   );
 
-  return latestSeason ? latestSeason.played.toString() : "-";
+  return latestSeason ? latestSeason.played.toString() : <NotRecorded />;
 }
 
 function sortDirectory(entries: DirectoryEntry[]): DirectoryEntry[] {
@@ -229,9 +228,11 @@ export default function ManagersWorldTab({ gameState, onSelectTeam }: ManagersWo
                       icon={<UsersRound className="h-4 w-4" />}
                       label={t("managersWorld.matches")}
                       value={
-                        isFactualRecord(manager.career_stats)
-                          ? manager.career_stats.matches_managed.toString()
-                          : NOT_RECORDED
+                        isFactualRecord(manager.career_stats) ? (
+                          manager.career_stats.matches_managed.toString()
+                        ) : (
+                          <NotRecorded />
+                        )
                       }
                     />
                     <StatTile
@@ -253,7 +254,7 @@ export default function ManagersWorldTab({ gameState, onSelectTeam }: ManagersWo
 interface StatTileProps {
   icon: ReactNode;
   label: string;
-  value: string;
+  value: ReactNode;
 }
 
 function StatTile({ icon, label, value }: StatTileProps) {

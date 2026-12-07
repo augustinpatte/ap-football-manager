@@ -155,4 +155,26 @@ describe("ManagerTab", () => {
 
     expect(onSelectTeam).toHaveBeenCalledWith("team-0");
   });
+
+  /**
+   * Given a manager whose career history holds a tenure made up at creation and one he served
+   * When the profile renders
+   * Then only the tenure he served is listed.
+   */
+  it("lists only the tenures that happened", () => {
+    const state = createGameState(true);
+    state.manager.career_history = [
+      {
+        ...state.manager.career_history[0],
+        team_id: "team-9",
+        team_name: "Made Up FC",
+        origin: "Invented",
+      },
+      ...state.manager.career_history,
+    ];
+    render(<ManagerTab gameState={state} />);
+
+    expect(screen.getByTestId("manager-history-team-0")).toBeInTheDocument();
+    expect(screen.queryByTestId("manager-history-team-9")).toBeNull();
+  });
 });

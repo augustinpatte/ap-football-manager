@@ -761,9 +761,7 @@ export default function PostMatchScreen({
                     <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
                       {t("match.goalSources")}
                     </h3>
-                    <p className="text-xs text-gray-600 dark:text-gray-500">
-                      {t("match.statNotRecorded")}
-                    </p>
+                    <p className="text-caption text-fg-muted">{t("match.statNotRecorded")}</p>
                   </div>
                 );
               }

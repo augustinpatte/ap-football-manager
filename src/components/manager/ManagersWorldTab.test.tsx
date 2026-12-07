@@ -244,8 +244,25 @@ describe("ManagersWorldTab", () => {
 
     expect(screen.queryByText("380")).toBeNull();
     expect(screen.queryByText("53%")).toBeNull();
-    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("match.statNotRecorded").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("120")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a vacant club whose latest season on file was made up and the one before it was played
+   * When the directory shows the vacancy's matches
+   * Then it shows the played season's total, never the made-up one.
+   */
+  it("reads a vacancy's matches from the latest season that happened", () => {
+    const state = createGameState();
+    state.teams[1].history = [
+      { ...state.teams[1].history[0], origin: "Recorded", played: 32 },
+      { ...state.teams[1].history[1], origin: "Invented", played: 99 },
+    ];
+    render(<ManagersWorldTab gameState={state} />);
+
+    expect(screen.getByText("32")).toBeInTheDocument();
+    expect(screen.queryByText("99")).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { MatchSnapshot, MatchEvent } from "./types";
 import { goalPlayerLabel } from "./helpers";
-import { Badge } from "../ui";
+import { Badge, NotRecorded } from "../ui";
 import { Circle, Star } from "lucide-react";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
 
@@ -22,33 +22,23 @@ export function QuickStat({
   away: number | string | null;
   homePct?: number;
 }) {
-  const { t } = useTranslation();
   const recorded = home !== null && away !== null;
   const hv = typeof home === "number" ? home : 0;
   const av = typeof away === "number" ? away : 0;
   const total = hv + av || 1;
   const pct = homePct ?? (hv / total) * 100;
-  const shown = (value: number | string | null) => (value === null ? "–" : value);
-  const unavailable = t("match.statNotRecorded");
+  const shown = (value: number | string | null) => (value === null ? <NotRecorded /> : value);
 
   return (
     <div role="group" aria-label={label} className="mb-2 last:mb-0">
       <div className="flex justify-between text-xs mb-0.5">
-        <span
-          data-stat-value
-          title={home === null ? unavailable : undefined}
-          className="font-heading font-bold text-primary-400 tabular-nums"
-        >
+        <span data-stat-value className="font-heading font-bold text-primary-400 tabular-nums">
           {shown(home)}
         </span>
         <span className="text-gray-600 dark:text-gray-500 font-heading uppercase tracking-wider text-[10px]">
           {label}
         </span>
-        <span
-          data-stat-value
-          title={away === null ? unavailable : undefined}
-          className="font-heading font-bold text-indigo-400 tabular-nums"
-        >
+        <span data-stat-value className="font-heading font-bold text-indigo-400 tabular-nums">
           {shown(away)}
         </span>
       </div>

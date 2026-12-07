@@ -23,7 +23,7 @@ use domain::world_history::{HistoricalSeasonAwardsRecord, WorldRivalry};
 
 /// Whether the record is being classified as the world is created, or as a save is loaded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Moment {
+pub(crate) enum Moment {
     /// Every unclassified record was made by the history generator a moment ago.
     Creation,
     /// A save of unknown vintage: a record is classified only when a fact decides it.
@@ -31,7 +31,7 @@ pub enum Moment {
 }
 
 /// Whether an id belongs to a club the FM24 import brought in.
-pub fn is_real_club(id: &str) -> bool {
+fn is_real_club(id: &str) -> bool {
     id.strip_prefix("fm-c-")
         .is_some_and(|key| !key.is_empty() && key.bytes().all(|b| b.is_ascii_digit()))
 }
@@ -149,7 +149,11 @@ fn classify_rivalry(
 
 /// Gives every record of the past that has no origin the one its facts decide. Idempotent, and it
 /// writes `origin` fields only: no figure, date or id of any record changes.
-pub fn classify_unverified(game: &mut Game, first_season: u32, moment: Moment) -> Classified {
+pub(crate) fn classify_unverified(
+    game: &mut Game,
+    first_season: u32,
+    moment: Moment,
+) -> Classified {
     let mut count = 0;
     for team in &mut game.teams {
         let real = is_real_club(&team.id);
@@ -166,12 +170,26 @@ pub fn classify_unverified(game: &mut Game, first_season: u32, moment: Moment) -
             count += 1;
         }
     }
-    for manager in game.managers.iter_mut().chain(&mut game.retired_managers) {
+    let user_id = game.manager_id.clone();
+    for manager in game
+        .managers
+        .iter_mut()
+        // The user's own record sits beside the roster's mirror of it; the mirror is re-synced.
+        .filter(|manager| manager.id != user_id)
+    {
         classify_entries(manager, first_season, &mut count);
         classify_stats(manager, false, moment, &mut count);
     }
+    // The retired managers' archive is never rewritten on disk (it only inserts), so what is
+    // classified here is not counted: a save would be asked to resave at every load.
+    let mut archived = 0;
+    for manager in &mut game.retired_managers {
+        classify_entries(manager, first_season, &mut archived);
+        classify_stats(manager, false, moment, &mut archived);
+    }
     classify_entries(&mut game.manager, first_season, &mut count);
     classify_stats(&mut game.manager, true, moment, &mut count);
+    game.sync_user_manager_record();
     for record in &mut game.world_history.season_awards {
         classify_award(record, first_season, &mut count);
     }

@@ -9,6 +9,7 @@ export { DatePicker } from "./DatePicker";
 export { Dialog, DialogCloseButton, DialogFooter } from "./Dialog";
 export { Select } from "./Select";
 export { Checkbox } from "./Checkbox";
+export { NotRecorded } from "./NotRecorded";
 export { PlayerAvatar } from "./PlayerAvatar";
 export { TeamLogo } from "./TeamLogo";
 export { InjuryBadge } from "./InjuryBadge";

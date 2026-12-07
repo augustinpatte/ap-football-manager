@@ -853,7 +853,10 @@ impl SaveManager {
         // Reset manager
         game.manager.satisfaction = 100;
         game.manager.fan_approval = 50;
-        game.manager.career_stats = Default::default();
+        game.manager.career_stats = domain::manager::ManagerCareerStats {
+            origin: domain::record_origin::RecordOrigin::Recorded,
+            ..Default::default()
+        };
         game.manager.career_history.clear();
         game.sync_user_manager_record();
 

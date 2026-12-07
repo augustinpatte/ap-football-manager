@@ -132,8 +132,10 @@ describe("PostMatchScreen statistics", () => {
    */
   it("never shows zero for a figure nobody recorded", () => {
     renderScreen({ snapshot: { ...makeSnapshot(), phase: "PreKickOff", events: [] } });
-    expect(row("match.shots")).toEqual(["–", "–"]);
-    expect(row("match.corners")).toEqual(["–", "–"]);
+    expect(row("match.shots")).toEqual(["–match.statNotRecorded", "–match.statNotRecorded"]);
+    expect(row("match.corners")).toEqual(["–match.statNotRecorded", "–match.statNotRecorded"]);
+    // Said in words for a screen reader, not by a dash or a tooltip alone.
+    expect(screen.getAllByText("match.statNotRecorded").length).toBeGreaterThan(0);
   });
 
   /**
@@ -247,5 +249,20 @@ describe("PostMatchScreen goal sources", () => {
     fireEvent.click(screen.getByRole("tab", { name: /match\.tacticsTab/ }));
     expect(screen.queryByText("match.openPlay")).not.toBeInTheDocument();
     expect(screen.getByText("match.statNotRecorded")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a classic match the engine played out, whose timeline holds a corner and the goal after it
+   * When the tactics tab opens
+   * Then the goal is attributed to a corner (the control for the stored-only case above).
+   */
+  it("attributes a played-out match's goals to what led to them", () => {
+    const events = [event("Corner", "Home", { minute: 20 }), event("Goal", "Home", { minute: 21 })];
+    renderScreen({
+      snapshot: { ...makeSnapshot(), phase: "Finished", home_score: 1, away_score: 0, events },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /match\.tacticsTab/ }));
+    expect(screen.getByText("match.cornersGoals")).toBeInTheDocument();
+    expect(screen.queryByText("match.statNotRecorded")).toBeNull();
   });
 });
