@@ -1,6 +1,7 @@
 //! What the manager's club knows about a player: the one rule every screen that shows a player's
 //! rating, potential, condition or wage reads, so none of them decides it for itself.
 
+use chrono::Datelike;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
@@ -22,8 +23,9 @@ pub enum PlayerKnowledge {
     Unknown,
 }
 
-/// The strongest thing the club knows, in this order: its own player, then a player in its division,
-/// then one a scout reported on, then nothing. A scouted player at a club in the manager's division is
+/// The strongest thing the club knows, in this order: its own player, then a player in its division
+/// (or a free agent who left a club in it within the last two seasons), then one a scout reported
+/// on, then nothing. A scouted player at a club in the manager's division is
 /// `Known` (live), not `Scouted` (a snapshot). An unemployed manager has no club and no division, so
 /// he knows only the players his scouts reported on.
 pub fn player_knowledge(game: &Game, player: &Player) -> PlayerKnowledge {
@@ -48,6 +50,18 @@ impl<'a> Viewer<'a> {
             division: club.and_then(|club| division_of(game, club)),
             club_in_division: RefCell::new(HashMap::new()),
         }
+    }
+
+    /// Whether a free agent left a club of the viewer's division recently enough that the staff
+    /// still know him: they saw him play every season, a release does not make him a stranger. No
+    /// attribute beyond what `Known` already shows, and nobody is held back for the viewer: this is
+    /// what the club knows, not who it may sign.
+    fn saw_free_agent_play_in_division(&self, game: &Game, player: &Player) -> bool {
+        let Some((club, season)) = last_club_of(player) else {
+            return false;
+        };
+        season + FAMILIAR_SEASONS >= season_of(game.clock.current_date.date_naive())
+            && self.sees_club_play_in_division(game, club)
     }
 
     fn sees_club_play_in_division(&self, game: &Game, club: &str) -> bool {
@@ -79,8 +93,50 @@ pub(crate) fn knowledge_from(game: &Game, viewer: &Viewer, player: &Player) -> P
     {
         return PlayerKnowledge::Known;
     }
+    if player.team_id.is_none() && viewer.saw_free_agent_play_in_division(game, player) {
+        return PlayerKnowledge::Known;
+    }
     scouted_or_unknown(game, player)
 }
+
+/// The season a date belongs to, as its first calendar year: July onward is the new season.
+fn season_of(date: chrono::NaiveDate) -> u32 {
+    let year = date.year();
+    u32::try_from(if date.month() >= 7 { year } else { year - 1 }).unwrap_or(0)
+}
+
+/// The last club a free agent played for and the season he last did: the club that released him or
+/// the latest senior spell of his recorded past, whichever is more recent.
+fn last_club_of(player: &Player) -> Option<(&str, u32)> {
+    let released = player
+        .movement_history
+        .iter()
+        .rev()
+        .find(|entry| entry.kind == domain::player::PlayerMovementKind::Released)
+        .and_then(|entry| {
+            let club = entry.from_team_id.as_deref()?;
+            let date = chrono::NaiveDate::parse_from_str(entry.date.get(..10)?, "%Y-%m-%d").ok()?;
+            Some((club, season_of(date)))
+        });
+    let recorded = player
+        .background
+        .as_ref()
+        .and_then(|background| {
+            background
+                .spells
+                .iter()
+                .rev()
+                .find(|spell| !spell.loan && !spell.youth && spell.team_id.is_some())
+        })
+        .and_then(|spell| Some((spell.team_id.as_deref()?, spell.season)));
+    [released, recorded]
+        .into_iter()
+        .flatten()
+        .max_by_key(|(_, season)| *season)
+}
+
+/// How many seasons back a free agent's last club still counts as one the staff watched.
+const FAMILIAR_SEASONS: u32 = 1;
 
 /// The club holds his contract (a loaned-out player's `team_id` is the borrower) or he plays for it
 /// (a loaned-in player's `team_id` is the club).
@@ -294,6 +350,83 @@ mod tests {
             knowledge_of(&game, "free-scouted"),
             PlayerKnowledge::Scouted { .. }
         ));
+    }
+
+    fn released_from(club: &str, date: &str) -> domain::player::PlayerMovementEntry {
+        let mut entry = domain::player::PlayerMovementEntry::new(
+            date,
+            domain::player::PlayerMovementKind::Released,
+        );
+        entry.from_team_id = Some(club.to_string());
+        entry
+    }
+
+    fn free_agent_released_by(club: &str, date: &str) -> Player {
+        let mut free = player("free", None);
+        free.record_movement(released_from(club, date))
+            .expect("release recorded");
+        free
+    }
+
+    /// Given a free agent released this summer by a club of the manager's own division
+    /// When the club's knowledge of him is asked
+    /// Then he is known: the staff saw him play every week, with no scout and nothing granted
+    ///   beyond what a player of the division shows
+    #[test]
+    fn a_free_agent_who_left_a_club_of_the_division_is_known() {
+        let game = world(
+            Some(MY_CLUB),
+            vec![free_agent_released_by("rival", "2026-06-30")],
+        );
+
+        assert_eq!(knowledge_of(&game, "free"), PlayerKnowledge::Known);
+    }
+
+    /// Given free agents released by a club of another division, and one released by the
+    ///   division's club three seasons ago
+    /// When the club's knowledge of each is asked
+    /// Then none is known: the familiarity is the division's, and it fades
+    #[test]
+    fn a_free_agent_from_elsewhere_or_long_gone_is_still_unknown() {
+        let mut stale = free_agent_released_by("rival", "2023-06-30");
+        stale.id = "stale".to_string();
+        let mut abroad = free_agent_released_by("faraway", "2026-06-30");
+        abroad.id = "abroad".to_string();
+        let game = world(Some(MY_CLUB), vec![stale, abroad]);
+
+        assert_eq!(knowledge_of(&game, "stale"), PlayerKnowledge::Unknown);
+        assert_eq!(knowledge_of(&game, "abroad"), PlayerKnowledge::Unknown);
+    }
+
+    /// Given an imported free agent with no release in the game but a recorded last season at a
+    ///   club of the manager's division
+    /// When the club's knowledge of him is asked
+    /// Then he is known, as the recorded past says he was there last season; and not when that
+    ///   spell was a loan from elsewhere (the club he belonged to is not the division's)
+    #[test]
+    fn an_imported_free_agents_recorded_last_club_counts() {
+        use domain::career_background::{BackgroundSpell, CareerBackground};
+        let spell = |team: &str, loan: bool| BackgroundSpell {
+            season: 2025,
+            club_name: team.to_string(),
+            team_id: Some(team.to_string()),
+            loan,
+            ..BackgroundSpell::default()
+        };
+        let mut recorded = player("recorded", None);
+        recorded.background = Some(CareerBackground {
+            spells: vec![spell("rival", false)],
+            ..CareerBackground::default()
+        });
+        let mut on_loan_only = player("loaned", None);
+        on_loan_only.background = Some(CareerBackground {
+            spells: vec![spell("rival", true)],
+            ..CareerBackground::default()
+        });
+        let game = world(Some(MY_CLUB), vec![recorded, on_loan_only]);
+
+        assert_eq!(knowledge_of(&game, "recorded"), PlayerKnowledge::Known);
+        assert_eq!(knowledge_of(&game, "loaned"), PlayerKnowledge::Unknown);
     }
 
     /// Given an unemployed manager
