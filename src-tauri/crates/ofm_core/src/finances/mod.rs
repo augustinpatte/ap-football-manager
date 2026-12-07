@@ -1189,8 +1189,7 @@ fn recent_home_matches_by_club(game: &Game) -> HashMap<&str, i64> {
                 && fixture.date.as_str() > week_ago.as_str()
                 && fixture.date.as_str() <= today.as_str()
                 // A neutral final's "home" side owns no gate: the ground is not its own.
-                && !crate::league_phase::knockout_leg(competition, &fixture.id)
-                    .is_some_and(|leg| leg.neutral_venue)
+                && !crate::league_phase::is_neutral_venue(competition, &fixture.id)
             {
                 *counts.entry(fixture.home_team_id.as_str()).or_default() += 1;
             }

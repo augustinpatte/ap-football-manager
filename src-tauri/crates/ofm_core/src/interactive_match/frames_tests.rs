@@ -118,13 +118,9 @@ fn captured_frames_are_the_engines_own_recorded_frames() {
     );
 }
 
-/// Given the same fixture and seed,
-/// When one match is played plainly and the other with frames captured in 30-second stretches,
-/// Then the result, the events and the commands the computer managers gave are identical:
-/// taking frames reads the world and never touches it.
-#[test]
-fn capturing_frames_does_not_change_the_match() {
-    let mut plain = start(7);
+/// One match played to full time in a single advance (or as few as it takes).
+fn played_plainly(seed: u64) -> InteractiveMatch {
+    let mut plain = start(seed);
     let mut ended = false;
     for _ in 0..MAX_STRETCHES {
         let out = plain.advance(request(AdvanceTarget::ToEnd)).unwrap();
@@ -134,8 +130,28 @@ fn capturing_frames_does_not_change_the_match() {
         }
     }
     assert!(ended, "the plain match never reached full time");
-    let mut watched = start(7);
-    ended = false;
+    plain
+}
+
+/// The first seed whose match makes the computer managers give an order. Whether they act in a
+/// given match is a property of that match (a different football plays it differently), and the
+/// comparison below means nothing on a match where nobody acted.
+fn a_seed_where_the_managers_act() -> u64 {
+    (1..=20)
+        .find(|&seed| !played_plainly(seed).command_log().is_empty())
+        .expect("no seed in 1..=20 made the computer managers act")
+}
+
+/// Given the same fixture and seed,
+/// When one match is played plainly and the other with frames captured in 30-second stretches,
+/// Then the result, the events and the commands the computer managers gave are identical:
+/// taking frames reads the world and never touches it.
+#[test]
+fn capturing_frames_does_not_change_the_match() {
+    let seed = a_seed_where_the_managers_act();
+    let mut plain = played_plainly(seed);
+    let mut watched = start(seed);
+    let mut ended = false;
     for _ in 0..MAX_STRETCHES {
         let out = watched
             .advance_capturing(request(AdvanceTarget::ForMinutes(1)))

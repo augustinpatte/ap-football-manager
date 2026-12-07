@@ -48,6 +48,13 @@ impl KnockoutLeg {
     }
 }
 
+/// Whether `fixture_id` is played at a neutral venue (the final of a league-phase competition): its
+/// "home" side is a bracket label, so no engine gives it a home ground. The one answer the
+/// five-zone engine's configuration, the 2D adapter and the gate income all ask.
+pub fn is_neutral_venue(league: &League, fixture_id: &str) -> bool {
+    knockout_leg(league, fixture_id).is_some_and(|leg| leg.neutral_venue)
+}
+
 /// The knockout role of `fixture_id` in a league-phase competition; `None` for a league-phase
 /// match, and for any competition of another format.
 pub fn knockout_leg(league: &League, fixture_id: &str) -> Option<KnockoutLeg> {
@@ -503,6 +510,10 @@ mod neutral_venue_tests {
         assert_eq!(neutral("final"), Some(true));
         assert_eq!(neutral("sf-1"), Some(false));
         assert_eq!(neutral("sf-2"), Some(false));
+        // The helper every engine path asks (five-zone configuration, 2D adapter, gate income).
+        assert!(is_neutral_venue(&league, "final"));
+        assert!(!is_neutral_venue(&league, "sf-1"));
+        assert!(!is_neutral_venue(&league, "no-such-fixture"));
         assert_eq!(neutral("a-league-phase-match"), None);
     }
 }

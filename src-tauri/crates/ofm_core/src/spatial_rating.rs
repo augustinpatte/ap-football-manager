@@ -714,6 +714,22 @@ mod tests {
         assert_eq!(saves_credited(&input, "h1"), 0);
     }
 
+    /// Given an inconsistent record in which two keepers of a side are both on the pitch (no
+    ///   substitution between them) and the side's shots are saved
+    /// When the timeline is read many times (the presence map is a HashMap)
+    /// Then the lower id is credited every time: the mark never depends on iteration order.
+    #[test]
+    fn two_keepers_on_the_pitch_at_once_are_resolved_by_id_not_by_map_order() {
+        let events: Vec<SpatialEvent> = (0..3)
+            .map(|n| save(10_000 + n * 1_000, SpatialSide::Away, "a3"))
+            .collect();
+        let input = result_with_reserve_keepers((0, 0), events, &[("h6", 30)]);
+        for _ in 0..64 {
+            assert_eq!(saves_credited(&input, "h1"), 3, "the lower id takes them");
+            assert_eq!(saves_credited(&input, "h6"), 0);
+        }
+    }
+
     /// Given a keeper sent off with no keeper substitution, and a save afterwards
     /// When the timeline is read
     /// Then nobody is credited: the unused reserve keeper is not the one in goal.

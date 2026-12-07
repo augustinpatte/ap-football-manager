@@ -339,12 +339,19 @@ describe("settleSnapshot", () => {
   });
 
   /**
-   * Given a match that really was measured at 50 % each
+   * Given a snapshot marked unavailable (nothing measured it at the time) and a report that really
+   *       measured the match at 50 % each
    * When the snapshot is settled
-   * Then the possession reads 50/50 and is available: a measured even split is not "unavailable".
+   * Then the possession reads 50/50 and is available: a measured even split is a measurement, and
+   *   it is the same pair of numbers as the placeholder, so only the flag tells the two apart.
    */
   it("treats a measured 50/50 possession as a measurement", () => {
-    const settled = settleSnapshot(snapshot({ home_possession_pct: 50, away_possession_pct: 50 }), {
+    const unavailable = snapshot({
+      home_possession_pct: 50,
+      away_possession_pct: 50,
+      possession_available: false,
+    });
+    const settled = settleSnapshot(unavailable, {
       fixture: fixtureWith(reportWith(50)),
       finalized: true,
       spatialResult: null,
@@ -352,6 +359,27 @@ describe("settleSnapshot", () => {
 
     expect([settled.home_possession_pct, settled.away_possession_pct]).toEqual([50, 50]);
     expect(settled.possession_available).not.toBe(false);
+  });
+
+  /**
+   * Given an unfinished snapshot that has not seen the whole match, with no stored result to
+   *       contradict it, and one the engine played out to extra time
+   * When each is settled
+   * Then the first keeps its events (nothing better exists) and the second keeps its own.
+   */
+  it.each([
+    ["SecondHalf", false],
+    ["ExtraTimeEnd", true],
+  ])("keeps the events of a %s snapshot (stored result: %s)", (phase, hasStored) => {
+    const events = [goal("Home", 5, "h1")];
+    const snap = snapshot({ phase, home_score: 4, away_score: 2, events });
+    const settled = settleSnapshot(snap, {
+      fixture: fixtureWith(hasStored ? storedFourTwo : null),
+      finalized: true,
+      spatialResult: null,
+    });
+
+    expect(settled.events).toBe(events);
   });
 
   /**

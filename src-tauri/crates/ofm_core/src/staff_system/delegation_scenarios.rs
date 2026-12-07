@@ -504,9 +504,9 @@ fn the_selling_stance_decides_how_readily_a_spare_is_listed() {
     );
 }
 
-/// Scenario 12c. Given a squad whose books call for a sale (a listed player nobody bought, the
-///   club well over its wage budget) and a very firm seller
-/// When the same review runs
+/// Scenario 12c (a table test of the stance's terms; the review that applies them is scenario 12a).
+/// Given a very firm seller
+/// When each reason a player can be listed for is asked
 /// Then the stance does not freeze the squad: the reasons that are not mere surplus (the books, a
 ///   player leaving anyway, a sale that funds the side) are still listed.
 #[test]

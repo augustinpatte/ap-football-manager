@@ -1000,6 +1000,27 @@ mod tests {
         assert_ne!(g.scouting_assignments[0].player_id, retired);
     }
 
+    /// Given a made-up national-squad filler (no club, never a free agent a club could sign), rated
+    ///   above everybody
+    /// When the scouting duty runs with an idle scout
+    /// Then the scout is sent to somebody else: "has no club" is not the same as "is on the free
+    ///   market".
+    #[test]
+    fn the_scouting_duty_never_sends_a_scout_after_a_national_squad_filler() {
+        let (mut g, filler, _) = club_with_one_scout_and_two_prospects();
+        {
+            let p = g.players.iter_mut().find(|p| p.id == filler).unwrap();
+            p.team_id = None;
+            p.id = format!("{}{}", domain::player::NATIONAL_POOL_ID_PREFIX, p.id);
+            p.ovr = 99;
+        }
+        let filler = format!("{}{}", domain::player::NATIONAL_POOL_ID_PREFIX, filler);
+        delegate(&mut g, Duty::Scouting, false);
+        scouting::run(&mut g, "team1", 80.0);
+        assert_eq!(g.scouting_assignments.len(), 1);
+        assert_ne!(g.scouting_assignments[0].player_id, filler);
+    }
+
     /// Given a player on the manager's shortlist with no report, and a better-rated candidate
     /// When the scouting duty runs
     /// Then the scout goes to the shortlisted player first: the manager asked for him.

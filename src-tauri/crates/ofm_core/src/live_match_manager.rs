@@ -392,8 +392,7 @@ pub fn adapt_spatial_fixture(
     spatial_adapter::adapt(MatchSelection {
         fixture,
         game_seed: game.seed,
-        neutral_venue: crate::league_phase::knockout_leg(league, &fixture.id)
-            .is_some_and(|leg| leg.neutral_venue),
+        neutral_venue: crate::league_phase::is_neutral_venue(league, &fixture.id),
         home: TeamSelection {
             team: home_team,
             starters: starters_among(&home_xi, &home_club),

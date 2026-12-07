@@ -29,7 +29,7 @@ use domain::league::{CompetitionFormat, Fixture, FixtureStatus, League};
 use domain::league_phase::{CompetitionStage, LeaguePhaseRow, LeaguePhaseRules, LeaguePhaseState};
 use std::collections::BTreeMap;
 
-pub use flow::{KnockoutLeg, knockout_leg, settle};
+pub use flow::{KnockoutLeg, is_neutral_venue, knockout_leg, settle};
 
 /// The clubs of one edition, as the world supplies them.
 #[derive(Debug, Clone, Default)]

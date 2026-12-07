@@ -31,26 +31,27 @@ fn start(seed: u64) -> InteractiveMatch {
 }
 
 /// Given an interactive match just started,
-/// Then the engine session it holds plays the F5.3 football (run F4.4: the instant path was covered,
-/// the interactive one could revert unseen; F5.3 keeps both on the same one).
+/// Then the engine session it holds plays the B19 football (run F4.4: the instant path was covered,
+/// the interactive one could revert unseen; B19, F5.3 plus a home effect, keeps both on the same one).
 #[test]
-fn an_interactive_match_is_started_with_the_f53_football() {
+fn an_interactive_match_is_started_with_the_b19_football() {
     use apfm_match_lab::sim::football::FootballConfig;
     let cp = start(1).checkpoint().expect("checkpoint");
-    assert_eq!(cp.session.football, FootballConfig::full_match_f53());
+    assert_eq!(cp.session.football, FootballConfig::full_match_b19());
+    assert!(cp.session.football.m12.home_duel_shift > 0.0);
     assert!(cp.session.football.m12.dead_ball_time);
     assert!(cp.session.football.m12.press_costs.enabled);
 }
 
 /// Given an interactive match restored from its checkpoint,
-/// Then it keeps the football the checkpoint recorded (a save made under F5.3 reloads as F5.3).
+/// Then it keeps the football the checkpoint recorded (a save made under B19 reloads as B19).
 #[test]
 fn a_restored_interactive_match_keeps_the_recorded_football() {
     use apfm_match_lab::sim::football::FootballConfig;
     let restored =
         InteractiveMatch::restore(start(1).checkpoint().expect("checkpoint")).expect("restores");
     let again = restored.checkpoint().expect("checkpoint");
-    assert_eq!(again.session.football, FootballConfig::full_match_f53());
+    assert_eq!(again.session.football, FootballConfig::full_match_b19());
 }
 
 /// Given a checkpoint recorded under the F5.2 football (a match saved by the previous version)
