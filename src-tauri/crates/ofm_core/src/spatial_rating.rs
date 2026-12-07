@@ -6,7 +6,7 @@
 //! reads only those. It does not invent the passing and tackling the other engine's rating weighs;
 //! a group's level correction keeps the four groups' means level where the recorded work differs.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use engine::PlayerMatchStats;
 use engine::Position;
@@ -111,13 +111,27 @@ pub(crate) fn rate_match(
         .collect()
 }
 
+/// Who was on the pitch, and when. M12 lists every squad member in its statistics, an unused
+/// substitute at zero minutes included, so "listed" is not "was on the pitch": only a player with
+/// minutes, or one a substitution names as coming on (a substitute who came on in the last seconds
+/// has no whole minute yet), has a presence at all. Otherwise a reserve goalkeeper would be the
+/// keeper "on the pitch" for every save of the match.
 fn presences<'a>(
     input: &'a SpatialMatchResult,
     stats: &'a HashMap<String, PlayerMatchStats>,
 ) -> HashMap<&'a str, Presence> {
+    let came_on: HashSet<&str> = input
+        .events
+        .iter()
+        .filter_map(|event| match &event.kind {
+            SpatialEventKind::Substitution { player_on_id, .. } => Some(player_on_id.as_str()),
+            _ => None,
+        })
+        .collect();
     let mut presence: HashMap<&str, Presence> = stats
-        .keys()
-        .map(|id| {
+        .iter()
+        .filter(|(id, own)| own.minutes_played > 0 || came_on.contains(id.as_str()))
+        .map(|(id, _)| {
             (
                 id.as_str(),
                 Presence {
@@ -185,12 +199,18 @@ fn read_timeline<'a>(
                 }
                 if *outcome == SpatialShotOutcome::Saved {
                     // the keeper who made the save is the one in goal for the other side just then
-                    let keeper = presence.iter().find(|(id, span)| {
-                        side_of(id) == Some(other(event.side))
-                            && span.covers(event.t_ms)
-                            && context.positions.get(**id) == Some(&Position::Goalkeeper)
-                    });
-                    if let Some((id, _)) = keeper {
+                    // Two keepers can only overlap if a record is inconsistent; the lower id is
+                    // then credited, so the mark never depends on map iteration order.
+                    let keeper = presence
+                        .iter()
+                        .filter(|(id, span)| {
+                            side_of(id) == Some(other(event.side))
+                                && span.covers(event.t_ms)
+                                && context.positions.get(**id) == Some(&Position::Goalkeeper)
+                        })
+                        .map(|(id, _)| *id)
+                        .min();
+                    if let Some(id) = keeper {
                         recorded.entry(id).or_default().saves += 1;
                     }
                 }
@@ -583,6 +603,138 @@ mod tests {
         ));
         assert!(before["h5"] > after["h5"] + 0.05, "{before:?} {after:?}");
         assert!(before["h2"] < after["h2"] - 0.05, "{before:?} {after:?}");
+    }
+
+    /// The ten-a-side test context plus an unused reserve keeper (`h6`, `a6`) on each bench.
+    fn context_with_reserve_keepers() -> ProjectionContext {
+        let mut context = context();
+        for (side, ids) in [
+            ("h", &mut context.home_player_ids),
+            ("a", &mut context.away_player_ids),
+        ] {
+            ids.push(format!("{side}6"));
+        }
+        context.positions.insert("h6".into(), Position::Goalkeeper);
+        context.positions.insert("a6".into(), Position::Goalkeeper);
+        context
+    }
+
+    /// `result` with the two unused reserve keepers on the pitch list at zero minutes, as M12
+    /// lists every squad member whether or not he played.
+    fn result_with_reserve_keepers(
+        score: (u8, u8),
+        events: Vec<SpatialEvent>,
+        minutes: &[(&str, u8)],
+    ) -> SpatialMatchResult {
+        let mut input = result(score, events, minutes);
+        input.player_stats.push(played("h6", 0));
+        input.player_stats.push(played("a6", 0));
+        input
+    }
+
+    fn saves_credited(input: &SpatialMatchResult, keeper: &str) -> u8 {
+        let stats = stats_of(input);
+        let presence = presences(input, &stats);
+        let context = context_with_reserve_keepers();
+        let side_of = |id: &str| {
+            if context.home_player_ids.iter().any(|p| p == id) {
+                Some(SpatialSide::Home)
+            } else if context.away_player_ids.iter().any(|p| p == id) {
+                Some(SpatialSide::Away)
+            } else {
+                None
+            }
+        };
+        read_timeline(input, &context, &presence, &side_of)
+            .get(keeper)
+            .map_or(0, |recorded| recorded.saves)
+    }
+
+    /// Given a starting keeper and an unused reserve keeper on the same bench, and away shots saved
+    /// When the timeline is read (the presence map is a HashMap, so each call may iterate it in a
+    ///   different order)
+    /// Then every save is the starter's and the reserve is credited with none, on every call.
+    #[test]
+    fn an_unused_reserve_keeper_is_never_credited_with_a_save() {
+        let events: Vec<SpatialEvent> = (0..4)
+            .map(|n| save(10_000 + n * 1_000, SpatialSide::Away, "a3"))
+            .collect();
+        let input = result_with_reserve_keepers((0, 0), events, &[]);
+        for _ in 0..64 {
+            assert_eq!(saves_credited(&input, "h6"), 0, "the reserve made no save");
+            assert_eq!(saves_credited(&input, "h1"), 4, "the starter made them all");
+        }
+    }
+
+    /// Given a keeper substituted at minute 60 for the reserve keeper, with one save before and one
+    ///   after, and a save at the very millisecond of the change
+    /// When the timeline is read
+    /// Then the starter keeps the first, the reserve takes the second and the one at the change.
+    #[test]
+    fn a_goalkeeper_substitution_moves_the_saves_to_the_keeper_on_the_pitch() {
+        let swap_at = 3_600_000;
+        let events = vec![
+            save(1_000_000, SpatialSide::Away, "a3"),
+            at(
+                swap_at,
+                SpatialSide::Home,
+                SpatialEventKind::Substitution {
+                    player_off_id: "h1".into(),
+                    player_on_id: "h6".into(),
+                },
+            ),
+            save(swap_at, SpatialSide::Away, "a3"),
+            save(4_500_000, SpatialSide::Away, "a3"),
+        ];
+        let input = result_with_reserve_keepers((0, 0), events, &[("h1", 60), ("h6", 30)]);
+        assert_eq!(saves_credited(&input, "h1"), 1);
+        assert_eq!(saves_credited(&input, "h6"), 2);
+    }
+
+    /// Given a reserve keeper who came on in the last seconds and so has zero whole minutes
+    /// When the timeline is read
+    /// Then he is still the keeper from the substitution on: his entry is recorded by the event, not
+    ///   by his minutes (he stays unrated, below the playing-time threshold).
+    #[test]
+    fn a_keeper_who_came_on_for_seconds_still_owns_the_saves_after_the_change() {
+        let swap_at = 5_399_000;
+        let events = vec![
+            at(
+                swap_at,
+                SpatialSide::Home,
+                SpatialEventKind::Substitution {
+                    player_off_id: "h1".into(),
+                    player_on_id: "h6".into(),
+                },
+            ),
+            save(5_399_500, SpatialSide::Away, "a3"),
+        ];
+        let input = result_with_reserve_keepers((0, 0), events, &[("h1", 89), ("h6", 0)]);
+        assert_eq!(saves_credited(&input, "h6"), 1);
+        assert_eq!(saves_credited(&input, "h1"), 0);
+    }
+
+    /// Given a keeper sent off with no keeper substitution, and a save afterwards
+    /// When the timeline is read
+    /// Then nobody is credited: the unused reserve keeper is not the one in goal.
+    #[test]
+    fn a_save_after_the_keeper_is_sent_off_without_a_keeper_on_is_nobodys() {
+        let events = vec![
+            at(
+                600_000,
+                SpatialSide::Home,
+                SpatialEventKind::Card {
+                    player_id: "h1".into(),
+                    card: SpatialCard::Red,
+                },
+            ),
+            save(700_000, SpatialSide::Away, "a3"),
+        ];
+        let input = result_with_reserve_keepers((0, 0), events, &[("h1", 10)]);
+        for _ in 0..64 {
+            assert_eq!(saves_credited(&input, "h6"), 0);
+            assert_eq!(saves_credited(&input, "h1"), 0);
+        }
     }
 
     fn sent_off_keeper(card: SpatialCard, goals_after: u32) -> f32 {
