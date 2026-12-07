@@ -38,10 +38,19 @@ pub struct TeamSelection<'a> {
     pub bench: Vec<&'a Player>,
 }
 
+/// M12's `home_advantage` for a match at a neutral venue (its documented neutral value).
+const NEUTRAL_VENUE: f32 = 0.0;
+/// M12's `home_advantage` for a normal home match: the middle of its 0..1 range, the value every
+/// match has been sent with since the contract was written.
+const HOME_VENUE: f32 = 0.5;
+
 /// Everything needed to make one deterministic spatial input.
 pub struct MatchSelection<'a> {
     pub fixture: &'a Fixture,
     pub game_seed: u64,
+    /// The match is played at a neutral venue (a final), whose "home" side is only a bracket
+    /// label: the engine is told there is no home ground.
+    pub neutral_venue: bool,
     pub home: TeamSelection<'a>,
     pub away: TeamSelection<'a>,
 }
@@ -306,7 +315,11 @@ pub fn adapt(selection: MatchSelection<'_>) -> Result<AdaptedMatch, AdaptationEr
             frame_interval_ms: 500,
             max_substitutions: 5,
             allow_extra_time: false,
-            home_advantage: 0.5,
+            home_advantage: if selection.neutral_venue {
+                NEUTRAL_VENUE
+            } else {
+                HOME_VENUE
+            },
             record_frames: true,
             record_events: true,
         },
@@ -1181,9 +1194,21 @@ mod tests {
         home_players: &'a [Player],
         away_players: &'a [Player],
     ) -> Result<AdaptedMatch, AdaptationError> {
+        adapted_at(fixture, home, away, home_players, away_players, false)
+    }
+
+    fn adapted_at<'a>(
+        fixture: &'a Fixture,
+        home: &'a Team,
+        away: &'a Team,
+        home_players: &'a [Player],
+        away_players: &'a [Player],
+        neutral_venue: bool,
+    ) -> Result<AdaptedMatch, AdaptationError> {
         adapt(MatchSelection {
             fixture,
             game_seed: 42,
+            neutral_venue,
             home: TeamSelection {
                 team: home,
                 starters: home_players[..11].iter().collect(),
@@ -1195,6 +1220,20 @@ mod tests {
                 bench: away_players[11..].iter().collect(),
             },
         })
+    }
+
+    /// Given a normal home match and the same fixture played at a neutral venue (a final)
+    /// When each is adapted
+    /// Then the home match tells M12 there is a home ground (0.5, as every match always did) and
+    ///   the neutral one tells it there is none (0.0): a final's "home" side is a bracket label.
+    #[test]
+    fn a_neutral_venue_tells_the_engine_there_is_no_home_ground() {
+        let (fixture, home, away, hp, ap) = selection();
+        let normal = adapted_at(&fixture, &home, &away, &hp, &ap, false).unwrap();
+        let neutral = adapted_at(&fixture, &home, &away, &hp, &ap, true).unwrap();
+        assert_eq!(normal.input.config.home_advantage, 0.5);
+        assert_eq!(neutral.input.config.home_advantage, 0.0);
+        assert_ne!(normal.input_digest, neutral.input_digest);
     }
 
     /// Given a final OFM lineup, when adapted, then every identity and composition is retained.
@@ -1664,6 +1703,7 @@ mod tests {
             adapt(MatchSelection {
                 fixture: &fixture,
                 game_seed: 1,
+                neutral_venue: false,
                 home: TeamSelection {
                     team: &home,
                     starters: hp[..10].iter().collect(),

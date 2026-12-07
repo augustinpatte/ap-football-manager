@@ -152,10 +152,12 @@ fn simulate_with_engine_output(
 /// `full_match_f52` is `full_match_f44` plus the corrections that bring a match's volume of play to
 /// football's (dead-ball time, shot selection, in-box discipline). Run F5.3: `full_match_f53` is
 /// `full_match_f52` plus what a press costs (effort the legs are charged, a team stretched between its
-/// lines, a deep team that still closes the carrier down in its own box); a match saved under F5.2
-/// carries its own configuration and replays as it was recorded.
+/// lines, a deep team that still closes the carrier down in its own box). Run B19: `full_match_b19` is
+/// `full_match_f53` plus a home effect on contested possession, read from `config.home_advantage`
+/// (0.5 at a home ground, 0.0 at a neutral venue); a match saved under an earlier football carries its
+/// own configuration and replays as it was recorded.
 pub fn match_football_config() -> FootballConfig {
-    FootballConfig::full_match_f53()
+    FootballConfig::full_match_b19()
 }
 
 #[cfg(test)]
@@ -163,16 +165,21 @@ mod football_configuration_tests {
     use super::*;
 
     /// Given the football every OFM match is played with,
-    /// Then it is the F5.3 one (F5.2 plus the press costs), which keeps what F5.2 established (F4.4 plus
+    /// Then it is the B19 one (F5.3 plus a home effect on contested possession) and, with that effect
+    /// switched off, exactly the F5.3 one (F5.2 plus the press costs), which keeps what F5.2 established (F4.4 plus
     /// dead-ball time and the shot and discipline corrections) and
     /// everything F4.3 and F4.4 established: every team in the compact block, a beaten defender able to stop an
     /// attack, a booked player's second caution read leniently, walking not counted as rest, and a continuous
     /// defensive line. A revert to F4.4 would put the ball back in play for 96 % of a match, so it has to fail
     /// here: `dead_ball_time` is what tells F5.2 from F4.4.
     #[test]
-    fn every_ofm_match_is_played_with_the_f53_football() {
+    fn every_ofm_match_is_played_with_the_b19_football() {
         let config = match_football_config();
-        assert_eq!(config, FootballConfig::full_match_f53());
+        assert_eq!(config, FootballConfig::full_match_b19());
+        assert!(config.m12.home_duel_shift > 0.0);
+        let mut without_the_home_effect = config;
+        without_the_home_effect.m12.home_duel_shift = 0.0;
+        assert_eq!(without_the_home_effect, FootballConfig::full_match_f53());
         assert!(config.m12.press_costs.enabled);
         assert_ne!(config, FootballConfig::full_match_f52());
         assert!(config.m12.dead_ball_time);
@@ -801,12 +808,14 @@ pub(crate) mod tests {
         output.output.to_json().expect("the output serialises")
     }
 
-    /// Given a match played by F5.2 and by F5.3,
+    /// Given a match played by F5.2, F5.3 and B19,
     /// When the instant path plays it,
-    /// Then it is the F5.3 match and not the F5.2 one (either call site could silently revert to an
-    /// earlier football, because the configuration test only looked at the function).
+    /// Then it is the B19 match and neither of the earlier ones (either call site could silently
+    /// revert to an earlier football, because the configuration test only looked at the function),
+    /// and the same fixture at a neutral venue is the F5.3 match to the byte: the home effect is
+    /// the whole of what B19 adds.
     #[test]
-    fn the_instant_path_plays_the_f53_football() {
+    fn the_instant_path_plays_the_b19_football() {
         let adapted = adapt_selected_fixture(
             &game_with_complete_m12_fixture(),
             0,
@@ -815,12 +824,21 @@ pub(crate) mod tests {
         )
         .expect("adapts");
         let played = simulate(&adapted).expect("plays").replay_json;
+        let b19 = replay_under(&adapted, FootballConfig::full_match_b19());
         let f53 = replay_under(&adapted, FootballConfig::full_match_f53());
         let f52 = replay_under(&adapted, FootballConfig::full_match_f52());
         assert_ne!(f53, f52, "the fixture does not tell F5.2 from F5.3 apart");
+        assert_ne!(b19, f53, "the fixture does not tell B19 from F5.3 apart");
         assert_eq!(
-            played, f53,
-            "the instant path is not playing the F5.3 football"
+            played, b19,
+            "the instant path is not playing the B19 football"
+        );
+        let mut neutral = adapted.clone();
+        neutral.input.config.home_advantage = 0.0;
+        assert_eq!(
+            replay_under(&neutral, FootballConfig::full_match_b19()),
+            replay_under(&neutral, FootballConfig::full_match_f53()),
+            "at a neutral venue B19 must play exactly as F5.3 does"
         );
     }
 
