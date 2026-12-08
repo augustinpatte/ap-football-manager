@@ -188,8 +188,9 @@ export default function LeaguePhaseView({
                 ? t("tournaments.leaguePhase.seededByCoefficient")
                 : t("tournaments.leaguePhase.seededByReputation")}
             </li>
-            {(state.pot_adjustments ?? []).map((adjustment) => (
-              <li key={`${adjustment.moved_club_id}-${adjustment.exchanged_club_id}`}>
+            {(state.pot_adjustments ?? []).map((adjustment, index) => (
+              // A club can be in two exchanges (a layout across three pots), so the position is part of the key.
+              <li key={`${index}-${adjustment.moved_club_id}-${adjustment.exchanged_club_id}`}>
                 {t("tournaments.leaguePhase.potAdjustment", {
                   moved: teams.resolveTeamName(adjustment.moved_club_id),
                   exchanged: teams.resolveTeamName(adjustment.exchanged_club_id),

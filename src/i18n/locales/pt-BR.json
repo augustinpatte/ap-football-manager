@@ -3780,7 +3780,8 @@
           "missingWindow": "Faltam ao calendário as datas de uma fase eliminatória."
         },
         "schedule": {
-          "noColouring": "O sorteio não pôde ser distribuído pelas rodadas."
+          "noColouring": "O sorteio não pôde ser distribuído pelas rodadas.",
+          "unverified": "A competição sorteada não passou na verificação final e não foi mantida."
         },
         "rules": {
           "potCountMustDivideField": "O número de potes precisa dividir exatamente os 36 clubes.",

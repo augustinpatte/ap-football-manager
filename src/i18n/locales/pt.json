@@ -3780,7 +3780,8 @@
           "missingWindow": "Ao calendário faltam as datas de uma ronda a eliminar."
         },
         "schedule": {
-          "noColouring": "O sorteio não pôde ser distribuído pelas jornadas."
+          "noColouring": "O sorteio não pôde ser distribuído pelas jornadas.",
+          "unverified": "A competição sorteada não passou na verificação final e não foi guardada."
         },
         "rules": {
           "potCountMustDivideField": "O número de potes tem de dividir exatamente os 36 clubes.",

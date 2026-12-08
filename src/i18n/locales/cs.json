@@ -3780,7 +3780,8 @@
           "missingWindow": "V rozpisu chybí data jednoho kola vyřazovací fáze."
         },
         "schedule": {
-          "noColouring": "Los se nepodařilo rozdělit do kol."
+          "noColouring": "Los se nepodařilo rozdělit do kol.",
+          "unverified": "Vylosovaná soutěž neprošla závěrečnou kontrolou a nebyla zachována."
         },
         "rules": {
           "potCountMustDivideField": "Počet košů musí beze zbytku dělit 36 klubů.",

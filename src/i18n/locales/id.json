@@ -3780,7 +3780,8 @@
           "missingWindow": "Jadwal kekurangan tanggal untuk satu babak gugur."
         },
         "schedule": {
-          "noColouring": "Undian tidak dapat dibagi ke seluruh pekan."
+          "noColouring": "Undian tidak dapat dibagi ke seluruh pekan.",
+          "unverified": "Kompetisi hasil undian tidak lolos pemeriksaan akhir dan tidak disimpan."
         },
         "rules": {
           "potCountMustDivideField": "Jumlah pot harus membagi 36 klub secara merata.",

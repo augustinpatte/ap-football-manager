@@ -3780,7 +3780,8 @@
           "missingWindow": "日程缺少某一淘汰赛轮次的日期。"
         },
         "schedule": {
-          "noColouring": "抽签结果无法分配到各个比赛日。"
+          "noColouring": "抽签结果无法分配到各个比赛日。",
+          "unverified": "抽签产生的赛事未通过最终检查，因此没有保留。"
         },
         "rules": {
           "potCountMustDivideField": "档次数必须能整除 36 家俱乐部。",

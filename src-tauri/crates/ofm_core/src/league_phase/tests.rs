@@ -773,3 +773,112 @@ fn a_crowded_pot_is_traded_and_the_trade_is_recorded_in_the_edition() {
     );
     assert_eq!(league.fixtures.len(), 144);
 }
+
+/// Given a scheduler that refuses the first two pairings a draw offers
+/// When the edition's draw and schedule are built
+/// Then a third, different pairing is drawn and scheduled instead of the edition being refused, and
+///      the pairings are the same on every run.
+#[test]
+fn an_unschedulable_draw_is_replaced_by_another_valid_draw() {
+    let rules = profiles::champions_league_2026();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let build = || {
+        seen.borrow_mut().clear();
+        draw_and_schedule_with(&field(3), &rules, ("t", 0), |graph, clubs| {
+            seen.borrow_mut().push(graph.edges.clone());
+            if seen.borrow().len() < 3 {
+                return Err(matchdays::ScheduleError::NoColouring {
+                    matchdays: 8,
+                    attempts: 1,
+                });
+            }
+            matchdays::schedule(graph, clubs, rules.matches_per_club(), 3, "t")
+        })
+    };
+
+    assert!(build().is_ok());
+    let first_run = seen.borrow().clone();
+    assert_eq!(first_run.len(), 3);
+    assert!(
+        first_run[0] != first_run[1] && first_run[1] != first_run[2],
+        "three different draws"
+    );
+    assert!(build().is_ok());
+    assert_eq!(*seen.borrow(), first_run, "the same pairings on every run");
+}
+
+/// Given a scheduler that refuses every pairing
+/// When the edition's draw and schedule are built
+/// Then it stops after the bounded number of variants and names the scheduling failure.
+#[test]
+fn a_schedule_that_never_works_is_refused_after_a_bounded_number_of_draws() {
+    let rules = profiles::champions_league_2026();
+    let tried = std::cell::Cell::new(0);
+    let result = draw_and_schedule_with(&field(3), &rules, ("t", 0), |_, _| {
+        tried.set(tried.get() + 1);
+        Err(matchdays::ScheduleError::NoColouring {
+            matchdays: 8,
+            attempts: 1,
+        })
+    });
+
+    assert_eq!(
+        result.err(),
+        Some("be.error.leaguePhase.schedule.noColouring")
+    );
+    assert_eq!(tried.get(), MAX_SCHEDULE_VARIANTS);
+}
+
+/// Given fields no pot adjustment or fallback is needed for (eighteen associations of two), under
+///       each shipped format and six seeds
+/// When the editions are built
+/// Then every fixture list (ids, dates, sides, matchdays) is bit for bit the one the draw made before
+///      the exact fallback and the pot layout existed: those hashes were taken from the code at
+///      `53afc1c9`, so the fast path's output is provably unchanged where nothing else is needed.
+#[test]
+fn the_fast_path_builds_the_same_editions_it_built_before_the_fallback_existed() {
+    let golden: [(&str, u64, &str); 18] = [
+        ("cl", 1, "5bacbdfa-7080-4920-a3ca-c52b3ba648c7"),
+        ("cl", 2, "e8721815-170e-42a4-9335-92b8bf5f42a8"),
+        ("cl", 3, "3efbd6dc-d879-40be-8728-95f8083da56d"),
+        ("cl", 5, "df3d438f-252c-44ed-bb4f-453de1db1935"),
+        ("cl", 7, "692361c0-d3c0-4b9a-9bb8-7e9ad19c0454"),
+        ("cl", 11, "7fe10b30-796e-4221-8303-c212c248853c"),
+        ("el", 1, "f767747c-df49-4434-b3b6-d457c895ad80"),
+        ("el", 2, "f86041d5-4a93-42f2-8f0a-bb6ae042963d"),
+        ("el", 3, "1233c159-d3fc-4b41-8fca-7466e2255ff0"),
+        ("el", 5, "3f62d06f-f163-4c9e-8b6d-8bb71d49694c"),
+        ("el", 7, "b1fd5eb4-2ef3-48e4-97fe-ab7787f8d450"),
+        ("el", 11, "a7b4c25a-2c06-4c28-9379-2f2f1f6d9e28"),
+        ("ecl", 1, "75181b84-304b-4fb2-8349-d79431aff935"),
+        ("ecl", 2, "52ab87ae-ae23-4d5a-8f4b-ced1b7c9256d"),
+        ("ecl", 3, "942ab191-15fa-4362-a362-4fbb0343fb1c"),
+        ("ecl", 5, "342654dc-65b9-4d73-9f8b-e9e348325c9d"),
+        ("ecl", 7, "f08b58d9-bf96-448f-8f11-119d90d27979"),
+        ("ecl", 11, "72d690d3-991d-4030-835b-995215b81d50"),
+    ];
+    for (name, salt, expected) in golden {
+        let rules = match name {
+            "cl" => profiles::champions_league_2026(),
+            "el" => profiles::europa_league_2026(),
+            _ => profiles::conference_league_2026(),
+        };
+        let league = drawn(rules, salt);
+        let parts: Vec<String> = league
+            .fixtures
+            .iter()
+            .map(|f| {
+                format!(
+                    "{}|{}|{}|{}|{}",
+                    f.id, f.date, f.home_team_id, f.away_team_id, f.matchday
+                )
+            })
+            .collect();
+        let refs: Vec<&str> = parts.iter().map(String::as_str).collect();
+        assert_eq!(
+            crate::seed::derived_id(&refs),
+            expected,
+            "{name} seed {salt}: the fast path's edition changed"
+        );
+    }
+}

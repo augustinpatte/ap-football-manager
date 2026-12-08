@@ -1000,6 +1000,9 @@ export interface LeaguePhaseData {
     exchanged_club_id: string;
     from_pot: number;
     to_pot: number;
+    /** Rank places the two clubs moved in all; 0 for an adjustment saved before it was kept. */
+    rank_displacement?: number;
+    reason?: "Unrecorded" | "AssociationLoad";
   }[];
 }
 

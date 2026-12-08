@@ -1,214 +1,193 @@
-//! The one relaxation the draw allows itself: trading two clubs across a pot boundary.
+//! The one relaxation the draw allows itself: moving clubs across pot boundaries.
 //!
 //! UEFA ranks the pots by club coefficient and then forbids two clubs of one association from
 //! meeting. The two collide when the ranking puts too many clubs of one association into one pot:
-//! with nine clubs a pot, five of one association need ten opponents from the four others, so no
-//! draw exists (a pot-level Hall condition). Regulation 16.03 lets UEFA adapt the draw conditions
-//! for such a case; this module is the game's smallest version of that.
+//! the association's clubs would need more opponents from the pot's other clubs than the
+//! per-association limit lets those clubs meet, so no draw exists however long it is searched (see
+//! [`layout`] for the exact limit). Regulation 16.03 lets UEFA adapt the draw conditions for such a
+//! case; this module is the game's smallest version of that.
 //!
-//! The pots are left as ranked whenever a draw exists. Only when one does not, two clubs of
-//! different associations in neighbouring pots exchange places, one exchange at a time (the one that
-//! leaves the fewest pot-block violations, the smallest displacement in rank breaking ties), until
-//! the draw is possible. No pairing restriction is ever relaxed, and every trade is
-//! returned so it can be recorded and shown. A field no sequence of trades can repair is left to
-//! the draw to refuse.
+//! The pots are left exactly as ranked whenever no association exceeds its limit. Only when one
+//! does, the layout that respects every limit with the least total movement in rank is taken (a
+//! min-cost flow, so it is the true minimum, not a greedy one), and every club that moved is
+//! returned as a recorded exchange. No pairing restriction is ever relaxed, no club is added or
+//! dropped, and no club is favoured: only ranks and associations decide. A field no layout can
+//! satisfy is left to the draw to refuse with a proof.
 
-use domain::league_phase::{LeaguePhaseRules, PotAdjustment};
+mod layout;
+
+use domain::league_phase::{LeaguePhaseRules, PotAdjustment, PotAdjustmentReason};
 use std::collections::BTreeMap;
 
-/// Trades tried before the field is given back to the draw as it stands. A field whose ranking
-/// clusters several associations into the same pots (a real coefficient order does, the strongest
-/// associations being the strongest clubs) can need a trade for every crowded pot; the bound keeps
-/// the clubs near the ranking they earned, and a field that needs more is genuinely unfit.
-const MAX_TRADES: usize = 12;
-
-/// Pot-block violations: for each association, each pair of pots `(from, to)`, how many clubs it
-/// has in `from` beyond the room the other clubs of `to` leave it. The same condition
-/// `draw::check_pot_blocks` states, counted instead of named so trades can be compared.
-fn violations(
-    seeding: &[String],
-    pot_size: usize,
-    associations: &BTreeMap<String, String>,
-) -> usize {
-    let pot_count = seeding.len() / pot_size;
-    let mut members: BTreeMap<(&str, usize), usize> = BTreeMap::new();
-    for (index, club) in seeding.iter().enumerate() {
-        let association = associations.get(club).map_or("", String::as_str);
-        *members.entry((association, index / pot_size)).or_default() += 1;
-    }
-    let mut total = 0;
-    for (&(association, _), &count) in &members {
-        for to in 0..pot_count {
-            let theirs = members.get(&(association, to)).copied().unwrap_or(0);
-            if count > pot_size - theirs {
-                total += count - (pot_size - theirs);
-            }
-        }
-    }
-    total
+/// Where each club of the ranking is, as pot and association indices.
+struct Layout {
+    association_of: Vec<usize>,
+    pot_of: Vec<usize>,
+    limits: BTreeMap<usize, usize>,
 }
 
-/// The seeding after a single trade that moves the crowded association's club out of `pot` toward
-/// `neighbour`, or `None` when there is nobody to trade with.
-fn trade(
+/// Reads the ranking as indices and the limit each association's size puts on a pot. `None` when
+/// some association is too large for any pot to hold even one of its clubs.
+fn layout_of(
     seeding: &[String],
-    pot_size: usize,
     associations: &BTreeMap<String, String>,
-    association: &str,
-    pot: usize,
-    neighbour: usize,
-) -> Option<(Vec<String>, PotAdjustment)> {
-    let of = |club: &String| associations.get(club).map_or("", String::as_str);
-    let range = |p: usize| p * pot_size..(p + 1) * pot_size;
-    let downward = neighbour > pot;
-    // Nearest to the boundary on both sides keeps the displacement in ranks smallest.
-    let moved_index = if downward {
-        range(pot).rev().find(|i| of(&seeding[*i]) == association)?
-    } else {
-        range(pot).find(|i| of(&seeding[*i]) == association)?
-    };
-    let exchanged_index = if downward {
-        range(neighbour).find(|i| of(&seeding[*i]) != association)?
-    } else {
-        range(neighbour)
-            .rev()
-            .find(|i| of(&seeding[*i]) != association)?
-    };
-    let mut traded = seeding.to_vec();
-    traded.swap(moved_index, exchanged_index);
-    let adjustment = PotAdjustment {
-        moved_club_id: seeding[moved_index].clone(),
-        exchanged_club_id: seeding[exchanged_index].clone(),
-        from_pot: pot as u8,
-        to_pot: neighbour as u8,
-    };
-    Some((traded, adjustment))
+    rules: &LeaguePhaseRules,
+) -> Option<Layout> {
+    let pot_size = rules.pot_size();
+    let mut ids: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut association_of = Vec::with_capacity(seeding.len());
+    for club in seeding {
+        let name = associations.get(club).map_or("", String::as_str);
+        let next = ids.len();
+        association_of.push(*ids.entry(name).or_insert(next));
+    }
+    let mut sizes: BTreeMap<usize, usize> = BTreeMap::new();
+    for association in &association_of {
+        *sizes.entry(*association).or_default() += 1;
+    }
+    let mut limits = BTreeMap::new();
+    for (association, size) in sizes {
+        limits.insert(
+            association,
+            layout::pot_limit(
+                size,
+                pot_size,
+                usize::from(rules.opponents_per_pot),
+                usize::from(rules.max_opponents_per_association),
+            )?,
+        );
+    }
+    let pot_of = (0..seeding.len()).map(|rank| rank / pot_size).collect();
+    Some(Layout {
+        association_of,
+        pot_of,
+        limits,
+    })
 }
 
 /// The seeding and the trades that make its pots drawable, or the seeding untouched with no
-/// trades when it already is or when no trade helps.
+/// trades when it already is or when no layout can be.
+///
+/// Pots as ranked are kept whenever no association exceeds the limit its size puts on a pot (see
+/// [`layout`]). Otherwise the layout that removes every excess with the least total movement in
+/// rank is taken, and the moves are returned as exchanges of two clubs between two pots, in order,
+/// so each can be recorded and shown. Within a pot the clubs keep their ranking order.
 pub fn relax(
     seeding: &[String],
     associations: &BTreeMap<String, String>,
     rules: &LeaguePhaseRules,
 ) -> (Vec<String>, Vec<PotAdjustment>) {
-    let pot_size = rules.pot_size();
     if rules.allow_same_association || seeding.len() != rules.field_size() {
         return (seeding.to_vec(), Vec::new());
     }
-    let pot_count = usize::from(rules.pot_count);
-    let mut current = seeding.to_vec();
-    let mut trades = Vec::new();
-    while trades.len() < MAX_TRADES {
-        let before = violations(&current, pot_size, associations);
-        if before == 0 {
-            return (current, trades);
-        }
-        // Every exchange of two clubs of different associations between neighbouring pots: the
-        // one that leaves the fewest violations wins, the smallest displacement in rank breaking
-        // ties. Not only the clubs nearest a boundary: a pot crowded by one association may only
-        // be relieved by a club that is further from the boundary but sits among a neighbour's
-        // gaps, and the nearest-club rule left such fields undrawable.
-        let mut best: Option<(usize, usize, Vec<String>, PotAdjustment)> = None;
-        let of = |club: &String| associations.get(club).map_or("", String::as_str);
-        for pot in 0..pot_count.saturating_sub(1) {
-            for upper in pot * pot_size..(pot + 1) * pot_size {
-                for lower in (pot + 1) * pot_size..(pot + 2) * pot_size {
-                    if of(&current[upper]) == of(&current[lower]) {
-                        continue;
-                    }
-                    let mut traded = current.clone();
-                    traded.swap(upper, lower);
-                    let after = violations(&traded, pot_size, associations);
-                    if after >= before {
-                        continue;
-                    }
-                    // Reading from the boundary: the displacement is how far both clubs travel.
-                    let displacement = (lower - upper) * 2;
-                    let key = (after, displacement);
-                    if best
-                        .as_ref()
-                        .is_none_or(|(held, moved, ..)| key < (*held, *moved))
-                    {
-                        // The higher-pot club of the exchange is recorded as the one that moved down.
-                        let adjustment = PotAdjustment {
-                            moved_club_id: current[upper].clone(),
-                            exchanged_club_id: current[lower].clone(),
-                            from_pot: pot as u8,
-                            to_pot: (pot + 1) as u8,
-                        };
-                        best = Some((after, displacement, traded, adjustment));
-                    }
-                }
-            }
-        }
-        let Some((_, _, traded, adjustment)) = best else {
-            return (seeding.to_vec(), Vec::new());
-        };
-        current = traded;
-        trades.push(adjustment);
-    }
-    if violations(&current, pot_size, associations) == 0 {
-        (current, trades)
-    } else {
-        (seeding.to_vec(), Vec::new())
-    }
-}
-
-/// Trades tried after a refused draw, on top of the ones [`relax`] made.
-pub(super) const MAX_ESCALATING_TRADES: usize = 4;
-
-/// Every trade one edition's pots may carry in all: the relaxation's and the escalation's.
-#[cfg(test)]
-pub(super) const MAX_TRADES_IN_TOTAL: usize = MAX_TRADES + MAX_ESCALATING_TRADES;
-
-/// One more trade for pots that [`relax`] left alone because they pass the pot-level counts, when the
-/// draw was refused all the same (`searchExhausted`: no draw was found from any of its restarts). The
-/// counts are necessary, not sufficient: a pot with four clubs of one association among nine leaves
-/// them only five others to meet, which the counts allow and the search cannot satisfy. The trade
-/// moves the club of the most crowded association-in-a-pot that is nearest the boundary with the
-/// neighbouring pot holding fewer of its association (the nearest club of another association comes
-/// the other way, exactly as [`relax`]'s trades go), so the displacement in rank is the smallest the
-/// crowding allows. It is recorded like every other trade. `None` when no pot holds more than two clubs of one association: nothing is
-/// crowded, and the refusal stands.
-pub fn crowded_trade(
-    seeding: &[String],
-    associations: &BTreeMap<String, String>,
-    rules: &LeaguePhaseRules,
-) -> Option<(Vec<String>, PotAdjustment)> {
     let pot_size = rules.pot_size();
     let pot_count = usize::from(rules.pot_count);
-    if rules.allow_same_association || seeding.len() != rules.field_size() {
-        return None;
+    let Some(ranked) = layout_of(seeding, associations, rules) else {
+        return (seeding.to_vec(), Vec::new());
+    };
+    if layout::excess(
+        &ranked.pot_of,
+        &ranked.association_of,
+        &ranked.limits,
+        pot_count,
+    ) == 0
+    {
+        return (seeding.to_vec(), Vec::new());
     }
-    let of = |club: &String| associations.get(club).map_or("", String::as_str);
-    let mut members: BTreeMap<(&str, usize), usize> = BTreeMap::new();
-    for (index, club) in seeding.iter().enumerate() {
-        *members.entry((of(club), index / pot_size)).or_default() += 1;
-    }
-    // The most crowded association in a pot; the stronger pot and the association's name break ties,
-    // so the choice is the same on every machine.
-    let (&(association, pot), &count) = members.iter().max_by(|(a, ca), (b, cb)| {
-        ca.cmp(cb)
-            .then_with(|| b.1.cmp(&a.1))
-            .then_with(|| b.0.cmp(a.0))
-    })?;
-    if count <= 2 {
-        return None;
-    }
-    let in_pot =
-        |association: &str, pot: usize| members.get(&(association, pot)).copied().unwrap_or(0);
-    let neighbour = [pot.checked_sub(1), (pot + 1 < pot_count).then_some(pot + 1)]
-        .into_iter()
-        .flatten()
-        .min_by_key(|&candidate| {
-            (
-                in_pot(association, candidate),
-                candidate.abs_diff(pot_count / 2),
-            )
-        })?;
-    trade(seeding, pot_size, associations, association, pot, neighbour)
+    let Some((target, _)) =
+        layout::cheapest_layout(&ranked.association_of, &ranked.limits, pot_size, pot_count)
+    else {
+        return (seeding.to_vec(), Vec::new());
+    };
+    apply_layout(
+        seeding,
+        &ranked.pot_of,
+        &target,
+        pot_size,
+        PotAdjustmentReason::AssociationLoad,
+    )
 }
+
+/// Rank places a club at `rank` sits from the ranks of `pot`.
+fn rank_distance(rank: usize, pot: usize, pot_size: usize) -> usize {
+    let (low, high) = (pot * pot_size, (pot + 1) * pot_size - 1);
+    low.saturating_sub(rank).max(rank.saturating_sub(high))
+}
+
+/// The seeding after every club moves from its pot in `from` to its pot in `to`, and the moves as
+/// exchanges between two pots, in an order that replays to `to`.
+fn apply_layout(
+    seeding: &[String],
+    from: &[usize],
+    to: &[usize],
+    pot_size: usize,
+    reason: PotAdjustmentReason,
+) -> (Vec<String>, Vec<PotAdjustment>) {
+    let pot_count = to.iter().max().map_or(0, |last| last + 1);
+    let mut pots: Vec<Vec<usize>> = vec![Vec::new(); pot_count];
+    for (rank, pot) in to.iter().enumerate() {
+        pots[*pot].push(rank);
+    }
+    let arranged = pots
+        .iter()
+        .flatten()
+        .map(|rank| seeding[*rank].clone())
+        .collect();
+    // Moves by (from, to), nearest the destination first, so exchanges pair the clubs that
+    // travel least.
+    let mut pending: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
+    for (rank, (a, b)) in from.iter().zip(to).enumerate() {
+        if a != b {
+            pending.entry((*a, *b)).or_default().push(rank);
+        }
+    }
+    for (&(_, destination), ranks) in &mut pending {
+        ranks.sort_by_key(|rank| (rank_distance(*rank, destination, pot_size), *rank));
+    }
+    let mut adjustments = Vec::new();
+    while let Some((a, b, moved)) = pending
+        .iter()
+        .find(|(_, ranks)| !ranks.is_empty())
+        .map(|(&(a, b), ranks)| (a, b, ranks[0]))
+    {
+        // Prefer the club travelling the other way; failing that, any club leaving `b`, which then
+        // waits at `a` for its own turn (a longer cycle of pots resolves one exchange at a time).
+        let partner_key = if pending.get(&(b, a)).is_some_and(|r| !r.is_empty()) {
+            Some((b, a))
+        } else {
+            pending
+                .iter()
+                .find(|((leaving, _), r)| *leaving == b && !r.is_empty())
+                .map(|(key, _)| *key)
+        };
+        let Some(key) = partner_key else {
+            break;
+        };
+        let exchanged = pending.get_mut(&key).map_or(moved, |r| r.remove(0));
+        if let Some(list) = pending.get_mut(&(a, b)) {
+            list.remove(0);
+        }
+        adjustments.push(PotAdjustment {
+            moved_club_id: seeding[moved].clone(),
+            exchanged_club_id: seeding[exchanged].clone(),
+            from_pot: a as u8,
+            to_pot: b as u8,
+            rank_displacement: (rank_distance(moved, b, pot_size)
+                + rank_distance(exchanged, a, pot_size)) as u16,
+            reason,
+        });
+        // A club that went somewhere other than its own destination still has a way to go.
+        if key.1 != a {
+            pending.entry((a, key.1)).or_default().push(exchanged);
+        }
+    }
+    (arranged, adjustments)
+}
+
+/// Every exchange one edition's pots may carry in all. An exchange moves two clubs, so no layout of
+/// the field needs more than half its clubs exchanged.
+#[cfg(test)]
+pub(super) const MAX_TRADES_IN_TOTAL: usize = 18;
 
 #[cfg(test)]
 mod tests {
@@ -254,12 +233,66 @@ mod tests {
         assert_eq!(trades[0].moved_club_id, "c04");
         assert_eq!(trades[0].exchanged_club_id, "c09");
         assert_eq!((trades[0].from_pot, trades[0].to_pot), (0, 1));
-        assert_eq!(relaxed[4], "c09");
-        assert_eq!(relaxed[9], "c04");
+        assert_eq!(trades[0].reason, PotAdjustmentReason::AssociationLoad);
+        // c04 sits 5 ranks from pot two's first place, c09 one rank from pot one's last.
+        assert_eq!(trades[0].rank_displacement, 6);
+        assert!(relaxed[..9].contains(&"c09".to_string()));
+        assert!(relaxed[9..18].contains(&"c04".to_string()));
         for pot in relaxed.chunks(9) {
             let held = pot.iter().filter(|c| associations[*c] == "E").count();
             assert!(held <= 4);
         }
+    }
+
+    /// Given an association of seven clubs, which nine-club pots can hold only two each (its clubs
+    ///       need fourteen opponents from the pot's others, two of its clubs at most per club)
+    ///       ranked so that four of them share the top pot
+    /// When the pots are relaxed
+    /// Then no pot holds more than two of them, every club of the field is still in exactly one pot,
+    ///      and replaying the recorded exchanges in order from the ranking gives the same pots.
+    #[test]
+    fn a_large_association_is_spread_to_the_limit_its_size_sets_and_the_trades_replay() {
+        let mut layout: Vec<String> = (0..36).map(|i| format!("u{i}")).collect();
+        for slot in [0, 1, 2, 3, 10, 11, 12] {
+            layout[slot] = "E".to_string();
+        }
+        let refs: Vec<&str> = layout.iter().map(String::as_str).collect();
+        let (seeding, associations) = field(&refs);
+
+        let (relaxed, trades) = relax(&seeding, &associations, &four_pots());
+
+        for pot in relaxed.chunks(9) {
+            let held = pot.iter().filter(|c| associations[*c] == "E").count();
+            assert!(held <= 2, "{pot:?}");
+        }
+        let mut sorted = relaxed.clone();
+        sorted.sort();
+        let mut original = seeding.clone();
+        original.sort();
+        assert_eq!(sorted, original, "no club dropped or added");
+        // Replay: each exchange swaps the two clubs' places in the running order.
+        let mut replay = seeding.clone();
+        for trade in &trades {
+            let moved = replay
+                .iter()
+                .position(|c| *c == trade.moved_club_id)
+                .unwrap();
+            let exchanged = replay
+                .iter()
+                .position(|c| *c == trade.exchanged_club_id)
+                .unwrap();
+            assert_eq!(moved / 9, usize::from(trade.from_pot), "{trade:?}");
+            assert_eq!(exchanged / 9, usize::from(trade.to_pot), "{trade:?}");
+            replay.swap(moved, exchanged);
+        }
+        let as_pots = |order: &[String]| -> Vec<std::collections::BTreeSet<String>> {
+            order
+                .chunks(9)
+                .map(|p| p.iter().cloned().collect())
+                .collect()
+        };
+        assert_eq!(as_pots(&replay), as_pots(&relaxed));
+        assert!(trades.len() <= MAX_TRADES_IN_TOTAL);
     }
 
     /// Given pots that already admit a draw
@@ -307,35 +340,5 @@ mod tests {
 
         assert!(trades.is_empty());
         assert_eq!(relaxed, seeding);
-    }
-
-    /// Given pots that pass the counts but hold four clubs of one association in a single pot
-    /// When a refused draw asks for one more trade
-    /// Then the one nearest the pot boundary (the highest-ranked, as the pot trades upward) trades
-    ///      with the nearest club of another association in the neighbouring pot, as `relax`
-    ///      trades, and a field with nothing
-    ///      crowded (no pot holds three of one association) gets none.
-    #[test]
-    fn a_pot_with_four_of_one_association_sheds_one_when_the_draw_is_refused() {
-        let mut layout: Vec<String> = (0..36).map(|i| format!("u{i}")).collect();
-        for slot in [27, 28, 29, 30] {
-            layout[slot] = "E".to_string();
-        }
-        let refs: Vec<&str> = layout.iter().map(String::as_str).collect();
-        let (seeding, associations) = field(&refs);
-
-        let (traded, adjustment) = crowded_trade(&seeding, &associations, &four_pots())
-            .expect("four of one association in a pot is crowded");
-
-        assert_eq!(adjustment.moved_club_id, "c27");
-        assert_eq!((adjustment.from_pot, adjustment.to_pot), (3, 2));
-        assert_eq!(adjustment.exchanged_club_id, "c26");
-        assert_eq!(traded[27], "c26");
-        assert_eq!(traded[26], "c27");
-
-        let calm: Vec<String> = (0..36).map(|i| format!("u{}", i / 2)).collect();
-        let refs: Vec<&str> = calm.iter().map(String::as_str).collect();
-        let (seeding, associations) = field(&refs);
-        assert!(crowded_trade(&seeding, &associations, &four_pots()).is_none());
     }
 }

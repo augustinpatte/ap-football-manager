@@ -14,6 +14,7 @@ pub(crate) mod bracket;
 pub(crate) mod calendar;
 pub mod coefficient;
 pub mod draw;
+pub mod edition_check;
 pub(crate) mod exclusivity;
 pub(crate) mod flow;
 pub mod matchdays;
@@ -152,41 +153,18 @@ fn build_edition(
     // Rounds follow each other as the regulations date them, a rest window apart at least; the
     // generic cup gap (two weeks) would push every round past its published window.
     league.rules.knockout_round_gap_days = crate::calendar_booking::MIN_GAP_DAYS as u32;
-    // The pots are the ranking, unless the ranking leaves no possible draw: then the smallest
-    // trade across a pot boundary (recorded, never silent) makes one possible.
-    let (mut seeding, mut pot_adjustments) =
-        pots::relax(&field.seeding, &field.associations, &rules);
+    // The pots are the ranking, unless the ranking leaves no possible draw: then the cheapest layout
+    // that does (recorded exchanges, never silent) takes its place.
     let tag = format!("league-phase/draw/{}/{season}", league.id);
-    let (pots, graph) = match draw_relieving_crowded_pots(
-        &mut seeding,
-        &mut pot_adjustments,
-        field,
-        &rules,
-        (&tag, attempts),
-    ) {
-        Ok(drawn) => drawn,
-        Err(error) => {
-            league.participant_ids = seeding.clone();
-            return Err(fail(league, error.key(), attempts));
-        }
-    };
+    let (seeding, pots, pot_adjustments, plan) =
+        match draw_and_schedule(field, &rules, &tag, attempts) {
+            Ok(built) => built,
+            Err(key) => {
+                league.participant_ids = field.seeding.clone();
+                return Err(fail(league, key, attempts));
+            }
+        };
     league.participant_ids = seeding.clone();
-    let plan = match matchdays::schedule(
-        &graph,
-        seeding.len(),
-        rules.matches_per_club(),
-        field.salt,
-        &tag,
-    ) {
-        Ok(plan) => plan,
-        Err(_) => {
-            return Err(fail(
-                league,
-                "be.error.leaguePhase.schedule.noColouring",
-                attempts,
-            ));
-        }
-    };
     let calendar_year = start.year();
     let dates =
         match calendar::edition_dates(&rules.calendar, calendar_year, rules.matches_per_club()) {
@@ -206,49 +184,109 @@ fn build_edition(
         table: initial_table(&seeding, &field.coefficients),
         ..Default::default()
     });
+    // The edition is proved from its fixtures before it is kept: a graph that verified is not yet a
+    // calendar. A fault is a bug, never a field, so it is logged and the edition stays "not drawn".
+    if let Err(fault) = edition_check::verify_scheduled(league) {
+        log::error!(
+            "[league-phase] {} season {season} was built but failed its check: {fault:?}",
+            league.id
+        );
+        return Err(fail(
+            league,
+            "be.error.leaguePhase.schedule.unverified",
+            attempts,
+        ));
+    }
     Ok(())
 }
 
-/// The draw is tried on the pots as ranked (or as `relax` traded them). When the search is exhausted
-/// though the pots pass the counts, the most crowded pot sheds a club (recorded in `adjustments`, and
-/// `seeding` follows) and the draw is tried again, a few times at most: a competition is not lost to a
-/// pot with four clubs of one association (an FM24 Champions League of a whole season was).
-fn draw_relieving_crowded_pots(
-    seeding: &mut Vec<String>,
-    adjustments: &mut Vec<domain::league_phase::PotAdjustment>,
+/// Other pairings tried for an edition whose first pairings cannot be put on matchdays.
+///
+/// A valid draw is not yet a playable competition: the pairings are an `M`-regular graph and each
+/// matchday must be a perfect matching of it. Nearly every graph can be split that way and the
+/// scheduler almost never fails, but when it does, the draw is not accepted as the edition. The next
+/// pairings come from the next stream of the same draw (same pots, same rules), so the result is
+/// still deterministic for a seed.
+const MAX_SCHEDULE_VARIANTS: u32 = 8;
+/// Keeps each variant's streams apart from the retries of the daily renewal (`attempts` counts those).
+const VARIANT_STREAM_STRIDE: u32 = 1_000;
+
+/// What one edition's draw and schedule produced.
+type Built = (
+    Vec<String>,
+    Vec<Vec<String>>,
+    Vec<domain::league_phase::PotAdjustment>,
+    matchdays::MatchdayPlan,
+);
+
+/// Draws the field and puts the pairings on matchdays, trying other pairings (up to
+/// [`MAX_SCHEDULE_VARIANTS`]) when a draw cannot be scheduled. The error is the translation key of
+/// the last thing that went wrong.
+fn draw_and_schedule(
+    field: &Field,
+    rules: &domain::league_phase::LeaguePhaseRules,
+    tag: &str,
+    attempts: u32,
+) -> Result<Built, &'static str> {
+    draw_and_schedule_with(field, rules, (tag, attempts), |graph, clubs| {
+        matchdays::schedule(graph, clubs, rules.matches_per_club(), field.salt, tag)
+    })
+}
+
+/// [`draw_and_schedule`] with the scheduler as a parameter, so a scheduler that refuses a draw can
+/// be tested without hunting for a graph the real one cannot colour.
+fn draw_and_schedule_with(
+    field: &Field,
+    rules: &domain::league_phase::LeaguePhaseRules,
+    (tag, attempts): (&str, u32),
+    schedule: impl Fn(
+        &draw::LeagueGraph,
+        usize,
+    ) -> Result<matchdays::MatchdayPlan, matchdays::ScheduleError>,
+) -> Result<Built, &'static str> {
+    for variant in 0..MAX_SCHEDULE_VARIANTS {
+        let attempt = attempts.saturating_add(variant * VARIANT_STREAM_STRIDE);
+        let (seeding, pots, graph, adjustments) =
+            draw_from_ranking(field, rules, (tag, attempt)).map_err(|error| error.key())?;
+        if let Ok(plan) = schedule(&graph, seeding.len()) {
+            return Ok((seeding, pots, adjustments, plan));
+        }
+    }
+    Err("be.error.leaguePhase.schedule.noColouring")
+}
+
+/// What one edition's draw produced: the order of the clubs after the pots were laid out, the pots,
+/// the pairings, and the exchanges that moved clubs off their ranked pots.
+type Drawn = (
+    Vec<String>,
+    Vec<Vec<String>>,
+    draw::LeagueGraph,
+    Vec<domain::league_phase::PotAdjustment>,
+);
+
+/// Lays the ranked field out in pots and draws it: the pots as ranked when they can be drawn,
+/// otherwise the cheapest layout that can (see [`pots`]). The draw tries the fast local search and,
+/// when that finds nothing, the exact search (see [`draw`]), so an edition is refused only with a
+/// proof that no draw exists or after both searches spent their budgets, never from a local minimum.
+fn draw_from_ranking(
     field: &Field,
     rules: &domain::league_phase::LeaguePhaseRules,
     (tag, attempt): (&str, u32),
-) -> Result<(Vec<Vec<String>>, draw::LeagueGraph), draw::DrawError> {
-    let mut escalations = 0;
-    loop {
-        let pots: Vec<Vec<String>> = seeding
-            .chunks(rules.pot_size())
-            .map(<[String]>::to_vec)
-            .collect();
-        match draw::draw(&draw::DrawInput {
-            pots: &pots,
-            associations: &field.associations,
-            rules,
-            seed: field.salt,
-            tag,
-            attempt,
-        }) {
-            Ok(graph) => return Ok((pots, graph)),
-            Err(error) => {
-                let exhausted = matches!(error, draw::DrawError::SearchExhausted { .. });
-                let trade = (exhausted && escalations < pots::MAX_ESCALATING_TRADES)
-                    .then(|| pots::crowded_trade(seeding, &field.associations, rules))
-                    .flatten();
-                let Some((traded, adjustment)) = trade else {
-                    return Err(error);
-                };
-                *seeding = traded;
-                adjustments.push(adjustment);
-                escalations += 1;
-            }
-        }
-    }
+) -> Result<Drawn, draw::DrawError> {
+    let (seeding, pot_adjustments) = pots::relax(&field.seeding, &field.associations, rules);
+    let pots: Vec<Vec<String>> = seeding
+        .chunks(rules.pot_size())
+        .map(<[String]>::to_vec)
+        .collect();
+    let graph = draw::draw(&draw::DrawInput {
+        pots: &pots,
+        associations: &field.associations,
+        rules,
+        seed: field.salt,
+        tag,
+        attempt,
+    })?;
+    Ok((seeding, pots, graph, pot_adjustments))
 }
 
 /// The field of an edition from the world's clubs: seeded by reputation (strongest first, the id
@@ -529,7 +567,11 @@ pub fn rules_of(league: &League) -> Option<&LeaguePhaseRules> {
 }
 
 #[cfg(test)]
+mod draw_corpus_tests;
+#[cfg(test)]
 mod draw_stress_tests;
+#[cfg(test)]
+mod edition_check_tests;
 #[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]

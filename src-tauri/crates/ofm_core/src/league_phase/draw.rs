@@ -13,6 +13,8 @@
 //! oriented either way and the balance is exact by construction. The trails are returned so the
 //! calendar step can flip whole trails to tidy a club's home/away sequence.
 
+mod exact;
+
 use domain::league_phase::{HomeAwayRule, LeaguePhaseRules};
 use rand::seq::SliceRandom;
 use rand::{Rng, RngExt};
@@ -38,6 +40,10 @@ pub enum Infeasibility {
         members: usize,
         room: usize,
     },
+    /// The complete search closed its whole tree without a draw: no draw exists for these pots,
+    /// proved by exhaustion rather than by a counting argument. The club is the first the search
+    /// was unable to satisfy, a place to start reading, not the only club at fault.
+    NoDrawExists { nodes: u64 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +65,8 @@ pub enum DrawError {
         club_id: String,
         reason: Infeasibility,
     },
-    /// The search found no draw inside its budget. Not proof of impossibility, but no draw.
+    /// Neither the local search nor the exact fallback found a draw inside their budgets. Not proof
+    /// of impossibility (that is [`Infeasibility::NoDrawExists`]), but no draw.
     SearchExhausted {
         restarts: u32,
         nodes: u64,
@@ -90,12 +97,22 @@ pub struct Trail {
     pub edges: Vec<(usize, bool)>,
 }
 
+/// Which search produced a draw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrawMethod {
+    /// The local-search repair: cheap, and what almost every field is drawn with.
+    LocalSearch,
+    /// The complete constraint search, run only when the local search found nothing.
+    ExactSearch,
+}
+
 #[derive(Debug, Clone)]
 pub struct LeagueGraph {
     pub edges: Vec<DrawnEdge>,
     pub trails: Vec<Trail>,
     pub restarts: u32,
     pub nodes: u64,
+    pub method: DrawMethod,
 }
 
 impl LeagueGraph {
@@ -558,29 +575,94 @@ fn try_draw(field: &Field, input: &DrawInput, restart: u32) -> (Option<Vec<Drawn
 /// orientation trails that give each club its home/away balance. The result is verified against
 /// every constraint before it is returned.
 pub fn draw(input: &DrawInput) -> Result<LeagueGraph, DrawError> {
+    draw_with(input, DrawStrategy::LocalSearchThenExact)
+}
+
+/// Which searches a draw may use. Production always uses [`DrawStrategy::LocalSearchThenExact`]; the
+/// others exist so the two searches can be measured and checked independently of each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrawStrategy {
+    /// The fast local search, and only when it finds nothing the exact search.
+    LocalSearchThenExact,
+    /// The local search alone: what every draw used before the exact search existed.
+    LocalSearchOnly,
+    /// The exact search alone.
+    ExactOnly,
+}
+
+pub fn draw_with(input: &DrawInput, strategy: DrawStrategy) -> Result<LeagueGraph, DrawError> {
     let field = field_of(input)?;
     check_feasible(&field, input)?;
     let (mut restarts, mut nodes) = (0, 0);
-    while restarts < MAX_RESTARTS {
+    while restarts < MAX_RESTARTS && strategy != DrawStrategy::ExactOnly {
         let (solved, steps) = try_draw(&field, input, restarts);
         nodes += steps;
         if let Some(edges) = solved {
-            let trails = trails_of(&edges, &field, input.rules.home_away);
-            let graph = LeagueGraph {
+            return finish(
                 edges,
-                trails,
-                restarts,
-                nodes,
-            };
-            if let Err(reason) = verify(&graph, input) {
-                debug_assert!(false, "the draw broke its own rules: {reason}");
-                return Err(DrawError::SearchExhausted { restarts, nodes });
-            }
-            return Ok(graph);
+                &field,
+                input,
+                (restarts, nodes),
+                DrawMethod::LocalSearch,
+            );
         }
         restarts += 1;
     }
-    Err(DrawError::SearchExhausted { restarts, nodes })
+    if strategy == DrawStrategy::LocalSearchOnly {
+        return Err(DrawError::SearchExhausted { restarts, nodes });
+    }
+    // The local search is out of budget, which says nothing about the field. The exact search
+    // either finds a draw, proves there is none, or runs out of its own (separate) budget.
+    let stream = input.attempt.to_string();
+    match exact::solve(&field, input.rules, input.seed, input.tag, &stream) {
+        exact::Exact::Drawn {
+            edges,
+            nodes: exact_nodes,
+        } => finish(
+            edges,
+            &field,
+            input,
+            (restarts, nodes + exact_nodes),
+            DrawMethod::ExactSearch,
+        ),
+        exact::Exact::Impossible { nodes: exact_nodes } => Err(DrawError::Infeasible {
+            club_id: input
+                .pots
+                .iter()
+                .flatten()
+                .next()
+                .cloned()
+                .unwrap_or_default(),
+            reason: Infeasibility::NoDrawExists { nodes: exact_nodes },
+        }),
+        exact::Exact::Unsolved { nodes: exact_nodes } => Err(DrawError::SearchExhausted {
+            restarts,
+            nodes: nodes + exact_nodes,
+        }),
+    }
+}
+
+/// Orients and verifies a found draw. A draw that fails its own verification is never returned.
+fn finish(
+    edges: Vec<DrawnEdge>,
+    field: &Field,
+    input: &DrawInput,
+    (restarts, nodes): (u32, u64),
+    method: DrawMethod,
+) -> Result<LeagueGraph, DrawError> {
+    let trails = trails_of(&edges, field, input.rules.home_away);
+    let graph = LeagueGraph {
+        edges,
+        trails,
+        restarts,
+        nodes,
+        method,
+    };
+    if let Err(reason) = verify(&graph, input) {
+        debug_assert!(false, "the draw broke its own rules: {reason}");
+        return Err(DrawError::SearchExhausted { restarts, nodes });
+    }
+    Ok(graph)
 }
 
 /// Checks a drawn graph against every constraint of the rules, independently of the search that

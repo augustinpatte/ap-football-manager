@@ -499,19 +499,36 @@ fn is_zero(value: &u32) -> bool {
     *value == 0
 }
 
-/// One swap of two clubs between adjacent pots, recorded so the departure from the strict
+/// One exchange of two clubs between two pots, recorded so the departure from the strict
 /// ranking is visible and checkable, never silent.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PotAdjustment {
-    /// The club recorded as leaving `from_pot` for `to_pot`. The pot relaxation records the higher-pot
-    /// club of an exchange between neighbouring pots (so it moves down); the escalation after an
-    /// exhausted search records the club of the most crowded association, in either direction.
+    /// The club recorded as leaving `from_pot` for `to_pot`. A layout that moves clubs among three
+    /// or more pots is recorded as a sequence of exchanges between two pots, replayed in order.
     pub moved_club_id: String,
     /// The club of another association that took its place in `from_pot`.
     pub exchanged_club_id: String,
     /// Zero-based pot the moved club left.
     pub from_pot: u8,
     pub to_pot: u8,
+    /// Rank places the two clubs of the exchange moved in all: each sits that far from the pot it
+    /// went to. Zero for an adjustment recorded before this was kept.
+    #[serde(default)]
+    pub rank_displacement: u16,
+    /// Why the exchange was made. `Unrecorded` for an adjustment saved before this was kept.
+    #[serde(default)]
+    pub reason: PotAdjustmentReason,
+}
+
+/// Why two clubs traded pots.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub enum PotAdjustmentReason {
+    #[default]
+    Unrecorded,
+    /// The ranking put more clubs of one association in a pot than any draw can carry: its clubs
+    /// would need more opponents from the pot's other clubs than the pot's association limits
+    /// allow. The layout is the cheapest that removes every such pot.
+    AssociationLoad,
 }
 
 impl LeaguePhaseState {
@@ -683,6 +700,8 @@ mod tests {
                 exchanged_club_id: "b".into(),
                 from_pot: 0,
                 to_pot: 1,
+                rank_displacement: 6,
+                reason: PotAdjustmentReason::AssociationLoad,
             }],
             missed_editions: vec![MissedEdition {
                 season: 2030,
@@ -813,5 +832,19 @@ mod tests {
             Some(KnockoutStage::RoundOf16)
         );
         assert_eq!(KnockoutStage::Final.next(), None);
+    }
+
+    /// Given a pot adjustment saved before the rank displacement and reason were kept
+    /// When the save is read
+    /// Then it loads, with the displacement unknown (zero) and the reason `Unrecorded`, never a
+    ///      guessed reason.
+    #[test]
+    fn a_pot_adjustment_saved_before_its_reason_was_kept_still_loads() {
+        let old = r#"{"moved_club_id":"a","exchanged_club_id":"b","from_pot":0,"to_pot":1}"#;
+
+        let adjustment: PotAdjustment = serde_json::from_str(old).unwrap();
+
+        assert_eq!(adjustment.rank_displacement, 0);
+        assert_eq!(adjustment.reason, PotAdjustmentReason::Unrecorded);
     }
 }

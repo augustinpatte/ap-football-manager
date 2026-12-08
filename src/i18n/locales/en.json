@@ -3780,7 +3780,8 @@
           "missingWindow": "The match calendar is missing the dates of a knockout round."
         },
         "schedule": {
-          "noColouring": "The draw could not be spread over the matchdays."
+          "noColouring": "The draw could not be spread over the matchdays.",
+          "unverified": "The drawn competition failed its final check and was not kept."
         },
         "rules": {
           "potCountMustDivideField": "The number of pots must divide the 36 clubs evenly.",

@@ -3780,7 +3780,8 @@
           "missingWindow": "Al calendario le faltan las fechas de una ronda eliminatoria."
         },
         "schedule": {
-          "noColouring": "El sorteo no se pudo repartir en las jornadas."
+          "noColouring": "El sorteo no se pudo repartir en las jornadas.",
+          "unverified": "La competición sorteada no superó su comprobación final y no se conservó."
         },
         "rules": {
           "potCountMustDivideField": "El número de bombos debe dividir exactamente los 36 clubes.",

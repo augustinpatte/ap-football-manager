@@ -947,17 +947,27 @@ impl SeasonObserver for Probe {
                         now_state.6,
                     ),
                 );
-                if now_state.5.is_some() && now_state.6 <= 1 {
-                    // The field the draw refused, so the refusal can be replayed offline.
+                // The first sighting of each refused edition: the retry loop reports the same refusal
+                // daily, and the first draw attempt's field is the one worth replaying.
+                let first_sighting = self
+                    .euro_seen
+                    .get(&competition.id)
+                    .is_none_or(|before| before.5.is_none() || before.4 != now_state.4);
+                if now_state.5.is_some() && first_sighting {
+                    // The field the draw refused, so the refusal can be replayed offline. The
+                    // coefficients are what seeds the pots, so they are part of the field.
+                    let coefficients =
+                        ofm_core::league_phase::coefficient::european_coefficients(game);
                     let rows: Vec<String> = competition
                         .participant_ids
                         .iter()
                         .map(|id| {
                             let team = game.teams.iter().find(|t| &t.id == id);
                             format!(
-                                "{id}\t{}\t{}",
+                                "{id}\t{}\t{}\t{}",
                                 team.map_or("?", |t| t.football_nation.as_str()),
-                                team.map_or(0, |t| t.reputation)
+                                team.map_or(0, |t| t.reputation),
+                                coefficients.get(id).copied().unwrap_or(0)
                             )
                         })
                         .collect();

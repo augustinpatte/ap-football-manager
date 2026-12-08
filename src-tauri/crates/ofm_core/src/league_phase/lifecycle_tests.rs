@@ -533,9 +533,9 @@ const REFUSED_2027_FIELD: [(&str, &str, u32); 36] = [
 /// Given the field a real career's Champions League draw refused (`searchExhausted`: no draw was
 ///       found from any of the search's restarts, in any of 93 daily retries from other streams)
 /// When the edition is built
-/// Then the crowded pot (four Italian clubs among nine) sheds one, the trade is recorded, and the
-///      league phase is drawn: 144 fixtures and the stage scheduled. If a
-///      better search ever draws this field with no trade, the second assertion is the one to relax.
+/// Then the pots are laid out within the limit the Italian clubs' number sets (four in one pot was
+///      one too many), by one recorded exchange, and the league phase is drawn: 144 fixtures and
+///      the stage scheduled.
 #[test]
 fn a_field_the_search_could_not_draw_is_drawn_after_one_recorded_trade() {
     let teams: Vec<Team> = REFUSED_2027_FIELD
@@ -576,15 +576,20 @@ fn a_field_the_search_could_not_draw_is_drawn_after_one_recorded_trade() {
     let state = league.league_phase.as_ref().unwrap();
     assert_eq!(state.stage, CompetitionStage::LeaguePhaseScheduled);
     assert_eq!(state.draw_error, None);
-    let trades: Vec<(&str, u8, u8)> = state
-        .pot_adjustments
-        .iter()
-        .map(|t| (t.moved_club_id.as_str(), t.from_pot, t.to_pot))
-        .collect();
     assert_eq!(
-        trades,
-        [("fm-c-675", 3, 2)],
-        "the Italian club nearest the boundary of the pot that held four moves up a pot"
+        state.pot_adjustments.len(),
+        1,
+        "{:?}",
+        state.pot_adjustments
+    );
+    let trade = &state.pot_adjustments[0];
+    assert_eq!(
+        trade.reason,
+        domain::league_phase::PotAdjustmentReason::AssociationLoad
+    );
+    assert!(
+        trade.rank_displacement > 0 && trade.rank_displacement <= 10,
+        "{trade:?}"
     );
 }
 

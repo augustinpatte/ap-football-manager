@@ -3780,7 +3780,8 @@
           "missingWindow": "Maç takviminde bir eleme turunun tarihleri eksik."
         },
         "schedule": {
-          "noColouring": "Kura haftalara dağıtılamadı."
+          "noColouring": "Kura haftalara dağıtılamadı.",
+          "unverified": "Kurası çekilen müsabaka son kontrolden geçemedi ve saklanmadı."
         },
         "rules": {
           "potCountMustDivideField": "Torba sayısı 36 kulübü tam olarak bölmelidir.",

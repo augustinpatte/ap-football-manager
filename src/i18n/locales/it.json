@@ -3780,7 +3780,8 @@
           "missingWindow": "Al calendario mancano le date di un turno a eliminazione diretta."
         },
         "schedule": {
-          "noColouring": "Il sorteggio non ha potuto essere distribuito sulle giornate."
+          "noColouring": "Il sorteggio non ha potuto essere distribuito sulle giornate.",
+          "unverified": "La competizione sorteggiata non ha superato il controllo finale e non è stata conservata."
         },
         "rules": {
           "potCountMustDivideField": "Il numero di fasce deve dividere esattamente i 36 club.",

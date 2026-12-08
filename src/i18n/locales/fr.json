@@ -3780,7 +3780,8 @@
           "missingWindow": "Il manque au calendrier les dates d'un tour à élimination directe."
         },
         "schedule": {
-          "noColouring": "Le tirage n'a pas pu être réparti sur les journées."
+          "noColouring": "Le tirage n'a pas pu être réparti sur les journées.",
+          "unverified": "La compétition tirée au sort n'a pas passé son contrôle final et n'a pas été conservée."
         },
         "rules": {
           "potCountMustDivideField": "Le nombre de chapeaux doit diviser exactement les 36 clubs.",

@@ -3780,7 +3780,8 @@
           "missingWindow": "Im Spielplan fehlen die Termine einer K.-o.-Runde."
         },
         "schedule": {
-          "noColouring": "Die Auslosung konnte nicht auf die Spieltage verteilt werden."
+          "noColouring": "Die Auslosung konnte nicht auf die Spieltage verteilt werden.",
+          "unverified": "Der ausgeloste Wettbewerb hat die Abschlussprüfung nicht bestanden und wurde nicht übernommen."
         },
         "rules": {
           "potCountMustDivideField": "Die Zahl der Lostöpfe muss die 36 Klubs ohne Rest teilen.",
