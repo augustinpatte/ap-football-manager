@@ -112,6 +112,11 @@ pub struct MatchReport {
     pub home_penalties: Option<u8>,
     #[serde(default)]
     pub away_penalties: Option<u8>,
+    /// Whether extra time was played: the match kicked off a second time. Read from the event
+    /// structure, so stoppage time that runs past a round number is never mistaken for it. Reports
+    /// stored before this field read `false`; `CompactMatchReport` says "unknown" for those.
+    #[serde(default)]
+    pub extra_time_played: bool,
 }
 
 impl MatchReport {
@@ -151,6 +156,11 @@ impl MatchReport {
         // Tracks (event_type, side) so a set piece earned by one team doesn't
         // accidentally attribute a goal scored by the other.
         let mut last_set_piece: Option<(EventType, Side)> = None;
+        let extra_time_played = events
+            .iter()
+            .filter(|event| event.event_type == EventType::KickOff)
+            .count()
+            > 1;
 
         for event in &events {
             let stats = match event.side {
@@ -366,6 +376,7 @@ impl MatchReport {
             total_minutes,
             home_penalties: None,
             away_penalties: None,
+            extra_time_played,
         }
     }
 }
@@ -453,6 +464,23 @@ mod tests {
         );
         // In-match penalties still count.
         assert_eq!(report.goals[1].goal_source, GoalSource::Penalty);
+    }
+
+    /// Given a match whose events kick off a second time (extra time starts with its own kick-off)
+    /// When the report is built
+    /// Then it records that extra time was played, whatever the clock says; and a regulation match
+    ///   whose stoppage time ran to 99 minutes does not.
+    #[test]
+    fn extra_time_is_recorded_from_the_structure_not_the_clock() {
+        let kick_off = |minute| event(minute, EventType::KickOff, Side::Home, "");
+        let regulation = MatchReport::from_events(vec![kick_off(0)], 50, 50, 99);
+        let extra_time = MatchReport::from_events(vec![kick_off(0), kick_off(94)], 50, 50, 124);
+
+        assert!(
+            !regulation.extra_time_played,
+            "99 minutes is only stoppage time"
+        );
+        assert!(extra_time.extra_time_played);
     }
 
     /// Given one event of every kind that is a shot, among them a missed penalty

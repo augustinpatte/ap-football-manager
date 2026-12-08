@@ -805,6 +805,8 @@ export interface CompactTeamMatchStatsData {
 
 export interface CompactMatchReportData {
   total_minutes: number;
+  /** Whether the engine recorded extra time; absent or null for a report saved before it did. */
+  extra_time_played?: boolean | null;
   home_stats: CompactTeamMatchStatsData;
   away_stats: CompactTeamMatchStatsData;
   events: CompactMatchEventData[];

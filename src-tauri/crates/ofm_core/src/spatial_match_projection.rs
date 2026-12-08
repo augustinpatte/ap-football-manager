@@ -245,6 +245,8 @@ pub fn project(
             total_minutes: total_minutes(input),
             home_penalties,
             away_penalties,
+            // Extra time precedes every non-regulation ending, as `total_minutes` already assumes.
+            extra_time_played: !matches!(input.end_status, SpatialEndStatus::RegulationComplete),
         },
         limitations: projected_events.limitations,
     })

@@ -160,9 +160,12 @@ function finishedGame(result: unknown): Record<string, unknown> {
 /** The numbers beside a statistic's label, home first, as the player reads them. */
 function statRow(label: string): string[] {
   const row = screen.getByRole("group", { name: label });
-  return Array.from(row.querySelectorAll("[data-stat-value]")).map((node) =>
-    (node.textContent ?? "").trim(),
-  );
+  return Array.from(row.querySelectorAll("[data-stat-value]")).map((node) => {
+    // The team name a screen reader is given is not part of what the player sees.
+    const copy = node.cloneNode(true) as Element;
+    for (const hidden of Array.from(copy.querySelectorAll(".sr-only"))) hidden.remove();
+    return (copy.textContent ?? "").trim();
+  });
 }
 
 describe("the post-match report of a managed match", () => {

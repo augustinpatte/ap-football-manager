@@ -154,6 +154,7 @@ mod tests {
             total_minutes: 90,
             home_penalties: None,
             away_penalties: None,
+            extra_time_played: false,
         }
     }
 

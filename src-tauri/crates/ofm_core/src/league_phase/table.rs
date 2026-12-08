@@ -257,6 +257,7 @@ mod tests {
         };
         fixture.result.as_mut().unwrap().report = Some(CompactMatchReport {
             total_minutes: 90,
+            extra_time_played: Some(false),
             home_stats: stats.clone(),
             away_stats: stats,
             player_ratings: Default::default(),

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import contract from "./historyProvenance.contract.json";
 import { factualRecords, isFactualRecord } from "./historyProvenance";
+import type { RecordOrigin } from "../store/types";
 
 describe("isFactualRecord", () => {
   /**
@@ -23,5 +25,21 @@ describe("isFactualRecord", () => {
       { season: 3, origin: "Generated" as const },
     ];
     expect(factualRecords(rows).map((r) => r.season)).toEqual([2, 3]);
+  });
+});
+
+describe("the policy and the Rust rule", () => {
+  /**
+   * Given the contract file the Rust RecordOrigin rule is also tested against
+   * When each listed origin is asked
+   * Then the frontend answers as the contract says, so the two cannot drift apart silently.
+   */
+  it("answers as the shared contract says for every origin", () => {
+    for (const origin of contract.presentedAsFact) {
+      expect(isFactualRecord({ origin: origin as RecordOrigin })).toBe(true);
+    }
+    for (const origin of contract.notPresentedAsFact) {
+      expect(isFactualRecord({ origin: origin as RecordOrigin })).toBe(false);
+    }
   });
 });

@@ -23,6 +23,7 @@
   ],
   "report": {
     "total_minutes": 90,
+    "extra_time_played": false,
     "home_stats": {
       "possession_pct": 47,
       "shots": 11,

@@ -455,6 +455,11 @@ pub struct GoalEvent {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CompactMatchReport {
     pub total_minutes: u8,
+    /// Whether the match went to extra time, as the engine recorded it. `None` for a report saved
+    /// before the engine said so: unknown, never guessed from the clock (see
+    /// [`Self::went_to_extra_time`]).
+    #[serde(default)]
+    pub extra_time_played: Option<bool>,
     pub home_stats: CompactTeamMatchStats,
     pub away_stats: CompactTeamMatchStats,
     pub events: Vec<CompactMatchEvent>,
@@ -464,6 +469,20 @@ pub struct CompactMatchReport {
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub player_ratings: std::collections::BTreeMap<String, f32>,
 }
+
+impl CompactMatchReport {
+    /// Whether extra time was played. The recorded flag decides; a report saved before it existed
+    /// has none, and only the one thing the clock can prove is read from it: extra time adds 30
+    /// minutes to a match that has already run at least 90, so a clock of 120 or more cannot be
+    /// stoppage time. A shorter legacy clock says nothing, and is read as no extra time.
+    pub fn went_to_extra_time(&self) -> bool {
+        self.extra_time_played
+            .unwrap_or(self.total_minutes >= EXTRA_TIME_MINIMUM_CLOCK)
+    }
+}
+
+/// The shortest clock a match can show after extra time (90 minutes plus two 15-minute periods).
+const EXTRA_TIME_MINIMUM_CLOCK: u8 = 120;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CompactTeamMatchStats {

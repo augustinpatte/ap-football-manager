@@ -42,6 +42,47 @@ mod tests {
         assert!(!RecordOrigin::Unverified.presents_as_fact());
     }
 
+    /// Given the shared contract file the frontend policy is also tested against
+    /// When every origin of the enum is asked whether it presents as fact
+    /// Then the answer is the contract's, so the Rust rule and the TypeScript mirror cannot drift
+    ///      apart silently, and a new origin must be classified in the contract.
+    #[test]
+    fn the_rule_matches_the_contract_the_frontend_policy_is_tested_against() {
+        let contract: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../src/lib/historyProvenance.contract.json"
+        ))
+        .unwrap();
+        let names = |key: &str| -> Vec<String> {
+            contract[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap().to_string())
+                .collect()
+        };
+        let (shown, hidden) = (names("presentedAsFact"), names("notPresentedAsFact"));
+        for origin in [
+            RecordOrigin::Unverified,
+            RecordOrigin::Recorded,
+            RecordOrigin::Generated,
+            RecordOrigin::Invented,
+        ] {
+            let name = format!("{origin:?}");
+            let listed = [shown.contains(&name), hidden.contains(&name)];
+            assert_eq!(
+                listed.iter().filter(|l| **l).count(),
+                1,
+                "{name} is classified once"
+            );
+            assert_eq!(origin.presents_as_fact(), listed[0], "{name}");
+        }
+        assert_eq!(
+            shown.len() + hidden.len(),
+            4,
+            "the contract lists exactly the enum's origins"
+        );
+    }
+
     /// Given a record serialised before origins existed,
     /// When it is read,
     /// Then its origin is Unverified, never silently Recorded.

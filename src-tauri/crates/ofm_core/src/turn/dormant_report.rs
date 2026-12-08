@@ -205,6 +205,7 @@ pub(super) fn lightweight_report(
         total_minutes: FULL_MATCH_MINUTES,
         home_penalties: None,
         away_penalties: None,
+        extra_time_played: false,
     };
     for (side, eleven, goals) in [
         (Side::Home, home, home_goals),

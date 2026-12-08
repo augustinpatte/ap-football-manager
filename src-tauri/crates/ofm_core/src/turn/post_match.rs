@@ -56,6 +56,7 @@ fn compact_match_report(report: &engine::MatchReport, keep_ratings: bool) -> Com
 
     CompactMatchReport {
         total_minutes: report.total_minutes,
+        extra_time_played: Some(report.extra_time_played),
         home_stats: compact_team_stats(&report.home_stats, home_possession_pct),
         away_stats: compact_team_stats(&report.away_stats, away_possession_pct),
         events,
@@ -925,6 +926,7 @@ mod tests {
             total_minutes: 90,
             home_penalties: None,
             away_penalties: None,
+            extra_time_played: false,
         }
     }
 

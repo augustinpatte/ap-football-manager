@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { GameStateData } from "../../store/gameStore";
@@ -15,6 +15,7 @@ import { Badge, TeamLogo, ThemeToggle } from "../ui";
 import { QuickStat, renderScorers, PlayerRatingsPanel } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
 import { resolveMatchStatistics } from "./postMatchStats";
+import { wentToExtraTime } from "./extraTime";
 import { eventsFromStoredResult, PLAYED_OUT_PHASES } from "./finalResult";
 import type { FixtureData } from "../../store/gameStore";
 import {
@@ -113,6 +114,10 @@ export default function PostMatchScreen({
   onWatchReplay,
 }: PostMatchScreenProps) {
   const { t } = useTranslation();
+  // Per instance, so two reports on one page (a reopened one beside a fresh one) never share ids.
+  const reportId = useId();
+  const scorersHeadingId = `${reportId}-scorers`;
+  const substitutionsHeadingId = `${reportId}-substitutions`;
   const teamTalkOptions = getTeamTalkOptions(t);
   const [activeTab, setActiveTab] = useState<PostMatchTab>(
     !isSpectator && userSide ? "teamTalk" : "matchReport",
@@ -154,8 +159,9 @@ export default function PostMatchScreen({
   const shootout = snapshot.penalty_shootout ?? storedShootout;
   const userPens = userSide === "Home" ? shootout?.home_scored : shootout?.away_scored;
   const oppPens = userSide === "Home" ? shootout?.away_scored : shootout?.home_scored;
-  // The report's clock runs past 90 only when extra time was played.
-  const afterExtraTime = (storedResult?.report?.total_minutes ?? 0) > 100;
+  // The report records whether extra time was played; a clock threshold would read long stoppage
+  // time as extra time.
+  const afterExtraTime = wentToExtraTime(storedResult?.report);
 
   const resultType =
     userScore > oppScore
@@ -595,11 +601,11 @@ export default function PostMatchScreen({
           >
             {/* Scorers */}
             <section
-              aria-labelledby="post-match-scorers"
+              aria-labelledby={scorersHeadingId}
               className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300"
             >
               <h3
-                id="post-match-scorers"
+                id={scorersHeadingId}
                 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3"
               >
                 {t("match.scorers")}
@@ -633,24 +639,44 @@ export default function PostMatchScreen({
                   unavailableLabel={t("match.possessionUnavailable")}
                 />
               </div>
-              <QuickStat label={t("match.shots")} home={stats.home.shots} away={stats.away.shots} />
               <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
+                label={t("match.shots")}
+                home={stats.home.shots}
+                away={stats.away.shots}
+              />
+              <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
                 label={t("match.shotsOnTarget")}
                 home={stats.home.shotsOnTarget}
                 away={stats.away.shotsOnTarget}
               />
-              <QuickStat label={t("match.fouls")} home={stats.home.fouls} away={stats.away.fouls} />
               <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
+                label={t("match.fouls")}
+                home={stats.home.fouls}
+                away={stats.away.fouls}
+              />
+              <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
                 label={t("match.corners")}
                 home={stats.home.corners}
                 away={stats.away.corners}
               />
               <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
                 label={t("match.yellowCards")}
                 home={stats.home.yellowCards}
                 away={stats.away.yellowCards}
               />
               <QuickStat
+                homeName={snapshot.home_team.name}
+                awayName={snapshot.away_team.name}
                 label={t("match.redCards")}
                 home={stats.home.redCards}
                 away={stats.away.redCards}
@@ -692,11 +718,11 @@ export default function PostMatchScreen({
             {/* Substitutions */}
             {snapshot.substitutions.length > 0 && (
               <section
-                aria-labelledby="post-match-substitutions"
+                aria-labelledby={substitutionsHeadingId}
                 className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 transition-colors duration-300"
               >
                 <h3
-                  id="post-match-substitutions"
+                  id={substitutionsHeadingId}
                   className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3"
                 >
                   {t("match.substitutions")}

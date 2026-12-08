@@ -69,7 +69,20 @@ function renderScreen(props: Partial<Parameters<typeof PostMatchScreen>[0]> = {}
   fireEvent.click(screen.getByRole("tab", { name: /match\.matchReport/ }));
 }
 
+/** What a sighted reader sees: the figure, without the team name a screen reader is also given. */
+const visibleText = (node: Element) => {
+  const copy = node.cloneNode(true) as Element;
+  for (const hidden of Array.from(copy.querySelectorAll(".sr-only"))) hidden.remove();
+  return copy.textContent;
+};
+
 const row = (label: string) =>
+  Array.from(screen.getByRole("group", { name: label }).querySelectorAll("[data-stat-value]")).map(
+    visibleText,
+  );
+
+/** What a screen reader is given for each figure of a row: the team, then the figure. */
+const spokenRow = (label: string) =>
   Array.from(screen.getByRole("group", { name: label }).querySelectorAll("[data-stat-value]")).map(
     (n) => n.textContent,
   );
@@ -132,8 +145,8 @@ describe("PostMatchScreen statistics", () => {
    */
   it("never shows zero for a figure nobody recorded", () => {
     renderScreen({ snapshot: { ...makeSnapshot(), phase: "PreKickOff", events: [] } });
-    expect(row("match.shots")).toEqual(["–match.statNotRecorded", "–match.statNotRecorded"]);
-    expect(row("match.corners")).toEqual(["–match.statNotRecorded", "–match.statNotRecorded"]);
+    expect(row("match.shots")).toEqual(["–", "–"]);
+    expect(row("match.corners")).toEqual(["–", "–"]);
     // Said in words for a screen reader, not by a dash or a tooltip alone.
     expect(screen.getAllByText("match.statNotRecorded").length).toBeGreaterThan(0);
   });
@@ -167,6 +180,43 @@ describe("PostMatchScreen statistics", () => {
     expect(screen.getByText("match.afterExtraTime")).toBeInTheDocument();
     expect(screen.queryByText("match.fullTime")).not.toBeInTheDocument();
     expect(screen.getByText("match.victory")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a finished match opened on the post-match page
+   * When a statistic's group is read the way a screen reader reads it
+   * Then each figure is announced with the team it belongs to, not as two bare numbers.
+   */
+  it("names the home and away team in each statistic for a screen reader", () => {
+    renderScreen({ snapshot: { ...makeSnapshot(), phase: "PreKickOff", events: [] } });
+    const [home, away] = spokenRow("match.shots");
+    expect(home).toMatch(/^Alpha FC: /);
+    expect(away).toMatch(/^Beta FC: /);
+  });
+
+  /**
+   * Given a regulation match whose clock ran to 104 minutes of stoppage time, and whose report
+   *       recorded that extra time was not played
+   * When the post-match page renders
+   * Then it reads "full time": a long clock is not extra time.
+   */
+  it("does not call long stoppage time extra time", () => {
+    const storedResult = {
+      home_goals: 1,
+      away_goals: 0,
+      home_scorers: [],
+      away_scorers: [],
+      report: {
+        total_minutes: 104,
+        extra_time_played: false,
+        home_stats: stats({ shots: 9 }),
+        away_stats: stats({ shots: 6 }),
+        events: [],
+      },
+    } as unknown as Stored;
+    renderScreen({ storedResult, snapshot: { ...makeSnapshot(), home_score: 1, away_score: 0 } });
+    expect(screen.queryByText("match.afterExtraTime")).not.toBeInTheDocument();
+    expect(screen.getByText("match.fullTime")).toBeInTheDocument();
   });
 
   /**

@@ -369,6 +369,7 @@ fn extra_time_in_the_second_leg_is_recorded() {
     // 1-0 to the seeded host after 120 minutes.
     let report = domain::league::CompactMatchReport {
         total_minutes: 120,
+        extra_time_played: Some(true),
         home_stats: domain::league::CompactTeamMatchStats {
             possession_pct: 50,
             shots: 0,
@@ -402,6 +403,74 @@ fn extra_time_in_the_second_leg_is_recorded() {
     let resolution = playoff(&league, 2).resolution.unwrap();
     assert_eq!(resolution.decision, TieDecision::ExtraTime);
     assert_eq!(resolution.winner_id, tie.seeded_team_id);
+}
+
+/// How a second leg won 1-0 by the seeded host is recorded when its report says `extra_time_played`
+/// and has a clock of `total_minutes`.
+fn decision_of_second_leg(total_minutes: u8, extra_time_played: Option<bool>) -> TieDecision {
+    let mut league = at_the_playoffs(8);
+    let tie = playoff(&league, 2);
+    let first = fixture_index(&league, &tie.fixture_ids[0]);
+    let second = fixture_index(&league, &tie.fixture_ids[1]);
+    play(&mut league, first, Some((0, 0)));
+    let side = domain::league::CompactTeamMatchStats {
+        possession_pct: 50,
+        shots: 0,
+        shots_on_target: 0,
+        fouls: 0,
+        corners: 0,
+        yellow_cards: 0,
+        red_cards: 0,
+    };
+    let fixture = &mut league.fixtures[second];
+    fixture.status = FixtureStatus::Completed;
+    fixture.result = Some(MatchResult {
+        home_goals: 1,
+        report: Some(domain::league::CompactMatchReport {
+            total_minutes,
+            extra_time_played,
+            home_stats: side.clone(),
+            away_stats: side,
+            events: Vec::new(),
+            player_ratings: Default::default(),
+        }),
+        ..Default::default()
+    });
+    settle(&mut league);
+    playoff(&league, 2).resolution.unwrap().decision
+}
+
+/// Given a second leg won in 97 minutes of regulation (long stoppage time) whose report says no
+///       extra time was played
+/// When the tie is resolved
+/// Then it is decided on aggregate: 97 minutes on the clock is not extra time.
+#[test]
+fn long_stoppage_time_is_not_extra_time() {
+    assert_eq!(
+        decision_of_second_leg(97, Some(false)),
+        TieDecision::Aggregate
+    );
+}
+
+/// Given a second leg whose report says extra time was played
+/// When the tie is resolved
+/// Then the recorded flag decides, whatever the clock shows.
+#[test]
+fn a_recorded_extra_time_is_extra_time() {
+    assert_eq!(
+        decision_of_second_leg(121, Some(true)),
+        TieDecision::ExtraTime
+    );
+}
+
+/// Given a second leg saved before reports said whether extra time was played
+/// When the tie is resolved
+/// Then only a clock no regulation match can reach (120 or more) reads as extra time, and a
+///      shorter one is not claimed to be.
+#[test]
+fn a_legacy_report_claims_extra_time_only_when_the_clock_proves_it() {
+    assert_eq!(decision_of_second_leg(124, None), TieDecision::ExtraTime);
+    assert_eq!(decision_of_second_leg(97, None), TieDecision::Aggregate);
 }
 
 /// Given a tie whose first leg is played

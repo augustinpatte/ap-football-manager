@@ -15,8 +15,13 @@ export function QuickStat({
   home,
   away,
   homePct,
+  homeName,
+  awayName,
 }: {
   label: string;
+  /** Named for a screen reader, which otherwise hears two bare numbers around the label. */
+  homeName?: string;
+  awayName?: string;
   /** `null`: nothing recorded this figure. It is shown as unavailable, never as zero. */
   home: number | string | null;
   away: number | string | null;
@@ -33,12 +38,14 @@ export function QuickStat({
     <div role="group" aria-label={label} className="mb-2 last:mb-0">
       <div className="flex justify-between text-xs mb-0.5">
         <span data-stat-value className="font-heading font-bold text-primary-400 tabular-nums">
+          {homeName && <span className="sr-only">{homeName}: </span>}
           {shown(home)}
         </span>
         <span className="text-gray-600 dark:text-gray-500 font-heading uppercase tracking-wider text-[10px]">
           {label}
         </span>
         <span data-stat-value className="font-heading font-bold text-indigo-400 tabular-nums">
+          {awayName && <span className="sr-only">{awayName}: </span>}
           {shown(away)}
         </span>
       </div>

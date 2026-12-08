@@ -290,7 +290,7 @@ pub(super) fn resolve_tie(
     let extra_time_played = result
         .report
         .as_ref()
-        .is_some_and(|report| report.total_minutes > 90);
+        .is_some_and(domain::league::CompactMatchReport::went_to_extra_time);
     let resolution = |winner: &str, penalties: Option<(u8, u8)>, decision| TieResolution {
         winner_id: winner.to_string(),
         seeded_goals,

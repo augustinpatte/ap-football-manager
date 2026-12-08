@@ -1,0 +1,5 @@
+{
+  "description": "Which record origins a screen may present as history that happened. The Rust enum domain::record_origin::RecordOrigin owns the rule; src/lib/historyProvenance.ts mirrors it. Both are tested against this file, so changing either alone fails a test.",
+  "presentedAsFact": ["Recorded", "Generated"],
+  "notPresentedAsFact": ["Unverified", "Invented"]
+}

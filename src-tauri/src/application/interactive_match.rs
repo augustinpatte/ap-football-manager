@@ -642,14 +642,35 @@ mod tests {
                 "{label}: a real match has more shots than goals"
             );
         }
-        // The record the frontend fixture is made from: written only when asked.
-        if let Ok(path) = std::env::var("OFM_WRITE_MATCH_FIXTURE") {
-            let result = reloaded.competitions[0].fixtures[0]
+        let record = serde_json::to_string_pretty(
+            reloaded.competitions[0].fixtures[0]
                 .result
                 .as_ref()
-                .unwrap();
-            std::fs::write(path, serde_json::to_string_pretty(result).unwrap()).unwrap();
+                .unwrap(),
+        )
+        .unwrap();
+        // The record the frontend fixture is made from: written only when asked.
+        if let Ok(path) = std::env::var("OFM_WRITE_MATCH_FIXTURE") {
+            std::fs::write(path, format!("{record}\n")).unwrap();
         }
+        // The frontend test reads the committed copy as a real match. If the exporter's record has
+        // moved (a field added to the report, say) the copy is stale and the frontend would be
+        // tested against a shape the backend no longer writes.
+        let committed = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../src/components/match/fixtures/managedMatchResult.json"
+        ))
+        .expect("the committed managed-match fixture");
+        let (committed, exported): (serde_json::Value, serde_json::Value) = (
+            serde_json::from_str(&committed).unwrap(),
+            serde_json::from_str(&record).unwrap(),
+        );
+        assert_eq!(
+            committed, exported,
+            "managedMatchResult.json is stale: regenerate it with \
+             OFM_WRITE_MATCH_FIXTURE=<repo>/src/components/match/fixtures/managedMatchResult.json \
+             cargo test --lib the_stored_report_of_a_managed_match"
+        );
     }
 
     /// Given a match that has not reached full time,

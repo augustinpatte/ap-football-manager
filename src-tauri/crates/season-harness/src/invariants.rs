@@ -1324,6 +1324,7 @@ mod tests {
         };
         domain::league::CompactMatchReport {
             total_minutes: 90,
+            extra_time_played: Some(false),
             home_stats: side.clone(),
             away_stats: side,
             events: Vec::new(),
