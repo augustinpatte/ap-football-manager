@@ -85,6 +85,110 @@ pub(crate) fn expected_weekly_income(team: &Team, home_matches_this_season: i64)
     sponsor + gate
 }
 
+/// Fewest days of a club's own books that say anything about its recurring result: a club that
+/// has played less than a quarter of a year has no result to read, and is not judged on one.
+const MIN_DAYS_OBSERVED: i64 = 90;
+
+/// What each club's own cash journal says it earns and spends apart from player wages, read once for
+/// a pass of decisions: the 365 days before today, scaled to a week.
+///
+/// The estimate in [`SigningBooks`] counts the gate and the sponsor and no other cost, so a club
+/// whose staff, upkeep and facilities eat what the wage budget leaves looks profitable to it. The
+/// journal is what the club actually paid and was paid.
+pub(crate) struct ObservedBooks {
+    /// Per club: weekly recurring income less weekly non-wage recurring costs.
+    margin_before_wages: HashMap<String, i64>,
+}
+
+impl ObservedBooks {
+    pub(crate) fn of(game: &Game) -> Self {
+        use domain::finance::CashKind;
+        let today = game.clock.current_date.date_naive();
+        let since = (today - chrono::Duration::days(365))
+            .format("%Y-%m-%d")
+            .to_string();
+        let until = today.format("%Y-%m-%d").to_string();
+        // (margin over the window, earliest day seen)
+        let mut seen: HashMap<&str, (i64, &str)> = HashMap::new();
+        for post in game.cash_journal.iter() {
+            if post.kind == CashKind::OpeningBalance
+                || post.date.as_str() < since.as_str()
+                || post.date.as_str() >= until.as_str()
+            {
+                continue;
+            }
+            let signed = match post.kind {
+                CashKind::Matchday
+                | CashKind::Sponsorship
+                | CashKind::CommercialCampaign
+                | CashKind::PrizeMoney => post.amount,
+                CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => post.amount,
+                _ => continue,
+            };
+            let entry = seen
+                .entry(post.club_id.as_str())
+                .or_insert((0, post.date.as_str()));
+            entry.0 += signed;
+            if post.date.as_str() < entry.1 {
+                entry.1 = post.date.as_str();
+            }
+        }
+        let margin_before_wages = seen
+            .into_iter()
+            .filter_map(|(club, (margin, first))| {
+                let first = chrono::NaiveDate::parse_from_str(first, "%Y-%m-%d").ok()?;
+                let days = (today - first).num_days().clamp(0, 365);
+                (days >= MIN_DAYS_OBSERVED).then(|| (club.to_string(), margin * 7 / days))
+            })
+            .collect();
+        Self {
+            margin_before_wages,
+        }
+    }
+
+    /// No club's books are readable: nothing is held back.
+    pub(crate) fn none() -> Self {
+        Self {
+            margin_before_wages: HashMap::new(),
+        }
+    }
+
+    /// Whether a club's own books carry a wage bill that grows by `extra_weekly`: it still earns
+    /// what it pays after the growth (a profitable club with little cash passes), or its cash holds
+    /// a season of the loss ([`SAFETY_WEEKS`]). A club whose books are too short to read passes: an
+    /// unknown result is not a loss.
+    pub(crate) fn carries_the_growth(
+        &self,
+        club: &str,
+        cash: i64,
+        weekly_bill: i64,
+        extra_weekly: i64,
+    ) -> bool {
+        margin_carries_the_growth(self.margin_of(club), cash, weekly_bill, extra_weekly)
+    }
+
+    /// The club's weekly recurring result before wages, if its books are long enough to read.
+    pub(crate) fn margin_of(&self, club: &str) -> Option<i64> {
+        self.margin_before_wages.get(club).copied()
+    }
+}
+
+/// [`ObservedBooks::carries_the_growth`] for a margin already read.
+pub(crate) fn margin_carries_the_growth(
+    margin: Option<i64>,
+    cash: i64,
+    weekly_bill: i64,
+    extra_weekly: i64,
+) -> bool {
+    if extra_weekly <= 0 {
+        return true;
+    }
+    let Some(margin) = margin else {
+        return true;
+    };
+    covers_weekly_loss(cash, margin - (weekly_bill + extra_weekly))
+}
+
 /// A club's books as a signing finds them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SigningBooks {
@@ -188,6 +292,50 @@ mod tests {
             weekly_income,
             wage_budget: 10_000_000,
         }
+    }
+
+    fn observed(margin: Option<i64>) -> ObservedBooks {
+        ObservedBooks {
+            margin_before_wages: margin
+                .into_iter()
+                .map(|m| ("club".to_string(), m))
+                .collect(),
+        }
+    }
+
+    /// Given a club that earns 100 a week beyond its non-wage costs, pays 80 in wages and has 10 in cash
+    /// When it adds a wage of 15
+    /// Then it may: it stays in profit, whatever its cash.
+    #[test]
+    fn a_profitable_club_with_little_cash_may_add_a_wage() {
+        assert!(observed(Some(100)).carries_the_growth("club", 10, 80, 15));
+    }
+
+    /// Given the same club adding a wage of 40 (a weekly loss of 20) with 10 in cash, and then with
+    ///   a season of the loss (1,040) in cash
+    /// When asked
+    /// Then it may not with 10 and may with the season in hand.
+    #[test]
+    fn a_club_that_would_run_a_loss_needs_a_season_of_it_in_cash() {
+        assert!(!observed(Some(100)).carries_the_growth("club", 10, 80, 40));
+        assert!(observed(Some(100)).carries_the_growth("club", 1_040, 80, 40));
+    }
+
+    /// Given a club whose books are too short to read
+    /// When it adds any wage
+    /// Then it may: an unknown result is not a loss.
+    #[test]
+    fn a_club_with_no_readable_books_is_not_judged() {
+        assert!(observed(None).carries_the_growth("club", 0, 80, 4_000));
+    }
+
+    /// Given a club that is already in a structural loss (wages beyond its margin), little cash
+    /// When it adds a wage
+    /// Then it may not, and a raise that adds nothing always passes.
+    #[test]
+    fn a_structural_loser_with_little_cash_adds_nothing_but_may_stand_still() {
+        assert!(!observed(Some(100)).carries_the_growth("club", 500, 130, 1));
+        assert!(observed(Some(100)).carries_the_growth("club", 500, 130, 0));
     }
 
     /// Given a club that earns more than it pays

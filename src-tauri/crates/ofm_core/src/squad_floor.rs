@@ -724,6 +724,9 @@ pub(crate) struct SigningContext {
     free_agents: Option<[Vec<(usize, u32)>; 4]>,
     home_matches: Option<HashMap<String, i64>>,
     club: Option<ClubFacts>,
+    /// What each club's own books earn and spend apart from wages, read once when an optional signing
+    /// first asks.
+    observed: Option<crate::ai_finance_guard::ObservedBooks>,
     /// The squad of the club being planned, as the model reads it: found once, valid until the club
     /// signs or promotes someone (an improving signing is judged by what it adds to this).
     squad: Option<(String, Option<crate::squad_intelligence::ClubSquad>)>,
@@ -811,6 +814,11 @@ impl SigningContext {
         );
         self.squad = Some((team_id.to_string(), squad.clone()));
         squad
+    }
+
+    fn observed_books(&mut self, game: &Game) -> &crate::ai_finance_guard::ObservedBooks {
+        self.observed
+            .get_or_insert_with(|| crate::ai_finance_guard::ObservedBooks::of(game))
     }
 
     fn home_matches(&mut self, game: &Game, team_id: &str) -> i64 {
@@ -1001,6 +1009,12 @@ fn best_signing(
         context.modelled_squad(game, &team.id)
     };
 
+    // What the club's own books earn beyond non-wage costs, and the bill with the deals it has
+    // agreed and not yet registered: both worked out before the market is walked.
+    let margin = (!required)
+        .then(|| context.observed_books(game).margin_of(&team.id))
+        .flatten();
+    let guard_bill = current_bill + crate::transfers::pending_wage_commitments(game, &team.id);
     let mut cheapest_allowed: Option<(usize, u32)> = None;
     for &(index, least_he_asks) in context.free_agents(game, group) {
         let player = &game.players[index];
@@ -1035,7 +1049,17 @@ fn best_signing(
         // to the policy's soft cap, is for the contracts it must make.
         let within_ambition =
             better_than.is_none() || current_bill + i64::from(wage) <= team.wage_budget;
-        if within_ambition && books.can_add_wage(i64::from(wage)) {
+        // A signing nobody required also has to be one the club's own books carry: a club that
+        // would then spend more than it earns needs a season of the loss in cash, a profitable
+        // one does not need cash at all. A required one is the squad floor's, past this test.
+        let carried_by_its_books = required
+            || crate::ai_finance_guard::margin_carries_the_growth(
+                margin,
+                team.finance,
+                guard_bill,
+                i64::from(wage),
+            );
+        if within_ambition && carried_by_its_books && books.can_add_wage(i64::from(wage)) {
             return Some((index, wage));
         }
         if required && cheapest_allowed.is_none_or(|(_, cheapest)| wage < cheapest) {
@@ -1719,6 +1743,111 @@ mod tests {
             &team,
             &Position::Goalkeeper,
             false,
+            &mut SigningContext::default(),
+        );
+
+        assert_eq!(brought, Some(BroughtIn::Signed("keeper".to_string())));
+    }
+
+    /// A club's journal: forty weeks of `income` from the gate and `staff` paid, ending yesterday.
+    fn forty_weeks_of_books(game: &mut Game, club: &str, income: i64, staff: i64) {
+        use domain::finance::{CashKind, CashPost};
+        let today = game.clock.current_date.date_naive();
+        let mut posts = Vec::new();
+        for week in 1..=40 {
+            let date = (today - chrono::Duration::days(7 * week))
+                .format("%Y-%m-%d")
+                .to_string();
+            for (kind, amount) in [(CashKind::Matchday, income), (CashKind::StaffWages, -staff)] {
+                posts.push(CashPost {
+                    id: format!("{club}-{week}-{kind:?}"),
+                    club_id: club.to_string(),
+                    amount,
+                    kind,
+                    date: date.clone(),
+                });
+            }
+        }
+        game.cash_journal.extend(posts);
+    }
+
+    fn club_for_an_optional_signing(cash: i64) -> Game {
+        let mut game = club_with([6, 9, 9, 5]);
+        for player in game.players.iter_mut() {
+            player.stage_wage(1_000);
+        }
+        game.teams[0].wage_budget = 100_000;
+        game.teams[0].finance = cash;
+        game.players
+            .push(free_agent_asking("keeper", Position::Goalkeeper, 60, 1_000));
+        game
+    }
+
+    fn optional_signing(game: &mut Game) -> Option<BroughtIn> {
+        let team = game.teams[0].clone();
+        bring_in_one(
+            game,
+            &team,
+            &Position::Goalkeeper,
+            false,
+            &mut SigningContext::default(),
+        )
+    }
+
+    /// Given a club whose own books show 90,000 a week beyond its non-wage costs against a wage bill
+    ///   of about 30,000, with almost no cash
+    /// When its squad planning looks for a free agent it does not need for the floor
+    /// Then it signs him: a profitable club is not held back by the cash it has today.
+    #[test]
+    fn a_profitable_club_with_little_cash_signs_an_optional_free_agent() {
+        let mut game = club_for_an_optional_signing(500);
+        let club = game.teams[0].id.clone();
+        forty_weeks_of_books(&mut game, &club, 100_000, 10_000);
+
+        assert_eq!(
+            optional_signing(&mut game),
+            Some(BroughtIn::Signed("keeper".to_string()))
+        );
+    }
+
+    /// Given a club whose own books show 10,000 a week beyond its non-wage costs against a wage bill
+    ///   of about 30,000 (a structural loss), with 500 in cash
+    /// When its squad planning looks for a free agent it does not need for the floor
+    /// Then it does not sign him; with a season of the loss in cash it does.
+    #[test]
+    fn a_club_in_a_structural_loss_with_little_cash_signs_no_optional_free_agent() {
+        let mut broke = club_for_an_optional_signing(500);
+        let club = broke.teams[0].id.clone();
+        forty_weeks_of_books(&mut broke, &club, 20_000, 10_000);
+        assert_eq!(optional_signing(&mut broke), None);
+
+        let mut rich = club_for_an_optional_signing(5_000_000);
+        forty_weeks_of_books(&mut rich, &club, 20_000, 10_000);
+        assert_eq!(
+            optional_signing(&mut rich),
+            Some(BroughtIn::Signed("keeper".to_string()))
+        );
+    }
+
+    /// Given the structural-loss club again, but one the floor needs a goalkeeper for
+    /// When it looks for one
+    /// Then it still signs him: the guard never starves a squad.
+    #[test]
+    fn the_guard_does_not_stop_a_signing_the_floor_requires() {
+        let mut game = club_for_an_optional_signing(500);
+        game.players.retain(|p| {
+            !(p.team_id.as_deref() == Some(game.teams[0].id.as_str())
+                && p.position == Position::Goalkeeper)
+        });
+        let club = game.teams[0].id.clone();
+        forty_weeks_of_books(&mut game, &club, 20_000, 10_000);
+        let team = game.teams[0].clone();
+
+        let brought = bring_in_one(
+            &mut game,
+            &team,
+            &Position::Goalkeeper,
+            true,
             &mut SigningContext::default(),
         );
 

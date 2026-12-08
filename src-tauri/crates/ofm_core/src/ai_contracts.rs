@@ -54,6 +54,8 @@ pub(crate) fn apply_ai_contract_decisions_with(
     strategies: &mut Option<std::collections::HashMap<String, crate::transfers::ClubProfile>>,
 ) {
     let current_date = game.clock.current_date.date_naive();
+    // Read from the journal once, the first time a renewal asks.
+    let mut observed: Option<crate::ai_finance_guard::ObservedBooks> = None;
     let reviewing = crate::ai_tactics::ai_clubs_reviewing_on(game, weekday_num);
     for team_id in reviewing.iter().cloned() {
         let Some(team) = game.teams.iter().find(|team| team.id == team_id).cloned() else {
@@ -67,7 +69,12 @@ pub(crate) fn apply_ai_contract_decisions_with(
         let facts = SquadFacts::of_club(game, &team_id, profile);
         for player_index in running_down {
             if keeps_given(&facts, &game.players[player_index], current_date) {
-                renew(game, &team, player_index, current_date);
+                let books = observed
+                    .get_or_insert_with(|| crate::ai_finance_guard::ObservedBooks::of(game));
+                let books =
+                    std::mem::replace(books, crate::ai_finance_guard::ObservedBooks::none());
+                renew(game, &team, player_index, current_date, &books);
+                observed = Some(books);
             }
         }
     }
@@ -711,7 +718,13 @@ fn affordable_renewal_wage(
 
 /// Offer what the player expects, held to what the club can carry, if the board allows the wage,
 /// and if he takes it put it into effect.
-fn renew(game: &mut Game, team: &Team, player_index: usize, current_date: NaiveDate) {
+fn renew(
+    game: &mut Game,
+    team: &Team,
+    player_index: usize,
+    current_date: NaiveDate,
+    observed: &crate::ai_finance_guard::ObservedBooks,
+) {
     let player = &game.players[player_index];
     let asked = expected_wage(player, team, current_date);
     // The bill is worked out once: the verdict and the ceiling below both need it.
@@ -733,6 +746,12 @@ fn renew(game: &mut Game, team: &Team, player_index: usize, current_date: NaiveD
         wage_budget: team.wage_budget,
     };
     wage = affordable_renewal_wage(player, &team.id, wage, &books);
+    // A raise the club's own books do not carry is not offered: he is kept at what he is paid.
+    let raise = crate::finances::weekly_commitment_at_wage(player, &team.id, i64::from(wage))
+        - crate::finances::player_weekly_wage_for_team(player, &team.id);
+    if raise > 0 && !observed.carries_the_growth(&team.id, team.finance, bill, raise) {
+        wage = player.last_known_wage().min(wage);
+    }
     let extra = crate::finances::weekly_commitment_at_wage(player, &team.id, i64::from(wage))
         - crate::finances::player_weekly_wage_for_team(player, &team.id);
     if team.finance < 0 && extra > 0 {
