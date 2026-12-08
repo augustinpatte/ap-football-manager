@@ -881,4 +881,40 @@ mod postponement_tests {
         }));
         assert!(loaded.is_err());
     }
+
+    /// Given the shared cases the frontend mirror is also tested against
+    /// When each stored report is asked whether it went to extra time
+    /// Then the answer is the case's, so the Rust rule and its TypeScript mirror (threshold and
+    ///      precedence of the recorded flag) cannot drift apart silently.
+    #[test]
+    fn extra_time_follows_the_contract_the_frontend_mirror_is_tested_against() {
+        let contract: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../src/components/match/extraTime.contract.json"
+        ))
+        .unwrap();
+        let side = CompactTeamMatchStats {
+            possession_pct: 50,
+            shots: 0,
+            shots_on_target: 0,
+            fouls: 0,
+            corners: 0,
+            yellow_cards: 0,
+            red_cards: 0,
+        };
+        for case in contract["cases"].as_array().unwrap() {
+            let report = CompactMatchReport {
+                total_minutes: case["total_minutes"].as_u64().unwrap() as u8,
+                extra_time_played: case["extra_time_played"].as_bool(),
+                home_stats: side.clone(),
+                away_stats: side.clone(),
+                events: Vec::new(),
+                player_ratings: Default::default(),
+            };
+            assert_eq!(
+                report.went_to_extra_time(),
+                case["expected"].as_bool().unwrap(),
+                "{case}"
+            );
+        }
+    }
 }

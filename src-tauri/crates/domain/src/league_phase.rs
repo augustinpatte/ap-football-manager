@@ -25,6 +25,25 @@ pub enum HomeAwayRule {
     PairedPots,
 }
 
+impl HomeAwayRule {
+    /// The home/away group a match against a club of `opponent_pot` belongs to: the opponent's pot,
+    /// or its pair of pots. Within a group a club plays as many matches at home as away.
+    pub fn group_of(self, opponent_pot: usize) -> usize {
+        match self {
+            Self::PerPot => opponent_pot,
+            Self::PairedPots => opponent_pot / 2,
+        }
+    }
+
+    /// How many groups `pot_count` pots make.
+    pub fn group_count(self, pot_count: usize) -> usize {
+        match self {
+            Self::PerPot => pot_count,
+            Self::PairedPots => pot_count.div_ceil(2),
+        }
+    }
+}
+
 /// The shape of the league phase. Plain data: two profiles ship ([`Self::four_pots_of_nine`] and
 /// [`Self::six_pots_of_six`]) and an authored competition may carry its own.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -506,7 +525,9 @@ pub struct PotAdjustment {
     /// The club recorded as leaving `from_pot` for `to_pot`. A layout that moves clubs among three
     /// or more pots is recorded as a sequence of exchanges between two pots, replayed in order.
     pub moved_club_id: String,
-    /// The club of another association that took its place in `from_pot`.
+    /// The club that went the other way, from `to_pot` to `from_pot`. In a layout that moves clubs
+    /// among three or more pots it can be a club that continues to a third pot in a later exchange;
+    /// replaying the exchanges in order gives the final pots.
     pub exchanged_club_id: String,
     /// Zero-based pot the moved club left.
     pub from_pot: u8,

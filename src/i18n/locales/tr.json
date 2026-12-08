@@ -3781,7 +3781,7 @@
         },
         "schedule": {
           "noColouring": "Kura haftalara dağıtılamadı.",
-          "unverified": "Kurası çekilen müsabaka son kontrolden geçemedi ve saklanmadı."
+          "unverified": "Kurası çekilen turnuva son kontrolden geçemedi ve saklanmadı."
         },
         "rules": {
           "potCountMustDivideField": "Torba sayısı 36 kulübü tam olarak bölmelidir.",

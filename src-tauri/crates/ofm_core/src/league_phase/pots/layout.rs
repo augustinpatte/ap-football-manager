@@ -100,6 +100,12 @@ impl Network {
     }
 }
 
+/// Rank places a club at `rank` sits from the ranks of `pot` (zero inside it).
+pub(super) fn rank_distance(rank: usize, pot: usize, pot_size: usize) -> usize {
+    let (low, high) = (pot * pot_size, (pot + 1) * pot_size - 1);
+    low.saturating_sub(rank).max(rank.saturating_sub(high))
+}
+
 /// The most clubs of an association of `size` clubs a pot may hold, or `None` when no pot can hold
 /// it at all (the association is too large for the field under these rules).
 pub(super) fn pot_limit(
@@ -159,12 +165,7 @@ pub(super) fn cheapest_layout(
     for club in 0..clubs {
         network.add(0, 1 + club, 1, 0);
         for pot in 0..pot_count {
-            let (low, high) = (pot * pot_size, (pot + 1) * pot_size - 1);
-            let distance = if club < low {
-                low - club
-            } else {
-                club.saturating_sub(high)
-            };
+            let distance = rank_distance(club, pot, pot_size);
             // Rank places moved, with a tiny rise per club so equal moves resolve the same way on
             // every machine without naming a club.
             let cost = distance as i64 * 1_000 + (club % 7) as i64;

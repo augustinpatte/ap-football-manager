@@ -417,11 +417,11 @@ export default function PostMatchScreen({
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                id={`tab-${tab.id}`}
+                id={`${reportId}-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                aria-controls={`tabpanel-${tab.id}`}
+                aria-controls={`${reportId}-tabpanel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-5 py-3 text-sm font-heading font-bold uppercase tracking-wider border-b-2 transition-colors ${
                   activeTab === tab.id
@@ -443,9 +443,9 @@ export default function PostMatchScreen({
           {/* Team Talk Tab */}
           {!isSpectator && userSide && (
             <div
-              id="tabpanel-teamTalk"
+              id={`${reportId}-tabpanel-teamTalk`}
               role="tabpanel"
-              aria-labelledby="tab-teamTalk"
+              aria-labelledby={`${reportId}-tab-teamTalk`}
               hidden={activeTab !== "teamTalk"}
               className="max-w-2xl mx-auto"
             >
@@ -593,9 +593,9 @@ export default function PostMatchScreen({
 
           {/* Match Report Tab */}
           <div
-            id="tabpanel-matchReport"
+            id={`${reportId}-tabpanel-matchReport`}
             role="tabpanel"
-            aria-labelledby="tab-matchReport"
+            aria-labelledby={`${reportId}-tab-matchReport`}
             hidden={activeTab !== "matchReport"}
             className="grid grid-cols-2 gap-6"
           >
@@ -750,9 +750,9 @@ export default function PostMatchScreen({
 
           {/* Player Ratings Tab */}
           <div
-            id="tabpanel-playerRatings"
+            id={`${reportId}-tabpanel-playerRatings`}
             role="tabpanel"
-            aria-labelledby="tab-playerRatings"
+            aria-labelledby={`${reportId}-tab-playerRatings`}
             hidden={activeTab !== "playerRatings"}
             className="grid grid-cols-2 gap-6"
           >
@@ -769,9 +769,9 @@ export default function PostMatchScreen({
 
           {/* Tactics Tab */}
           <div
-            id="tabpanel-tactics"
+            id={`${reportId}-tabpanel-tactics`}
             role="tabpanel"
-            aria-labelledby="tab-tactics"
+            aria-labelledby={`${reportId}-tab-tactics`}
             hidden={activeTab !== "tactics"}
             className="grid grid-cols-2 gap-6"
           >

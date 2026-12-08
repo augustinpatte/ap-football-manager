@@ -16,6 +16,8 @@
 
 mod layout;
 
+use layout::rank_distance;
+
 use domain::league_phase::{LeaguePhaseRules, PotAdjustment, PotAdjustmentReason};
 use std::collections::BTreeMap;
 
@@ -108,12 +110,6 @@ pub fn relax(
     )
 }
 
-/// Rank places a club at `rank` sits from the ranks of `pot`.
-fn rank_distance(rank: usize, pot: usize, pot_size: usize) -> usize {
-    let (low, high) = (pot * pot_size, (pot + 1) * pot_size - 1);
-    low.saturating_sub(rank).max(rank.saturating_sub(high))
-}
-
 /// The seeding after every club moves from its pot in `from` to its pot in `to`, and the moves as
 /// exchanges between two pots, in an order that replays to `to`.
 fn apply_layout(
@@ -160,7 +156,10 @@ fn apply_layout(
                 .find(|((leaving, _), r)| *leaving == b && !r.is_empty())
                 .map(|(key, _)| *key)
         };
+        // Pots are all the same size and the layout fills each exactly, so every club leaving `a`
+        // for `b` is matched by one leaving `b` (directly or through a third pot).
         let Some(key) = partner_key else {
+            debug_assert!(false, "a balanced layout always has a partner");
             break;
         };
         let exchanged = pending.get_mut(&key).map_or(moved, |r| r.remove(0));

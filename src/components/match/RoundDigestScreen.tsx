@@ -130,11 +130,12 @@ export default function RoundDigestScreen({
           awayTeamName: getTeamNameById(f.away_team_id),
         }));
 
-  const selectedOtherFixture = selectedOtherFixtureId
+  const selectedOtherEntry = selectedOtherFixtureId
     ? [...leagueRoundEntries, ...competitionEntries].find(
         (e) => e.fixture.id === selectedOtherFixtureId,
-      )?.fixture || null
-    : null;
+      )
+    : undefined;
+  const selectedOtherFixture = selectedOtherEntry?.fixture || null;
   const selectedOtherFixtureReport = getFixtureReport(selectedOtherFixture);
 
   // User result
@@ -571,32 +572,44 @@ export default function RoundDigestScreen({
                   {t("match.quickStats")}
                 </h4>
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.possession")}
                   home={`${selectedOtherFixtureReport.home_stats.possession_pct}%`}
                   away={`${selectedOtherFixtureReport.away_stats.possession_pct}%`}
                   homePct={selectedOtherFixtureReport.home_stats.possession_pct}
                 />
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.shots")}
                   home={selectedOtherFixtureReport.home_stats.shots}
                   away={selectedOtherFixtureReport.away_stats.shots}
                 />
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.shotsOnTarget")}
                   home={selectedOtherFixtureReport.home_stats.shots_on_target}
                   away={selectedOtherFixtureReport.away_stats.shots_on_target}
                 />
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.fouls")}
                   home={selectedOtherFixtureReport.home_stats.fouls}
                   away={selectedOtherFixtureReport.away_stats.fouls}
                 />
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.corners")}
                   home={selectedOtherFixtureReport.home_stats.corners}
                   away={selectedOtherFixtureReport.away_stats.corners}
                 />
                 <QuickStat
+                  homeName={selectedOtherEntry?.homeTeamName ?? ""}
+                  awayName={selectedOtherEntry?.awayTeamName ?? ""}
                   label={t("match.yellowCards")}
                   home={selectedOtherFixtureReport.home_stats.yellow_cards}
                   away={selectedOtherFixtureReport.away_stats.yellow_cards}

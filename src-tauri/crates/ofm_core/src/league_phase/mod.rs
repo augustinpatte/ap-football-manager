@@ -14,7 +14,7 @@ pub(crate) mod bracket;
 pub(crate) mod calendar;
 pub mod coefficient;
 pub mod draw;
-pub mod edition_check;
+pub(crate) mod edition_check;
 pub(crate) mod exclusivity;
 pub(crate) mod flow;
 pub mod matchdays;

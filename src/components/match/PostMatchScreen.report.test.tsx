@@ -195,6 +195,43 @@ describe("PostMatchScreen statistics", () => {
   });
 
   /**
+   * Given two post-match reports on one page (a reopened report beside a fresh one)
+   * When the page's ids are collected
+   * Then no id appears twice, and each tab controls the panel of its own report, not the other's.
+   */
+  it("gives every id on the page once when two reports coexist", () => {
+    const { container } = render(
+      <ThemeProvider>
+        <PostMatchScreen
+          snapshot={makeSnapshot()}
+          gameState={makeGameState()}
+          userSide="Home"
+          isSpectator={false}
+          importantEvents={[]}
+          onContinue={() => {}}
+          onFinish={() => {}}
+        />
+        <PostMatchScreen
+          snapshot={makeSnapshot()}
+          gameState={makeGameState()}
+          userSide="Home"
+          isSpectator={false}
+          importantEvents={[]}
+          onContinue={() => {}}
+          onFinish={() => {}}
+        />
+      </ThemeProvider>,
+    );
+    const ids = Array.from(container.querySelectorAll("[id]")).map((node) => node.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
+    const [first, second] = screen.getAllByRole("tab", { name: /match\.matchReport/ });
+    const controls = (tab: HTMLElement) => tab.getAttribute("aria-controls") ?? "";
+    expect(controls(first)).not.toBe(controls(second));
+    expect(controls(first)).toMatch(/-tabpanel-matchReport$/);
+  });
+
+  /**
    * Given a regulation match whose clock ran to 104 minutes of stoppage time, and whose report
    *       recorded that extra time was not played
    * When the post-match page renders

@@ -61,12 +61,22 @@ mod tests {
                 .collect()
         };
         let (shown, hidden) = (names("presentedAsFact"), names("notPresentedAsFact"));
-        for origin in [
-            RecordOrigin::Unverified,
-            RecordOrigin::Recorded,
-            RecordOrigin::Generated,
-            RecordOrigin::Invented,
-        ] {
+        // An exhaustive match, no wildcard: a fifth origin is a compile error here until it is
+        // listed below and classified in the contract.
+        fn every_origin(probe: RecordOrigin) -> [RecordOrigin; 4] {
+            match probe {
+                RecordOrigin::Unverified
+                | RecordOrigin::Recorded
+                | RecordOrigin::Generated
+                | RecordOrigin::Invented => [
+                    RecordOrigin::Unverified,
+                    RecordOrigin::Recorded,
+                    RecordOrigin::Generated,
+                    RecordOrigin::Invented,
+                ],
+            }
+        }
+        for origin in every_origin(RecordOrigin::default()) {
             let name = format!("{origin:?}");
             let listed = [shown.contains(&name), hidden.contains(&name)];
             assert_eq!(

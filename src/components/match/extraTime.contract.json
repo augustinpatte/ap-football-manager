@@ -1,0 +1,13 @@
+{
+  "description": "When a stored match report counts as having gone to extra time. domain::league::CompactMatchReport::went_to_extra_time owns the rule; src/components/match/extraTime.ts mirrors it. Both are tested against these cases, so changing the threshold or the precedence on one side alone fails a test.",
+  "cases": [
+    { "total_minutes": 104, "extra_time_played": false, "expected": false },
+    { "total_minutes": 130, "extra_time_played": false, "expected": false },
+    { "total_minutes": 91, "extra_time_played": true, "expected": true },
+    { "total_minutes": 121, "extra_time_played": true, "expected": true },
+    { "total_minutes": 124, "extra_time_played": null, "expected": true },
+    { "total_minutes": 120, "extra_time_played": null, "expected": true },
+    { "total_minutes": 119, "extra_time_played": null, "expected": false },
+    { "total_minutes": 97, "extra_time_played": null, "expected": false }
+  ]
+}

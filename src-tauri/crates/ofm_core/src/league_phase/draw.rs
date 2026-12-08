@@ -41,8 +41,8 @@ pub enum Infeasibility {
         room: usize,
     },
     /// The complete search closed its whole tree without a draw: no draw exists for these pots,
-    /// proved by exhaustion rather than by a counting argument. The club is the first the search
-    /// was unable to satisfy, a place to start reading, not the only club at fault.
+    /// proved by exhaustion rather than by a counting argument. The proof is of the whole field, so
+    /// the `club_id` of the error is only the field's first club, never the club at fault.
     NoDrawExists { nodes: u64 },
 }
 
@@ -705,15 +705,6 @@ pub fn verify(graph: &LeagueGraph, input: &DrawInput) -> Result<(), String> {
     Ok(())
 }
 
-/// The group a club's match against `other` belongs to for the home/away rule: the opponent's
-/// pot, or its pair of pots.
-fn group_of(rule: HomeAwayRule, other_pot: usize) -> usize {
-    match rule {
-        HomeAwayRule::PerPot => other_pot,
-        HomeAwayRule::PairedPots => other_pot / 2,
-    }
-}
-
 /// Splits the edges into trails. At each club the two edges of a group are linked; following the
 /// links from an edge walks a closed trail, and orienting the trail head-to-tail gives each club
 /// on it one home and one away match in that group.
@@ -722,17 +713,17 @@ fn trails_of(edges: &[DrawnEdge], field: &Field, rule: HomeAwayRule) -> Vec<Trai
     let mut linked: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
     for (index, &(a, b)) in edges.iter().enumerate() {
         linked
-            .entry((a, group_of(rule, field.pot_of[b])))
+            .entry((a, rule.group_of(field.pot_of[b])))
             .or_default()
             .push(index);
         linked
-            .entry((b, group_of(rule, field.pot_of[a])))
+            .entry((b, rule.group_of(field.pot_of[a])))
             .or_default()
             .push(index);
     }
     let partner = |club: usize, edge: usize, other_pot: usize| -> Option<usize> {
         linked
-            .get(&(club, group_of(rule, other_pot)))
+            .get(&(club, rule.group_of(other_pot)))
             .and_then(|pair| pair.iter().copied().find(|candidate| *candidate != edge))
     };
     let mut visited = vec![false; edges.len()];

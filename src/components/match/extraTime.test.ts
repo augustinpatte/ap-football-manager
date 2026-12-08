@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompactMatchReportData } from "../../store/types";
+import contract from "./extraTime.contract.json";
 import { wentToExtraTime } from "./extraTime";
 
 const report = (
@@ -51,5 +52,19 @@ describe("wentToExtraTime", () => {
   it("makes no claim without a report", () => {
     expect(wentToExtraTime(undefined)).toBe(false);
     expect(wentToExtraTime(null)).toBe(false);
+  });
+});
+
+describe("the mirror and the Rust rule", () => {
+  /**
+   * Given the shared cases the Rust CompactMatchReport::went_to_extra_time is also tested against
+   * When each is asked of the frontend mirror
+   * Then the answer is the case's, so the threshold and the precedence of the recorded flag cannot
+   *      drift apart silently.
+   */
+  it("answers as the shared contract says for every case", () => {
+    for (const c of contract.cases) {
+      expect(wentToExtraTime(c), JSON.stringify(c)).toBe(c.expected);
+    }
   });
 });

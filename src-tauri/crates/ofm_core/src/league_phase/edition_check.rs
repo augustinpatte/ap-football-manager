@@ -11,7 +11,7 @@
 //! recorded, so the career holds an honest "not drawn" rather than a calendar that breaks a rule.
 
 use domain::league::{FixtureStatus, League};
-use domain::league_phase::{HomeAwayRule, LeaguePhaseRules};
+use domain::league_phase::LeaguePhaseRules;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The first rule a scheduled edition breaks.
@@ -81,13 +81,6 @@ pub enum EditionFault {
     BadFixture {
         id: String,
     },
-}
-
-fn group_of(rule: HomeAwayRule, pot: usize) -> usize {
-    match rule {
-        HomeAwayRule::PerPot => pot,
-        HomeAwayRule::PairedPots => pot / 2,
-    }
 }
 
 /// `Ok` when the edition's fixtures satisfy every rule of `rules` for the recorded pots and
@@ -168,7 +161,7 @@ fn check_fixture_list(
             });
         }
         if fixture.status != FixtureStatus::Scheduled
-            || chrono::NaiveDate::parse_from_str(&fixture.date, "%Y-%m-%d").is_err()
+            || crate::schedule::date_str_to_utc(&fixture.date).is_none()
             || !(1..=rules.matches_per_club() as u32).contains(&fixture.matchday)
         {
             return Err(EditionFault::BadFixture {
@@ -207,10 +200,7 @@ fn check_clubs(
     associations: &BTreeMap<String, String>,
 ) -> Result<(), EditionFault> {
     let pots = usize::from(rules.pot_count);
-    let groups = pots.div_ceil(match rules.home_away {
-        HomeAwayRule::PerPot => 1,
-        HomeAwayRule::PairedPots => 2,
-    });
+    let groups = rules.home_away.group_count(pots);
     // Per club: opponents by pot, by association, home and away by group, matches by matchday.
     let mut per_pot: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     let mut per_association: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
@@ -238,7 +228,7 @@ fn check_clubs(
                 .or_default() += 1;
             let slot = &mut home_away
                 .entry(club)
-                .or_insert_with(|| vec![(0, 0); groups])[group_of(rules.home_away, their_pot)];
+                .or_insert_with(|| vec![(0, 0); groups])[rules.home_away.group_of(their_pot)];
             if is_home {
                 slot.0 += 1;
             } else {

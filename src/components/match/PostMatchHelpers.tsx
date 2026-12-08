@@ -20,8 +20,8 @@ export function QuickStat({
 }: {
   label: string;
   /** Named for a screen reader, which otherwise hears two bare numbers around the label. */
-  homeName?: string;
-  awayName?: string;
+  homeName: string;
+  awayName: string;
   /** `null`: nothing recorded this figure. It is shown as unavailable, never as zero. */
   home: number | string | null;
   away: number | string | null;
