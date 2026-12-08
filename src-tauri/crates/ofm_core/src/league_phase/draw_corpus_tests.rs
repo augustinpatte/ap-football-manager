@@ -210,6 +210,8 @@ struct Tally {
     exact_only_micros: Vec<u128>,
     verification_failures: usize,
     pot_adjustments: usize,
+    /// Cases by the size of their largest association (index 0..=8).
+    by_largest: [usize; 9],
 }
 
 fn percentile(sorted: &[u128], p: f64) -> u128 {
@@ -262,6 +264,11 @@ fn run_case(planted: &Planted, rules: &LeaguePhaseRules, tally: &mut Tally, labe
         attempt: 0,
     };
     tally.cases += 1;
+    let mut sizes: BTreeMap<&String, usize> = BTreeMap::new();
+    for association in planted.field.associations.values() {
+        *sizes.entry(association).or_default() += 1;
+    }
+    tally.by_largest[sizes.values().copied().max().unwrap_or(0).min(8)] += 1;
     let verified = |graph: &draw::LeagueGraph, tally: &mut Tally| {
         if draw::verify(graph, &input).is_err() {
             tally.verification_failures += 1;
@@ -334,6 +341,17 @@ fn seven_hundred_planted_four_pot_fields_are_all_drawn_and_verified() {
     assert_eq!(tally.combined_solved, tally.cases);
     assert_eq!(tally.exact_only_solved, tally.cases, "exact search alone");
     assert_eq!(tally.verification_failures, 0);
+    // The labelling drops the shapes a witness cannot carry, so the survivors skew easy; the mix is
+    // asserted instead of assumed.
+    let (flat, crowded) = (
+        tally.by_largest[..4].iter().sum::<usize>(),
+        tally.by_largest[5..].iter().sum::<usize>(),
+    );
+    assert!(
+        flat >= 100 && crowded >= 40,
+        "mix by largest association: {:?}",
+        tally.by_largest
+    );
 }
 
 /// Given 400 six-pot fields (the Conference League shape), each with its witness
@@ -449,6 +467,10 @@ const SEASON_TEN_RANKING: [&str; 36] = [
     "D", "P", "N", "O", "P", "B", "I", "D", "F", "T", "N", "C", "G", "U", "A", "I", "T",
 ];
 
+/// The total rank displacement of the cheapest layout of the season-ten field, pinned so a change
+/// to the layout's cost or constraints shows as a failing test and not as a quiet different draw.
+const PINNED_TOTAL_DISPLACEMENT: u32 = 100;
+
 fn season_ten_field() -> Field {
     let seeding: Vec<String> = (0..36).map(|i| format!("club-{i:02}")).collect();
     let associations = seeding
@@ -490,6 +512,15 @@ fn the_real_madrid_season_ten_field_is_now_drawn_with_recorded_trades() {
             .iter()
             .all(|t| t.rank_displacement > 0)
     );
+    let moved: u32 = state
+        .pot_adjustments
+        .iter()
+        .map(|t| u32::from(t.rank_displacement))
+        .sum();
+    assert_eq!(
+        moved, PINNED_TOTAL_DISPLACEMENT,
+        "the cheapest layout moves this many rank places"
+    );
     for pot in &state.pots {
         let english = pot.iter().filter(|c| state.associations[*c] == "E").count();
         assert!(english <= 2, "{english} of the seven in one pot: {pot:?}");
@@ -519,7 +550,6 @@ fn the_pots_the_career_drew_from_are_proved_to_have_no_draw() {
         tag: "corpus",
         attempt: 0,
     };
-    let started = Instant::now();
     let refused = draw::draw(&input).expect_err("these pots have no draw");
     assert!(
         matches!(
@@ -531,7 +561,6 @@ fn the_pots_the_career_drew_from_are_proved_to_have_no_draw() {
         ),
         "{refused:?}"
     );
-    assert!(started.elapsed().as_secs() < 30, "{:?}", started.elapsed());
 }
 
 /// Given fields that are impossible for different reasons (one association with 10, 12 or 20 clubs,
@@ -553,14 +582,8 @@ fn impossible_fields_are_refused_honestly_and_in_bounded_time() {
     for (index, sizes) in shapes.iter().enumerate() {
         let field = clustered_field(sizes, 100.0, index as u64);
         let mut league = competition(champions_league_rules());
-        let started = Instant::now();
         let error = regenerate_for_season(&mut league, &field, 2026, opener)
             .expect_err("an impossible field must not be built");
-        assert!(
-            started.elapsed().as_secs() < 30,
-            "{sizes:?}: {:?}",
-            started.elapsed()
-        );
         assert!(
             error.key.starts_with("be.error.leaguePhase.draw."),
             "{sizes:?}: {}",

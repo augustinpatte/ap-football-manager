@@ -1485,4 +1485,27 @@ mod tests {
         play(&mut game, &report(with_yellow("home-3", 1)));
         assert_eq!(banned(&game, "home-3"), 0);
     }
+
+    /// Given an engine report that records extra time, and one with a long regulation clock that
+    ///       does not
+    /// When each is compacted for storage
+    /// Then the stored report carries the engine's own answer, not one guessed from the clock.
+    #[test]
+    fn the_stored_report_carries_the_engines_extra_time_flag() {
+        let mut after_extra_time = report(HashMap::new());
+        after_extra_time.extra_time_played = true;
+        after_extra_time.total_minutes = 121;
+        let mut long_stoppage = report(HashMap::new());
+        long_stoppage.extra_time_played = false;
+        long_stoppage.total_minutes = 104;
+
+        assert_eq!(
+            compact_match_report(&after_extra_time, false).extra_time_played,
+            Some(true)
+        );
+        assert_eq!(
+            compact_match_report(&long_stoppage, false).extra_time_played,
+            Some(false)
+        );
+    }
 }

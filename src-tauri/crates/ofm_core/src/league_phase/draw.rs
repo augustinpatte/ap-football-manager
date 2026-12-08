@@ -591,10 +591,20 @@ pub enum DrawStrategy {
 }
 
 pub fn draw_with(input: &DrawInput, strategy: DrawStrategy) -> Result<LeagueGraph, DrawError> {
+    draw_with_restarts(input, strategy, MAX_RESTARTS)
+}
+
+/// [`draw_with`] with the local search's restart budget as a parameter, so a test can starve it
+/// and watch the exact fallback draw (the fast search draws every field it is given in practice).
+pub(super) fn draw_with_restarts(
+    input: &DrawInput,
+    strategy: DrawStrategy,
+    local_restarts: u32,
+) -> Result<LeagueGraph, DrawError> {
     let field = field_of(input)?;
     check_feasible(&field, input)?;
     let (mut restarts, mut nodes) = (0, 0);
-    while restarts < MAX_RESTARTS && strategy != DrawStrategy::ExactOnly {
+    while restarts < local_restarts && strategy != DrawStrategy::ExactOnly {
         let (solved, steps) = try_draw(&field, input, restarts);
         nodes += steps;
         if let Some(edges) = solved {
@@ -828,6 +838,36 @@ mod tests {
             tag: "test",
             attempt: 0,
         })
+    }
+
+    /// Given a field the local search is not allowed any restart on (as if it had found nothing)
+    /// When the combined draw runs
+    /// Then the exact search draws it, the draw is marked as an exact-search draw, and it passes the
+    ///      independent verifier.
+    #[test]
+    fn the_production_draw_falls_back_to_the_exact_search_and_its_draw_verifies() {
+        let rules = LeaguePhaseRules::four_pots_of_nine();
+        let (pots, map) = field(&rules, 14);
+        let input = DrawInput {
+            pots: &pots,
+            associations: &map,
+            rules: &rules,
+            seed: 5,
+            tag: "fallback",
+            attempt: 0,
+        };
+
+        let graph = draw_with_restarts(&input, DrawStrategy::LocalSearchThenExact, 0)
+            .expect("the exact search draws a drawable field");
+
+        assert_eq!(graph.method, DrawMethod::ExactSearch);
+        assert_eq!(verify(&graph, &input), Ok(()));
+        let local = draw_with_restarts(&input, DrawStrategy::LocalSearchThenExact, 1).unwrap();
+        assert_eq!(
+            local.method,
+            DrawMethod::LocalSearch,
+            "the fast path is used when it works"
+        );
     }
 
     /// Given a field with plenty of associations

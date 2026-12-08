@@ -123,6 +123,18 @@ fn build_edition(
     season: u32,
     start: DateTime<Utc>,
 ) -> Result<(), BuildError> {
+    build_edition_with(league, field, season, start, |_| {})
+}
+
+/// [`build_edition`] with a hook that may alter the finished edition just before it is verified, so
+/// a test can prove an invalid edition is refused rather than kept. Production passes a no-op.
+fn build_edition_with(
+    league: &mut League,
+    field: &Field,
+    season: u32,
+    start: DateTime<Utc>,
+    before_verification: impl FnOnce(&mut League),
+) -> Result<(), BuildError> {
     league.season = season;
     // Read before the edition is cleared: how many times this one has already been refused.
     let attempts = league
@@ -186,11 +198,14 @@ fn build_edition(
     });
     // The edition is proved from its fixtures before it is kept: a graph that verified is not yet a
     // calendar. A fault is a bug, never a field, so it is logged and the edition stays "not drawn".
+    before_verification(league);
     if let Err(fault) = edition_check::verify_scheduled(league) {
         log::error!(
             "[league-phase] {} season {season} was built but failed its check: {fault:?}",
             league.id
         );
+        // What was just built is discarded whole: a refused edition holds no pots, table or draw.
+        league.league_phase = None;
         return Err(fail(
             league,
             "be.error.leaguePhase.schedule.unverified",

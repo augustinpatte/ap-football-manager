@@ -882,3 +882,40 @@ fn the_fast_path_builds_the_same_editions_it_built_before_the_fallback_existed()
         );
     }
 }
+
+/// Given an edition that is built correctly and then corrupted in the one moment before it is
+///       verified (a fixture removed)
+/// When the build finishes
+/// Then the edition is refused with the translated "unverified" key, no fixtures are kept, the
+///      stage is "not drawn" and no table or prize payment exists: an invalid calendar is never kept.
+#[test]
+fn an_edition_that_fails_its_final_check_is_refused_and_not_kept() {
+    let mut league = competition(profiles::champions_league_2026());
+
+    let error = build_edition_with(&mut league, &field(3), 2026, start(), |built| {
+        built.fixtures.pop();
+    })
+    .expect_err("a corrupted edition must not be kept");
+
+    assert_eq!(error.key, "be.error.leaguePhase.schedule.unverified");
+    assert!(league.fixtures.is_empty());
+    let state = league.league_phase.as_ref().unwrap();
+    assert_eq!(state.stage, CompetitionStage::Created);
+    assert_eq!(
+        state.draw_error.as_deref(),
+        Some("be.error.leaguePhase.schedule.unverified")
+    );
+    assert!(state.table.is_empty() && state.payments_posted.is_empty());
+}
+
+/// Given the same build with nothing corrupted
+/// When the build finishes
+/// Then the edition is kept (the hook alone does not refuse it).
+#[test]
+fn an_untouched_edition_passes_its_final_check() {
+    let mut league = competition(profiles::champions_league_2026());
+
+    build_edition_with(&mut league, &field(3), 2026, start(), |_| {}).expect("a valid edition");
+
+    assert_eq!(league.fixtures.len(), 144);
+}

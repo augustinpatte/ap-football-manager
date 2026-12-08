@@ -370,9 +370,8 @@ mod tests {
         assert_eq!(exact_draw(&layout, 11).0, exact_draw(&layout, 11).0);
     }
 
-    /// Given an association with so many clubs that its members cannot all meet 8 opponents from
-    ///       the others under the cap (7 clubs of one association, the other 29 in 29 associations
-    ///       is fine, but 30 of one association is not)
+    /// Given an association of 30 clubs, far more than the other six clubs can supply opponents for
+    ///       under the cap
     /// When the exact search runs on it
     /// Then it proves that no draw exists instead of reporting a timeout.
     #[test]
@@ -388,7 +387,7 @@ mod tests {
     /// Every way to give each of 8 clubs (two pots of four) one opponent from each pot, as lists of
     /// pairs, by plain enumeration with only the per-pot degree as pruning: no association logic,
     /// nothing shared with the search under test.
-    fn some_valid_graph_exists(assoc_of: &[usize], cap: u8, same_ok: bool) -> bool {
+    fn some_valid_graph_exists(assoc_of: &[usize], cap: u8, same_ok: bool, opp: u8) -> bool {
         let pairs: Vec<(usize, usize)> = (0..8)
             .flat_map(|a| (a + 1..8).map(move |b| (a, b)))
             .collect();
@@ -398,11 +397,10 @@ mod tests {
             degree: &mut [[u8; 2]; 8],
             chosen: &mut Vec<(usize, usize)>,
             assoc_of: &[usize],
-            cap: u8,
-            same_ok: bool,
+            (cap, same_ok, opp): (u8, bool, u8),
         ) -> bool {
             if index == pairs.len() {
-                if degree.iter().any(|d| *d != [1, 1]) {
+                if degree.iter().any(|d| *d != [opp, opp]) {
                     return false;
                 }
                 let mut seen = [[0u8; 8]; 8];
@@ -420,18 +418,32 @@ mod tests {
             }
             let (a, b) = pairs[index];
             let (pot_a, pot_b) = (a / 4, b / 4);
-            if degree[a][pot_b] < 1 && degree[b][pot_a] < 1 {
+            if degree[a][pot_b] < opp && degree[b][pot_a] < opp {
                 degree[a][pot_b] += 1;
                 degree[b][pot_a] += 1;
                 chosen.push((a, b));
-                if go(pairs, index + 1, degree, chosen, assoc_of, cap, same_ok) {
+                if go(
+                    pairs,
+                    index + 1,
+                    degree,
+                    chosen,
+                    assoc_of,
+                    (cap, same_ok, opp),
+                ) {
                     return true;
                 }
                 chosen.pop();
                 degree[a][pot_b] -= 1;
                 degree[b][pot_a] -= 1;
             }
-            go(pairs, index + 1, degree, chosen, assoc_of, cap, same_ok)
+            go(
+                pairs,
+                index + 1,
+                degree,
+                chosen,
+                assoc_of,
+                (cap, same_ok, opp),
+            )
         }
         go(
             &pairs,
@@ -439,22 +451,17 @@ mod tests {
             &mut [[0; 2]; 8],
             &mut Vec::new(),
             assoc_of,
-            cap,
-            same_ok,
+            (cap, same_ok, opp),
         )
     }
 
-    /// Given 300 small fields (two pots of four clubs, one opponent per pot) with association
-    ///       labellings from all-different to heavily shared, under a cap of one or two
-    /// When the exact search is run on each and a plain enumeration asks the same question
-    /// Then they agree every time: it draws exactly the fields that have a draw and proves impossible
-    ///      exactly those that have none, and is never merely "unsolved". This is what lets an
-    ///      `Impossible` verdict be trusted.
-    #[test]
-    fn the_exact_search_agrees_with_plain_enumeration_on_small_fields() {
-        let mut rng = <rand::rngs::StdRng as rand::SeedableRng>::seed_from_u64(99);
+    /// Runs the exact search and the plain enumeration on `cases` small fields (two pots of four
+    /// clubs, `opponents` per pot, association labellings from all-different to heavily shared,
+    /// caps of one and two) and asserts they agree on every one.
+    fn assert_agrees_with_enumeration(opponents: u8, cases: usize, seed: u64) {
+        let mut rng = <rand::rngs::StdRng as rand::SeedableRng>::seed_from_u64(seed);
         let (mut drawable, mut impossible) = (0, 0);
-        for case in 0..300 {
+        for case in 0..cases {
             let associations = [2usize, 3, 4, 8][case % 4];
             let cap = [1u8, 2][(case / 4) % 2];
             let assoc_of: Vec<usize> = (0..8).map(|_| rng.random_range(0..associations)).collect();
@@ -465,12 +472,12 @@ mod tests {
             };
             let rules = LeaguePhaseRules {
                 pot_count: 2,
-                opponents_per_pot: 1,
+                opponents_per_pot: opponents,
                 max_opponents_per_association: cap,
                 ..LeaguePhaseRules::four_pots_of_nine()
             };
             let outcome = solve(&field, &rules, case as u64, "oracle", "0");
-            let exists = some_valid_graph_exists(&assoc_of, cap, false);
+            let exists = some_valid_graph_exists(&assoc_of, cap, false, opponents);
             match outcome {
                 Exact::Drawn { .. } => {
                     assert!(
@@ -492,8 +499,28 @@ mod tests {
             }
         }
         assert!(
-            drawable > 30 && impossible > 30,
+            drawable > 10 && impossible > 10,
             "{drawable} drawable, {impossible} impossible"
         );
+    }
+
+    /// Given 300 small fields with one opponent per pot (the Conference League shape)
+    /// When the exact search and a plain enumeration of every degree-correct pairing (no association
+    ///      logic, nothing shared with the search) are asked the same question
+    /// Then they agree every time: it draws exactly the fields that have a draw and proves impossible
+    ///      exactly those that have none, and is never merely "unsolved". This is what lets an
+    ///      `Impossible` verdict be trusted.
+    #[test]
+    fn the_exact_search_agrees_with_plain_enumeration_with_one_opponent_per_pot() {
+        assert_agrees_with_enumeration(1, 300, 99);
+    }
+
+    /// Given 200 small fields with two opponents per pot (the Champions League and Europa League
+    ///       shape, where the search's pruning and forced pairings matter most)
+    /// When the exact search and the plain enumeration are asked the same question
+    /// Then they agree every time.
+    #[test]
+    fn the_exact_search_agrees_with_plain_enumeration_with_two_opponents_per_pot() {
+        assert_agrees_with_enumeration(2, 200, 7);
     }
 }

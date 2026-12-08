@@ -200,3 +200,114 @@ pub(super) fn cheapest_layout(
         .collect();
     Some((layout, cost))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every assignment of `clubs` clubs to `pots` pots of `pot_size`, by plain enumeration: the
+    /// least total rank distance among those that keep each association within its limit, or `None`.
+    fn cheapest_by_enumeration(
+        association_of: &[usize],
+        limit_of: &BTreeMap<usize, usize>,
+        pot_size: usize,
+        pots: usize,
+    ) -> Option<i64> {
+        fn go(
+            club: usize,
+            pot_of: &mut Vec<usize>,
+            fill: &mut [usize],
+            (association_of, limit_of): (&[usize], &BTreeMap<usize, usize>),
+            (pot_size, pots): (usize, usize),
+        ) -> Option<i64> {
+            if club == association_of.len() {
+                let mut held: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+                for (c, p) in pot_of.iter().enumerate() {
+                    *held.entry((association_of[c], *p)).or_default() += 1;
+                }
+                let ok = held.iter().all(|((a, _), n)| *n <= limit_of[a]);
+                return ok.then(|| {
+                    pot_of
+                        .iter()
+                        .enumerate()
+                        .map(|(c, p)| rank_distance(c, *p, pot_size) as i64)
+                        .sum()
+                });
+            }
+            let mut best: Option<i64> = None;
+            for pot in 0..pots {
+                if fill[pot] == pot_size {
+                    continue;
+                }
+                fill[pot] += 1;
+                pot_of.push(pot);
+                let found = go(
+                    club + 1,
+                    pot_of,
+                    fill,
+                    (association_of, limit_of),
+                    (pot_size, pots),
+                );
+                best = match (best, found) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                };
+                pot_of.pop();
+                fill[pot] -= 1;
+            }
+            best
+        }
+        go(
+            0,
+            &mut Vec::new(),
+            &mut vec![0; pots],
+            (association_of, limit_of),
+            (pot_size, pots),
+        )
+    }
+
+    /// Given 200 small fields (three pots of three clubs) with random association labellings and
+    ///       random per-association limits
+    /// When the flow's cheapest layout is compared with a plain enumeration of every assignment
+    /// Then it finds a layout exactly when one exists, the layout respects every limit and fills
+    ///      every pot, and its total movement in rank equals the enumerated minimum.
+    #[test]
+    fn the_cheapest_layout_equals_plain_enumeration_on_small_fields() {
+        use rand::{RngExt, SeedableRng};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(31);
+        let (mut solved, mut none) = (0, 0);
+        for case in 0..200 {
+            let association_of: Vec<usize> = (0..9)
+                .map(|_| rng.random_range(0..[2, 3, 5][case % 3]))
+                .collect();
+            let limit_of: BTreeMap<usize, usize> = association_of
+                .iter()
+                .map(|a| (*a, rng.random_range(1..=3)))
+                .collect();
+            let flow = cheapest_layout(&association_of, &limit_of, 3, 3);
+            let truth = cheapest_by_enumeration(&association_of, &limit_of, 3, 3);
+            match (flow, truth) {
+                (Some((layout, cost)), Some(least)) => {
+                    let moved: i64 = layout
+                        .iter()
+                        .enumerate()
+                        .map(|(c, p)| rank_distance(c, *p, 3) as i64)
+                        .sum();
+                    // The flow adds a tiny per-club rise to its costs; the rank movement is the part
+                    // the claim is about.
+                    assert_eq!(moved, least, "case {case} {association_of:?} {limit_of:?}");
+                    assert!(cost >= 0);
+                    assert!((0..3).all(|p| layout.iter().filter(|x| **x == p).count() == 3));
+                    assert_eq!(excess(&layout, &association_of, &limit_of, 3), 0);
+                    solved += 1;
+                }
+                (None, None) => none += 1,
+                (flow, truth) => panic!("case {case}: flow {flow:?} but enumeration {truth:?}"),
+            }
+        }
+        assert!(
+            solved > 40 && none > 10,
+            "{solved} laid out, {none} impossible"
+        );
+    }
+}

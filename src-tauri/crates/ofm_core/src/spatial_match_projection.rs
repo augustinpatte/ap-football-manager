@@ -871,6 +871,25 @@ mod tests {
             ),
             (1, 1, Some(1), Some(0))
         );
+        assert!(report.extra_time_played, "a shootout follows extra time");
+    }
+    /// Given a match M12 ended in regulation and one it ended after extra time
+    /// When each is projected
+    /// Then only the regulation match is recorded as having no extra time (a shootout ending is
+    ///      covered with its events by `extra_time_and_shootout_stay_separate`).
+    #[test]
+    fn the_projection_records_extra_time_from_how_the_match_ended() {
+        let flag = |status| {
+            let mut output = result(SpatialScore { home: 0, away: 0 }, Vec::new());
+            output.end_status = status;
+            project(&context(), &output)
+                .unwrap()
+                .report
+                .extra_time_played
+        };
+
+        assert!(!flag(SpatialEndStatus::RegulationComplete));
+        assert!(flag(SpatialEndStatus::ExtraTimeComplete));
     }
     /// Given M12's own mark of 0.0 and no recorded passing, when a match with a goal is projected,
     /// then each player who was on has a mark of this crate's making, the scorer's above a quiet
