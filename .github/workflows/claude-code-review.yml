@@ -71,7 +71,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
-          # The action also reads CLAUDE.md, which carries the repo's Code quality rules.
+          # The action also reads CLAUDE.md, which imports AGENTS.md, where the repo's Code quality rules are.
           prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number || github.event.issue.number }}'
           # --allowedTools is a whitelist: with only the inline-comment tool, the plugin cannot run
           # `gh pr view` / `gh pr diff` (its steps 1 and 3), nor launch its subagents, nor post its
