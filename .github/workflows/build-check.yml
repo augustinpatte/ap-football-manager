@@ -228,6 +228,12 @@ jobs:
       - name: Find unused code
         run: npm run knip
 
+      # A move or rename that misses a reference leaves a dead link; this reads `git ls-files`
+      # only, so it needs no build and fails on the first Markdown link or `docs/` path that
+      # names no file.
+      - name: Check documentation links and paths
+        run: npm run check:docs
+
       - name: Run frontend tests
         run: npm test
 

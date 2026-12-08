@@ -1,0 +1,25 @@
+# Project status
+
+*As of 8 December 2026.* AP Football Manager is a **local playtest candidate**. It is built and tested on the author's machine; it has not been validated by anyone else, is not notarised, and has no public installer.
+
+## What works (tested)
+
+The Rust workspace and the frontend suites pass at the tested commit ([release-acceptance.md](validation/release-acceptance.md) lists every gate with its result). Careers of ten seasons run through the real daily turn, save and reload with identical fingerprints, and keep every financial, registration and population invariant. The three European club competitions are drawn, scheduled and verified every season (see [continental-draw-reliability.md](validation/continental-draw-reliability.md)).
+
+## What has not been done
+
+- **The native macOS window has not been operated** by an automated run. A packaged app was launched in isolation and exercised through its backend and a browser fixture only. **Native macOS GUI acceptance: NOT VERIFIED — owner playtest required.**
+- No platform other than Apple Silicon macOS has been built or run for this project.
+- No public release, notarisation, or distribution. A public build would first need the private match engine published under GPL-compatible terms ([why](development/repository-maintenance.md#the-private-match-engine-m12)).
+
+## Known issues and limits
+
+The complete, severity-ranked list is in [release-acceptance.md](validation/release-acceptance.md#remaining-issues). In short:
+
+- Competitive balance of the five-zone engine is as calibrated; the rejected variants are kept as evidence ([competitive-calibration.md](validation/competitive-calibration.md)) and balance was not reopened.
+- An old career cannot gain a competition it never had or the opening ratings of a newer world.
+- Some archived reports cite commands by names that have since changed; [the migration map](development/path-migration.md) translates them.
+
+## Where to look next
+
+[Documentation index](README.md) · [Installing and rolling back](user-guide/installation.md) · [Repository maintenance](development/repository-maintenance.md)

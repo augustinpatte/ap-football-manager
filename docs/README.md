@@ -1,6 +1,31 @@
-# OpenFoot Manager — Documentation Index
+# Documentation index
 
-This directory contains the technical documentation for OpenFoot Manager, a desktop football management simulation built with Tauri (Rust) and React (TypeScript).
+Documentation for AP Football Manager, a desktop football management simulation built with Tauri (Rust) and React (TypeScript), a modified copy of OpenFoot Manager. The references inherited from the upstream project keep their names; the project's own material is organised by purpose.
+
+## Start here
+
+| If you want to… | Read |
+|---|---|
+| Install it, update the world, play a first career, roll back | [user-guide/installation.md](user-guide/installation.md) |
+| Know what state the project is in, and what is known to be wrong | [status.md](status.md) |
+| See what was tested and what passed | [validation/release-acceptance.md](validation/release-acceptance.md) |
+| Understand how the Champions League draw is made reliable | [validation/continental-draw-reliability.md](validation/continental-draw-reliability.md) |
+| Work on the code | [../AGENTS.md](../AGENTS.md), then [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Know how files are named and where documents live | [development/repository-maintenance.md](development/repository-maintenance.md) |
+| Find an old report by its old name | [development/path-migration.md](development/path-migration.md) |
+
+## Layout
+
+| Directory | Holds |
+|---|---|
+| [`user-guide/`](user-guide/installation.md) | Installing, updating, playing, rolling back |
+| [`development/`](development/repository-maintenance.md) | Repository conventions, the path migration map, the historical metadata assessment |
+| [`systems/`](systems/data-provenance.md) | Data provenance, the match viewer, recorded player history |
+| [`validation/`](validation/README.md) | Current acceptance evidence |
+| [`archive/`](archive/README.md) | Earlier phase reports, unchanged, by phase |
+| [`modding/`](modding/README.md) | `.ofm` packages, the CLI, the Package Editor |
+
+The remainder of this page indexes the references inherited from OpenFoot Manager.
 
 ---
 

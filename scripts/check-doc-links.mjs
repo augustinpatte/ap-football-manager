@@ -27,12 +27,21 @@ const RECORDS_OLD_NAMES = "docs/development/path-migration.md";
 const BANNER = /^> \*\*Historical report\.\*\* Moved from /;
 
 const TEXT = /\.(md|rs|ts|tsx|toml|sql|py|sh|mjs|cjs|yml|yaml|json|html|rst|txt)$/;
+/**
+ * Shipped SQL migrations are checksummed and must never be edited, so a document path in one of
+ * their comments is frozen at what it was when the migration shipped.
+ */
+const FROZEN = "src-tauri/crates/db/src/sql/";
+
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuffer: 1 << 28 })
   .split("\0")
-  .filter((file) => file && TEXT.test(file) && file !== "package-lock.json");
+  .filter(
+    (file) => file && TEXT.test(file) && file !== "package-lock.json" && !file.startsWith(FROZEN),
+  );
 
 const problems = [];
-const exists = (path) => existsSync(path) && (statSync(path).isFile() || statSync(path).isDirectory());
+const exists = (path) =>
+  existsSync(path) && (statSync(path).isFile() || statSync(path).isDirectory());
 
 for (const file of files) {
   let text;

@@ -1,0 +1,89 @@
+# Installing, updating and rolling back (local playtest build)
+
+Written for the owner of this repository, who builds AP Football Manager on their own Mac and plays it from a local `.dmg`. There is **no public installer**: the app is ad-hoc signed, not notarised, and is not distributed.
+
+Nothing below deletes a career. **Quit the app before every file step.** Replace `<release>` with the directory the build was written to. For the current build it is `~/apfm-scratch/europe22-cleanup23/release` (see [release-acceptance.md](../validation/release-acceptance.md#artifacts) for its checksums).
+
+## 1. Back up (a new directory every time)
+
+```bash
+cp -R "$HOME/Library/Application Support/com.apfootballmanager.app" \
+      "$HOME/apfm-backup-$(date +%Y%m%d-%H%M%S)"
+```
+
+The name carries the time, so an earlier backup is never overwritten. Your saves, the installed world and the settings are all in that folder.
+
+## 2. Install the app
+
+```bash
+open "<release>/AP-Football-Manager_0.3.0_arm64.dmg"
+```
+
+Drag **AP Football Manager** to Applications, replacing the old copy. The first launch needs **right-click → Open** (the signature is ad hoc, so Gatekeeper asks once). Keep the previous `.dmg` somewhere: it is your rollback.
+
+To check the file before you open it:
+
+```bash
+shasum -a 256 "<release>/AP-Football-Manager_0.3.0_arm64.dmg"      # compare with release-acceptance.md
+hdiutil verify "<release>/AP-Football-Manager_0.3.0_arm64.dmg"      # "checksum ... is VALID"
+```
+
+## 3. Optional: recorded player careers
+
+Skipping this changes nothing else. From a checkout of this repository, with your own Football Manager save (the paths below are the owner's layout; use your own):
+
+```bash
+~/apfootballmanager/importer/.venv/bin/python -I -B scripts/fm-history/extract_career_history.py \
+  --save "$HOME/apfootballmanager/data/raw/2026-27 SEASON FREE SAVE GAME.fm" \
+  --world-db "$HOME/apfootballmanager/data/world.db" \
+  --out "$HOME/apfootballmanager/data/player_history.db" \
+  --fmsave "$HOME/apfootballmanager/importer/vendor/fmsave/src"
+```
+
+The save and the databases stay on your machine. Nothing from them is ever committed, bundled or uploaded.
+
+## 4. Update the world
+
+New game → the world step → **Update the world** (choose `world.db` if asked).
+
+## 5. Check the revision
+
+The world card must say the world is current, **revision 11**. With step 3 it also says *Players with a recorded career: 7347*. If it says *older version*, repeat step 4.
+
+> An **old career cannot be repaired.** A career started in a revision-4 world has the old opening ratings and no continental competitions, and neither can be added to a season already played. Start a new career for any test of those.
+
+## 6. A first career, to test the current build
+
+1. **New career:** Real Madrid.
+2. **Delegation:** Staff → assistant → **Total**.
+3. **Policies:** selling *Balanced*, buying *Balanced*, preferred squad size **25**, **replacements first** on (the default).
+4. **Summer transfers:** continue day by day through the summer window and read the assistant's log (Transfers → delegation). A free agent is signed only if a scout reported on him in time, so expect paid transfers and loans.
+5. **Academy promotion:** Squad → registration: at most 30 registered; promote an academy player only when a place is free.
+6. **The first European fixture:** the Champions League opens in September; the opponent depends on the draw.
+7. **An interactive 2D match:** play it with *Watch simulation*. The home side should have an edge; a final at a neutral venue has none.
+8. **The report:** the Player ratings tab shows marks (no dashes) and a man of the match; the match report shows possession (*Not recorded* where nothing measured it). If the match went to extra time it says so, and a long stoppage time is not mistaken for it.
+9. **Save, quit, reopen, load:** the same match's ratings and possession are still there.
+10. **Continue** to the next matchday.
+
+## 7. Roll back
+
+Quit the app, then:
+
+```bash
+mv "$HOME/Library/Application Support/com.apfootballmanager.app" "$HOME/apfm-appdata-after-update"
+cp -R "$HOME/apfm-backup-<the timestamp of step 1>" \
+      "$HOME/Library/Application Support/com.apfootballmanager.app"
+```
+
+and reinstall the previous `.dmg`. Saves written by this build carry only optional fields that older builds ignore.
+
+## Troubleshooting
+
+| Symptom | Do this |
+|---|---|
+| "can't be opened because Apple cannot check it" | Right-click the app → Open (once) |
+| The world card says *older version* | Repeat step 4; check `world.db` is the file you extracted from |
+| A Champions League season is missing in a career you started on an older build | Expected: a season already played cannot be given its missing competition. Start a new career |
+| A blank window on Linux | See [LINUX_GRAPHICS.md](../LINUX_GRAPHICS.md) (unverified for this project) |
+
+**Native macOS GUI acceptance: NOT VERIFIED — owner playtest required.** This guide is what that playtest follows.

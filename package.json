@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "audit:i18n": "node scripts/audit-i18n.mjs",
+    "check:docs": "node scripts/check-doc-links.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
