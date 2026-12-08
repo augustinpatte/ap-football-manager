@@ -29,7 +29,7 @@ interface SettleInput {
  * was taken while the match was still going: it is a view of the match that may be older than the
  * report, whatever its score happens to read.
  */
-const PLAYED_OUT_PHASES = new Set(["FullTime", "ExtraTimeEnd", "Finished"]);
+export const PLAYED_OUT_PHASES = new Set(["FullTime", "ExtraTimeEnd", "Finished"]);
 // Possession is a different question: the engine measures it only once it reports "Finished", so a
 // snapshot in a played-out phase that is not "Finished" has events to keep but no possession of its own.
 

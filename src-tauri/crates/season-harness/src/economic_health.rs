@@ -392,13 +392,12 @@ impl TrailingBooks {
             self.by_club.clear();
         }
         for post in &journal[self.seen..] {
-            let (income, other) = match post.kind {
-                CashKind::Matchday
-                | CashKind::Sponsorship
-                | CashKind::CommercialCampaign
-                | CashKind::PrizeMoney => (post.amount, 0),
-                CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => (0, -post.amount),
-                _ => continue,
+            let (income, other) = if post.kind.is_recurring_income() {
+                (post.amount, 0)
+            } else if post.kind.is_recurring_non_wage_cost() {
+                (0, -post.amount)
+            } else {
+                continue;
             };
             let days = self.by_club.entry(post.club_id.clone()).or_default();
             match days.back_mut() {

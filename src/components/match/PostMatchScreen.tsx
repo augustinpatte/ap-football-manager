@@ -15,7 +15,7 @@ import { Badge, TeamLogo, ThemeToggle } from "../ui";
 import { QuickStat, renderScorers, PlayerRatingsPanel } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
 import { resolveMatchStatistics } from "./postMatchStats";
-import { eventsFromStoredResult } from "./finalResult";
+import { eventsFromStoredResult, PLAYED_OUT_PHASES } from "./finalResult";
 import type { FixtureData } from "../../store/gameStore";
 import {
   Trophy,
@@ -53,8 +53,6 @@ interface PostMatchScreenProps {
 }
 
 type PostMatchTab = "teamTalk" | "matchReport" | "playerRatings" | "tactics";
-
-const PLAYED_OUT_PHASES = new Set(["FullTime", "ExtraTimeEnd", "Finished"]);
 
 const SET_PIECE_CLEAR_EVENTS = new Set([
   "ShotOffTarget",

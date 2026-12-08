@@ -1,7 +1,6 @@
 //! What the manager's club knows about a player: the one rule every screen that shows a player's
 //! rating, potential, condition or wage reads, so none of them decides it for itself.
 
-use chrono::Datelike;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
@@ -101,8 +100,7 @@ pub(crate) fn knowledge_from(game: &Game, viewer: &Viewer, player: &Player) -> P
 
 /// The season a date belongs to, as its first calendar year: July onward is the new season.
 fn season_of(date: chrono::NaiveDate) -> u32 {
-    let year = date.year();
-    u32::try_from(if date.month() >= 7 { year } else { year - 1 }).unwrap_or(0)
+    u32::try_from(crate::external_world::projection_season(date, 0)).unwrap_or(0)
 }
 
 /// The last club a free agent played for and the season he last did: the club that released him or

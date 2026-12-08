@@ -59,7 +59,7 @@ function isOwnGoal(event: MatchEvent): boolean {
 }
 
 /** The engine report's own accumulation rule (`engine/src/report.rs`), for one side of a timeline. */
-function countTimeline(events: MatchEvent[], side: "Home" | "Away"): TeamStatLine {
+export function countTimeline(events: MatchEvent[], side: "Home" | "Away"): TeamStatLine {
   const own = events.filter((event) => event.side === side);
   const count = (matches: (event: MatchEvent) => boolean) => own.filter(matches).length;
   return {

@@ -8,6 +8,7 @@ import {
   CardBody,
   CardHeader,
   Checkbox,
+  NotRecorded,
   CountryFlag,
   DatePicker,
   Dialog,
@@ -251,6 +252,11 @@ function ControlsSection() {
         <Checkbox checked={false} onChange={() => undefined} aria-label="Unchecked" />
         <Checkbox checked={false} indeterminate onChange={() => undefined} aria-label="Mixed" />
         <Checkbox checked onChange={() => undefined} disabled aria-label="Disabled" />
+      </Row>
+      <Row>
+        <span className="text-body text-fg-muted">
+          Unrecorded figure: <NotRecorded />
+        </span>
       </Row>
       <div className="grid max-w-md gap-3">
         <DatePicker value={date} onChange={setDate} />

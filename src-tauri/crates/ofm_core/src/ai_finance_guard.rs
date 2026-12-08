@@ -117,14 +117,11 @@ impl ObservedBooks {
             {
                 continue;
             }
-            let signed = match post.kind {
-                CashKind::Matchday
-                | CashKind::Sponsorship
-                | CashKind::CommercialCampaign
-                | CashKind::PrizeMoney => post.amount,
-                CashKind::StaffWages | CashKind::Upkeep | CashKind::Facilities => post.amount,
-                _ => continue,
-            };
+            // Income counts as it was paid in, a cost as it was paid out (a negative post).
+            if !post.kind.is_recurring_income() && !post.kind.is_recurring_non_wage_cost() {
+                continue;
+            }
+            let signed = post.amount;
             let entry = seen
                 .entry(post.club_id.as_str())
                 .or_insert((0, post.date.as_str()));

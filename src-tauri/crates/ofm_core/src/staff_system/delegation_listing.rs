@@ -111,7 +111,8 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
 /// that funds the side or a player leaving anyway is never among them, and neither is one the
 /// manager made himself (the list holds the assistant's own listings only).
 fn surplus_the_stance_no_longer_lists(game: &Game, team_id: &str) -> HashSet<String> {
-    if listing_terms(game.delegation.negotiation.selling).lists_mere_surplus
+    if listing_terms(game.delegation.negotiation.selling)
+        .lists(crate::ai_squad_sales::Reason::Surplus)
         || game.delegation.sales.listed.is_empty()
     {
         return HashSet::new();

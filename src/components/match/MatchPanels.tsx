@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { MatchSnapshot, MatchEvent, EnginePlayerData } from "./types";
 import { getEventDisplay, getEventTypeLabel, getPlayerName } from "./helpers";
 import { getCommentary } from "./commentary";
+import { countTimeline } from "./postMatchStats";
 import { Badge } from "../ui";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
 
@@ -114,10 +115,10 @@ export function EventFeed({
 
 export function MatchStats({ snapshot }: { snapshot: MatchSnapshot }) {
   const { t } = useTranslation();
-  const homeEvents = snapshot.events.filter((e) => e.side === "Home");
-  const awayEvents = snapshot.events.filter((e) => e.side === "Away");
-  const ct = (events: MatchEvent[], type: string) =>
-    events.filter((e) => e.event_type === type).length;
+  // The live engine's timeline is whole, so it is counted by the one rule the post-match page and
+  // the engine's own report share.
+  const home = countTimeline(snapshot.events, "Home");
+  const away = countTimeline(snapshot.events, "Away");
 
   const stats = [
     {
@@ -126,36 +127,14 @@ export function MatchStats({ snapshot }: { snapshot: MatchSnapshot }) {
       away: `${snapshot.away_possession_pct.toFixed(0)}%`,
       homePct: snapshot.home_possession_pct,
     },
-    {
-      label: t("match.shots"),
-      home:
-        ct(homeEvents, "Goal") +
-        ct(homeEvents, "PenaltyGoal") +
-        ct(homeEvents, "ShotSaved") +
-        ct(homeEvents, "ShotOffTarget") +
-        ct(homeEvents, "ShotBlocked"),
-      away:
-        ct(awayEvents, "Goal") +
-        ct(awayEvents, "PenaltyGoal") +
-        ct(awayEvents, "ShotSaved") +
-        ct(awayEvents, "ShotOffTarget") +
-        ct(awayEvents, "ShotBlocked"),
-    },
+    { label: t("match.shots"), home: home.shots ?? 0, away: away.shots ?? 0 },
     {
       label: t("match.shotsOnTarget"),
-      home: ct(homeEvents, "Goal") + ct(homeEvents, "PenaltyGoal") + ct(homeEvents, "ShotSaved"),
-      away: ct(awayEvents, "Goal") + ct(awayEvents, "PenaltyGoal") + ct(awayEvents, "ShotSaved"),
+      home: home.shotsOnTarget ?? 0,
+      away: away.shotsOnTarget ?? 0,
     },
-    {
-      label: t("match.fouls"),
-      home: ct(homeEvents, "Foul"),
-      away: ct(awayEvents, "Foul"),
-    },
-    {
-      label: t("match.corners"),
-      home: ct(homeEvents, "Corner"),
-      away: ct(awayEvents, "Corner"),
-    },
+    { label: t("match.fouls"), home: home.fouls ?? 0, away: away.fouls ?? 0 },
+    { label: t("match.corners"), home: home.corners ?? 0, away: away.corners ?? 0 },
     {
       label: t("match.yellowCards"),
       home: Object.keys(snapshot.home_yellows).length,

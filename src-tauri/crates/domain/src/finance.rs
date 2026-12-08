@@ -40,6 +40,20 @@ pub enum CashKind {
 }
 
 impl CashKind {
+    /// Income a club can plan on from play and its commercial side: the gate, the sponsor, a
+    /// campaign and prize money. (The transfer envelope deliberately counts a narrower set.)
+    pub fn is_recurring_income(self) -> bool {
+        matches!(
+            self,
+            Self::Matchday | Self::Sponsorship | Self::CommercialCampaign | Self::PrizeMoney
+        )
+    }
+
+    /// A cost a club carries every year apart from its players' wages.
+    pub fn is_recurring_non_wage_cost(self) -> bool {
+        matches!(self, Self::StaffWages | Self::Upkeep | Self::Facilities)
+    }
+
     pub fn counts_toward_season_totals(self) -> bool {
         !matches!(
             self,
