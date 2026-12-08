@@ -3,7 +3,7 @@
 //! Before this module a generated world was economically flat: a stadium's size was drawn at
 //! random whatever the club's standing, every gate sold at the same price, no AI club had a
 //! sponsor, and a squad's wages and quality were independent of how big the club was. The result
-//! measured over 30 seasons (see `docs/APFM_RUN_F5_1_INTELLIGENT_WORLD.md`): the strongest clubs by
+//! measured over 30 seasons (see `docs/archive/runs-f/f5-1-intelligent-world.md`): the strongest clubs by
 //! reputation were no stronger than the weakest, and the clubs with a small ground paid wages their
 //! gate could not cover, so a quarter of the world sat in debt that only grew.
 //!

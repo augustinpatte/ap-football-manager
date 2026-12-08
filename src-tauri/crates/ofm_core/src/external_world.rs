@@ -4,7 +4,7 @@
 //! same 2026 attributes, for every career. That is not a world. This module is the deterministic
 //! rule that turns the snapshot into a career-specific market, without simulating 44 032 clubs.
 //!
-//! The decision (see `docs/APFM_D7B2_EXTERNAL_WORLD_INTELLIGENCE.md`) is **architecture A with a
+//! The decision (see `docs/archive/world-data/d7b2-external-world-intelligence.md`) is **architecture A with a
 //! materialised per-career cache**: every projected value is a pure function of
 //!
 //! * the source record (frozen, read-only),

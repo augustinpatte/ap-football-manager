@@ -139,11 +139,11 @@ is the safe fallback.
 ## Benchmarks
 
 See the section at the end of this file, produced by
-`cargo run -p season-harness --example apfm_ff_bench -- <seed> <gate|shipped> [rounds]`.
+`cargo run -p season-harness --example fast_forward_bench -- <seed> <gate|shipped> [rounds]`.
 
 ### Results
 
-`apfm_ff_bench`, seed 1, one run per window, single machine (4 vCPU container, `dev` profile as the
+`fast_forward_bench`, seed 1, one run per window, single machine (4 vCPU container, `dev` profile as the
 workspace configures it: `opt-level = 1`, dependencies at 3). The windows start from the opening
 snapshot of the career (July 2033). Every row also asserts that the fast-forward and the day-by-day
 reference end in the **same fingerprint** (results, tables, money, squads, contracts, tactics, inbox,

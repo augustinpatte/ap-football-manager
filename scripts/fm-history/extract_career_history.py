@@ -13,7 +13,7 @@ Usage (with the Python that has the `fmsave` reader and its dependencies):
 
 What the save records, per player and season: the club, whether the spell was a loan or a youth
 spell, league appearances and league goals (either may be unrecorded). Assists are not recorded.
-See docs/APFM_PLAYER_HISTORY_IMPORT.md for the sidecar format, which any lawful source can fill.
+See docs/systems/player-history-import.md for the sidecar format, which any lawful source can fill.
 """
 
 from __future__ import annotations

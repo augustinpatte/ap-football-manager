@@ -3,7 +3,7 @@
 //! and it is repeated — with the career saved to SQLite and read back at every critical stage.
 //!
 //! Budget: four seasons of the 80-club gate world plus ten SQLite round trips. Measured numbers
-//! are in `docs/APFM_RUN4_SEASONS.md`.
+//! are in `docs/archive/runs-1-4/run-4-season-and-competition-lifecycle.md`.
 
 use db::save_manager::SaveManager;
 use domain::stats::StatsState;

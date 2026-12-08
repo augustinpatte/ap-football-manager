@@ -122,7 +122,7 @@ fn generation_stays_deterministic_for_a_seed() {
     assert_eq!(key(&first), key(&second));
 }
 
-/// The reproducible case behind `docs/APFM_DATA_PROVENANCE.md`: "Brussels FC" exists only because
+/// The reproducible case behind `docs/systems/data-provenance.md`: "Brussels FC" exists only because
 /// the generator joins a Belgian city to the pattern "{} FC". Its players are generated too.
 ///
 /// Given the standard generated world of seed 20260820, when Brussels FC is looked up, then it is

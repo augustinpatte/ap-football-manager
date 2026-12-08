@@ -8,7 +8,7 @@
 //! (the world file is `APFM_WORLD_JSON`), then, for one more ordinary day, times the clone, the
 //! JSON serialisation and the bytes, breaks the bytes down by field of the game and of a player,
 //! and writes the JSON to `<out dir>/payload.json` so the webview's parse cost can be measured on
-//! the real document (`scripts/final15/parse-cost.mjs`). Measurement only.
+//! the real document (`scripts/post-match-audits/parse-cost.mjs`). Measurement only.
 use std::time::Instant;
 
 use ofm_core::turn::process_day_with_capture;

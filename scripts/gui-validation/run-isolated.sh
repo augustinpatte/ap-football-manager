@@ -38,7 +38,7 @@ real_saves="${APFM_SAVES_DIR:-}"
 if [ "$build" -eq 1 ]; then
   engine="$(cd "$root_dir/src-tauri/crates/ofm_core/../../../../../" && pwd)/apfm-match-lab"
   if [ ! -f "$engine/Cargo.toml" ]; then
-    echo "M12 engine not found at $engine (see scripts/apfm/run-m12-tests.sh)." >&2; exit 2
+    echo "M12 engine not found at $engine (see scripts/m12/run-m12-tests.sh)." >&2; exit 2
   fi
   if grep -rqs "M12 stub" "$engine/src"; then
     echo "$engine is a stub, not the real engine; refusing to validate the GUI against it." >&2

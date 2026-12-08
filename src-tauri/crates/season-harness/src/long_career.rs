@@ -1,6 +1,6 @@
 //! The long-career measurements, as pure functions of public game state (BALANCE11 A1, A2).
 //!
-//! `examples/career10.rs` plays the career and prints; every number it prints is computed here, so the
+//! `examples/long_career_study.rs` plays the career and prints; every number it prints is computed here, so the
 //! measurement itself can be tested against a hand-built world instead of being trusted because it
 //! printed something plausible. Three questions, kept apart because they were once confused:
 //!

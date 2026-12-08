@@ -6,7 +6,7 @@
 //! ones the profiles promise: clubs short of money buy fewer players and pay less for them,
 //! youth-built clubs sign younger players, small clubs borrow more than big ones, and no profile
 //! lets a squad collapse. The "contenders" row is printed but not asserted: a season does not
-//! show contenders signing differently from the rest (documented in docs/APFM_RUN_F3_AUTONOMY.md).
+//! show contenders signing differently from the rest (documented in docs/archive/runs-f/f3-autonomous-clubs-and-delegation.md).
 //!
 //! The FM24 world is the player's own file (`APFM_WORLD_JSON`), never in the repository: the test
 //! returns at once when it is not set. Run with `-- --nocapture` to read the table.
@@ -255,7 +255,7 @@ fn clubs_buy_and_borrow_according_to_their_strategy() {
 }
 
 /// The seeds, seasons and thresholds of the pooled youth assertion, fixed before any evaluation
-/// result was read (docs/APFM_GAMEPLAY9_FINAL_FOOTBALL_REALISM_AUDIT.md, section A2): from the
+/// result was read (docs/validation/football-realism-audit.md, section A2): from the
 /// development seeds the youth-built third signed 6.8 points more players aged 22 or under than the
 /// least youth-built third (95% interval 3.4 to 10.1) and 0.85 years younger players; over eight
 /// seed-seasons the pooled gap has a standard deviation of about 2.4 points, so four points and

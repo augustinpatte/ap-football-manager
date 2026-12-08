@@ -2,7 +2,7 @@
 //!
 //! The file is produced on the player's machine from data they hold (for an FM save,
 //! `scripts/fm-history/extract_career_history.py`; any lawful source can write the same format,
-//! see `docs/APFM_PLAYER_HISTORY_IMPORT.md`). Players are matched by their `world.db` person id,
+//! see `docs/systems/player-history-import.md`). Players are matched by their `world.db` person id,
 //! never by name, and only a file built for exactly this `world.db` is read. Nothing here changes
 //! what a player is in the game: the result is [`domain::player::Player::background`] alone.
 

@@ -16,7 +16,7 @@
 //! end — a deterministic, O(1)-per-row rule, not a daily simulation. A player is no longer available
 //! at 38; a contract that has expired makes him a free agent. Source attributes and position
 //! mappings are frozen at the snapshot, which is the bounded limitation documented in
-//! `docs/APFM_D7B1_GLOBAL_REGISTRY.md`.
+//! `docs/archive/world-data/d7b1-global-registry.md`.
 
 use crate::config::Config;
 use crate::ids;

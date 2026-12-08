@@ -5,7 +5,7 @@
 //! after DATA8, against a ten-point assertion. Nothing about a gap measured on a few dozen purchases
 //! can tell a weak mechanism from a noisy sample. This study plays many seeds and seasons of the FM24
 //! world and writes one line per acquisition and one per club-season, for
-//! `scripts/gameplay9/analyse_strategy.py` to aggregate with the club as the unit of repetition.
+//! `scripts/long-career-studies/analyse_strategy.py` to aggregate with the club as the unit of repetition.
 //!
 //! Measurement only, `#[ignore]`d, release mode:
 //!

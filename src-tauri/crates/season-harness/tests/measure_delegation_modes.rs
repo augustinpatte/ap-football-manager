@@ -114,7 +114,7 @@ fn play(mode: DelegationMode) -> Measured {
 /// Then Manual's assistant does nothing and proposes nothing, and Full acts at least as much as
 ///      Approval. What this stretch does NOT show is Approval asking where Full acts: over 120 days
 ///      from the opening neither mode reached a spending decision, so the two behaved identically
-///      (documented in docs/APFM_RUN_F2_GAMEPLAY.md as the main finding of the delegation audit).
+///      (documented in docs/archive/runs-f/f2-ratings-negotiations-loans-views.md as the main finding of the delegation audit).
 #[test]
 fn manual_does_nothing_and_full_acts_at_least_as_much_as_approval() {
     let manual = play(DelegationMode::Manual);

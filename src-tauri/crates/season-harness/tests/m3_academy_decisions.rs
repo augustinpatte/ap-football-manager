@@ -44,7 +44,7 @@ fn user_team(game: &Game) -> String {
 }
 
 /// The club's administration is handed to an assistant, except the academy and scouting, which the
-/// scripted manager keeps. The same setup as the I7 study (`i7_scouting_youth.rs`); the two files
+/// scripted manager keeps. The same setup as the I7 study (`scouting_and_youth.rs`); the two files
 /// are separate test targets and cannot share a helper without a support module both would adopt.
 fn administered(game: &mut Game) {
     let team = user_team(game);

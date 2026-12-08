@@ -10,8 +10,8 @@
 //! `PERF_WORLD` is `gate` (80 clubs) or `shipped` (440 clubs). One JSON line is printed per
 //! measurement with the milliseconds of every round, so the spread is visible and the caller can take
 //! a median. Every round starts from the same cloned snapshot, so rounds differ only by machine noise.
-//! Compile time is not part of any figure. The sibling harness examples (`apfm_ff_bench`,
-//! `apfm_season`) measure the daily/fast-forward windows and a full season on the same worlds.
+//! Compile time is not part of any figure. The sibling harness examples (`fast_forward_bench`,
+//! `fm24_season_scenarios`) measure the daily/fast-forward windows and a full season on the same worlds.
 
 use std::time::Instant;
 

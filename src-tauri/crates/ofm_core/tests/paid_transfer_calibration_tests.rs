@@ -3,7 +3,7 @@
 //!
 //! A club's squad is as good as its name (a level of `50 + reputation / 40`), as in the generated
 //! worlds, and the player is a regular wherever his rating puts him. The table is printed with
-//! `--nocapture` and committed to `docs/APFM_PAID_TRANSFER_REALISM.md`; the assertions are the
+//! `--nocapture` and committed to `docs/archive/runs-1-4/paid-transfer-realism.md`; the assertions are the
 //! properties the model has to keep whatever its numbers become:
 //!
 //! * among buyers no bigger than his club, a more prestigious one is never less attractive;

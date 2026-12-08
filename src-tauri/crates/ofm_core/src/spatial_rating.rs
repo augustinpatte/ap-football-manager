@@ -293,7 +293,7 @@ fn back_line_credit(own: &PlayerMatchStats, seen: &Recorded, position: Position)
 /// M12 records in full and so the one a reader can see.
 /// M12 records a keeper's saves and a forward's shots but no passing and no tackling, so without
 /// it a defender averages most of a point below a goalkeeper for doing his job. Measured with the
-/// `realism18_m12ratings` probe (60 matches between LaLiga clubs); re-measure when M12's event mix
+/// `m12_rating_distribution_probe` probe (60 matches between LaLiga clubs); re-measure when M12's event mix
 /// changes.
 fn group_level_correction(position: Position) -> f32 {
     match position {

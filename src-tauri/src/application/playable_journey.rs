@@ -4,7 +4,7 @@
 //!
 //! This is a backend integration test of the journey's seams. It is **not** a GUI test: nothing
 //! here renders a component or clicks a button, and it says nothing about whether a screen is
-//! usable (see `docs/APFM_MANUAL_GUI_ACCEPTANCE_CHECKLIST.md`).
+//! usable (see `docs/validation/manual-gui-acceptance-checklist.md`).
 
 use db::save_manager::SaveManager;
 use domain::delegation::{DelegationMode, ProposalAction};

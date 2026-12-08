@@ -148,7 +148,7 @@ fn dormant_leagues_evolve_like_the_followed_one() {
     // The dormant half improves about a point more than the followed one over five seasons (1.8
     // before the playing-time effect existed, 1.5 with it, ~1.0 once the lightweight tier gave its
     // clubs injuries and fatigue in Run F5.0): the followed league includes the passive user club.
-    // A known divergence of the cheap tier, recorded in docs/APFM_RUN_F3_AUTONOMY.md; the bar
+    // A known divergence of the cheap tier, recorded in docs/archive/runs-f/f3-autonomous-clubs-and-delegation.md; the bar
     // catches a larger one.
     assert!(
         (f1.mean_ovr - f0.mean_ovr - (d1.mean_ovr - d0.mean_ovr)).abs() < 2.0,

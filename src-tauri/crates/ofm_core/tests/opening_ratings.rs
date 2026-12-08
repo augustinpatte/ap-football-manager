@@ -184,7 +184,7 @@ fn the_identity_upgrade_is_idempotent_once_a_career_has_begun() {
 /// corrected rating would price, by position. Value and wage are sized at generation from the
 /// rating of the coarse group the player was generated as (`500 * ovr^2 * age factor`; wage =
 /// value / 200), and D6 corrects `ovr` afterwards without re-pricing, so a winger is now rated
-/// above the rating his price was set from. Printed for `docs/APFM_P46_INTEGRATION_AND_PERSISTENCE.md`.
+/// above the rating his price was set from. Printed for `docs/archive/p-series/p4-6-integration-and-persistence.md`.
 ///
 /// `cargo test -p ofm_core --test opening_ratings economy -- --ignored --nocapture`
 #[test]

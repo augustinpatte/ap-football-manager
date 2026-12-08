@@ -2,7 +2,7 @@
 //!
 //! Measurement only. One [`WorldHealth`] is a snapshot of the whole world on one day; a
 //! [`WorldHealthLog`] takes one when the run opens and one after every rollover. Nothing here
-//! judges a number: the study that prints them (`tests/f51_world_health.rs`) and the
+//! judges a number: the study that prints them (`tests/world_health_study.rs`) and the
 //! acceptance tests that read them do.
 //!
 //! The questions it answers, each from the real game state and none from a model of it:

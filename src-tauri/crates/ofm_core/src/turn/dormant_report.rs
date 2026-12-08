@@ -11,7 +11,7 @@
 //! scorer (and usually an assister) drawn from the eleven by position and attribute. Nothing is
 //! invented to make the score fit; the score is the input. Cards and injuries are drawn per player,
 //! independently of the score, at rates measured on the match engine's own matches
-//! (`docs/APFM_RUN_F5_0_UNIVERSAL_SIMULATION.md`, "Lightweight tier"). What the lightweight tier
+//! (`docs/archive/runs-f/f5-0-universal-simulation.md`, "Lightweight tier"). What the lightweight tier
 //! does not model: substitutions (the eleven play the match, less any dismissal or injury), own
 //! goals, penalties, possession, and shot or pass counts. Every one of those is absent from the
 //! report, not guessed at.

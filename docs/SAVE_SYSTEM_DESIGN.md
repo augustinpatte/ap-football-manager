@@ -259,7 +259,7 @@ is skipped on the IPC payload because it only grows.
 ### Storage of long careers (Run F5.0 and F5.1)
 
 Three stores are written once or folded so a thirty-season career stays compact. Their figures,
-measured on generated careers, are in `docs/APFM_RUN_F5_1_INTELLIGENT_WORLD.md` section 15.
+measured on generated careers, are in `docs/archive/runs-f/f5-1-intelligent-world.md` section 15.
 
 - **Deflated archives** (v067, v068). A finished competition edition, a replay, a retired player and a
   retired manager are stored deflated in a `*_z` column with an empty JSON column; a row written

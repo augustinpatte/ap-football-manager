@@ -6,7 +6,7 @@
 //! ```
 //!
 //! (from `src-tauri/`; run the built test binary under `/usr/bin/time -l` for instructions and peak
-//! memory, as `docs/APFM_F55_MARKET_PERFORMANCE.md` does.) `P45_INVARIANTS=0` skips the
+//! memory, as `docs/archive/runs-f/f5-5-market-performance.md` does.) `P45_INVARIANTS=0` skips the
 //! rule-checking observer, which roughly doubles a run, for a world too large to check each day.
 //!
 //! Prints, for each seed: seconds per season, one row per season of what `career_study` reads

@@ -40,7 +40,7 @@
 //! of a shape is no longer a free lunch: a back three is read as three internationals *and a
 //! fourth slot filled by the side's own average*, and a lone forward as half of a front two. The
 //! evaluator therefore reads the level the engine reads, and the out-of-sample study that chose
-//! between the two forms is in `docs/APFM_I5_VALIDATION.md`.
+//! between the two forms is in `docs/archive/integration/i5-validation.md`.
 //!
 //! **What this is not.** It is not the whole of a club's formation decision: the manager's taste and
 //! the club's philosophy sit on top of it in `ai_formation`, the margin a change must clear is the
@@ -86,7 +86,7 @@ const EMPTY_GROUP_MEAN: f64 = 50.0;
 ///
 /// The back line's hold, the midfield on the ball and the forwards' finishing. Public because the
 /// study that measures what a typical squad reaches in each shape reads them
-/// (`season-harness/tests/i5_typical_readings`): a reading of the engine's own rule, never a second
+/// (`season-harness/tests/tactical_typical_readings`): a reading of the engine's own rule, never a second
 /// copy of it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GroupReadings {

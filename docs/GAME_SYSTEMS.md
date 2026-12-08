@@ -532,8 +532,8 @@ after thirty seasons). An AI club therefore answers to a second rule (`ai_financ
   whatever the books say, so an academy is never emptied by a first team that spends what it has.
 
 The player's own club keeps the board's policy; nothing here applies to it. The instrument is
-`season-harness`'s `finance_study` (`tests/f53_finance_study.rs`, measurement) and the regression is
-`tests/f53_financial_stability.rs`; see `docs/APFM_RUN_F5_3_FINANCES_AND_PRESSING.md`.
+`season-harness`'s `finance_study` (`tests/thirty_season_finance_study.rs`, measurement) and the regression is
+`tests/financial_stability.rs`; see `docs/archive/runs-f/f5-3-finances-and-pressing.md`.
 
 ---
 
@@ -605,7 +605,7 @@ begin after it changes (asking prices, offers, renewal wages) and by nothing tha
   is a share of `market_value` at the time of the offer, so it moves with a revaluation. A recruit from a generator that prices on the native formula takes the price of players
   like him on the world's scale (`revaluation::enter_the_market`).
 
-Measured results are in `docs/APFM_REALISM3B_ACTIVE_VALUATION_AUDIT.md`.
+Measured results are in `docs/archive/2026-11-continental-and-market/active-valuation-audit.md`.
 
 ### Squad Intelligence (Run F5.4)
 
@@ -856,7 +856,7 @@ band over twelve seasons on three seeds.
 
 ## Scouting and the academy review
 
-Full design and measurements: [`APFM_I7_SCOUTING_YOUTH.md`](APFM_I7_SCOUTING_YOUTH.md).
+Full design and measurements: [`docs/archive/integration/i7-scouting-and-youth.md`](archive/integration/i7-scouting-and-youth.md).
 
 A scout sent to a player (2 to 5 days by his judging, 2 more for a player outside the manager's
 division) writes a **report of ranges**, not of hidden values: a range for current ability and, for a
@@ -894,7 +894,7 @@ never given a youngster's `potential`: his youth staff assess the ceiling as a b
 points wide by the youth department's rating) that always holds it, and the verdict, the reasons and the
 order are all decided on that band, so none of them can show the number. Each row also says whether
 promoting, a loan, staying and a contract renewal are advised, possible or blocked, and why. Rules, numbers
-and limits: [`APFM_YOUTH_ACADEMY_DECISIONS.md`](APFM_YOUTH_ACADEMY_DECISIONS.md).
+and limits: [`docs/archive/2026-11-alpha/youth-academy-and-decision-quality.md`](archive/2026-11-alpha/youth-academy-and-decision-quality.md).
 
 ## Free-agent negotiations
 
@@ -905,7 +905,7 @@ offers; he accepts, asks for other terms (a counter-offer that stands three days
 the best free agents through the same talks, and every signing — negotiated, rival or squad-floor — ends in
 `contracts::sign_free_agent`, which refuses a player who already has a club and closes every other open talk.
 The daily step is `contracts::process_free_agent_talks`. Rules, numbers, before/after scenarios and limits:
-[`APFM_FREE_AGENT_NEGOTIATIONS.md`](APFM_FREE_AGENT_NEGOTIATIONS.md).
+[`docs/archive/runs-1-4/free-agent-negotiations.md`](archive/runs-1-4/free-agent-negotiations.md).
 
 ## Suspensions
 
@@ -914,7 +914,7 @@ second yellow (`ofm_core::suspension`). The ban is set from the card events of t
 engine played it, counted down by the club's matches (not by days, so it runs through a quiet fortnight and
 into the next season), and read by every squad selection through `Player::can_play()`, the same predicate
 that keeps an injured player out. It is stored as `players.suspended_matches` (migration v065) and shown
-as a badge in the squad and tactics lists. Rules, numbers and limits: [`APFM_RUN_F4_2_FOOTBALL_INTELLIGENCE.md`](APFM_RUN_F4_2_FOOTBALL_INTELLIGENCE.md).
+as a badge in the squad and tactics lists. Rules, numbers and limits: [`docs/archive/runs-f/f4-2-football-intelligence.md`](archive/runs-f/f4-2-football-intelligence.md).
 
 ### Where the fouls come from (Run F4.3)
 
@@ -927,4 +927,4 @@ would be a penalty, would deny an obvious chance (a sending-off) or would be a s
 then reads the act on the ordinary scale (careless, reckless, excessive force); a booked player's
 borderline second caution is read more leniently, as a referee would. Cards, bans and
 `Player::can_play()` are unchanged. Numbers, references and limits:
-[`APFM_RUN_F4_3_FINAL_BALANCE.md`](APFM_RUN_F4_3_FINAL_BALANCE.md) section 8.
+[`docs/archive/runs-f/f4-3-final-balance.md`](archive/runs-f/f4-3-final-balance.md) section 8.

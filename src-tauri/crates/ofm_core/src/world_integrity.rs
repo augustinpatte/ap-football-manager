@@ -3,7 +3,7 @@
 //! It answers one question about a roster, whatever produced it (the procedural generator, a
 //! `.ofm` package, the FM24 importer): is it internally consistent? It does **not** say whether
 //! a player is real. A generated world passes this audit and is still entirely fictional; see
-//! `docs/APFM_DATA_PROVENANCE.md` for what each source is.
+//! `docs/systems/data-provenance.md` for what each source is.
 //!
 //! Pure and read-only: nothing here edits a player, so it is safe to run over a user's database.
 

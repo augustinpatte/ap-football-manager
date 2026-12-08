@@ -3,7 +3,7 @@
 //! Measurement only. A [`FinanceLog`] takes one [`ClubYear`] per club when the run opens and one
 //! just before each rollover, read from the cash journal (the single source of truth for what a
 //! club earned and spent), so no figure here is a model of the game's own books. The study that
-//! prints them is `tests/f53_finance_study.rs`. Nothing is stored in a save.
+//! prints them is `tests/thirty_season_finance_study.rs`. Nothing is stored in a save.
 //!
 //! Clubs are grouped by the quartile of their *founding* reputation (so a club that rises keeps its
 //! group) and by country.

@@ -367,7 +367,7 @@ fn i1_combined_career() {
 /// The kinds of line (the fingerprint's first word) on which two fingerprints disagree, with how
 /// many lines, ignoring order. `top_up` lines are the squad-floor diagnostics journal, which a save
 /// does not hold; on the imported world a reload also yields a few extra `news` articles 60 days on.
-/// Both are true of P5's tip as well (`season-harness/tests/i1_fm24_reload.rs`), so a difference in
+/// Both are true of P5's tip as well (`season-harness/tests/fm24_reload.rs`), so a difference in
 /// any other kind (a player, a contract, a table, money) is the one that would matter.
 fn differing_kinds(left: &str, right: &str) -> BTreeMap<String, usize> {
     let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();

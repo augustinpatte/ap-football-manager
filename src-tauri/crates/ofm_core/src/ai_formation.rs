@@ -102,7 +102,7 @@ const MANDATE_DISCOUNT: f64 = 0.6;
 /// (mean gap between the best and the current shape). The margin is inertia, not calibration: at
 /// 0.75 a settled club moves when another shape is nearly a full rating point better, which the
 /// stability study puts at 18.9 % of club-weeks and the career at 22.3 clubs changing shape a
-/// season against 10.3 under the old score (`docs/APFM_I5_VALIDATION.md`).
+/// season against 10.3 under the old score (`docs/archive/integration/i5-validation.md`).
 const BASE_MARGIN: f64 = 0.75;
 
 /// What a club's play style asks of the shape, a manager's risk asks of it, and what a manager
@@ -549,7 +549,7 @@ mod tests {
     /// Then it stays: the engine already fields those centre backs (it reads attributes, never a
     ///      slot), and a back three would fill the fourth slot of the back line at the side's own
     ///      standard, so there is no shape to change to. I5 measured this after the depth-aware
-    ///      reading (`docs/APFM_I5_VALIDATION.md`): P6.1's version of this test was written when a
+    ///      reading (`docs/archive/integration/i5-validation.md`): P6.1's version of this test was written when a
     ///      back three was read as the plain mean of three, which the squad does not field.
     #[test]
     fn three_great_centre_backs_are_already_fielded_by_a_back_four() {

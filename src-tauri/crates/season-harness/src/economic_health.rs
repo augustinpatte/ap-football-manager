@@ -1,7 +1,7 @@
 //! FINAL15 A5: an independent economic-health observer.
 //!
 //! The long-career harness once reported zero violations for a world that was going bankrupt
-//! (`career10 generated 10 59 --everything`: three times its wage budgets, 297 of 440 clubs in
+//! (`long_career_study generated 10 59 --everything`: three times its wage budgets, 297 of 440 clubs in
 //! debt), because it held the books to *accounting* rules only. This module separates two kinds
 //! of question, and they fail differently:
 //!
@@ -9,7 +9,7 @@
 //!   ([`WageWatch`]) fails when an AI club that was already over its wage budget, or in debt,
 //!   raises its own wage bill by a routine decision (a renewal raise, a signing, a purchase)
 //!   that is not an emergency squad-floor repair. Cash-journal reconciliation, population flow
-//!   and the registration limits stay with `career10` and `invariants`.
+//!   and the registration limits stay with `long_career_study` and `invariants`.
 //! * **Model-health indicators**, which describe the whole economy: [`SeasonBooks`] one per
 //!   season end, judged by [`systemic_deterioration`]. A club in debt is not a failure; a
 //!   sustained, system-wide drift is. The three rules are written down here, once, before the
@@ -1109,7 +1109,7 @@ mod tests {
         }
     }
 
-    /// The historical failing ten-season run, `career10 generated 10 59 --everything` at
+    /// The historical failing ten-season run, `long_career_study generated 10 59 --everything` at
     /// `bfe0c978` and at `87598875` (RELEASE14 §2): median wage / budget, clubs in debt and the
     /// world's cash (the finance and economy lines of final-gen-everything.stdout), per season
     /// end. Copied from the log, not reconstructed.

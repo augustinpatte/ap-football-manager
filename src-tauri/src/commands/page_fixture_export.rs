@@ -247,7 +247,7 @@ fn export_a_real_match_of_the_harness_career() {
 /// FINAL15.1: the answer `simulate_spatial_match` gives for the harness career's next match, played
 /// by the real M12 engine and finalised through the same path the command takes: the career after
 /// the match, the score and the engine's own events. The post-match page is mounted on it in a
-/// browser (`scripts/final15/post-match-audit.mjs`). Written to `APFM_POSTMATCH_OUT`, outside the
+/// browser (`scripts/post-match-audits/post-match-audit.mjs`). Written to `APFM_POSTMATCH_OUT`, outside the
 /// repository because it carries the whole career.
 #[test]
 #[ignore = "writes a file: set APFM_POSTMATCH_OUT to the destination"]
