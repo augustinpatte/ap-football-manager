@@ -430,7 +430,7 @@ MatchSimulation.tsx (orchestrator)
 ├── MatchLive        — Live simulation with events, stats, controls
 ├── HalfTimeBreak    — Team talk, tactical changes
 ├── PostMatchScreen  — Result summary, scorers, team talk
-└── PressConference  — Post-match press questions
+└── PressConference  — The post-match press stage (a thin shell around InteractionDialog)
 ```
 
 Flow: `prematch → first_half → halftime → second_half → postmatch → press`
@@ -572,3 +572,16 @@ All entity types (`WorldMetaDef`, `ConfederationDef`, `CountryDef`, `TeamDef`, `
 - Size limits: 256 MB compressed, 1 GB uncompressed, 10,000 files
 - Security: paths validated against zip-slip attacks and symlinks
 - `read_package_manifest_from_ofm()` reads only `package.json` without full extraction (used by `ofm-cli info` and the world selector)
+
+
+## Manager interactions (squad meetings, match talks, press conferences)
+
+One backend service, `src-tauri/src/application/interactions/`, serves the Squad screen's team meeting, the pre-match, half-time and post-match talks and the pre- and post-match press conferences, for the screens (`get_interaction_offer`, `commit_interaction`) and for agents (`match_team_talk`, `match_press_conference`, which reach the same `commit`).
+
+- A request names an *occasion* (a kind and, for a match, the competition and fixture) and the authored option identifiers chosen. It never carries an effect, a context, a player id or a piece of text.
+- `plan.rs` derives the occasion from the game and the live match: whether it is open (matchday, half time, the match just played, the meeting cooldown), which topics the career justifies (`context.rs`: form over the last five matches of every competition, strength gap, table position, grievances), and who hears it.
+- `reaction.rs` applies it: the team talk's response rules (personality, trust, grievances, recent treatment) plus a *fit* (apt, plain, misjudged), on a modest scale, scaled down by what the squad has been through in the last three days.
+- `domain::interactions::InteractionLedger` (table `manager_interactions`, migration v076) records each occasion once. A repeated call returns the recorded outcome and changes nothing; a decline closes a match occasion and costs nothing.
+- Morale moves; the match engine reads no morale, so no result is touched. A talk at half time is a career event, not a tactical input.
+
+Rule table and effect scale: [delegated-recruitment-and-manager-interactions.md](validation/delegated-recruitment-and-manager-interactions.md).

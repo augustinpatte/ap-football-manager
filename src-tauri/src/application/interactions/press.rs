@@ -56,11 +56,20 @@ pub(super) fn stances<'a>(
 }
 
 /// The article a post-match conference files: one per match, built from what was chosen.
-pub(super) fn file_article(game: &mut Game, occasion: &Occasion, team_id: &str, choices: &[Choice]) {
+pub(super) fn file_article(
+    game: &mut Game,
+    occasion: &Occasion,
+    team_id: &str,
+    choices: &[Choice],
+) {
     let Some(fixture_id) = occasion.fixture_id.as_deref() else {
         return;
     };
-    let article_id = format!("press_conf_{}_{}", occasion.competition_id.as_deref().unwrap_or(""), fixture_id);
+    let article_id = format!(
+        "press_conf_{}_{}",
+        occasion.competition_id.as_deref().unwrap_or(""),
+        fixture_id
+    );
     if game.news.iter().any(|a| a.id == article_id) {
         return;
     }
@@ -75,7 +84,9 @@ pub(super) fn file_article(game: &mut Game, occasion: &Occasion, team_id: &str, 
         .filter_map(|choice| {
             let topic = occasion.topics.iter().find(|t| t.id == choice.topic)?;
             let mut params: HashMap<String, String> = topic.params.clone().into_iter().collect();
-            params.retain(|key, _| key == "playerName" || key == "oppName" || key == "userScore" || key == "oppScore");
+            params.retain(|key, _| {
+                key == "playerName" || key == "oppName" || key == "userScore" || key == "oppScore"
+            });
             Some(LocalizedQuote {
                 key: answer_text_key(&topic.id, &topic.variant, &choice.option),
                 fallback: String::new(),
@@ -97,14 +108,24 @@ pub(super) fn file_article(game: &mut Game, occasion: &Occasion, team_id: &str, 
     params.insert("team".to_string(), team_name.clone());
     params.insert(
         "result".to_string(),
-        format!("{team_name} {goals_for} - {goals_against} {}", occasion.opponent_name),
+        format!(
+            "{team_name} {goals_for} - {goals_against} {}",
+            occasion.opponent_name
+        ),
     );
     if let Ok(serialized) = serde_json::to_string(&quotes) {
         params.insert("quotesData".to_string(), serialized);
     }
     let named: Vec<String> = choices
         .iter()
-        .filter_map(|c| occasion.topics.iter().find(|t| t.id == c.topic)?.target_player_id.clone())
+        .filter_map(|c| {
+            occasion
+                .topics
+                .iter()
+                .find(|t| t.id == c.topic)?
+                .target_player_id
+                .clone()
+        })
         .collect();
     let article = NewsArticle::new(
         article_id,

@@ -373,10 +373,25 @@ pub(super) fn post_match_press(variant: &str) -> Vec<PressQuestionDef> {
         _ => (RESULT_DRAW, FANS_DRAW),
     };
     vec![
-        PressQuestionDef { id: "result", options: result },
-        PressQuestionDef { id: "player_focus", options: PLAYER_FOCUS },
-        PressQuestionDef { id: "tactics", options: TACTICS },
-        PressQuestionDef { id: "fans", options: fans },
-        PressQuestionDef { id: "ahead", options: AHEAD },
+        PressQuestionDef {
+            id: "result",
+            options: result,
+        },
+        PressQuestionDef {
+            id: "player_focus",
+            options: PLAYER_FOCUS,
+        },
+        PressQuestionDef {
+            id: "tactics",
+            options: TACTICS,
+        },
+        PressQuestionDef {
+            id: "fans",
+            options: fans,
+        },
+        PressQuestionDef {
+            id: "ahead",
+            options: AHEAD,
+        },
     ]
 }

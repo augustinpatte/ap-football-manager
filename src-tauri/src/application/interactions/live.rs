@@ -32,12 +32,23 @@ pub fn read(state: &StateManager, user_team_id: &str) -> Option<LiveFacts> {
         let user_is_home = session.home_team_id == user_team_id;
         let user_is_away = session.away_team_id == user_team_id;
         let snapshot = session.snapshot();
-        let half_time = (format!("{:?}", snapshot.phase) == "HalfTime" && (user_is_home || user_is_away))
+        let half_time = (format!("{:?}", snapshot.phase) == "HalfTime"
+            && (user_is_home || user_is_away))
             .then(|| {
                 let (team, bench, goals_for, goals_against) = if user_is_home {
-                    (&snapshot.home_team, &snapshot.home_bench, snapshot.home_score, snapshot.away_score)
+                    (
+                        &snapshot.home_team,
+                        &snapshot.home_bench,
+                        snapshot.home_score,
+                        snapshot.away_score,
+                    )
                 } else {
-                    (&snapshot.away_team, &snapshot.away_bench, snapshot.away_score, snapshot.home_score)
+                    (
+                        &snapshot.away_team,
+                        &snapshot.away_bench,
+                        snapshot.away_score,
+                        snapshot.home_score,
+                    )
                 };
                 HalfTime {
                     goals_for: u32::from(goals_for),

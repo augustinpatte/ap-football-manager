@@ -11,9 +11,9 @@ use ofm_core::game::{
 
 use crate::game_database::GameDatabase;
 use crate::repositories::{
-    archived_message_repo, competition_repo, custom_tactic_repo, delegation_repo, interaction_repo,
-    edition_archive_repo, journal_repo, league_repo, manager_repo, message_repo, meta_repo,
-    national_team_repo, news_repo, objective_repo, player_repo, retired_manager_repo,
+    archived_message_repo, competition_repo, custom_tactic_repo, delegation_repo,
+    edition_archive_repo, interaction_repo, journal_repo, league_repo, manager_repo, message_repo,
+    meta_repo, national_team_repo, news_repo, objective_repo, player_repo, retired_manager_repo,
     retired_player_repo, scouting_repo, staff_repo, stats_repo, team_repo,
     transfer_obligation_repo,
 };

@@ -3,9 +3,13 @@
 
 use chrono::{TimeZone, Utc};
 use domain::interactions::{Choice, InteractionKind, ReactionBand};
-use domain::league::{Fixture, FixtureCompetition, FixtureStatus, League, MatchResult, StandingEntry};
+use domain::league::{
+    Fixture, FixtureCompetition, FixtureStatus, League, MatchResult, StandingEntry,
+};
 use domain::manager::Manager;
-use domain::player::{Player, PlayerAttributes, PlayerIssue, PlayerIssueCategory, Position, SquadRole};
+use domain::player::{
+    Player, PlayerAttributes, PlayerIssue, PlayerIssueCategory, Position, SquadRole,
+};
 use domain::team::Team;
 use ofm_core::clock::GameClock;
 use ofm_core::game::Game;
@@ -17,16 +21,37 @@ const TODAY: &str = "2025-06-15";
 
 fn attributes() -> PlayerAttributes {
     PlayerAttributes {
-        pace: 65, stamina: 65, strength: 65, agility: 65, passing: 65, shooting: 65, tackling: 65,
-        dribbling: 65, defending: 65, positioning: 65, vision: 65, decisions: 65, composure: 65,
-        aggression: 50, teamwork: 65, leadership: 50, handling: 20, reflexes: 20, aerial: 60,
+        pace: 65,
+        stamina: 65,
+        strength: 65,
+        agility: 65,
+        passing: 65,
+        shooting: 65,
+        tackling: 65,
+        dribbling: 65,
+        defending: 65,
+        positioning: 65,
+        vision: 65,
+        decisions: 65,
+        composure: 65,
+        aggression: 50,
+        teamwork: 65,
+        leadership: 50,
+        handling: 20,
+        reflexes: 20,
+        aerial: 60,
     }
 }
 
 fn player(id: &str, team: &str, role: SquadRole) -> Player {
     let mut p = Player::new(
-        id.into(), id.into(), id.into(), "1995-01-01".into(), "England".into(),
-        Position::Midfielder, attributes(),
+        id.into(),
+        id.into(),
+        id.into(),
+        "1995-01-01".into(),
+        "England".into(),
+        Position::Midfielder,
+        attributes(),
     );
     p.team_id = Some(team.into());
     p.squad_role = role;
@@ -57,8 +82,16 @@ fn fixture(id: &str, date: &str, home: &str, away: &str, score: Option<(u8, u8)>
         home_team_id: home.into(),
         away_team_id: away.into(),
         competition: FixtureCompetition::League,
-        status: if score.is_some() { FixtureStatus::Completed } else { FixtureStatus::Scheduled },
-        result: score.map(|(h, a)| MatchResult { home_goals: h, away_goals: a, ..Default::default() }),
+        status: if score.is_some() {
+            FixtureStatus::Completed
+        } else {
+            FixtureStatus::Scheduled
+        },
+        result: score.map(|(h, a)| MatchResult {
+            home_goals: h,
+            away_goals: a,
+            ..Default::default()
+        }),
     }
 }
 
@@ -66,17 +99,43 @@ fn fixture(id: &str, date: &str, home: &str, away: &str, score: Option<(u8, u8)>
 /// "team2". `results` are matches already played, as (date, goals for, goals against).
 fn career(results: &[(&str, u8, u8)]) -> Game {
     let clock = GameClock::new(Utc.with_ymd_and_hms(2025, 6, 15, 12, 0, 0).unwrap());
-    let mut manager = Manager::new("m".into(), "Test".into(), "Manager".into(), "1980-01-01".into(), "England".into());
+    let mut manager = Manager::new(
+        "m".into(),
+        "Test".into(),
+        "Manager".into(),
+        "1980-01-01".into(),
+        "England".into(),
+    );
     manager.hire("team1".into());
-    let team = |id: &str| Team::new(id.into(), id.into(), "TST".into(), "England".into(), "Town".into(), "Ground".into(), 30_000);
-    let mut players: Vec<Player> = (0..16).map(|i| player(&format!("p{i}"), "team1", SquadRole::Senior)).collect();
+    let team = |id: &str| {
+        Team::new(
+            id.into(),
+            id.into(),
+            "TST".into(),
+            "England".into(),
+            "Town".into(),
+            "Ground".into(),
+            30_000,
+        )
+    };
+    let mut players: Vec<Player> = (0..16)
+        .map(|i| player(&format!("p{i}"), "team1", SquadRole::Senior))
+        .collect();
     players.push(player("youth", "team1", SquadRole::Youth));
     players.push(player("loanee", "team2", SquadRole::Senior));
     players.extend((0..14).map(|i| player(&format!("o{i}"), "team2", SquadRole::Senior)));
     let mut fixtures: Vec<Fixture> = results
         .iter()
         .enumerate()
-        .map(|(i, (date, f, a))| fixture(&format!("played{i}"), date, "team1", "team2", Some((*f, *a))))
+        .map(|(i, (date, f, a))| {
+            fixture(
+                &format!("played{i}"),
+                date,
+                "team1",
+                "team2",
+                Some((*f, *a)),
+            )
+        })
         .collect();
     fixtures.push(fixture("today", TODAY, "team1", "team2", None));
     let league = League {
@@ -84,36 +143,68 @@ fn career(results: &[(&str, u8, u8)]) -> Game {
         name: "League".into(),
         season: 1,
         fixtures,
-        standings: vec![StandingEntry::new("team1".into()), StandingEntry::new("team2".into())],
+        standings: vec![
+            StandingEntry::new("team1".into()),
+            StandingEntry::new("team2".into()),
+        ],
         ..League::default()
     };
-    let mut game = Game::new(clock, manager, vec![team("team1"), team("team2")], players, vec![], vec![]);
+    let mut game = Game::new(
+        clock,
+        manager,
+        vec![team("team1"), team("team2")],
+        players,
+        vec![],
+        vec![],
+    );
     game.competitions = vec![league];
     game
 }
 
 fn request(kind: InteractionKind) -> Request {
-    Request { kind, competition_id: None, fixture_id: None }
+    Request {
+        kind,
+        competition_id: None,
+        fixture_id: None,
+    }
 }
 
 fn fixture_request(kind: InteractionKind, fixture_id: &str) -> Request {
-    Request { kind, competition_id: Some("league1".into()), fixture_id: Some(fixture_id.into()) }
+    Request {
+        kind,
+        competition_id: Some("league1".into()),
+        fixture_id: Some(fixture_id.into()),
+    }
 }
 
 fn pick(topic: &str, option: &str) -> Vec<Choice> {
-    vec![Choice { topic: topic.into(), option: option.into() }]
+    vec![Choice {
+        topic: topic.into(),
+        option: option.into(),
+    }]
 }
 
 fn morale(game: &Game) -> Vec<(String, u8)> {
-    game.players.iter().map(|p| (p.id.clone(), p.morale)).collect()
+    game.players
+        .iter()
+        .map(|p| (p.id.clone(), p.morale))
+        .collect()
 }
 
 fn three_defeats() -> Game {
-    career(&[("2025-06-05", 0, 1), ("2025-06-08", 0, 2), ("2025-06-11", 1, 2)])
+    career(&[
+        ("2025-06-05", 0, 1),
+        ("2025-06-08", 0, 2),
+        ("2025-06-11", 1, 2),
+    ])
 }
 
 fn topics_of(game: &Game, live: Option<&LiveFacts>, request: &Request) -> Vec<String> {
-    offer_in(game, live, request).topics.into_iter().map(|t| t.id).collect()
+    offer_in(game, live, request)
+        .topics
+        .into_iter()
+        .map(|t| t.id)
+        .collect()
 }
 
 /// Given three defeats in the last week and no other news
@@ -134,7 +225,10 @@ fn a_meeting_offers_only_the_topics_the_career_justifies() {
 #[test]
 fn no_form_is_invented_from_no_matches() {
     let game = career(&[]);
-    assert_eq!(topics_of(&game, None, &request(InteractionKind::TeamMeeting)), vec!["focus".to_string()]);
+    assert_eq!(
+        topics_of(&game, None, &request(InteractionKind::TeamMeeting)),
+        vec!["focus".to_string()]
+    );
 }
 
 /// Given a meeting held
@@ -143,12 +237,26 @@ fn no_form_is_invented_from_no_matches() {
 #[test]
 fn a_meeting_applies_once_however_often_it_is_asked() {
     let mut game = three_defeats();
-    let (first, changed) = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
+    let (first, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
     assert!(changed && !first.already_held);
     let after_first = morale(&game);
     let ledger = game.interactions.records.len();
 
-    let (second, changed) = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
+    let (second, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
 
     assert!(!changed && second.already_held);
     assert_eq!(morale(&game), after_first);
@@ -167,9 +275,18 @@ fn an_invalid_choice_changes_nothing() {
         pick("poorRun", "blame"),
         pick("goodRun", "praise"),
         pick("nowhere", "believe"),
-        vec![pick("poorRun", "believe")[0].clone(), pick("focus", "encourage")[0].clone()],
+        vec![
+            pick("poorRun", "believe")[0].clone(),
+            pick("focus", "encourage")[0].clone(),
+        ],
     ] {
-        let result = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &bad, false);
+        let result = commit_in(
+            &mut game,
+            None,
+            &request(InteractionKind::TeamMeeting),
+            &bad,
+            false,
+        );
         assert!(result.is_err(), "{bad:?}");
     }
     assert_eq!(morale(&game), before);
@@ -182,14 +299,28 @@ fn an_invalid_choice_changes_nothing() {
 #[test]
 fn meetings_wait_seven_days() {
     let mut game = three_defeats();
-    commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
+    commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
 
     game.clock.current_date += chrono::Duration::days(1);
     let next_day = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
     assert!(!next_day.available);
     let reason = next_day.unavailable.expect("a reason");
     assert_eq!((reason.key.as_str(), reason.days), ("cooldown", Some(6)));
-    assert!(commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("focus", "encourage"), false).is_err());
+    assert!(commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("focus", "encourage"),
+        false
+    )
+    .is_err());
 
     game.clock.current_date += chrono::Duration::days(6);
     assert!(offer_in(&game, None, &request(InteractionKind::TeamMeeting)).available);
@@ -201,16 +332,39 @@ fn meetings_wait_seven_days() {
 #[test]
 fn a_new_heavy_defeat_allows_one_limited_exception() {
     let mut game = career(&[("2025-06-10", 1, 1)]);
-    commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("focus", "encourage"), false).unwrap();
+    commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("focus", "encourage"),
+        false,
+    )
+    .unwrap();
     game.clock.current_date += chrono::Duration::days(1);
-    game.competitions[0].fixtures.push(fixture("rout", "2025-06-16", "team1", "team2", Some((0, 4))));
+    game.competitions[0].fixtures.push(fixture(
+        "rout",
+        "2025-06-16",
+        "team1",
+        "team2",
+        Some((0, 4)),
+    ));
 
     let topics = topics_of(&game, None, &request(InteractionKind::TeamMeeting));
     assert_eq!(topics, vec!["heavyDefeat".to_string()]);
-    commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("heavyDefeat", "reset"), false).unwrap();
+    commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("heavyDefeat", "reset"),
+        false,
+    )
+    .unwrap();
 
     game.clock.current_date += chrono::Duration::days(1);
-    assert!(!offer_in(&game, None, &request(InteractionKind::TeamMeeting)).available, "the same defeat is not a reason twice");
+    assert!(
+        !offer_in(&game, None, &request(InteractionKind::TeamMeeting)).available,
+        "the same defeat is not a reason twice"
+    );
 }
 
 /// Given the manager backs out of a meeting
@@ -219,7 +373,14 @@ fn a_new_heavy_defeat_allows_one_limited_exception() {
 fn backing_out_of_a_meeting_uses_nothing_up() {
     let mut game = three_defeats();
     let before = morale(&game);
-    let (outcome, changed) = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &[], true).unwrap();
+    let (outcome, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &[],
+        true,
+    )
+    .unwrap();
     assert!(outcome.skipped && !changed);
     assert_eq!(morale(&game), before);
     assert!(game.interactions.records.is_empty());
@@ -232,9 +393,18 @@ fn backing_out_of_a_meeting_uses_nothing_up() {
 #[test]
 fn no_meeting_during_a_match() {
     let game = three_defeats();
-    let live = LiveFacts { competition_id: "league1".into(), fixture_id: "today".into(), spectator: false, before_kickoff: false, half_time: None };
+    let live = LiveFacts {
+        competition_id: "league1".into(),
+        fixture_id: "today".into(),
+        spectator: false,
+        before_kickoff: false,
+        half_time: None,
+    };
     let offer = offer_in(&game, Some(&live), &request(InteractionKind::TeamMeeting));
-    assert_eq!(offer.unavailable.map(|u| u.key), Some("matchInProgress".to_string()));
+    assert_eq!(
+        offer.unavailable.map(|u| u.key),
+        Some("matchInProgress".to_string())
+    );
 }
 
 /// Given a talk with players of the squad, the academy and a loan
@@ -242,10 +412,25 @@ fn no_meeting_during_a_match() {
 #[test]
 fn a_meeting_is_heard_by_the_registered_seniors_only() {
     let mut game = three_defeats();
-    let (outcome, _) = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
-    let heard: Vec<&str> = outcome.reactions.iter().map(|r| r.player_id.as_str()).collect();
+    let (outcome, _) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
+    let heard: Vec<&str> = outcome
+        .reactions
+        .iter()
+        .map(|r| r.player_id.as_str())
+        .collect();
     assert_eq!(heard.len(), 16);
-    assert!(!heard.contains(&"youth") && !heard.contains(&"loanee") && !heard.iter().any(|id| id.starts_with('o')));
+    assert!(
+        !heard.contains(&"youth")
+            && !heard.contains(&"loanee")
+            && !heard.iter().any(|id| id.starts_with('o'))
+    );
     let youth = game.players.iter().find(|p| p.id == "youth").unwrap();
     assert_eq!(youth.morale, 60);
 }
@@ -262,9 +447,23 @@ fn a_pre_match_talk_is_about_this_match_and_once() {
     let mut game = three_defeats();
     let topics = topics_of(&game, None, &pre_match_request());
     assert_eq!(topics, vec!["even".to_string()]);
-    commit_in(&mut game, None, &pre_match_request(), &pick("even", "ownGame"), false).unwrap();
+    commit_in(
+        &mut game,
+        None,
+        &pre_match_request(),
+        &pick("even", "ownGame"),
+        false,
+    )
+    .unwrap();
     let after = morale(&game);
-    let (again, changed) = commit_in(&mut game, None, &pre_match_request(), &pick("even", "intensity"), false).unwrap();
+    let (again, changed) = commit_in(
+        &mut game,
+        None,
+        &pre_match_request(),
+        &pick("even", "intensity"),
+        false,
+    )
+    .unwrap();
     assert!(again.already_held && !changed);
     assert_eq!(morale(&game), after);
 }
@@ -274,11 +473,28 @@ fn a_pre_match_talk_is_about_this_match_and_once() {
 #[test]
 fn a_pre_match_talk_needs_a_match_due_today_and_unplayed() {
     let mut game = three_defeats();
-    game.competitions[0].fixtures.push(fixture("later", "2025-06-20", "team1", "team2", None));
-    game.competitions[0].fixtures.push(fixture("elsewhere", TODAY, "team2", "team3", None));
-    for (id, reason) in [("later", "notDue"), ("elsewhere", "notParticipant"), ("played0", "alreadyPlayed"), ("ghost", "noMatch")] {
-        let offer = offer_in(&game, None, &fixture_request(InteractionKind::PreMatchTalk, id));
-        assert_eq!(offer.unavailable.map(|u| u.key), Some(reason.to_string()), "{id}");
+    game.competitions[0]
+        .fixtures
+        .push(fixture("later", "2025-06-20", "team1", "team2", None));
+    game.competitions[0]
+        .fixtures
+        .push(fixture("elsewhere", TODAY, "team2", "team3", None));
+    for (id, reason) in [
+        ("later", "notDue"),
+        ("elsewhere", "notParticipant"),
+        ("played0", "alreadyPlayed"),
+        ("ghost", "noMatch"),
+    ] {
+        let offer = offer_in(
+            &game,
+            None,
+            &fixture_request(InteractionKind::PreMatchTalk, id),
+        );
+        assert_eq!(
+            offer.unavailable.map(|u| u.key),
+            Some(reason.to_string()),
+            "{id}"
+        );
     }
 }
 
@@ -287,11 +503,27 @@ fn a_pre_match_talk_needs_a_match_due_today_and_unplayed() {
 #[test]
 fn no_pre_match_talk_once_the_match_is_under_way_or_for_a_spectator() {
     let game = three_defeats();
-    let mut live = LiveFacts { competition_id: "league1".into(), fixture_id: "today".into(), spectator: false, before_kickoff: false, half_time: None };
-    assert_eq!(offer_in(&game, Some(&live), &pre_match_request()).unavailable.map(|u| u.key), Some("matchInProgress".into()));
+    let mut live = LiveFacts {
+        competition_id: "league1".into(),
+        fixture_id: "today".into(),
+        spectator: false,
+        before_kickoff: false,
+        half_time: None,
+    };
+    assert_eq!(
+        offer_in(&game, Some(&live), &pre_match_request())
+            .unavailable
+            .map(|u| u.key),
+        Some("matchInProgress".into())
+    );
     live.before_kickoff = true;
     live.spectator = true;
-    assert_eq!(offer_in(&game, Some(&live), &pre_match_request()).unavailable.map(|u| u.key), Some("spectator".into()));
+    assert_eq!(
+        offer_in(&game, Some(&live), &pre_match_request())
+            .unavailable
+            .map(|u| u.key),
+        Some("spectator".into())
+    );
     live.spectator = false;
     assert!(offer_in(&game, Some(&live), &pre_match_request()).available);
 }
@@ -302,7 +534,11 @@ fn half_time_live(goals_for: u32, goals_against: u32, present: &[&str]) -> LiveF
         fixture_id: "today".into(),
         spectator: false,
         before_kickoff: false,
-        half_time: Some(HalfTime { goals_for, goals_against, present: present.iter().map(|s| (*s).to_string()).collect() }),
+        half_time: Some(HalfTime {
+            goals_for,
+            goals_against,
+            present: present.iter().map(|s| (*s).to_string()).collect(),
+        }),
     }
 }
 
@@ -313,12 +549,30 @@ fn a_half_time_talk_reads_the_score_and_reaches_only_those_present() {
     let mut game = three_defeats();
     let live = half_time_live(0, 1, &["p0", "p1", "p2", "youth", "loanee"]);
     let request = request(InteractionKind::HalfTimeTalk);
-    assert_eq!(topics_of(&game, Some(&live), &request), vec!["behind".to_string()]);
-    let (outcome, _) = commit_in(&mut game, Some(&live), &request, &pick("behind", "patient"), false).unwrap();
-    let mut heard: Vec<&str> = outcome.reactions.iter().map(|r| r.player_id.as_str()).collect();
+    assert_eq!(
+        topics_of(&game, Some(&live), &request),
+        vec!["behind".to_string()]
+    );
+    let (outcome, _) = commit_in(
+        &mut game,
+        Some(&live),
+        &request,
+        &pick("behind", "patient"),
+        false,
+    )
+    .unwrap();
+    let mut heard: Vec<&str> = outcome
+        .reactions
+        .iter()
+        .map(|r| r.player_id.as_str())
+        .collect();
     heard.sort_unstable();
     assert_eq!(heard, vec!["p0", "p1", "p2"]);
-    assert_eq!(game.players.iter().find(|p| p.id == "p9").unwrap().morale, 60, "an absent player is untouched");
+    assert_eq!(
+        game.players.iter().find(|p| p.id == "p9").unwrap().morale,
+        60,
+        "an absent player is untouched"
+    );
 }
 
 /// Given no match at half time, a spectator, or a request naming another fixture
@@ -330,9 +584,27 @@ fn a_half_time_talk_is_only_for_the_managers_match_at_half_time() {
     assert_eq!(none.unavailable.map(|u| u.key), Some("notHalfTime".into()));
     let mut spectating = half_time_live(0, 0, &["p0"]);
     spectating.spectator = true;
-    assert_eq!(offer_in(&game, Some(&spectating), &request(InteractionKind::HalfTimeTalk)).unavailable.map(|u| u.key), Some("spectator".into()));
-    let other = Request { kind: InteractionKind::HalfTimeTalk, competition_id: Some("league1".into()), fixture_id: Some("another".into()) };
-    assert_eq!(offer_in(&game, Some(&half_time_live(0, 0, &["p0"])), &other).unavailable.map(|u| u.key), Some("notHalfTime".into()));
+    assert_eq!(
+        offer_in(
+            &game,
+            Some(&spectating),
+            &request(InteractionKind::HalfTimeTalk)
+        )
+        .unavailable
+        .map(|u| u.key),
+        Some("spectator".into())
+    );
+    let other = Request {
+        kind: InteractionKind::HalfTimeTalk,
+        competition_id: Some("league1".into()),
+        fixture_id: Some("another".into()),
+    };
+    assert_eq!(
+        offer_in(&game, Some(&half_time_live(0, 0, &["p0"])), &other)
+            .unavailable
+            .map(|u| u.key),
+        Some("notHalfTime".into())
+    );
 }
 
 /// Given a played match with marks for some of the squad
@@ -347,12 +619,28 @@ fn a_post_match_talk_reaches_those_who_played() {
         home_stats: stats(),
         away_stats: stats(),
         events: vec![],
-        player_ratings: [("p0".to_string(), 8.1_f32), ("p1".to_string(), 6.0_f32)].into_iter().collect(),
+        player_ratings: [("p0".to_string(), 8.1_f32), ("p1".to_string(), 6.0_f32)]
+            .into_iter()
+            .collect(),
     };
-    game.competitions[0].fixtures[0].result.as_mut().unwrap().report = Some(report);
+    game.competitions[0].fixtures[0]
+        .result
+        .as_mut()
+        .unwrap()
+        .report = Some(report);
     let request = fixture_request(InteractionKind::PostMatchTalk, "played0");
-    assert_eq!(topics_of(&game, None, &request), vec!["winExpected".to_string()]);
-    let (outcome, _) = commit_in(&mut game, None, &request, &pick("winExpected", "praise"), false).unwrap();
+    assert_eq!(
+        topics_of(&game, None, &request),
+        vec!["winExpected".to_string()]
+    );
+    let (outcome, _) = commit_in(
+        &mut game,
+        None,
+        &request,
+        &pick("winExpected", "praise"),
+        false,
+    )
+    .unwrap();
     assert_eq!(outcome.reactions.len(), 2);
 }
 
@@ -361,7 +649,11 @@ fn a_post_match_talk_reaches_those_who_played() {
 #[test]
 fn a_post_match_talk_is_for_the_match_just_played() {
     let game = career(&[("2025-06-01", 1, 0)]);
-    let offer = offer_in(&game, None, &fixture_request(InteractionKind::PostMatchTalk, "played0"));
+    let offer = offer_in(
+        &game,
+        None,
+        &fixture_request(InteractionKind::PostMatchTalk, "played0"),
+    );
     assert_eq!(offer.unavailable.map(|u| u.key), Some("tooLate".into()));
 }
 
@@ -374,9 +666,19 @@ fn rated_match() -> Game {
         home_stats: stats(),
         away_stats: stats(),
         events: vec![],
-        player_ratings: [("p0".to_string(), 7.8_f32), ("p1".to_string(), 5.2_f32), ("p2".to_string(), 6.5_f32)].into_iter().collect(),
+        player_ratings: [
+            ("p0".to_string(), 7.8_f32),
+            ("p1".to_string(), 5.2_f32),
+            ("p2".to_string(), 6.5_f32),
+        ]
+        .into_iter()
+        .collect(),
     };
-    game.competitions[0].fixtures[0].result.as_mut().unwrap().report = Some(report);
+    game.competitions[0].fixtures[0]
+        .result
+        .as_mut()
+        .unwrap()
+        .report = Some(report);
     game
 }
 
@@ -390,10 +692,22 @@ fn post_press() -> Request {
 fn the_player_the_press_asks_about_is_chosen_by_the_backend() {
     let game = rated_match();
     let offer = offer_in(&game, None, &post_press());
-    let focus = offer.topics.iter().find(|t| t.id == "player_focus").expect("a player question");
+    let focus = offer
+        .topics
+        .iter()
+        .find(|t| t.id == "player_focus")
+        .expect("a player question");
     assert_eq!(focus.target_player_id.as_deref(), Some("p1"));
     let again = offer_in(&game, None, &post_press());
-    assert_eq!(again.topics.iter().find(|t| t.id == "player_focus").unwrap().target_player_id, focus.target_player_id);
+    assert_eq!(
+        again
+            .topics
+            .iter()
+            .find(|t| t.id == "player_focus")
+            .unwrap()
+            .target_player_id,
+        focus.target_player_id
+    );
 }
 
 /// Given a press conference with answers that are not options of the questions asked
@@ -406,9 +720,15 @@ fn a_press_conference_takes_only_the_answers_it_offered() {
         pick("result", "humble"), // a win-only answer after a defeat
         pick("player_focus", "ambitious"),
         pick("invented", "praise"),
-        vec![pick("result", "accept")[0].clone(), pick("result", "defiant")[0].clone()],
+        vec![
+            pick("result", "accept")[0].clone(),
+            pick("result", "defiant")[0].clone(),
+        ],
     ] {
-        assert!(commit_in(&mut game, None, &post_press(), &bad, false).is_err(), "{bad:?}");
+        assert!(
+            commit_in(&mut game, None, &post_press(), &bad, false).is_err(),
+            "{bad:?}"
+        );
     }
     assert_eq!(morale(&game), before);
     assert!(game.news.is_empty());
@@ -419,7 +739,10 @@ fn a_press_conference_takes_only_the_answers_it_offered() {
 #[test]
 fn a_press_conference_is_held_once_and_files_one_article() {
     let mut game = rated_match();
-    let answers = vec![pick("result", "accept")[0].clone(), pick("fans", "apologize")[0].clone()];
+    let answers = vec![
+        pick("result", "accept")[0].clone(),
+        pick("fans", "apologize")[0].clone(),
+    ];
     commit_in(&mut game, None, &post_press(), &answers, false).unwrap();
     let after = morale(&game);
     assert_eq!(game.news.len(), 1);
@@ -436,9 +759,24 @@ fn a_press_conference_is_held_once_and_files_one_article() {
 fn a_public_verdict_on_a_player_is_judged_on_how_he_played() {
     let hit = |rating: f32| {
         let mut game = rated_match();
-        game.competitions[0].fixtures[0].result.as_mut().unwrap().report.as_mut().unwrap().player_ratings.insert("p1".into(), rating);
+        game.competitions[0].fixtures[0]
+            .result
+            .as_mut()
+            .unwrap()
+            .report
+            .as_mut()
+            .unwrap()
+            .player_ratings
+            .insert("p1".into(), rating);
         let before = game.players.iter().find(|p| p.id == "p1").unwrap().morale;
-        commit_in(&mut game, None, &post_press(), &pick("player_focus", "demanding"), false).unwrap();
+        commit_in(
+            &mut game,
+            None,
+            &post_press(),
+            &pick("player_focus", "demanding"),
+            false,
+        )
+        .unwrap();
         let after = game.players.iter().find(|p| p.id == "p1").unwrap().morale;
         i32::from(after) - i32::from(before)
     };
@@ -446,16 +784,39 @@ fn a_public_verdict_on_a_player_is_judged_on_how_he_played() {
     let deserved = hit(5.2);
     let unfair_game_rating = {
         let mut game = rated_match();
-        let ratings = &mut game.competitions[0].fixtures[0].result.as_mut().unwrap().report.as_mut().unwrap().player_ratings;
+        let ratings = &mut game.competitions[0].fixtures[0]
+            .result
+            .as_mut()
+            .unwrap()
+            .report
+            .as_mut()
+            .unwrap()
+            .player_ratings;
         ratings.insert("p0".into(), 7.8);
         ratings.insert("p1".into(), 6.5);
         ratings.insert("p2".into(), 6.4);
-        let focus = offer_in(&game, None, &post_press()).topics.into_iter().find(|t| t.id == "player_focus").unwrap().target_player_id.unwrap();
+        let focus = offer_in(&game, None, &post_press())
+            .topics
+            .into_iter()
+            .find(|t| t.id == "player_focus")
+            .unwrap()
+            .target_player_id
+            .unwrap();
         let before = game.players.iter().find(|p| p.id == focus).unwrap().morale;
-        commit_in(&mut game, None, &post_press(), &pick("player_focus", "demanding"), false).unwrap();
+        commit_in(
+            &mut game,
+            None,
+            &post_press(),
+            &pick("player_focus", "demanding"),
+            false,
+        )
+        .unwrap();
         i32::from(game.players.iter().find(|p| p.id == focus).unwrap().morale) - i32::from(before)
     };
-    assert!(unfair_game_rating < deserved, "unfair {unfair_game_rating}, deserved {deserved}");
+    assert!(
+        unfair_game_rating < deserved,
+        "unfair {unfair_game_rating}, deserved {deserved}"
+    );
 }
 
 /// Given a player carrying a serious unresolved grievance
@@ -466,19 +827,44 @@ fn words_do_not_cure_a_serious_grievance() {
         let mut game = three_defeats();
         game.seed = seed;
         let p = game.players.iter_mut().find(|p| p.id == "p3").unwrap();
-        p.morale_core.unresolved_issue = Some(PlayerIssue { category: PlayerIssueCategory::Morale, severity: 80 });
-        commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
-        assert!(game.players.iter().find(|p| p.id == "p3").unwrap().morale <= 60, "seed {seed}");
+        p.morale_core.unresolved_issue = Some(PlayerIssue {
+            category: PlayerIssueCategory::Morale,
+            severity: 80,
+        });
+        commit_in(
+            &mut game,
+            None,
+            &request(InteractionKind::TeamMeeting),
+            &pick("poorRun", "believe"),
+            false,
+        )
+        .unwrap();
+        assert!(
+            game.players.iter().find(|p| p.id == "p3").unwrap().morale <= 60,
+            "seed {seed}"
+        );
     }
 }
 
-fn mean_change(game_seed_range: std::ops::Range<u64>, topic: &str, option: &str, build: fn() -> Game) -> (f64, usize, usize) {
+fn mean_change(
+    game_seed_range: std::ops::Range<u64>,
+    topic: &str,
+    option: &str,
+    build: fn() -> Game,
+) -> (f64, usize, usize) {
     let (mut total, mut ups, mut downs, mut n) = (0.0, 0, 0, 0.0);
     for seed in game_seed_range {
         let mut game = build();
         game.seed = seed;
         let before = morale(&game);
-        commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick(topic, option), false).unwrap();
+        commit_in(
+            &mut game,
+            None,
+            &request(InteractionKind::TeamMeeting),
+            &pick(topic, option),
+            false,
+        )
+        .unwrap();
         for ((_, was), p) in before.iter().zip(game.players.iter()) {
             let d = i32::from(p.morale) - i32::from(*was);
             if p.team_id.as_deref() == Some("team1") && p.squad_role == SquadRole::Senior {
@@ -505,7 +891,10 @@ fn an_apt_word_beats_a_misjudged_one_on_average_without_being_guaranteed() {
     let (apt, apt_up, apt_down) = mean_change(0..40, "heavyDefeat", "reset", rout);
     let (bad, bad_up, bad_down) = mean_change(0..40, "heavyDefeat", "blame", rout);
     assert!(apt > bad + 0.5, "apt {apt:.2}, misjudged {bad:.2}");
-    assert!(apt_down > 0 && bad_up > 0, "neither is guaranteed: apt down {apt_down}, misjudged up {bad_up}");
+    assert!(
+        apt_down > 0 && bad_up > 0,
+        "neither is guaranteed: apt down {apt_down}, misjudged up {bad_up}"
+    );
     assert!(apt_up > apt_down && bad_down > bad_up);
     assert!(apt.abs() <= 5.0 && bad.abs() <= 5.0);
 }
@@ -520,20 +909,29 @@ fn stacking_interactions_does_not_farm_morale() {
             let mut game = rated_match();
             game.seed = seed;
             for i in 0..prior {
-                game.interactions.records.push(domain::interactions::InteractionRecord {
-                    key: format!("earlier{i}"),
-                    kind: InteractionKind::TeamMeeting,
-                    date: TODAY.into(),
-                    trigger: String::new(),
-                    choices: vec![],
-                    skipped: false,
-                    reactions: vec![],
-                    mood: 0,
-                });
+                game.interactions
+                    .records
+                    .push(domain::interactions::InteractionRecord {
+                        key: format!("earlier{i}"),
+                        kind: InteractionKind::TeamMeeting,
+                        date: TODAY.into(),
+                        trigger: String::new(),
+                        choices: vec![],
+                        skipped: false,
+                        reactions: vec![],
+                        mood: 0,
+                    });
             }
             let before: i32 = game.players.iter().map(|p| i32::from(p.morale)).sum();
             let request = fixture_request(InteractionKind::PostMatchTalk, "played0");
-            commit_in(&mut game, None, &request, &pick("lossExpected", "heads"), false).ok();
+            commit_in(
+                &mut game,
+                None,
+                &request,
+                &pick("lossExpected", "heads"),
+                false,
+            )
+            .ok();
             let request2 = fixture_request(InteractionKind::PostMatchTalk, "played0");
             let _ = request2;
             let after: i32 = game.players.iter().map(|p| i32::from(p.morale)).sum();
@@ -554,10 +952,22 @@ fn morale_never_leaves_its_bounds() {
     for seed in 0..30u64 {
         let mut game = three_defeats();
         game.seed = seed;
-        for (i, p) in game.players.iter_mut().filter(|p| p.team_id.as_deref() == Some("team1")).enumerate() {
+        for (i, p) in game
+            .players
+            .iter_mut()
+            .filter(|p| p.team_id.as_deref() == Some("team1"))
+            .enumerate()
+        {
             p.morale = if i % 2 == 0 { 100 } else { 10 };
         }
-        commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
+        commit_in(
+            &mut game,
+            None,
+            &request(InteractionKind::TeamMeeting),
+            &pick("poorRun", "believe"),
+            false,
+        )
+        .unwrap();
         assert!(game.players.iter().all(|p| (10..=100).contains(&p.morale)));
     }
 }
@@ -568,7 +978,14 @@ fn morale_never_leaves_its_bounds() {
 fn the_same_occasion_and_choice_always_land_the_same_way() {
     let run = || {
         let mut game = three_defeats();
-        commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "demand"), false).unwrap();
+        commit_in(
+            &mut game,
+            None,
+            &request(InteractionKind::TeamMeeting),
+            &pick("poorRun", "demand"),
+            false,
+        )
+        .unwrap();
         morale(&game)
     };
     assert_eq!(run(), run());
@@ -579,9 +996,22 @@ fn the_same_occasion_and_choice_always_land_the_same_way() {
 #[test]
 fn what_is_shown_is_how_the_room_felt_not_a_figure() {
     let mut game = three_defeats();
-    let (outcome, _) = commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("poorRun", "believe"), false).unwrap();
-    assert_eq!(outcome.positive + outcome.neutral + outcome.negative, outcome.reactions.len());
-    assert!(outcome.reactions.iter().all(|r| matches!(r.band, ReactionBand::Positive | ReactionBand::Neutral | ReactionBand::Negative)));
+    let (outcome, _) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
+    assert_eq!(
+        outcome.positive + outcome.neutral + outcome.negative,
+        outcome.reactions.len()
+    );
+    assert!(outcome.reactions.iter().all(|r| matches!(
+        r.band,
+        ReactionBand::Positive | ReactionBand::Neutral | ReactionBand::Negative
+    )));
 }
 
 /// Given a manager without a club
@@ -592,5 +1022,75 @@ fn a_manager_without_a_club_cannot_speak() {
     game.manager.team_id = None;
     let offer = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
     assert_eq!(offer.unavailable.map(|u| u.key), Some("noClub".into()));
-    assert!(commit_in(&mut game, None, &request(InteractionKind::TeamMeeting), &pick("focus", "encourage"), false).is_err());
+    assert!(commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("focus", "encourage"),
+        false
+    )
+    .is_err());
+}
+
+#[cfg(feature = "mcp")]
+mod agent_parity {
+    //! The MCP tools are the same service reached by tone and by answer identifier: they refuse
+    //! what the screens refuse and take effect once, the same way.
+
+    use ofm_core::state::StateManager;
+
+    use super::*;
+    use crate::application::interactions::{press_by_answers, talk_by_tone};
+
+    fn state_after_a_defeat() -> StateManager {
+        let state = StateManager::new();
+        state.set_game(rated_match());
+        state
+    }
+
+    /// Given a tone the occasion does not offer
+    /// Then an agent is refused and nothing changes.
+    #[test]
+    fn an_agent_cannot_use_a_tone_the_occasion_does_not_offer() {
+        let state = state_after_a_defeat();
+        let before = state.get_game(|g| morale(g)).unwrap();
+        let result = talk_by_tone(&state, "praise");
+        assert_eq!(
+            result.err().as_deref(),
+            Some("be.error.interaction.optionNotOffered")
+        );
+        assert_eq!(state.get_game(|g| morale(g)).unwrap(), before);
+        assert!(state
+            .get_game(|g| g.interactions.records.is_empty())
+            .unwrap());
+    }
+
+    /// Given an offered tone
+    /// When an agent gives the talk twice
+    /// Then it takes effect once and the second call returns what was recorded.
+    #[test]
+    fn an_agent_talk_takes_effect_once() {
+        let state = state_after_a_defeat();
+        let first = talk_by_tone(&state, "motivational").expect("offered");
+        let after = state.get_game(|g| morale(g)).unwrap();
+        let second = talk_by_tone(&state, "motivational").expect("idempotent");
+        assert!(!first.already_held && second.already_held);
+        assert_eq!(state.get_game(|g| morale(g)).unwrap(), after);
+        assert_eq!(state.get_game(|g| g.interactions.records.len()).unwrap(), 1);
+    }
+
+    /// Given a conference answered by identifiers
+    /// Then it is held once, an unknown answer is refused, and no text is taken from the agent.
+    #[test]
+    fn an_agent_press_conference_uses_identifiers_and_is_held_once() {
+        let state = state_after_a_defeat();
+        let bad = press_by_answers(&state, &[("result".into(), "humble".into())]);
+        assert!(bad.is_err());
+        assert!(state.get_game(|g| g.news.is_empty()).unwrap());
+        let answers = vec![("result".to_string(), "accept".to_string())];
+        let (first, _) = press_by_answers(&state, &answers).expect("held");
+        let (second, _) = press_by_answers(&state, &answers).expect("idempotent");
+        assert!(!first.already_held && second.already_held);
+        assert_eq!(state.get_game(|g| g.news.len()).unwrap(), 1);
+    }
 }

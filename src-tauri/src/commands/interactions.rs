@@ -52,7 +52,10 @@ pub fn commit_interaction(
     choices: Vec<Choice>,
     skip: bool,
 ) -> Result<Committed, String> {
-    info!("[cmd] commit_interaction: kind={kind:?} skip={skip} choices={}", choices.len());
+    info!(
+        "[cmd] commit_interaction: kind={kind:?} skip={skip} choices={}",
+        choices.len()
+    );
     let request = Request {
         kind,
         competition_id,

@@ -26,9 +26,8 @@ use rand::RngExt;
 
 use super::catalog::{Fit, Stance};
 use crate::application::team_talk::{
-    build_team_talk_weights, cap_team_talk_delta, reduce_by_recent_team_talk,
-    team_talk_action_key, team_talk_delta_for_band, team_talk_weight_total,
-    update_recent_team_talk,
+    build_team_talk_weights, cap_team_talk_delta, reduce_by_recent_team_talk, team_talk_action_key,
+    team_talk_delta_for_band, team_talk_weight_total, update_recent_team_talk,
 };
 
 /// The share of the team talk's own figures a talk moves a player by.
@@ -122,7 +121,10 @@ pub(super) fn hear_talk(
         scale(team_talk_delta_for_band(tone, band), TALK_SCALE_PERCENT)
     };
     let stacked = scale(base, stack_percent);
-    let delta = cap_team_talk_delta(reduce_by_recent_team_talk(stacked, player, &action_key), player);
+    let delta = cap_team_talk_delta(
+        reduce_by_recent_team_talk(stacked, player, &action_key),
+        player,
+    );
     let moved = move_morale(player, delta);
     update_recent_team_talk(player, &action_key);
     match band {
@@ -169,7 +171,11 @@ pub(super) fn press_answer_delta(player: &Player, stance: Stance) -> i16 {
 }
 
 /// What an answer about a named player does to him, given how he played (a mark out of ten).
-pub(super) fn named_player_delta(player: &Player, stance: Stance, rating: Option<f32>) -> (i16, i16) {
+pub(super) fn named_player_delta(
+    player: &Player,
+    stance: Stance,
+    rating: Option<f32>,
+) -> (i16, i16) {
     let leadership = i16::from(player.attributes.leadership);
     let mark = rating.unwrap_or(6.5);
     match stance {

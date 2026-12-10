@@ -105,7 +105,10 @@ fn team_name(game: &Game, id: &str) -> String {
 }
 
 fn find_fixture<'a>(game: &'a Game, request: &Request) -> Option<&'a Fixture> {
-    let (competition_id, fixture_id) = (request.competition_id.as_deref()?, request.fixture_id.as_deref()?);
+    let (competition_id, fixture_id) = (
+        request.competition_id.as_deref()?,
+        request.fixture_id.as_deref()?,
+    );
     game.competitions
         .iter()
         .filter(|c| c.id == competition_id)
@@ -113,7 +116,11 @@ fn find_fixture<'a>(game: &'a Game, request: &Request) -> Option<&'a Fixture> {
         .find(|f| f.id == fixture_id)
 }
 
-fn talk_topic(kind: InteractionKind, id: &str, mood_params: BTreeMap<String, String>) -> Option<TopicOccasion> {
+fn talk_topic(
+    kind: InteractionKind,
+    id: &str,
+    mood_params: BTreeMap<String, String>,
+) -> Option<TopicOccasion> {
     let def = catalog::topic(kind, id)?;
     Some(TopicOccasion {
         id: def.id.to_string(),
@@ -126,7 +133,10 @@ fn talk_topic(kind: InteractionKind, id: &str, mood_params: BTreeMap<String, Str
 }
 
 fn param(pairs: &[(&str, String)]) -> BTreeMap<String, String> {
-    pairs.iter().map(|(k, v)| ((*k).to_string(), v.clone())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), v.clone()))
+        .collect()
 }
 
 /// The occasion a request asks for, or why there is none.
@@ -160,21 +170,43 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
     let defeat = played.iter().find(|m| {
         -m.margin() >= i32::from(HEAVY_DEFEAT_MARGIN)
             && days_between(&m.date, &today).is_some_and(|d| (0..=HEAVY_DEFEAT_DAYS).contains(&d))
-            && !game.interactions.records.iter().any(|r| r.trigger == m.fixture_id)
+            && !game
+                .interactions
+                .records
+                .iter()
+                .any(|r| r.trigger == m.fixture_id)
     });
     if let Some(m) = defeat {
-        justified.push(("heavyDefeat", param(&[("opponent", team_name(game, &m.opponent_id))])));
+        justified.push((
+            "heavyDefeat",
+            param(&[("opponent", team_name(game, &m.opponent_id))]),
+        ));
     }
     if form.is_poor() {
-        justified.push(("poorRun", param(&[("played", form.played.to_string()), ("losses", form.losses.to_string())])));
+        justified.push((
+            "poorRun",
+            param(&[
+                ("played", form.played.to_string()),
+                ("losses", form.losses.to_string()),
+            ]),
+        ));
     }
     if form.is_good() {
-        justified.push(("goodRun", param(&[("played", form.played.to_string()), ("wins", form.wins.to_string())])));
+        justified.push((
+            "goodRun",
+            param(&[
+                ("played", form.played.to_string()),
+                ("wins", form.wins.to_string()),
+            ]),
+        ));
     }
     if let Some(next) = context::upcoming_match(game, team_id, &today) {
         if context::is_important(game, team_id, next) {
             let opponent = opponent_of(next, team_id);
-            justified.push(("importantMatch", param(&[("opponent", team_name(game, opponent))])));
+            justified.push((
+                "importantMatch",
+                param(&[("opponent", team_name(game, opponent))]),
+            ));
         }
     }
     let (any, serious) = context::unresolved_grievances(game, team_id);
@@ -183,7 +215,10 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
     }
     if let Some((position, size, share)) = context::table_position(game, team_id) {
         if size >= 8 && share >= context::TABLE_SAMPLE_SHARE {
-            let params = param(&[("position", position.to_string()), ("clubs", size.to_string())]);
+            let params = param(&[
+                ("position", position.to_string()),
+                ("clubs", size.to_string()),
+            ]);
             if position <= context::TABLE_END {
                 justified.push(("ambition", params));
             } else if position > size - context::TABLE_END {
@@ -245,7 +280,12 @@ fn opponent_of<'a>(fixture: &'a Fixture, team_id: &str) -> &'a str {
     }
 }
 
-fn pre_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: &str) -> Result<Occasion, Unavailable> {
+fn pre_match(
+    game: &Game,
+    live: Option<&LiveFacts>,
+    request: &Request,
+    team_id: &str,
+) -> Result<Occasion, Unavailable> {
     let fixture = find_fixture(game, request).ok_or_else(|| no("noMatch"))?;
     if fixture.home_team_id != team_id && fixture.away_team_id != team_id {
         return Err(no("notParticipant"));
@@ -276,11 +316,19 @@ fn pre_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: 
     let kind = request.kind;
     let key = format!("{}:{}:{}", kind.tag(), fixture.competition_id, fixture.id);
     let topics = if kind == InteractionKind::PreMatchTalk {
-        talk_topic(kind, situation, param(&[("opponent", opponent_name.clone())]))
-            .into_iter()
-            .collect()
+        talk_topic(
+            kind,
+            situation,
+            param(&[("opponent", opponent_name.clone())]),
+        )
+        .into_iter()
+        .collect()
     } else {
-        pre_match_questions(situation, &opponent_name, &context::form_of(&context::played_matches(game, team_id, &today)))
+        pre_match_questions(
+            situation,
+            &opponent_name,
+            &context::form_of(&context::played_matches(game, team_id, &today)),
+        )
     };
     // The players who could be named: not injured, not suspended.
     let audience = sorted(
@@ -304,7 +352,11 @@ fn pre_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: 
     })
 }
 
-fn pre_match_questions(situation: &str, opponent_name: &str, form: &context::Form) -> Vec<TopicOccasion> {
+fn pre_match_questions(
+    situation: &str,
+    opponent_name: &str,
+    form: &context::Form,
+) -> Vec<TopicOccasion> {
     catalog::PRE_MATCH_PRESS
         .iter()
         .map(|question| TopicOccasion {
@@ -328,15 +380,26 @@ fn pre_match_questions(situation: &str, opponent_name: &str, form: &context::For
         .collect()
 }
 
-fn half_time(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: &str) -> Result<Occasion, Unavailable> {
+fn half_time(
+    game: &Game,
+    live: Option<&LiveFacts>,
+    request: &Request,
+    team_id: &str,
+) -> Result<Occasion, Unavailable> {
     let live = live.ok_or_else(|| no("notHalfTime"))?;
     if live.spectator {
         return Err(no("spectator"));
     }
     let facts = live.half_time.as_ref().ok_or_else(|| no("notHalfTime"))?;
     // Whatever the request names, it has to be this match.
-    if request.fixture_id.as_deref().is_some_and(|id| id != live.fixture_id)
-        || request.competition_id.as_deref().is_some_and(|id| id != live.competition_id)
+    if request
+        .fixture_id
+        .as_deref()
+        .is_some_and(|id| id != live.fixture_id)
+        || request
+            .competition_id
+            .as_deref()
+            .is_some_and(|id| id != live.competition_id)
     {
         return Err(no("notHalfTime"));
     }
@@ -372,7 +435,12 @@ fn half_time(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: 
             .collect(),
     );
     Ok(Occasion {
-        key: format!("{}:{}:{}", InteractionKind::HalfTimeTalk.tag(), fixture.competition_id, fixture.id),
+        key: format!(
+            "{}:{}:{}",
+            InteractionKind::HalfTimeTalk.tag(),
+            fixture.competition_id,
+            fixture.id
+        ),
         kind: InteractionKind::HalfTimeTalk,
         today: today_of(game),
         trigger: fixture.id.clone(),
@@ -381,12 +449,20 @@ fn half_time(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: 
         competition_id: Some(fixture.competition_id.clone()),
         fixture_id: Some(fixture.id.clone()),
         opponent_name,
-        score: Some((facts.goals_for.min(255) as u8, facts.goals_against.min(255) as u8)),
+        score: Some((
+            facts.goals_for.min(255) as u8,
+            facts.goals_against.min(255) as u8,
+        )),
         ratings: BTreeMap::new(),
     })
 }
 
-fn post_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id: &str) -> Result<Occasion, Unavailable> {
+fn post_match(
+    game: &Game,
+    live: Option<&LiveFacts>,
+    request: &Request,
+    team_id: &str,
+) -> Result<Occasion, Unavailable> {
     let fixture = find_fixture(game, request).ok_or_else(|| no("noMatch"))?;
     if fixture.home_team_id != team_id && fixture.away_team_id != team_id {
         return Err(no("notParticipant"));
@@ -408,7 +484,6 @@ fn post_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id:
     };
     let played = context::Played {
         fixture_id: fixture.id.clone(),
-        competition_id: fixture.competition_id.clone(),
         date: fixture.date.clone(),
         opponent_id: opponent_of(fixture, team_id).to_string(),
         goals_for,
@@ -422,7 +497,11 @@ fn post_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id:
         .map(|r| {
             r.player_ratings
                 .iter()
-                .filter(|(id, _)| game.players.iter().any(|p| &p.id == *id && p.team_id.as_deref() == Some(team_id)))
+                .filter(|(id, _)| {
+                    game.players
+                        .iter()
+                        .any(|p| &p.id == *id && p.team_id.as_deref() == Some(team_id))
+                })
                 .map(|(id, rating)| (id.clone(), *rating))
                 .collect()
         })
@@ -434,11 +513,23 @@ fn post_match(game: &Game, live: Option<&LiveFacts>, request: &Request, team_id:
         ("oppName", opponent_name.clone()),
     ]);
     let topics = if kind == InteractionKind::PostMatchTalk {
-        talk_topic(kind, context::post_match_topic(&played, gap), score_params.clone())
-            .into_iter()
-            .collect()
+        talk_topic(
+            kind,
+            context::post_match_topic(&played, gap),
+            score_params.clone(),
+        )
+        .into_iter()
+        .collect()
     } else {
-        post_match_questions(game, &context::result_variant(&played).to_string(), &score_params, &ratings, result, team_id, home)
+        post_match_questions(
+            game,
+            context::result_variant(&played),
+            &score_params,
+            &ratings,
+            result,
+            team_id,
+            home,
+        )
     };
     // A talk is to those who played (the registered seniors where the marks were not kept); the
     // press is heard by the whole squad.
@@ -483,11 +574,16 @@ fn post_match_questions(
         ("loss", Some((id, rating))) if *rating <= 5.8 => Some(id.clone()),
         _ => best.map(|(id, _)| id.clone()),
     };
-    let scorers = if home { &result.home_scorers } else { &result.away_scorers };
+    let scorers = if home {
+        &result.home_scorers
+    } else {
+        &result.away_scorers
+    };
     catalog::post_match_press(variant)
         .into_iter()
         .filter_map(|question| {
-            let (target, mut params, mut question_variant) = (None::<String>, score_params.clone(), variant.to_string());
+            let (target, mut params, mut question_variant) =
+                (None::<String>, score_params.clone(), variant.to_string());
             let mut target = target;
             if question.id == "player_focus" {
                 let id = focus.clone()?;
@@ -497,7 +593,11 @@ fn post_match_questions(
                     .find(|p| p.id == id && p.team_id.as_deref() == Some(team_id))
                     .map(|p| p.match_name.clone())?;
                 params.insert("playerName".into(), name);
-                question_variant = if scorers.iter().any(|g| g.player_id == id) { "scored".into() } else { "default".into() };
+                question_variant = if scorers.iter().any(|g| g.player_id == id) {
+                    "scored".into()
+                } else {
+                    "default".into()
+                };
                 target = Some(id);
             }
             Some(TopicOccasion {

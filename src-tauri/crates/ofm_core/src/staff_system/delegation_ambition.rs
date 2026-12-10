@@ -90,21 +90,41 @@ fn elite_club_with_a_star_for_sale() -> Game {
         ],
         3_000_000,
     );
-    add("team2", "ok", &[(Goalkeeper, 60), (Goalkeeper, 58)], 400_000);
+    add(
+        "team2",
+        "ok",
+        &[(Goalkeeper, 60), (Goalkeeper, 58)],
+        400_000,
+    );
     add(
         "team2",
         "od",
-        &[(CenterBack, 60), (RightBack, 60), (LeftBack, 60), (CenterBack, 60)],
+        &[
+            (CenterBack, 60),
+            (RightBack, 60),
+            (LeftBack, 60),
+            (CenterBack, 60),
+        ],
         400_000,
     );
     add(
         "team2",
         "om",
-        &[(CentralMidfielder, 60), (RightMidfielder, 60), (LeftMidfielder, 60)],
+        &[
+            (CentralMidfielder, 60),
+            (RightMidfielder, 60),
+            (LeftMidfielder, 60),
+        ],
         400_000,
     );
-    add("team2", "of", &[(Striker, 60), (Striker, 60), (Striker, 60)], 400_000);
-    g.players.push(member("star", "team2", Striker, 90, 9_000_000));
+    add(
+        "team2",
+        "of",
+        &[(Striker, 60), (Striker, 60), (Striker, 60)],
+        400_000,
+    );
+    g.players
+        .push(member("star", "team2", Striker, 90, 9_000_000));
     g.season_context.transfer_window.status = TransferWindowStatus::Open;
     g.season_context.transfer_window.days_remaining = Some(30);
     for team in &mut g.teams {
@@ -232,7 +252,6 @@ fn ambition_does_not_chase_a_marginal_upgrade() {
     weeks(&mut g, 8);
 
     assert!(!went_for(&g, "star"));
-
 }
 
 /// Given the star's price is beyond the money one signing may take
@@ -291,15 +310,14 @@ fn an_ambitious_signing_still_waits_for_the_managers_approval_when_asked() {
 
     weeks(&mut g, 6);
 
-    assert!(g
-        .delegation
-        .proposals
-        .iter()
-        .any(|p| matches!(&p.action, ProposalAction::SignPlayer { player_id, .. } if player_id == "star")));
-    assert!(!g
-        .players
-        .iter()
-        .any(|p| p.id == "star" && p.team_id.as_deref() == Some("team1")));
+    assert!(g.delegation.proposals.iter().any(
+        |p| matches!(&p.action, ProposalAction::SignPlayer { player_id, .. } if player_id == "star")
+    ));
+    assert!(
+        !g.players
+            .iter()
+            .any(|p| p.id == "star" && p.team_id.as_deref() == Some("team1"))
+    );
 }
 
 /// Given a full list of thirty (twenty-five registered and five places held for fringe loanees)
@@ -313,7 +331,13 @@ fn a_full_list_does_not_deadlock_ambition_with_a_very_firm_seller() {
     let mut g = elite_club_with_a_star_for_sale();
     // Five fringe loanees whose return places are held.
     for i in 0..5 {
-        let mut loanee = member(&format!("loan{i}"), "team2", Position::Midfielder, 50, 200_000);
+        let mut loanee = member(
+            &format!("loan{i}"),
+            "team2",
+            Position::Midfielder,
+            50,
+            200_000,
+        );
         loanee.squad_role = SquadRole::Senior;
         loanee.active_loan = Some(
             serde_json::from_value(serde_json::json!({
@@ -328,7 +352,8 @@ fn a_full_list_does_not_deadlock_ambition_with_a_very_firm_seller() {
         );
         g.players.push(loanee);
     }
-    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    g.delegation
+        .apply_mode(domain::delegation::DelegationMode::Full);
     g.delegation.negotiation.selling = SellingStance::VeryFirm;
     g.delegation.negotiation.secure_replacements = true;
     buying(&mut g, BuyingStance::Ambitious);
@@ -336,7 +361,10 @@ fn a_full_list_does_not_deadlock_ambition_with_a_very_firm_seller() {
     weeks(&mut g, 14);
 
     let places = crate::senior_places::senior_places(&g, "team1");
-    assert!(places.registered + places.held.len() <= places.limit, "{places:?}");
+    assert!(
+        places.registered + places.held.len() <= places.limit,
+        "{places:?}"
+    );
     assert!(
         g.players
             .iter()
@@ -378,8 +406,16 @@ fn an_ambitious_search_that_finds_nobody_better_says_so() {
     weeks(&mut g, 2);
 
     assert_eq!(phase(&g), RecruitmentPhase::NoBetterPlayer);
-    let last = g.delegation.recruitment.last_search.clone().expect("a search");
-    assert!(last.looked_for_upgrades && last.no_better_player > 0, "{last:?}");
+    let last = g
+        .delegation
+        .recruitment
+        .last_search
+        .clone()
+        .expect("a search");
+    assert!(
+        last.looked_for_upgrades && last.no_better_player > 0,
+        "{last:?}"
+    );
 }
 
 /// Given a deal that waits for the manager's yes
@@ -407,7 +443,11 @@ fn the_status_shows_the_policy_in_force() {
     let status = recruitment_status(&g).expect("a status");
     assert_eq!(status.buying, BuyingStance::Ambitious);
     assert_eq!(status.selling, SellingStance::Firm);
-    assert!(status.priorities.iter().any(|p| p.kind == "upgrade"), "{:?}", status.priorities);
+    assert!(
+        status.priorities.iter().any(|p| p.kind == "upgrade"),
+        "{:?}",
+        status.priorities
+    );
 }
 
 /// Given a shut window
@@ -461,7 +501,8 @@ fn held_places(g: &Game) -> usize {
 fn no_place_is_given_up_when_every_held_place_is_a_player_the_club_needs() {
     let mut g = elite_club_with_a_star_for_sale();
     with_loanees(&mut g, 80);
-    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    g.delegation
+        .apply_mode(domain::delegation::DelegationMode::Full);
     buying(&mut g, BuyingStance::Ambitious);
 
     weeks(&mut g, 14);
@@ -469,7 +510,11 @@ fn no_place_is_given_up_when_every_held_place_is_a_player_the_club_needs() {
     assert_eq!(held_places(&g), 5, "no return place was given up");
     assert!(!went_for(&g, "star"));
     let status = recruitment_status(&g).expect("a status");
-    assert_eq!(status.phase, RecruitmentPhase::WaitingForPlace, "{status:?}");
+    assert_eq!(
+        status.phase,
+        RecruitmentPhase::WaitingForPlace,
+        "{status:?}"
+    );
 }
 
 /// Given the manager took a return place back by hand
@@ -479,7 +524,8 @@ fn no_place_is_given_up_when_every_held_place_is_a_player_the_club_needs() {
 fn a_place_the_manager_took_back_is_not_given_up_for_an_upgrade() {
     let mut g = elite_club_with_a_star_for_sale();
     with_loanees(&mut g, 50);
-    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    g.delegation
+        .apply_mode(domain::delegation::DelegationMode::Full);
     for i in 0..5 {
         g.delegation.recruitment.shelve(
             &format!("loan{i}"),
@@ -502,7 +548,8 @@ fn a_place_the_manager_took_back_is_not_given_up_for_an_upgrade() {
 fn giving_up_a_place_for_an_upgrade_is_asked_when_the_manager_asks_first() {
     let mut g = elite_club_with_a_star_for_sale();
     with_loanees(&mut g, 50);
-    g.delegation.apply_mode(domain::delegation::DelegationMode::Approval);
+    g.delegation
+        .apply_mode(domain::delegation::DelegationMode::Approval);
     g.delegation.limits = DelegationLimits {
         max_transfer_fee: 100_000_000,
         max_commitment: 200_000_000,
@@ -513,11 +560,12 @@ fn giving_up_a_place_for_an_upgrade_is_asked_when_the_manager_asks_first() {
     weeks(&mut g, 6);
 
     assert_eq!(held_places(&g), 5);
-    assert!(g
-        .delegation
-        .proposals
-        .iter()
-        .any(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. })));
+    assert!(
+        g.delegation
+            .proposals
+            .iter()
+            .any(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. }))
+    );
     assert_eq!(phase(&g), RecruitmentPhase::AwaitingApproval);
 }
 
@@ -528,7 +576,8 @@ fn giving_up_a_place_for_an_upgrade_is_asked_when_the_manager_asks_first() {
 fn the_list_is_never_over_thirty_on_the_way_to_an_upgrade() {
     let mut g = elite_club_with_a_star_for_sale();
     with_loanees(&mut g, 50);
-    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    g.delegation
+        .apply_mode(domain::delegation::DelegationMode::Full);
     buying(&mut g, BuyingStance::Ambitious);
     for _ in 0..20 {
         weeks(&mut g, 1);
@@ -552,7 +601,10 @@ fn an_upgrade_beyond_needs_must_add_twice_the_ordinary_floor() {
         urgency: Urgency::Quality,
         scan,
     };
-    assert_eq!(gain_floor(&want(false)), crate::squad_intelligence::impact::MIN_GAIN);
+    assert_eq!(
+        gain_floor(&want(false)),
+        crate::squad_intelligence::impact::MIN_GAIN
+    );
     assert_eq!(gain_floor(&want(true)), AMBITION_MIN_GAIN);
-    assert!(AMBITION_MIN_GAIN >= 2.0 * crate::squad_intelligence::impact::MIN_GAIN);
+    const { assert!(AMBITION_MIN_GAIN >= 2.0 * crate::squad_intelligence::impact::MIN_GAIN) };
 }

@@ -415,7 +415,11 @@ impl InteractiveMatch {
         {
             return None;
         }
-        let team = if side == Side::Home { &view.home } else { &view.away };
+        let team = if side == Side::Home {
+            &view.home
+        } else {
+            &view.away
+        };
         let (goals_for, goals_against) = if side == Side::Home {
             (view.score_home, view.score_away)
         } else {

@@ -257,8 +257,8 @@ These tools allow agents to play matches interactively instead of delegating the
 | `match_command` | Apply a tactical command (substitution, formation change, etc.) |
 | `match_snapshot` | Get current match state without advancing time |
 | `match_finish` | Finish the match, apply results, and clean up |
-| `match_team_talk` | Apply a team talk (half-time or full-time) affecting player morale |
-| `match_press_conference` | Submit press conference answers affecting squad morale |
+| `match_team_talk` | Give the squad a talk at half time of the manager's own match, or about the match just played. `tone` (`calm`, `motivational`, `assertive`, `aggressive`, `praise`, `disappointed`) must be one the occasion offers; `context` is ignored, because the backend reads the score and the result itself. Held once per match and phase: a repeat returns what was recorded. The result lists each player's reaction as a direction (-1, 0, +1), never a morale figure. |
+| `match_press_conference` | Answer the post-match press conference. `answers` are `{question_id, response_id}` pairs naming the authored questions and answers; any text sent with them is ignored. Held once per match; a repeat returns what was recorded. |
 
 ### Jobs (2 tools)
 

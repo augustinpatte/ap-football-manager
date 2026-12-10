@@ -242,7 +242,11 @@ pub(crate) fn commit_in(
         return Ok((outcome_of(record, true), false));
     }
     let occasion = plan::occasion(game, live, request).map_err(|reason| refusal(&reason))?;
-    let team_id = game.manager.team_id.clone().ok_or("be.error.noTeamAssigned")?;
+    let team_id = game
+        .manager
+        .team_id
+        .clone()
+        .ok_or("be.error.noTeamAssigned")?;
     if let Some(record) = game.interactions.find(&occasion.key) {
         return Ok((outcome_of(record, true), false));
     }
@@ -309,7 +313,7 @@ fn validate(occasion: &Occasion, choices: &[Choice]) -> Result<(), String> {
             .iter()
             .find(|t| t.id == choice.topic)
             .ok_or("be.error.interaction.topicNotOffered")?;
-        if !topic.options.iter().any(|o| *o == choice.option) {
+        if !topic.options.contains(&choice.option) {
             return Err("be.error.interaction.optionNotOffered".to_string());
         }
         if seen.contains(&choice.topic.as_str()) {
@@ -327,7 +331,12 @@ fn hold_talk(
     stack: i32,
     rng: &mut impl rand::Rng,
 ) -> (Vec<Reaction>, i8) {
-    let Some(TopicKind::Talk(def)) = occasion.topics.iter().find(|t| t.id == choice.topic).map(|t| t.kind) else {
+    let Some(TopicKind::Talk(def)) = occasion
+        .topics
+        .iter()
+        .find(|t| t.id == choice.topic)
+        .map(|t| t.kind)
+    else {
         return (Vec::new(), 0);
     };
     let Some(option) = def.options.iter().find(|o| o.id == choice.option) else {
@@ -373,7 +382,11 @@ fn hold_press(
     let mut reactions = Vec::new();
     let mut moved: i32 = 0;
     for id in &occasion.audience {
-        let Some(player) = game.players.iter().find(|p| &p.id == id && p.team_id.as_deref() == Some(team_id)) else {
+        let Some(player) = game
+            .players
+            .iter()
+            .find(|p| &p.id == id && p.team_id.as_deref() == Some(team_id))
+        else {
             continue;
         };
         let total: i16 = answers
@@ -389,7 +402,11 @@ fn hold_press(
         // What was said about him, if he was named, is judged on how he played.
         for (stance, target) in &answers {
             if target.as_deref() == Some(player.id.as_str()) {
-                let (morale, trust) = reaction::named_player_delta(player, *stance, occasion.ratings.get(&player.id).copied());
+                let (morale, trust) = reaction::named_player_delta(
+                    player,
+                    *stance,
+                    occasion.ratings.get(&player.id).copied(),
+                );
                 reaction::hear_named(player, morale, trust, stack);
             }
         }
@@ -427,10 +444,16 @@ fn latest_match_request(state: &StateManager, kind: InteractionKind) -> Result<R
         .get_game(|game| {
             let team_id = game.manager.team_id.clone()?;
             let today = game.clock.current_date.format("%Y-%m-%d").to_string();
-            let latest = context::played_matches(game, &team_id, &today).into_iter().next()?;
+            let latest = context::played_matches(game, &team_id, &today)
+                .into_iter()
+                .next()?;
             Some(Request {
                 kind,
-                competition_id: Some(latest.competition_id),
+                competition_id: game
+                    .competitions
+                    .iter()
+                    .find(|c| c.fixtures.iter().any(|f| f.id == latest.fixture_id))
+                    .map(|c| c.id.clone()),
                 fixture_id: Some(latest.fixture_id),
             })
         })
@@ -450,6 +473,9 @@ pub fn talk_by_tone(state: &StateManager, tone: &str) -> Result<Outcome, String>
         fixture_id: None,
     };
     let half_offer = offer(state, &half)?;
+    if let Some(held) = half_offer.held {
+        return Ok(held);
+    }
     let (request, offered) = if half_offer.available {
         (half, half_offer)
     } else {
@@ -457,6 +483,10 @@ pub fn talk_by_tone(state: &StateManager, tone: &str) -> Result<Outcome, String>
         let offered = offer(state, &request)?;
         (request, offered)
     };
+    // A retry after a lost answer gets what was recorded, as the screens do.
+    if let Some(held) = offered.held {
+        return Ok(held);
+    }
     if !offered.available {
         let key = offered.unavailable.map_or("noMatch".to_string(), |u| u.key);
         return Err(format!("be.error.interaction.{key}"));
@@ -475,6 +505,9 @@ pub fn press_by_answers(
 ) -> Result<(Outcome, Offer), String> {
     let request = latest_match_request(state, InteractionKind::PostMatchPress)?;
     let offered = offer(state, &request)?;
+    if let Some(held) = offered.held.clone() {
+        return Ok((held, offered));
+    }
     if !offered.available {
         let key = offered.unavailable.map_or("noMatch".to_string(), |u| u.key);
         return Err(format!("be.error.interaction.{key}"));

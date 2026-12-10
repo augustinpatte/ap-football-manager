@@ -46,7 +46,7 @@ impl Form {
     }
 
     pub fn is_good(&self) -> bool {
-        self.played >= FORM_SAMPLE + 1 && self.points_per_match() >= 2.2
+        self.played > FORM_SAMPLE && self.points_per_match() >= 2.2
     }
 }
 
@@ -54,7 +54,6 @@ impl Form {
 #[derive(Debug, Clone)]
 pub(super) struct Played {
     pub fixture_id: String,
-    pub competition_id: String,
     pub date: String,
     pub opponent_id: String,
     pub goals_for: u8,
@@ -81,7 +80,9 @@ pub(super) fn played_matches(game: &Game, team_id: &str, today: &str) -> Vec<Pla
     let mut matches: Vec<Played> = game
         .competitions
         .iter()
-        .filter(|c| c.kind != CompetitionType::FriendlyCup && c.kind != CompetitionType::InternationalNation)
+        .filter(|c| {
+            c.kind != CompetitionType::FriendlyCup && c.kind != CompetitionType::InternationalNation
+        })
         .flat_map(|c| c.fixtures.iter())
         .filter(|f| {
             involves(f, team_id)
@@ -100,19 +101,30 @@ pub(super) fn played_matches(game: &Game, team_id: &str, today: &str) -> Vec<Pla
             let home = is_home(f, team_id);
             Some(Played {
                 fixture_id: f.id.clone(),
-                competition_id: f.competition_id.clone(),
                 date: f.date.clone(),
                 opponent_id: if home {
                     f.away_team_id.clone()
                 } else {
                     f.home_team_id.clone()
                 },
-                goals_for: if home { result.home_goals } else { result.away_goals },
-                goals_against: if home { result.away_goals } else { result.home_goals },
+                goals_for: if home {
+                    result.home_goals
+                } else {
+                    result.away_goals
+                },
+                goals_against: if home {
+                    result.away_goals
+                } else {
+                    result.home_goals
+                },
             })
         })
         .collect();
-    matches.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.fixture_id.cmp(&a.fixture_id)));
+    matches.sort_by(|a, b| {
+        b.date
+            .cmp(&a.date)
+            .then_with(|| b.fixture_id.cmp(&a.fixture_id))
+    });
     matches
 }
 
@@ -135,7 +147,9 @@ pub(super) fn strength(game: &Game, team_id: &str) -> f32 {
     let mut ratings: Vec<u8> = game
         .players
         .iter()
-        .filter(|p| p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired)
+        .filter(|p| {
+            p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
+        })
         .map(|p| p.ovr)
         .collect();
     ratings.sort_unstable_by(|a, b| b.cmp(a));
@@ -153,10 +167,9 @@ pub(super) fn strength_gap(game: &Game, team_id: &str, opponent_id: &str) -> i32
 
 /// Where the club stands in its league: position, clubs, and the share of the season played.
 pub(super) fn table_position(game: &Game, team_id: &str) -> Option<(usize, usize, f32)> {
-    let league = game
-        .competitions
-        .iter()
-        .find(|c| c.kind == CompetitionType::League && c.participant_ids.iter().any(|id| id == team_id))?;
+    let league = game.competitions.iter().find(|c| {
+        c.kind == CompetitionType::League && c.participant_ids.iter().any(|id| id == team_id)
+    })?;
     let mut table: Vec<_> = league.standings.iter().collect();
     table.sort_by(|a, b| {
         b.points
@@ -176,7 +189,11 @@ pub(super) fn table_position(game: &Game, team_id: &str) -> Option<(usize, usize
 }
 
 /// The club's next unplayed match within a week of `today`.
-pub(super) fn upcoming_match<'a>(game: &'a Game, team_id: &str, today: &str) -> Option<&'a Fixture> {
+pub(super) fn upcoming_match<'a>(
+    game: &'a Game,
+    team_id: &str,
+    today: &str,
+) -> Option<&'a Fixture> {
     let horizon = chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")
         .ok()?
         .checked_add_signed(chrono::Duration::days(UPCOMING_DAYS))?
@@ -288,13 +305,33 @@ mod tests {
     /// Then a club is not called poor or good on too small a sample.
     #[test]
     fn a_form_needs_a_sample_before_it_is_called() {
-        let two_defeats = Form { played: 2, wins: 0, draws: 0, losses: 2 };
+        let two_defeats = Form {
+            played: 2,
+            wins: 0,
+            draws: 0,
+            losses: 2,
+        };
         assert!(!two_defeats.is_poor());
-        let three_defeats = Form { played: 3, wins: 0, draws: 0, losses: 3 };
+        let three_defeats = Form {
+            played: 3,
+            wins: 0,
+            draws: 0,
+            losses: 3,
+        };
         assert!(three_defeats.is_poor());
-        let three_wins = Form { played: 3, wins: 3, draws: 0, losses: 0 };
+        let three_wins = Form {
+            played: 3,
+            wins: 3,
+            draws: 0,
+            losses: 0,
+        };
         assert!(!three_wins.is_good());
-        let four_wins = Form { played: 4, wins: 4, draws: 0, losses: 0 };
+        let four_wins = Form {
+            played: 4,
+            wins: 4,
+            draws: 0,
+            losses: 0,
+        };
         assert!(four_wins.is_good());
     }
 
@@ -304,7 +341,6 @@ mod tests {
     fn a_result_reads_against_what_was_expected() {
         let played = |for_, against| Played {
             fixture_id: "f".into(),
-            competition_id: "c".into(),
             date: "2026-08-01".into(),
             opponent_id: "o".into(),
             goals_for: for_,

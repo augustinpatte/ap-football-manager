@@ -174,7 +174,12 @@ mod tests {
     #[test]
     fn an_occasion_can_only_be_used_once() {
         let mut ledger = InteractionLedger::default();
-        assert!(ledger.record(record("a", InteractionKind::TeamMeeting, "2026-08-01", false)));
+        assert!(ledger.record(record(
+            "a",
+            InteractionKind::TeamMeeting,
+            "2026-08-01",
+            false
+        )));
         let mut second = record("a", InteractionKind::TeamMeeting, "2026-08-09", false);
         second.mood = 4;
         assert!(!ledger.record(second));
@@ -205,7 +210,12 @@ mod tests {
     #[test]
     fn a_decline_uses_the_occasion_but_weighs_on_nobody() {
         let mut ledger = InteractionLedger::default();
-        ledger.record(record("m", InteractionKind::TeamMeeting, "2026-08-02", true));
+        ledger.record(record(
+            "m",
+            InteractionKind::TeamMeeting,
+            "2026-08-02",
+            true,
+        ));
         assert!(ledger.find("m").is_some());
         assert!(ledger.last_held(InteractionKind::TeamMeeting).is_none());
         assert_eq!(ledger.held_since("2026-08-01"), 0);
