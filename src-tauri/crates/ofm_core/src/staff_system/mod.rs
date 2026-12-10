@@ -4,6 +4,8 @@
 pub mod ai;
 pub mod assistant;
 pub mod delegation;
+#[cfg(test)]
+mod delegation_ambition;
 mod delegation_control;
 mod delegation_free_agents;
 mod delegation_internal;

@@ -522,6 +522,16 @@ pub struct SearchSummary {
     pub unwilling: u32,
     /// The deal cannot be made today (wage budget, squad rules, the club's own refusal).
     pub not_possible: u32,
+    /// An upgrade whose gain does not repay what it would cost the club at the price really asked.
+    pub not_worth_it: u32,
+    /// Players the club may read and could bid for who would not make the side clearly better:
+    /// nobody here is an upgrade. Counted apart from the refusals above, which are about price and
+    /// consent, so "nobody better exists" is told from "somebody better is out of reach".
+    pub no_better_player: u32,
+    /// The search looked beyond the squad's needs for a better player (an ambitious buyer).
+    pub looked_for_upgrades: bool,
+    /// An upgrade worth making was found but the senior list had no place for him.
+    pub upgrade_waits_for_place: bool,
     /// The day the manager was last told in the history that nothing could be done.
     pub reported: Option<String>,
 }

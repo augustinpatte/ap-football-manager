@@ -136,7 +136,7 @@ fn look_for_players(game: &mut Game, team_id: &str, eye: Eye<'_>) {
             return;
         };
         let plan = SquadPlan::of(game, team_id);
-        let wants = search::wants(game, team_id, &squad, &plan);
+        let wants = search::all_wants(game, team_id, &squad, &plan);
         if wants.is_empty() {
             return;
         }
@@ -154,6 +154,14 @@ fn look_for_players(game: &mut Game, team_id: &str, eye: Eye<'_>) {
             ..SearchSummary::default()
         };
         if crate::transfers::signing_place_refusal(game, team_id, "").is_some() {
+            // A list that is full still lets an ambitious buyer find a better player, and make
+            // room for him by the means he already has; a squad with a need of its own does not.
+            if wants.iter().all(|want| want.scan)
+                && make_room_for_upgrade(game, team_id, eye, &squad, &plan, &wants, &mut tally)
+            {
+                game.delegation.recruitment.last_search = Some(tally);
+                return;
+            }
             report(
                 game,
                 &mut tally,
@@ -184,6 +192,27 @@ fn look_for_players(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     }
 }
 
+/// When a better player is to be had and the list is full, gives up a fringe loanee's held return
+/// place for him, or asks the manager to. Whether a worthwhile upgrade was found, so that the
+/// caller does not report "no place" for a squad that is simply waiting for one to free.
+fn make_room_for_upgrade(
+    game: &mut Game,
+    team_id: &str,
+    eye: Eye<'_>,
+    squad: &crate::squad_intelligence::ClubSquad,
+    plan: &SquadPlan,
+    wants: &[Want],
+    tally: &mut SearchSummary,
+) -> bool {
+    // Nothing is released on a hunch: only for a target the club could bid for today.
+    if search::choose_target(game, team_id, eye, squad, plan, wants, tally).is_none() {
+        return false;
+    }
+    tally.upgrade_waits_for_place = true;
+    internal::make_room(game, team_id, plan);
+    true
+}
+
 fn nothing_found_params(wants: &[Want], tally: &SearchSummary) -> Vec<(String, String)> {
     vec![
         param(
@@ -192,7 +221,7 @@ fn nothing_found_params(wants: &[Want], tally: &SearchSummary) -> Vec<(String, S
         ),
         param("weighed", tally.weighed),
         param("overpriced", tally.overpriced),
-        param("unaffordable", tally.unaffordable),
+        param("unaffordable", tally.unaffordable + tally.not_worth_it),
         param("unwilling", tally.unwilling),
         param("notPossible", tally.not_possible),
     ]

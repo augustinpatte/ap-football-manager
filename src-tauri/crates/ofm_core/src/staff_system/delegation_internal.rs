@@ -124,6 +124,22 @@ fn place_to_release(game: &Game, team_id: &str, eye: Eye<'_>, plan: &SquadPlan) 
     if !a_place_is_wanted(game, team_id, eye, plan) {
         return None;
     }
+    fringe_place(game, team_id, plan)
+}
+
+/// Gives up one fringe loanee's held return place for an upgrade the club has found, or proposes
+/// it where the manager has to say yes. The same lawful step as for a hole in the squad; only the
+/// reason for wanting the place differs.
+pub(super) fn make_room(game: &mut Game, team_id: &str, plan: &SquadPlan) {
+    if !crate::transfers::transfer_window_is_open(game) {
+        return;
+    }
+    if let Some(step) = fringe_place(game, team_id, plan) {
+        take(game, team_id, step);
+    }
+}
+
+fn fringe_place(game: &Game, team_id: &str, plan: &SquadPlan) -> Option<Step> {
     let today = date(game);
     let fringe_under = i32::from(plan.core_middle()) - FRINGE_POINTS;
     game.players

@@ -212,6 +212,11 @@ mod tests {
             unaffordable: 4,
             unwilling: 2,
             not_possible: 1,
+            // PLAYTEST24: the causes and the upgrade search, non-default so the round trip proves them.
+            not_worth_it: 3,
+            no_better_player: 7,
+            looked_for_upgrades: true,
+            upgrade_waits_for_place: true,
             reported: Some("2026-08-07".into()),
         });
         state.propose(

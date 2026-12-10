@@ -290,16 +290,24 @@ fn roles(game: &Game, club: &str) -> BTreeMap<String, SquadRole> {
 struct Options {
     mode: DelegationMode,
     policy: serde_json::Map<String, serde_json::Value>,
+    /// Writes one `P24|funnel` line a week: the recruitment status as the screens read it, the
+    /// open talks and the proposals waiting.
+    funnel: bool,
+    /// Answers every waiting recruitment proposal with a yes each day, as an attentive owner would.
+    approve: bool,
 }
 
 fn options(flags: &[String]) -> Options {
     let mut mode = DelegationMode::Full;
     let mut policy = serde_json::Map::new();
+    let (mut funnel, mut approve) = (false, false);
     let mut iter = flags.iter();
     while let Some(flag) = iter.next() {
         match flag.as_str() {
             "--manual" => mode = DelegationMode::Manual,
             "--prudent" => mode = DelegationMode::Approval,
+            "--funnel" => funnel = true,
+            "--approve" => approve = true,
             "--selling" => {
                 policy.insert("selling".into(), iter.next().cloned().into());
             }
@@ -316,7 +324,12 @@ fn options(flags: &[String]) -> Options {
             other => eprintln!("unknown flag {other}"),
         }
     }
-    Options { mode, policy }
+    Options {
+        mode,
+        policy,
+        funnel,
+        approve,
+    }
 }
 
 fn delegate(game: &mut Game, options: &Options) {
@@ -338,7 +351,7 @@ fn run(club: &str, seed: u64, days: u32, out: &str, flags: &[String]) {
     let mut game = build_fm24_career(&path, club, seed).expect("the career starts");
     let options = options(flags);
     delegate(&mut game, &options);
-    observe(game, club, &format!("{club}-s{seed}"), days, out);
+    observe(game, club, &format!("{club}-s{seed}"), days, out, &options);
 }
 
 /// A copy of a save, played on with the delegation it holds (plus any policy flags).
@@ -353,11 +366,11 @@ fn carry_on(saves_dir: &str, save_id: &str, days: u32, out: &str, flags: &[Strin
     if !options.policy.is_empty() {
         write_policy(&mut game, &options);
     }
-    observe(game, &club, &format!("save-{club}"), days, out);
+    observe(game, &club, &format!("save-{club}"), days, out, &options);
 }
 
 /// Plays `days` days from `game` as it stands, writing what happens to the club.
-fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str) {
+fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str, flags: &Options) {
     std::fs::create_dir_all(out).expect("the output directory");
     let mut file = std::fs::File::create(format!("{out}/{label}.log")).expect("the log file");
     let mut emit = |lines: Vec<String>| {
@@ -388,7 +401,13 @@ fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str) {
             day_of_season = 0;
         }
         day_of_season += 1;
+        if flags.approve {
+            approve_recruitment(&mut game);
+        }
         play_day(&mut game, options_run, season, day_of_season, &mut Quiet).expect("the day");
+        if flags.funnel && day % 7 == 0 {
+            emit(vec![funnel_line(&game, day)]);
+        }
         emit(moves.new_lines(&game, club));
         // The delegation history is capped, so it is read as it grows.
         let fresh: Vec<String> = game
@@ -459,6 +478,38 @@ fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str) {
         }
     }
     println!("P16 done {label}");
+}
+
+/// Says yes to every waiting proposal about a player: signing, borrowing, registering, giving up a
+/// return place. Staff and training proposals are left alone.
+fn approve_recruitment(game: &mut Game) {
+    let waiting: Vec<String> = game
+        .delegation
+        .proposals
+        .iter()
+        .filter(|p| p.duty == domain::delegation::Duty::PlayerRecruitment)
+        .map(|p| p.id.clone())
+        .collect();
+    for id in waiting {
+        let _ = ofm_core::staff_system::delegation::resolve_proposal(game, &id, true);
+    }
+}
+
+/// The week's funnel: what the recruitment screen would say, and what is waiting on the manager.
+fn funnel_line(game: &Game, day: u32) -> String {
+    let status = ofm_core::staff_system::delegation_status::recruitment_status(game);
+    let mut waiting: BTreeMap<String, usize> = BTreeMap::new();
+    for proposal in &game.delegation.proposals {
+        *waiting
+            .entry(format!("{:?}:{}", proposal.duty, proposal.title_key))
+            .or_default() += 1;
+    }
+    format!(
+        "P24|funnel|{}|day={day}|window={:?}|waiting={waiting:?}|status={}",
+        today(game),
+        game.season_context.transfer_window.status,
+        serde_json::to_string(&status).unwrap_or_default(),
+    )
 }
 
 fn load(saves_dir: &str, save_id: &str) -> Game {

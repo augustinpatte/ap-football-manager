@@ -9,6 +9,7 @@
 
 use chrono::NaiveDate;
 use domain::delegation::{ProposalAction, SearchSummary};
+use domain::negotiation_policy::BuyingStance;
 use domain::player::{Player, SquadRole};
 use domain::transfer_terms::TransferTerms;
 
@@ -35,6 +36,13 @@ const MAX_AGE_GOALKEEPER: i32 = 34;
 const URGENT_EXTRA_AGE: i32 = 2;
 /// Upgrades are looked for while the squad is under its preferred size plus this.
 const UPGRADE_HEADROOM: usize = 2;
+/// The same for a buyer who has been told to be ambitious: a squad one or two players over its
+/// preferred size can still improve by exchange, provided the senior list has a place.
+const AMBITION_UPGRADE_HEADROOM: usize = 4;
+/// What an upgrade must add before an ambitious buyer looks beyond the squad's needs for it: twice
+/// the floor of an ordinary signing, about two and a half rating points across the eleven. Under
+/// it a better player is ordinary variation and the move is churn.
+pub(super) const AMBITION_MIN_GAIN: f32 = 2.0 * MIN_GAIN;
 /// Most upgrade needs looked at in one search, most severe first.
 const UPGRADES_CONSIDERED: usize = 3;
 /// What the price of a body for a hole counts against his rating, in rating points per share of
@@ -58,6 +66,9 @@ pub(super) struct Want {
     /// The slot of the side to fill, when the side names one.
     pub role: String,
     pub urgency: Urgency,
+    /// The want comes from an ambitious buyer looking beyond the squad's needs, not from a place
+    /// that is weak. Its candidates have to clear [`AMBITION_MIN_GAIN`].
+    pub scan: bool,
 }
 
 /// A player the assistant wants, and what he may pay for him.
@@ -72,6 +83,9 @@ pub(super) struct Target {
     pub gain_points: i32,
     pub opening_fee: u64,
     pub max_fee: u64,
+    /// How good a deal the signing is against the others looked at (higher is better): what he
+    /// adds to the side less what the money is worth to the club.
+    pub rank: f32,
 }
 
 /// The club's squad as the assistant reads it, through his own foresight: how far ahead he looks
@@ -157,6 +171,7 @@ pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadP
             } else {
                 Urgency::Depth
             },
+            scan: false,
         })
         .collect();
     if plan.total() < (plan.preferred + UPGRADE_HEADROOM).min(30) {
@@ -173,9 +188,54 @@ pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadP
                 group: need.group,
                 role: format!("{:?}", need.position),
                 urgency: Urgency::Quality,
+                scan: false,
             });
         }
     }
+    found
+}
+
+/// What an ambitious buyer looks for beyond the squad's needs: a clearly better player in any
+/// group the squad is not already acting on. A squad whose eleven is level has no weak place, so
+/// the needs above never ask for a better player; an ambitious manager's assistant does. Nothing
+/// is bought for being on this list: each candidate still has to add [`AMBITION_MIN_GAIN`], repay
+/// his price, be known to the club, be willing and be affordable.
+pub(super) fn upgrade_scan(
+    game: &Game,
+    team_id: &str,
+    plan: &SquadPlan,
+    already: &[Want],
+) -> Vec<Want> {
+    if game.delegation.negotiation.buying != BuyingStance::Ambitious
+        || plan.total() >= (plan.preferred + AMBITION_UPGRADE_HEADROOM).min(30)
+    {
+        return Vec::new();
+    }
+    let in_hand = in_hand(game, team_id);
+    // Forwards decide most matches, then the middle of the park, then the back and the goal.
+    [3, 2, 1, 0]
+        .into_iter()
+        .filter(|&group| in_hand[group] == 0 && already.iter().all(|w| w.group != group))
+        .map(|group| Want {
+            group,
+            role: GROUP_NAMES[group].to_string(),
+            urgency: Urgency::Quality,
+            scan: true,
+        })
+        .collect()
+}
+
+/// Every want the assistant acts on: the squad's needs, then, for an ambitious buyer, the search
+/// for a better player beyond them.
+pub(super) fn all_wants(
+    game: &Game,
+    team_id: &str,
+    squad: &ClubSquad,
+    plan: &SquadPlan,
+) -> Vec<Want> {
+    let mut found = wants(game, team_id, squad, plan);
+    let scan = upgrade_scan(game, team_id, plan, &found);
+    found.extend(scan);
     found
 }
 
@@ -255,6 +315,7 @@ fn shortlist<'a>(
     want: &Want,
     squad: &ClubSquad,
     plan: &SquadPlan,
+    tally: &mut SearchSummary,
 ) -> Vec<Candidate<'a>> {
     let today_date = date(game);
     let today = stamp(game);
@@ -282,7 +343,9 @@ fn shortlist<'a>(
                 0
             };
             let rank = if want.urgency == Urgency::Quality {
-                if marginal.gain < MIN_GAIN {
+                let floor = if want.scan { AMBITION_MIN_GAIN } else { MIN_GAIN };
+                if marginal.gain < floor {
+                    tally.no_better_player += 1;
                     return None;
                 }
                 squad
@@ -334,16 +397,31 @@ pub(super) fn choose_target(
     tally: &mut SearchSummary,
 ) -> Option<(Target, Want)> {
     let gaps = plan.total_deficit();
+    let ambitious = game.delegation.negotiation.buying == BuyingStance::Ambitious;
+    // An ambitious buyer weighs every upgrade he could make and takes the best deal; the others
+    // take the first want somebody realistic can be found for, as they always have.
+    let mut best_upgrade: Option<(Target, Want)> = None;
     for want in wants {
         let terms = buy_terms(game.delegation.negotiation.buying, want.urgency, gaps);
-        let found = shortlist(game, team_id, eye, want, squad, plan)
+        if want.scan {
+            tally.looked_for_upgrades = true;
+        }
+        let found = shortlist(game, team_id, eye, want, squad, plan, tally)
             .into_iter()
             .find_map(|candidate| weigh(game, team_id, &candidate, want, squad, terms, tally));
-        if let Some(target) = found {
-            return Some((target, want.clone()));
+        let Some(target) = found else { continue };
+        if ambitious && want.urgency == Urgency::Quality {
+            let better = best_upgrade
+                .as_ref()
+                .is_none_or(|(held, _)| target.rank > held.rank);
+            if better {
+                best_upgrade = Some((target, want.clone()));
+            }
+            continue;
         }
+        return Some((target, want.clone()));
     }
-    None
+    best_upgrade
 }
 
 fn reason_name(reason: GainReason) -> &'static str {
@@ -382,6 +460,7 @@ fn weigh_free_agent(
         gain_points: candidate.marginal.points,
         opening_fee: 0,
         max_fee: 0,
+        rank: candidate.rank,
     })
 }
 
@@ -467,7 +546,7 @@ fn weigh(
         },
     );
     if want.urgency == Urgency::Quality && !priced.is_worth_it() {
-        tally.unaffordable += 1;
+        tally.not_worth_it += 1;
         return None;
     }
     // He has to be someone who would come to this club: a refusal no wage can answer ends it
@@ -492,6 +571,7 @@ fn weigh(
         gain_points: candidate.marginal.points,
         opening_fee,
         max_fee,
+        rank: candidate.rank,
     })
 }
 
