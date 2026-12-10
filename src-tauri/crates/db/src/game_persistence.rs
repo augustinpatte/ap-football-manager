@@ -1069,6 +1069,51 @@ mod tests {
         assert_eq!(loaded.delegation, game.delegation);
     }
 
+    /// Given a career in which the manager has spoken (a meeting held, a half-time talk declined)
+    /// When it is written and read back through the whole game path
+    /// Then the ledger is exactly as it was: a reload cannot make an occasion available again.
+    #[test]
+    fn write_and_read_game_preserves_what_the_manager_has_said() {
+        use domain::interactions::{
+            Choice, InteractionKind, InteractionRecord, Reaction, ReactionBand,
+        };
+
+        let db = GameDatabase::open_in_memory().unwrap();
+        let mut game = sample_game_with_clock(2032, 18);
+        game.interactions.record(InteractionRecord {
+            key: "meeting:2032-07-18".into(),
+            kind: InteractionKind::TeamMeeting,
+            date: "2032-07-18".into(),
+            trigger: "fx-3".into(),
+            choices: vec![Choice {
+                topic: "poorRun".into(),
+                option: "believe".into(),
+            }],
+            skipped: false,
+            reactions: vec![Reaction {
+                player_id: "p1".into(),
+                player_name: "A. Player".into(),
+                band: ReactionBand::Positive,
+            }],
+            mood: 2,
+        });
+        game.interactions.record(InteractionRecord {
+            key: "halfTalk:league1:fix9".into(),
+            kind: InteractionKind::HalfTimeTalk,
+            date: "2032-07-18".into(),
+            trigger: String::new(),
+            choices: vec![],
+            skipped: true,
+            reactions: vec![],
+            mood: 0,
+        });
+
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(loaded.interactions, game.interactions);
+    }
+
     fn sample_message(id: &str) -> domain::message::InboxMessage {
         domain::message::InboxMessage::new(
             id.to_string(),

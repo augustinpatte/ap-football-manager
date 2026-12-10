@@ -28,7 +28,7 @@ pub(crate) fn answer_text_key(question: &str, variant: &str, option: &str) -> St
         "tactics" => format!("match.press.tactics.responses.{option}.text"),
         "fans" => format!("match.press.fans.responses.{variant}.{option}.text"),
         "ahead" => format!("match.press.ahead.responses.{option}.text"),
-        other => format!("interaction.press.{other}.{option}"),
+        other => format!("interaction.answer.{other}.{option}"),
     }
 }
 
@@ -73,11 +73,7 @@ pub(super) fn file_article(
     if game.news.iter().any(|a| a.id == article_id) {
         return;
     }
-    let team_name = game
-        .teams
-        .iter()
-        .find(|t| t.id == team_id)
-        .map_or_else(|| team_id.to_string(), |t| t.name.clone());
+    let team_name = game.team_name_or_id(team_id);
     let (goals_for, goals_against) = occasion.score.unwrap_or((0, 0));
     let quotes: Vec<LocalizedQuote> = choices
         .iter()

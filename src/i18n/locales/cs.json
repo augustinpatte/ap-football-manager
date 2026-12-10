@@ -6143,16 +6143,16 @@
     },
     "about": "Soupeř: {{opponent}}",
     "chooseTopic": "O čem porada je?",
-    "chooseWords": "Co řekneš kádru?",
+    "chooseWords": "Co řeknete kádru?",
     "say": "Říct to",
     "giveAnswers": "Dát tyto odpovědi",
     "skip": "Přeskočit",
-    "postMatchPrompt": "Promluv si s hráči, kteří hráli, nebo se postav novinářům. Obojí je nepovinné a přeskočení nic nestojí.",
+    "postMatchPrompt": "Promluvte si s hráči, kteří hráli, nebo se postavte novinářům. Obojí je nepovinné a přeskočení nic nestojí.",
     "halfTimeNote": "Proslov teď změní náladu kádru po zápase. Herní engine morálku nečte, takže tento zápas nezmění.",
     "preMatchSection": "Před zápasem",
     "launcher": {
       "review": "Zobrazit, co zaznělo",
-      "skipped": "Rozhodl ses nemluvit.",
+      "skipped": "Rozhodnuto nemluvit.",
       "held": {
         "lifted": "Kádr to přijal dobře.",
         "steady": "Kádr zůstal bez reakce.",
@@ -6167,7 +6167,7 @@
       },
       "summary": "{{positive}} reagovalo dobře, {{neutral}} zůstalo bez reakce, {{negative}} reagovalo špatně.",
       "alreadyHeld": "Toto už proběhlo, takže se nic nezměnilo.",
-      "skipped": "Tentokrát ses rozhodl nemluvit. Nikdo nebyl ovlivněn.",
+      "skipped": "Tentokrát se nemluvilo. Nikdo nebyl ovlivněn.",
       "band": {
         "positive": "Reagoval dobře",
         "neutral": "Bez reakce",
@@ -6176,8 +6176,8 @@
     },
     "topic": {
       "teamMeeting": {
-        "poorRun": "Výsledky jsou slabé: {{losses}} porážek v posledních {{played}} zápasech.",
-        "goodRun": "Výsledky jsou dobré: {{wins}} výher v posledních {{played}} zápasech.",
+        "poorRun": "Výsledky jsou slabé. Porážek v posledních {{played}} zápasech: {{losses}}.",
+        "goodRun": "Výsledky jsou dobré. Výher v posledních {{played}} zápasech: {{wins}}.",
         "heavyDefeat": "Vysoká porážka s týmem {{opponent}} je stále čerstvá.",
         "importantMatch": "Blíží se důležitý zápas proti týmu {{opponent}}.",
         "unrest": "Několik hráčů má obavy, o nichž mají pocit, že nebyly vyslyšeny.",

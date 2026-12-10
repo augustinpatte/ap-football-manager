@@ -41,7 +41,15 @@ describe("PressConference", () => {
       available: true,
       unavailable: null,
       held: null,
-      topics: [],
+      topics: [
+        {
+          id: "result",
+          variant: "win",
+          params: { userScore: "4", oppScore: "2", oppName: "Away FC" },
+          options: ["humble", "confident", "deflect"],
+          targetPlayerId: null,
+        },
+      ],
       opponentName: "Away FC",
       score: [4, 2],
       audience: 16,

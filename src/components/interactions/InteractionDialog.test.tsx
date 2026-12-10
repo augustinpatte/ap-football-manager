@@ -122,6 +122,54 @@ describe("InteractionDialog", () => {
   });
 
   /**
+   * Given a confirmed talk
+   * Then focus moves to the result (the pressed button is gone), and Escape while the commit is
+   *      still in flight does not close the dialog on it.
+   */
+  it("moves focus to the result and does not close while committing", async () => {
+    service.getInteractionOffer.mockResolvedValue(offer({ topics: [offer().topics[1]] }));
+    let release: (value: InteractionCommitted) => void = () => {};
+    service.commitInteraction.mockReturnValue(
+      new Promise<InteractionCommitted>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const onClose = vi.fn();
+    render(<InteractionDialog target={{ kind: "teamMeeting" }} onClose={onClose} />);
+    fireEvent.click(
+      await screen.findByLabelText(/interaction\.option\.teamMeeting\.focus\.encourage/),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "interaction.say" }));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+
+    release(committed(noOutcome()));
+    const verdict = await screen.findByText("interaction.results.mood.lifted");
+    await waitFor(() => expect(document.activeElement).toBe(verdict.closest("[tabindex='-1']")));
+  });
+
+  /**
+   * Given a commit still in flight
+   * When the manager presses the button again
+   * Then it is sent once: a double click holds one occasion, not two requests.
+   */
+  it("sends a commit once while it is in flight", async () => {
+    service.getInteractionOffer.mockResolvedValue(offer({ topics: [offer().topics[1]] }));
+    service.commitInteraction.mockReturnValue(new Promise(() => {}));
+    render(<InteractionDialog target={{ kind: "teamMeeting" }} onClose={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByLabelText(/interaction\.option\.teamMeeting\.focus\.encourage/),
+    );
+    const say = screen.getByRole("button", { name: "interaction.say" });
+
+    fireEvent.click(say);
+    fireEvent.click(say);
+
+    expect(service.commitInteraction).toHaveBeenCalledTimes(1);
+  });
+
+  /**
    * Given an occasion that cannot be held now
    * Then the dialog says why in words and offers nothing to confirm.
    */

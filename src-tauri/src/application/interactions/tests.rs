@@ -271,14 +271,19 @@ fn a_meeting_applies_once_however_often_it_is_asked() {
 fn an_invalid_choice_changes_nothing() {
     let mut game = three_defeats();
     let before = morale(&game);
-    for bad in [
-        pick("poorRun", "blame"),
-        pick("goodRun", "praise"),
-        pick("nowhere", "believe"),
-        vec![
-            pick("poorRun", "believe")[0].clone(),
-            pick("focus", "encourage")[0].clone(),
-        ],
+    for (bad, reason) in [
+        (pick("poorRun", "blame"), "optionNotOffered"),
+        (pick("goodRun", "praise"), "topicNotOffered"),
+        (pick("nowhere", "believe"), "topicNotOffered"),
+        (
+            vec![
+                pick("poorRun", "believe")[0].clone(),
+                pick("focus", "encourage")[0].clone(),
+            ],
+            "oneChoice",
+        ),
+        // An empty answer is a mistake, not a decline: it must not burn the occasion.
+        (Vec::new(), "oneChoice"),
     ] {
         let result = commit_in(
             &mut game,
@@ -287,7 +292,11 @@ fn an_invalid_choice_changes_nothing() {
             &bad,
             false,
         );
-        assert!(result.is_err(), "{bad:?}");
+        assert_eq!(
+            result.err().as_deref(),
+            Some(format!("be.error.interaction.{reason}").as_str()),
+            "{bad:?}"
+        );
     }
     assert_eq!(morale(&game), before);
     assert!(game.interactions.records.is_empty());
@@ -716,17 +725,23 @@ fn the_player_the_press_asks_about_is_chosen_by_the_backend() {
 fn a_press_conference_takes_only_the_answers_it_offered() {
     let mut game = rated_match();
     let before = morale(&game);
-    for bad in [
-        pick("result", "humble"), // a win-only answer after a defeat
-        pick("player_focus", "ambitious"),
-        pick("invented", "praise"),
-        vec![
-            pick("result", "accept")[0].clone(),
-            pick("result", "defiant")[0].clone(),
-        ],
+    for (bad, reason) in [
+        // a win-only answer after a defeat
+        (pick("result", "humble"), "optionNotOffered"),
+        (pick("player_focus", "ambitious"), "optionNotOffered"),
+        (pick("invented", "praise"), "topicNotOffered"),
+        (
+            vec![
+                pick("result", "accept")[0].clone(),
+                pick("result", "defiant")[0].clone(),
+            ],
+            "topicRepeated",
+        ),
     ] {
-        assert!(
-            commit_in(&mut game, None, &post_press(), &bad, false).is_err(),
+        let result = commit_in(&mut game, None, &post_press(), &bad, false);
+        assert_eq!(
+            result.err().as_deref(),
+            Some(format!("be.error.interaction.{reason}").as_str()),
             "{bad:?}"
         );
     }
@@ -757,7 +772,9 @@ fn a_press_conference_is_held_once_and_files_one_article() {
 /// Then the consequence follows how each played: unfair criticism hurts more than a deserved one.
 #[test]
 fn a_public_verdict_on_a_player_is_judged_on_how_he_played() {
-    let hit = |rating: f32| {
+    // The same man, the same words, the same game seed: only how he played differs. At 5.2 he is
+    // the worst of the day and the question is about him; at 7.9 he is the best and it is again.
+    let change_in_morale = |mark: f32| {
         let mut game = rated_match();
         game.competitions[0].fixtures[0]
             .result
@@ -767,7 +784,14 @@ fn a_public_verdict_on_a_player_is_judged_on_how_he_played() {
             .as_mut()
             .unwrap()
             .player_ratings
-            .insert("p1".into(), rating);
+            .insert("p1".into(), mark);
+        let focus = offer_in(&game, None, &post_press())
+            .topics
+            .into_iter()
+            .find(|t| t.id == "player_focus")
+            .unwrap()
+            .target_player_id;
+        assert_eq!(focus.as_deref(), Some("p1"), "mark {mark}");
         let before = game.players.iter().find(|p| p.id == "p1").unwrap().morale;
         commit_in(
             &mut game,
@@ -777,46 +801,11 @@ fn a_public_verdict_on_a_player_is_judged_on_how_he_played() {
             false,
         )
         .unwrap();
-        let after = game.players.iter().find(|p| p.id == "p1").unwrap().morale;
-        i32::from(after) - i32::from(before)
+        i32::from(game.players.iter().find(|p| p.id == "p1").unwrap().morale) - i32::from(before)
     };
-    // p1 is the worst-rated, hence the player asked about, in both cases (p0 is 7.8 and p2 6.5).
-    let deserved = hit(5.2);
-    let unfair_game_rating = {
-        let mut game = rated_match();
-        let ratings = &mut game.competitions[0].fixtures[0]
-            .result
-            .as_mut()
-            .unwrap()
-            .report
-            .as_mut()
-            .unwrap()
-            .player_ratings;
-        ratings.insert("p0".into(), 7.8);
-        ratings.insert("p1".into(), 6.5);
-        ratings.insert("p2".into(), 6.4);
-        let focus = offer_in(&game, None, &post_press())
-            .topics
-            .into_iter()
-            .find(|t| t.id == "player_focus")
-            .unwrap()
-            .target_player_id
-            .unwrap();
-        let before = game.players.iter().find(|p| p.id == focus).unwrap().morale;
-        commit_in(
-            &mut game,
-            None,
-            &post_press(),
-            &pick("player_focus", "demanding"),
-            false,
-        )
-        .unwrap();
-        i32::from(game.players.iter().find(|p| p.id == focus).unwrap().morale) - i32::from(before)
-    };
-    assert!(
-        unfair_game_rating < deserved,
-        "unfair {unfair_game_rating}, deserved {deserved}"
-    );
+    let deserved = change_in_morale(5.2);
+    let unfair = change_in_morale(7.9);
+    assert!(unfair < deserved, "unfair {unfair}, deserved {deserved}");
 }
 
 /// Given a player carrying a serious unresolved grievance
@@ -1014,6 +1003,76 @@ fn what_is_shown_is_how_the_room_felt_not_a_figure() {
     )));
 }
 
+/// Given an outcome as it is sent to the screens
+/// Then the mood is a word and no morale figure is serialised: the room's feeling, not a number.
+#[test]
+fn an_outcome_carries_a_mood_word_and_no_morale_figure() {
+    let mut game = three_defeats();
+    let (outcome, _) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
+    let json = serde_json::to_value(&outcome).unwrap();
+    assert!(json["mood"].is_string(), "{json}");
+    let text = json.to_string();
+    assert!(
+        !text.contains("morale") && !text.contains("delta"),
+        "{text}"
+    );
+    assert!(json["reactions"][0].get("band").is_some());
+}
+
+/// Given a pre-match talk the manager declines
+/// Then the occasion is closed without effect, a repeat returns the skip, and a decline does not
+/// weigh on the next thing the manager says.
+#[test]
+fn declining_a_match_talk_closes_it_and_weighs_on_nobody() {
+    let mut game = three_defeats();
+    let before = morale(&game);
+    let (declined, changed) = commit_in(&mut game, None, &pre_match_request(), &[], true).unwrap();
+    assert!(declined.skipped && changed);
+    assert_eq!(morale(&game), before);
+    let (again, changed) = commit_in(
+        &mut game,
+        None,
+        &pre_match_request(),
+        &pick("even", "ownGame"),
+        false,
+    )
+    .unwrap();
+    assert!(again.skipped && again.already_held && !changed);
+    assert_eq!(morale(&game), before);
+    assert_eq!(game.interactions.held_since("2025-06-01"), 0);
+    let offer = offer_in(&game, None, &pre_match_request());
+    assert!(offer.held.is_some_and(|h| h.skipped) && !offer.available);
+}
+
+/// Given a half-time talk held
+/// When the screen asks again with the same request (which names no fixture)
+/// Then the offer reports it as held, so the button says "see what was said".
+#[test]
+fn a_half_time_talk_that_was_held_is_offered_as_held() {
+    let mut game = three_defeats();
+    let live = half_time_live(0, 1, &["p0", "p1"]);
+    let request = request(InteractionKind::HalfTimeTalk);
+    commit_in(
+        &mut game,
+        Some(&live),
+        &request,
+        &pick("behind", "patient"),
+        false,
+    )
+    .unwrap();
+    let offer = offer_in(&game, Some(&live), &request);
+    assert!(!offer.available);
+    assert!(offer.held.is_some(), "{offer:?}");
+    assert_eq!(offer.score, Some((0, 1)));
+}
+
 /// Given a manager without a club
 /// Then every occasion is refused.
 #[test]
@@ -1089,8 +1148,143 @@ mod agent_parity {
         assert!(state.get_game(|g| g.news.is_empty()).unwrap());
         let answers = vec![("result".to_string(), "accept".to_string())];
         let (first, _) = press_by_answers(&state, &answers).expect("held");
-        let (second, _) = press_by_answers(&state, &answers).expect("idempotent");
+        let (second, again) = press_by_answers(&state, &answers).expect("idempotent");
         assert!(!first.already_held && second.already_held);
+        // A retry still reports the match it was about.
+        assert_eq!(again.score, Some((0, 2)));
+        assert!(!again.opponent_name.is_empty());
         assert_eq!(state.get_game(|g| g.news.len()).unwrap(), 1);
+    }
+}
+
+mod live_reading {
+    //! What the live match says, read from real sessions: the score from the manager's side, who
+    //! is in the dressing room, whether he is only watching.
+
+    use ofm_core::live_match_manager::{self, MatchMode};
+    use ofm_core::state::StateManager;
+
+    use super::*;
+    use crate::application::interactions::live;
+
+    fn squad(team: &str) -> Vec<Player> {
+        let mut players = Vec::new();
+        let positions = [
+            (Position::Goalkeeper, 1),
+            (Position::Defender, 4),
+            (Position::Midfielder, 4),
+            (Position::Forward, 2),
+            (Position::Midfielder, 3),
+        ];
+        let mut n = 0;
+        for (position, count) in positions {
+            for _ in 0..count {
+                let mut p = player(&format!("{team}{n}"), team, SquadRole::Senior);
+                p.position = position.clone();
+                p.natural_position = position.clone();
+                players.push(p);
+                n += 1;
+            }
+        }
+        players
+    }
+
+    fn live_state(user_home: bool, mode: MatchMode) -> (StateManager, live::LiveFacts, u8, u8) {
+        let mut game = career(&[]);
+        game.players = squad("team1");
+        game.players.extend(squad("team2"));
+        if !user_home {
+            let fixture = game.competitions[0]
+                .fixtures
+                .iter_mut()
+                .find(|f| f.id == "today")
+                .unwrap();
+            fixture.home_team_id = "team2".into();
+            fixture.away_team_id = "team1".into();
+        }
+        // The legacy mirror is taken last, so it shows the fixture as it now stands.
+        game.league = game.competitions.first().cloned();
+        let index = game.competitions[0]
+            .fixtures
+            .iter()
+            .position(|f| f.id == "today")
+            .unwrap();
+        let mut session =
+            live_match_manager::create_live_match(&game, index, mode, false).expect("a live match");
+        for _ in 0..200 {
+            if session.snapshot().phase == engine::MatchPhase::HalfTime {
+                break;
+            }
+            session.step();
+        }
+        let snapshot = session.snapshot();
+        assert_eq!(snapshot.phase, engine::MatchPhase::HalfTime);
+        let (home, away) = (snapshot.home_score, snapshot.away_score);
+        let state = StateManager::new();
+        state.set_game(game);
+        state.set_live_match(session);
+        let facts = live::read(&state, "team1").expect("a live match is on");
+        (state, facts, home, away)
+    }
+
+    /// Given the manager is the home side at half time
+    /// Then the score is read from his side and the dressing room is his squad only.
+    #[test]
+    fn a_home_manager_reads_the_score_from_his_side() {
+        let (_state, facts, home, away) = live_state(true, MatchMode::Live);
+        let half = facts.half_time.expect("half time");
+        assert_eq!(
+            (half.goals_for, half.goals_against),
+            (u32::from(home), u32::from(away))
+        );
+        assert!(!facts.spectator && !facts.before_kickoff);
+        assert!(
+            half.present.iter().all(|id| id.starts_with("team1")),
+            "{:?}",
+            half.present
+        );
+        assert!(half.present.len() >= 11);
+    }
+
+    /// Given the manager is the away side
+    /// Then the score is swapped: his goals are the away goals.
+    #[test]
+    fn an_away_manager_reads_the_score_swapped() {
+        let (_state, facts, home, away) = live_state(false, MatchMode::Live);
+        let half = facts.half_time.expect("half time");
+        assert_eq!(
+            (half.goals_for, half.goals_against),
+            (u32::from(away), u32::from(home))
+        );
+    }
+
+    /// Given a match simulated without him
+    /// Then he is a spectator and cannot address either side.
+    #[test]
+    fn a_match_played_without_him_is_not_his_to_address() {
+        let (_state, facts, _, _) = live_state(true, MatchMode::Instant);
+        assert!(facts.spectator);
+    }
+
+    /// Given a session just selected, before kick-off
+    /// Then it is before kick-off and not at half time.
+    #[test]
+    fn a_selected_match_is_before_kick_off() {
+        let mut game = career(&[]);
+        game.players = squad("team1");
+        game.players.extend(squad("team2"));
+        game.league = game.competitions.first().cloned();
+        let index = game.competitions[0]
+            .fixtures
+            .iter()
+            .position(|f| f.id == "today")
+            .unwrap();
+        let session = live_match_manager::create_live_match(&game, index, MatchMode::Live, false)
+            .expect("a live match");
+        let state = StateManager::new();
+        state.set_game(game);
+        state.set_live_match(session);
+        let facts = live::read(&state, "team1").unwrap();
+        assert!(facts.before_kickoff && facts.half_time.is_none());
     }
 }

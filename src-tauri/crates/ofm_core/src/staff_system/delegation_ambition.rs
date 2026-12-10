@@ -5,7 +5,7 @@
 //! genuinely better player even where the squad has no need, and a balanced one, who buys for
 //! needs, may rationally wait. Neither is made to sign anybody for the sake of it.
 
-use super::assistant::tests::{game, staff_member};
+use super::assistant::tests::game;
 use super::delegation::run_after_day;
 use crate::game::Game;
 use chrono::Duration;
@@ -145,7 +145,6 @@ fn elite_club_with_a_star_for_sale() -> Game {
         max_commitment: 200_000_000,
         ..DelegationLimits::default()
     };
-    let _ = staff_member;
     g
 }
 
@@ -587,6 +586,15 @@ fn the_list_is_never_over_thirty_on_the_way_to_an_upgrade() {
             "{places:?}"
         );
     }
+    // And the way was not clear for want of trying: the upgrade was made, a place was given up.
+    assert!(
+        g.players
+            .iter()
+            .any(|p| p.id == "star" && p.team_id.as_deref() == Some("team1")),
+        "{:?}",
+        g.delegation.recruitment
+    );
+    assert!(held_places(&g) < 5);
 }
 
 /// Given an upgrade looked for beyond the squad's needs, and one looked for at a weak place

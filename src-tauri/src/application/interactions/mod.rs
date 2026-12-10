@@ -127,13 +127,17 @@ fn outcome_of(record: &InteractionRecord, already_held: bool) -> Outcome {
 }
 
 fn refusal(reason: &Unavailable) -> String {
-    format!("be.error.interaction.{}", reason.key)
+    // The days left of a cooldown travel with the key, as the other keys' figures do.
+    match reason.days {
+        Some(days) => format!("be.error.interaction.{}?days={days}", reason.key),
+        None => format!("be.error.interaction.{}", reason.key),
+    }
 }
 
 /// The key an occasion would have, for a kind that is not decided by a plan (a meeting's key is
 /// the day's), so an occasion already used can be shown even when it can no longer be held.
 fn recorded<'a>(game: &'a Game, request: &Request) -> Option<&'a InteractionRecord> {
-    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+    let today = plan::today_of(game);
     let key = match request.kind {
         InteractionKind::TeamMeeting => format!("meeting:{today}"),
         kind => format!(
@@ -159,8 +163,15 @@ pub fn offer(state: &StateManager, request: &Request) -> Result<Offer, String> {
 }
 
 fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> Offer {
-    let held = recorded(game, request).map(|record| outcome_of(record, true));
-    match plan::occasion(game, live, request) {
+    let planned = plan::occasion(game, live, request);
+    // The occasion's own key where it can be planned (a half-time talk names no fixture in the
+    // request, but the live match does), otherwise the key the request implies.
+    let record = match &planned {
+        Ok(occasion) => game.interactions.find(&occasion.key),
+        Err(_) => recorded(game, request),
+    };
+    let held = record.map(|record| outcome_of(record, true));
+    match planned {
         Ok(occasion) if held.is_none() => Offer {
             kind: request.kind,
             key: occasion.key.clone(),
@@ -185,29 +196,35 @@ fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> O
             score: occasion.score,
             audience: occasion.audience.len(),
         },
-        other => {
-            let unavailable = match other {
-                Err(reason) => Some(UnavailableOffer {
-                    key: reason.key.to_string(),
-                    days: reason.days,
-                }),
-                Ok(_) => Some(UnavailableOffer {
-                    key: "alreadyHeld".into(),
-                    days: None,
-                }),
-            };
-            Offer {
-                kind: request.kind,
-                key: held.as_ref().map(|h| h.key.clone()).unwrap_or_default(),
-                available: false,
-                unavailable,
-                held,
-                topics: Vec::new(),
-                opponent_name: String::new(),
-                score: None,
-                audience: 0,
-            }
-        }
+        // Used already: what was recorded, about the same match as when it was held.
+        Ok(occasion) => Offer {
+            kind: request.kind,
+            key: occasion.key.clone(),
+            available: false,
+            unavailable: Some(UnavailableOffer {
+                key: "alreadyHeld".into(),
+                days: None,
+            }),
+            held,
+            topics: Vec::new(),
+            opponent_name: occasion.opponent_name.clone(),
+            score: occasion.score,
+            audience: 0,
+        },
+        Err(reason) => Offer {
+            kind: request.kind,
+            key: held.as_ref().map(|h| h.key.clone()).unwrap_or_default(),
+            available: false,
+            unavailable: Some(UnavailableOffer {
+                key: reason.key.to_string(),
+                days: reason.days,
+            }),
+            held,
+            topics: Vec::new(),
+            opponent_name: String::new(),
+            score: None,
+            audience: 0,
+        },
     }
 }
 
@@ -250,7 +267,11 @@ pub(crate) fn commit_in(
     if let Some(record) = game.interactions.find(&occasion.key) {
         return Ok((outcome_of(record, true), false));
     }
-    if skip || choices.is_empty() {
+    // Only an explicit decline closes an occasion: an empty answer is a mistake, not a decision.
+    if choices.is_empty() && !skip {
+        return Err("be.error.interaction.oneChoice".to_string());
+    }
+    if skip {
         let record = InteractionRecord {
             key: occasion.key.clone(),
             kind: occasion.kind,

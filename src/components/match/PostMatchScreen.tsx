@@ -402,16 +402,14 @@ export default function PostMatchScreen({
               hidden={activeTab !== "teamTalk"}
               className="max-w-2xl mx-auto"
             >
-              <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-6 transition-colors duration-300">
+              <div className="rounded-xl border border-line bg-panel p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
-                  <MessageCircle className="w-4 h-4 text-accent-400" />
-                  <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                  <MessageCircle aria-hidden="true" className="w-4 h-4 text-fg-muted" />
+                  <h3 className="text-caption font-heading font-bold uppercase tracking-label text-fg-muted">
                     {t("match.postMatchTeamTalk")}
                   </h3>
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                  {t("interaction.postMatchPrompt")}
-                </p>
+                <p className="mb-4 text-body text-fg-muted">{t("interaction.postMatchPrompt")}</p>
                 {fixtureRef ? (
                   <div className="flex flex-wrap items-start gap-4">
                     <InteractionLauncher

@@ -11,7 +11,6 @@ use std::collections::BTreeMap;
 use chrono::NaiveDate;
 use domain::interactions::{InteractionKind, MEETING_COOLDOWN_DAYS};
 use domain::league::Fixture;
-use domain::player::{Player, SquadRole};
 use ofm_core::game::Game;
 
 use super::catalog::{self, PressQuestionDef, TopicDef};
@@ -74,21 +73,14 @@ pub(super) struct Occasion {
     pub ratings: BTreeMap<String, f32>,
 }
 
-fn today_of(game: &Game) -> String {
+pub(super) fn today_of(game: &Game) -> String {
     game.clock.current_date.format("%Y-%m-%d").to_string()
 }
 
-fn days_between(from: &str, to: &str) -> Option<i64> {
+pub(super) fn days_between(from: &str, to: &str) -> Option<i64> {
     let from = NaiveDate::parse_from_str(from, "%Y-%m-%d").ok()?;
     let to = NaiveDate::parse_from_str(to, "%Y-%m-%d").ok()?;
     Some((to - from).num_days())
-}
-
-/// The club's registered seniors, who are the squad a manager speaks to.
-fn seniors<'a>(game: &'a Game, team_id: &'a str) -> impl Iterator<Item = &'a Player> {
-    game.players.iter().filter(move |p| {
-        p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
-    })
 }
 
 fn sorted(mut ids: Vec<String>) -> Vec<String> {
@@ -97,22 +89,14 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-fn team_name(game: &Game, id: &str) -> String {
-    game.teams
-        .iter()
-        .find(|t| t.id == id)
-        .map_or_else(|| id.to_string(), |t| t.name.clone())
-}
-
 fn find_fixture<'a>(game: &'a Game, request: &Request) -> Option<&'a Fixture> {
     let (competition_id, fixture_id) = (
         request.competition_id.as_deref()?,
         request.fixture_id.as_deref()?,
     );
-    game.competitions
+    game.competition_by_id(competition_id)?
+        .fixtures
         .iter()
-        .filter(|c| c.id == competition_id)
-        .flat_map(|c| c.fixtures.iter())
         .find(|f| f.id == fixture_id)
 }
 
@@ -164,8 +148,6 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
     }
     let today = today_of(game);
     let played = context::played_matches(game, team_id, &today);
-    let form = context::form_of(&played);
-    let mut justified: Vec<(&str, BTreeMap<String, String>)> = Vec::new();
     // A heavy defeat the manager has not yet held a meeting about.
     let defeat = played.iter().find(|m| {
         -m.margin() >= i32::from(HEAVY_DEFEAT_MARGIN)
@@ -176,10 +158,48 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
                 .iter()
                 .any(|r| r.trigger == m.fixture_id)
     });
+    let mut justified = justified_topics(game, team_id, &today, &played, defeat);
+    let trigger = cooldown_gate(game, &today, defeat, &mut justified)?;
+    let topics = justified
+        .into_iter()
+        .filter_map(|(id, params)| talk_topic(InteractionKind::TeamMeeting, id, params))
+        .collect();
+    let audience = sorted(
+        context::seniors(game, team_id)
+            .map(|p| p.id.clone())
+            .collect(),
+    );
+    Ok(Occasion {
+        key: format!("meeting:{today}"),
+        kind: InteractionKind::TeamMeeting,
+        today,
+        trigger,
+        topics,
+        audience,
+        competition_id: None,
+        fixture_id: None,
+        opponent_name: String::new(),
+        score: None,
+        ratings: BTreeMap::new(),
+    })
+}
+
+type Justified = Vec<(&'static str, BTreeMap<String, String>)>;
+
+/// The topics the career justifies for a meeting, each with the facts its wording quotes.
+fn justified_topics(
+    game: &Game,
+    team_id: &str,
+    today: &str,
+    played: &[context::Played],
+    defeat: Option<&context::Played>,
+) -> Justified {
+    let form = context::form_of(played);
+    let mut justified: Justified = Vec::new();
     if let Some(m) = defeat {
         justified.push((
             "heavyDefeat",
-            param(&[("opponent", team_name(game, &m.opponent_id))]),
+            param(&[("opponent", game.team_name_or_id(&m.opponent_id))]),
         ));
     }
     if form.is_poor() {
@@ -200,12 +220,12 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
             ]),
         ));
     }
-    if let Some(next) = context::upcoming_match(game, team_id, &today) {
+    if let Some(next) = context::upcoming_match(game, team_id, today) {
         if context::is_important(game, team_id, next) {
             let opponent = opponent_of(next, team_id);
             justified.push((
                 "importantMatch",
-                param(&[("opponent", team_name(game, opponent))]),
+                param(&[("opponent", game.team_name_or_id(opponent))]),
             ));
         }
     }
@@ -227,49 +247,35 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
         }
     }
     justified.push(("focus", BTreeMap::new()));
+    justified
+}
 
-    // The cooldown, with its one honest exception: a new heavy defeat since the last meeting.
-    let last = game.interactions.last_held(InteractionKind::TeamMeeting);
-    let mut trigger = String::new();
-    if let Some(last) = last {
-        let since = days_between(&last.date, &today).unwrap_or(i64::MAX);
+/// The meeting cooldown, with its one honest exception: a new heavy defeat since the last
+/// meeting, about which alone the manager may speak again. Returns the fixture the meeting is
+/// about (empty when none), so the same defeat is not a reason twice.
+fn cooldown_gate(
+    game: &Game,
+    today: &str,
+    defeat: Option<&context::Played>,
+    justified: &mut Justified,
+) -> Result<String, Unavailable> {
+    if let Some(last) = game.interactions.last_held(InteractionKind::TeamMeeting) {
+        let since = days_between(&last.date, today).unwrap_or(i64::MAX);
         if since < MEETING_COOLDOWN_DAYS {
-            let newer_defeat = defeat.filter(|m| m.date.as_str() > last.date.as_str());
-            match newer_defeat {
+            let newer = defeat.filter(|m| m.date.as_str() > last.date.as_str());
+            return match newer {
                 Some(m) if since >= 1 => {
                     justified.retain(|(id, _)| *id == "heavyDefeat");
-                    trigger = m.fixture_id.clone();
+                    Ok(m.fixture_id.clone())
                 }
-                _ => {
-                    return Err(Unavailable {
-                        key: "cooldown",
-                        days: Some(MEETING_COOLDOWN_DAYS - since),
-                    })
-                }
-            }
+                _ => Err(Unavailable {
+                    key: "cooldown",
+                    days: Some(MEETING_COOLDOWN_DAYS - since),
+                }),
+            };
         }
     }
-    if trigger.is_empty() {
-        trigger = defeat.map(|m| m.fixture_id.clone()).unwrap_or_default();
-    }
-    let topics = justified
-        .into_iter()
-        .filter_map(|(id, params)| talk_topic(InteractionKind::TeamMeeting, id, params))
-        .collect();
-    let audience = sorted(seniors(game, team_id).map(|p| p.id.clone()).collect());
-    Ok(Occasion {
-        key: format!("meeting:{today}"),
-        kind: InteractionKind::TeamMeeting,
-        today,
-        trigger,
-        topics,
-        audience,
-        competition_id: None,
-        fixture_id: None,
-        opponent_name: String::new(),
-        score: None,
-        ratings: BTreeMap::new(),
-    })
+    Ok(defeat.map(|m| m.fixture_id.clone()).unwrap_or_default())
 }
 
 fn opponent_of<'a>(fixture: &'a Fixture, team_id: &str) -> &'a str {
@@ -312,7 +318,7 @@ fn pre_match(
     let opponent = opponent_of(fixture, team_id).to_string();
     let gap = context::strength_gap(game, team_id, &opponent);
     let situation = context::pre_match_topic(gap);
-    let opponent_name = team_name(game, &opponent);
+    let opponent_name = game.team_name_or_id(&opponent);
     let kind = request.kind;
     let key = format!("{}:{}:{}", kind.tag(), fixture.competition_id, fixture.id);
     let topics = if kind == InteractionKind::PreMatchTalk {
@@ -332,7 +338,7 @@ fn pre_match(
     };
     // The players who could be named: not injured, not suspended.
     let audience = sorted(
-        seniors(game, team_id)
+        context::seniors(game, team_id)
             .filter(|p| p.can_play())
             .map(|p| p.id.clone())
             .collect(),
@@ -404,13 +410,10 @@ fn half_time(
         return Err(no("notHalfTime"));
     }
     let fixture = game
-        .competitions
-        .iter()
-        .filter(|c| c.id == live.competition_id)
-        .flat_map(|c| c.fixtures.iter())
-        .find(|f| f.id == live.fixture_id)
+        .competition_by_id(&live.competition_id)
+        .and_then(|c| c.fixtures.iter().find(|f| f.id == live.fixture_id))
         .ok_or_else(|| no("noMatch"))?;
-    let opponent_name = team_name(game, opponent_of(fixture, team_id));
+    let opponent_name = game.team_name_or_id(opponent_of(fixture, team_id));
     let situation = context::half_time_topic(facts.goals_for, facts.goals_against);
     let topics = talk_topic(
         InteractionKind::HalfTimeTalk,
@@ -425,7 +428,9 @@ fn half_time(
     .collect();
     // Only those in the dressing room who are the club's registered seniors: not an academy
     // player, not a player who is out on loan.
-    let senior_ids: Vec<&str> = seniors(game, team_id).map(|p| p.id.as_str()).collect();
+    let senior_ids: Vec<&str> = context::seniors(game, team_id)
+        .map(|p| p.id.as_str())
+        .collect();
     let audience = sorted(
         facts
             .present
@@ -490,7 +495,7 @@ fn post_match(
         goals_against,
     };
     let gap = context::strength_gap(game, team_id, &played.opponent_id);
-    let opponent_name = team_name(game, &played.opponent_id);
+    let opponent_name = game.team_name_or_id(&played.opponent_id);
     let ratings: BTreeMap<String, f32> = result
         .report
         .as_ref()
@@ -534,7 +539,11 @@ fn post_match(
     // A talk is to those who played (the registered seniors where the marks were not kept); the
     // press is heard by the whole squad.
     let audience = if ratings.is_empty() || kind == InteractionKind::PostMatchPress {
-        sorted(seniors(game, team_id).map(|p| p.id.clone()).collect())
+        sorted(
+            context::seniors(game, team_id)
+                .map(|p| p.id.clone())
+                .collect(),
+        )
     } else {
         sorted(ratings.keys().cloned().collect())
     };

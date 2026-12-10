@@ -135,9 +135,10 @@ pub(super) fn hear_talk(
     band_of(moved)
 }
 
-/// How a squad member takes the stance of a press answer. The same words land differently on a
+/// What one answer does to one squad member, before the totals are held and scaled: how he takes
+/// the stance of the answer. The same words land differently on a
 /// leader, on a player who does not trust the manager, on one who cannot carry expectation.
-fn press_base(player: &Player, stance: Stance) -> i16 {
+pub(super) fn press_answer_delta(player: &Player, stance: Stance) -> i16 {
     let composure = i16::from(player.attributes.composure);
     let leadership = i16::from(player.attributes.leadership);
     let trust = i16::from(player.morale_core.manager_trust);
@@ -163,11 +164,6 @@ fn press_base(player: &Player, stance: Stance) -> i16 {
         }
         Stance::Praising | Stance::Demanding | Stance::Deflecting => 0,
     }
-}
-
-/// What one answer does to one squad member, before the totals are held and scaled.
-pub(super) fn press_answer_delta(player: &Player, stance: Stance) -> i16 {
-    press_base(player, stance)
 }
 
 /// What an answer about a named player does to him, given how he played (a mark out of ten).

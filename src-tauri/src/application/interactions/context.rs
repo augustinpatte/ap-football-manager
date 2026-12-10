@@ -6,7 +6,7 @@
 //! when these facts justify it, and with a sample large enough to say anything.
 
 use domain::league::{CompetitionType, Fixture, FixtureCompetition};
-use domain::player::SquadRole;
+use domain::player::{Player, SquadRole};
 use ofm_core::game::Game;
 
 /// Matches a form is read over, however many competitions they were played in.
@@ -141,17 +141,23 @@ pub(super) fn form_of(matches: &[Played]) -> Form {
     form
 }
 
+/// A grievance the manager has not resolved that words only half answer, and one they cannot
+/// answer at all: the same cut-offs `team_talk::cap_team_talk_delta` applies, so a topic is never
+/// offered for a grievance the talk's own rules would not treat as one.
+pub(super) const GRIEVANCE_SEVERITY: u8 = 50;
+pub(super) const SERIOUS_GRIEVANCE_SEVERITY: u8 = 75;
+
+/// The club's registered seniors: the squad a manager speaks to and the eleven that is measured.
+pub(super) fn seniors<'a>(game: &'a Game, team_id: &'a str) -> impl Iterator<Item = &'a Player> {
+    game.players.iter().filter(move |p| {
+        p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
+    })
+}
+
 /// The mean rating of a club's best eleven registered seniors: the plain measure of how good a
 /// side is, the same for every club whatever its name.
 pub(super) fn strength(game: &Game, team_id: &str) -> f32 {
-    let mut ratings: Vec<u8> = game
-        .players
-        .iter()
-        .filter(|p| {
-            p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
-        })
-        .map(|p| p.ovr)
-        .collect();
+    let mut ratings: Vec<u8> = seniors(game, team_id).map(|p| p.ovr).collect();
     ratings.sort_unstable_by(|a, b| b.cmp(a));
     ratings.truncate(11);
     if ratings.is_empty() {
@@ -170,17 +176,8 @@ pub(super) fn table_position(game: &Game, team_id: &str) -> Option<(usize, usize
     let league = game.competitions.iter().find(|c| {
         c.kind == CompetitionType::League && c.participant_ids.iter().any(|id| id == team_id)
     })?;
-    let mut table: Vec<_> = league.standings.iter().collect();
-    table.sort_by(|a, b| {
-        b.points
-            .cmp(&a.points)
-            .then_with(|| {
-                (i64::from(b.goals_for) - i64::from(b.goals_against))
-                    .cmp(&(i64::from(a.goals_for) - i64::from(a.goals_against)))
-            })
-            .then_with(|| b.goals_for.cmp(&a.goals_for))
-            .then_with(|| a.team_id.cmp(&b.team_id))
-    });
+    // The one ordering of a league table, with its authored tie-breakers and a league phase.
+    let table = league.sorted_standings();
     let size = table.len();
     let position = table.iter().position(|e| e.team_id == team_id)? + 1;
     let own = table.iter().find(|e| e.team_id == team_id)?;
@@ -229,16 +226,13 @@ pub(super) fn is_important(game: &Game, team_id: &str, fixture: &Fixture) -> boo
 
 /// How many registered seniors carry a grievance the manager has not resolved, at what weight.
 pub(super) fn unresolved_grievances(game: &Game, team_id: &str) -> (usize, usize) {
-    let seniors = game.players.iter().filter(|p| {
-        p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
-    });
     let (mut any, mut serious) = (0, 0);
-    for player in seniors {
+    for player in seniors(game, team_id) {
         if let Some(issue) = player.morale_core.unresolved_issue.as_ref() {
-            if issue.severity >= 50 {
+            if issue.severity >= GRIEVANCE_SEVERITY {
                 any += 1;
             }
-            if issue.severity >= 70 {
+            if issue.severity >= SERIOUS_GRIEVANCE_SEVERITY {
                 serious += 1;
             }
         }

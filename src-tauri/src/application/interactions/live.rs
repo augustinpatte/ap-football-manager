@@ -2,6 +2,7 @@
 //! off, whether it is stopped at half time, and who is in the dressing room. Read from the match
 //! sessions themselves, never from the interface.
 
+use engine::MatchPhase;
 use ofm_core::live_match_manager::MatchMode;
 use ofm_core::state::StateManager;
 
@@ -32,8 +33,7 @@ pub fn read(state: &StateManager, user_team_id: &str) -> Option<LiveFacts> {
         let user_is_home = session.home_team_id == user_team_id;
         let user_is_away = session.away_team_id == user_team_id;
         let snapshot = session.snapshot();
-        let half_time = (format!("{:?}", snapshot.phase) == "HalfTime"
-            && (user_is_home || user_is_away))
+        let half_time = (snapshot.phase == MatchPhase::HalfTime && (user_is_home || user_is_away))
             .then(|| {
                 let (team, bench, goals_for, goals_against) = if user_is_home {
                     (
@@ -65,7 +65,7 @@ pub fn read(state: &StateManager, user_team_id: &str) -> Option<LiveFacts> {
             competition_id: session.competition_id.clone(),
             fixture_id: session.fixture_id.clone(),
             spectator: session.mode != MatchMode::Live || !(user_is_home || user_is_away),
-            before_kickoff: format!("{:?}", snapshot.phase) == "PreKickOff",
+            before_kickoff: snapshot.phase == MatchPhase::PreKickOff,
             half_time,
         }
     })?;

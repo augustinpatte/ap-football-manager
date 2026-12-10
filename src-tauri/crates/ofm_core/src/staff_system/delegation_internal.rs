@@ -134,6 +134,16 @@ pub(super) fn make_room(game: &mut Game, team_id: &str, plan: &SquadPlan) {
     if !crate::transfers::transfer_window_is_open(game) {
         return;
     }
+    // One give-up asked of the manager at a time: approving several would free more places than
+    // one upgrade needs.
+    if game
+        .delegation
+        .proposals
+        .iter()
+        .any(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. }))
+    {
+        return;
+    }
     if let Some(step) = fringe_place(game, team_id, plan) {
         take(game, team_id, step);
     }
