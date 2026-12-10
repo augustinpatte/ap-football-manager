@@ -1,3 +1,4 @@
+#![cfg(test)]
 //! Ambitious buying as a sporting strategy, not only a bigger price: scenario tests.
 //!
 //! The owner paired Ambitious buying with a firm selling stance and saw nothing happen. These

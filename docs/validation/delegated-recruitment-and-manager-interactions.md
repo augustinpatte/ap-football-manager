@@ -65,7 +65,7 @@ Not found: stale reservations, unreachable ceilings, or a circular wait of recru
 
 * **An ambitious buyer scans beyond needs**: every group not already in hand, forwards first, up to 30 including four over the preferred size. A candidate has to add **twice the ordinary floor** (about 2.6 rating points across the eleven; `AMBITION_MIN_GAIN`), repay his price by the club's own appetite, be known to the club (no hidden knowledge), be willing, and fit the money and wage room. Among several, the best deal by gain less price is taken.
 * **On a full list** the target is kept and room is made by the means that already existed: a fringe loanee's held return place, given up alone under Total authority and **proposed** otherwise; never a protected player, never a place the manager took back, never a player sold to make room. Without a usable place the status says it is waiting for one.
-* **Economical and Balanced are unchanged**: balanced+balanced careers are identical to the baseline in all 19 matched runs compared (§2.4).
+* **Economical and Balanced are unchanged**: balanced+balanced careers are identical to the baseline in all 21 matched runs (§2.3).
 * **The status** (`recruitment_status`) now carries the buying and selling policy in force, the phase (one of ten, always one), signings and offers waiting for the manager, and the exact causes of a search (nobody better / not worth the price / unaffordable / unwilling / not possible). The Staff and Transfers cards show them. Persisted (`SearchSummary` round trip, non-default values).
 
 ### 2.2 Scenario tests (`delegation_ambition.rs`, 20)
@@ -98,6 +98,9 @@ Revision 11 world, the real daily turn, 420 days from 1 June (first window, wint
 | Real Madrid (6 seeds) | ambitious+balanced | base / new | 4.5 / 4.7 | 10.7 / 10.2 | 105 / 106 → 102 / 96 | −0.41 / −0.44 | +0.15 / +0.15 | 27.7 / 28.0 | 0.78 / 0.77 | 0 |
 | | ambitious+firm | base / new | 4.8 / 5.3 | 10.2 / 10.7 | 112 / 129 → 121 / 126 | −0.42 / −0.38 | +0.16 / +0.21 | 27.3 / 27.7 | 0.77 / 0.77 | 0 |
 | | balanced+balanced | base = new | 5.0 | 11.0 | 128 / 111 | −0.33 | +0.30 | 27.8 | 0.78 | 0 |
+| Bayern (the owner's club; 3 seeds) | ambitious+firm | base / new | 6.3 / 6.7 | 8.0 / 8.0 | 114 / 89 → 126 / 89 | +0.69 / +0.69 | +1.33 / +1.37 | 27.3 / 27.7 | 0.87 / 0.88 | 0 |
+| | ambitious+very firm | base / new | 6.0 / 6.0 | 6.0 / 5.7 | 136 / 71 → 127 / 85 | +0.63 / +0.63 | +1.46 / +1.42 | 28.3 / 28.3 | 0.89 / 0.87 | 0 |
+| | balanced+balanced | base = new | 5.7 | 8.0 | 101 / 82 | +0.81 | +1.49 | 27.0 | 0.86 | 0 |
 | Osasuna (mid-table) | ambitious+firm | base / new | 9.7 / 9.7 | 7.0 / 8.0 | 51 / 42 → 60 / 47 | +0.61 / +0.73 | −0.31 / −0.11 | 26.3 / 26.0 | 0.61 / 0.59 | 0 |
 | Valladolid (constrained) | ambitious+firm | base / new | 6.7 / 5.3 | 8.0 / 8.0 | 11 / 13 → 9 / 14 | +2.00 / +1.82 | +2.39 / +2.15 | 26.7 / 25.7 | 0.81 / 0.72 | 0 |
 | Lincoln City (constrained) | ambitious+balanced | base / new | 4.0 / 3.3 | 6.0 / 5.7 | 2 / 2 → 1 / 1 | +1.21 / +1.52 | +1.28 / +1.49 | 25.0 / 25.3 | 0.80 / 0.86 | 0 |
@@ -107,7 +110,8 @@ Reading it honestly:
 * **Where a better player exists and is affordable (City) the new Ambitious buys fewer players, sells far fewer (10 against 16) and ends with a better eleven and best eighteen** (+1.18 against +0.91; +1.56 against +1.11), for a similar spend. The cost is wage growth (0.84 against 0.77 of the budget), still inside the limit.
 * **At Real Madrid it changes almost nothing** (±0.05 on the eleven). Real Madrid's eleven is already the best known; there is no clearly better affordable player to find. That is the "legitimate inactivity" the brief asked to tell apart from a deadlock, and the status says it (`noBetterPlayer`).
 * Valladolid, a constrained club, is mixed (XI +1.82 against +2.00, wage ratio lower): fewer signings, no benefit measured. Not claimed as a gain.
-* **Balanced+balanced is byte-identical** to the baseline in every matched run (19 of 19): no unintended drift.
+* **At the owner's own club the change is also negligible** (Bayern's eleven +0.69 on both builds): no clearly better affordable player was found. So even a correct Ambitious setting would not have made his save busier; the stronger ambition is real where better players exist, and nowhere else.
+* **Balanced+balanced is byte-identical** to the baseline in every matched run (21 of 21): no unintended drift.
 * No club exceeded thirty by registration or by commitments in any snapshot of any run.
 
 The owner's exact setup (Bayern, Approval, ceiling 0, Very firm + Ambitious): with answered proposals both builds make the same six signings and the new status names the phase every week (`windowClosed` 37, `awaitingApproval` 4, `negotiating` 2, `registration` 2, `noSuitableCandidate` 6 of 51 weeks); unanswered, both build make none, **by design**. If he wants activity in Approval mode he has to answer, or raise the fee ceiling.
