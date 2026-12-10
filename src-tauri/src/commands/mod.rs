@@ -9,6 +9,7 @@ pub mod fm24_world;
 pub mod game;
 pub mod interactive_match;
 pub mod jobs;
+pub mod interactions;
 pub mod live_match;
 pub mod messages;
 pub mod package_csv;

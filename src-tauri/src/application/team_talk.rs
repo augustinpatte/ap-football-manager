@@ -1,8 +1,6 @@
-use ofm_core::game::Game;
-use ofm_core::player_events::{pick_response_band, ResponseBandWeights, ResponseOutcomeBand};
-use rand::RngExt;
+use ofm_core::player_events::{ResponseBandWeights, ResponseOutcomeBand};
 
-fn team_talk_action_key(tone: &str, context: &str) -> String {
+pub(crate) fn team_talk_action_key(tone: &str, context: &str) -> String {
     format!("team_talk:{}:{}", tone, context)
 }
 
@@ -17,7 +15,7 @@ fn adjust_weight(weight: &mut u32, delta: i32) {
     *weight = (*weight as i32 + delta).max(0) as u32;
 }
 
-fn team_talk_weight_total(weights: &ResponseBandWeights) -> u32 {
+pub(crate) fn team_talk_weight_total(weights: &ResponseBandWeights) -> u32 {
     weights.strong_positive
         + weights.mild_positive
         + weights.neutral
@@ -25,7 +23,7 @@ fn team_talk_weight_total(weights: &ResponseBandWeights) -> u32 {
         + weights.strong_negative
 }
 
-fn build_team_talk_weights(
+pub(crate) fn build_team_talk_weights(
     player: &domain::player::Player,
     tone: &str,
     context: &str,
@@ -201,7 +199,7 @@ fn build_team_talk_weights(
     weights
 }
 
-fn team_talk_delta_for_band(tone: &str, band: ResponseOutcomeBand) -> i16 {
+pub(crate) fn team_talk_delta_for_band(tone: &str, band: ResponseOutcomeBand) -> i16 {
     match tone {
         "calm" => match band {
             ResponseOutcomeBand::StrongPositive => 5,
@@ -255,7 +253,7 @@ fn team_talk_delta_for_band(tone: &str, band: ResponseOutcomeBand) -> i16 {
     }
 }
 
-fn reduce_by_recent_team_talk(
+pub(crate) fn reduce_by_recent_team_talk(
     delta: i16,
     player: &domain::player::Player,
     action_key: &str,
@@ -271,7 +269,7 @@ fn reduce_by_recent_team_talk(
     delta - i16::from(memory.times_recently_used) * 3
 }
 
-fn cap_team_talk_delta(delta: i16, player: &domain::player::Player) -> i16 {
+pub(crate) fn cap_team_talk_delta(delta: i16, player: &domain::player::Player) -> i16 {
     let Some(issue) = player.morale_core.unresolved_issue.as_ref() else {
         return delta;
     };
@@ -291,7 +289,7 @@ fn cap_team_talk_delta(delta: i16, player: &domain::player::Player) -> i16 {
     delta
 }
 
-fn update_recent_team_talk(player: &mut domain::player::Player, action_key: &str) {
+pub(crate) fn update_recent_team_talk(player: &mut domain::player::Player, action_key: &str) {
     match player.morale_core.recent_treatment.as_mut() {
         Some(memory) if memory.action_key == action_key => {
             memory.times_recently_used = memory.times_recently_used.saturating_add(1);
@@ -307,51 +305,4 @@ fn update_recent_team_talk(player: &mut domain::player::Player, action_key: &str
             });
         }
     }
-}
-
-pub fn apply_team_talk(
-    game: &mut Game,
-    tone: &str,
-    context: &str,
-    seed: u64,
-) -> Result<Vec<serde_json::Value>, String> {
-    let user_team_id = game
-        .manager
-        .team_id
-        .clone()
-        .ok_or("be.error.noTeamAssigned")?;
-    let mut rng = ofm_core::seed::rng_from_u64(seed);
-    let action_key = team_talk_action_key(tone, context);
-    let mut results: Vec<serde_json::Value> = Vec::new();
-
-    for player in game.players.iter_mut() {
-        if player.team_id.as_deref() != Some(&user_team_id) {
-            continue;
-        }
-
-        let base_morale = i16::from(player.morale);
-        let weights = build_team_talk_weights(player, tone, context);
-        let roll = rng.random_range(0..team_talk_weight_total(&weights));
-        let band = pick_response_band(&weights, roll);
-        let delta = cap_team_talk_delta(
-            reduce_by_recent_team_talk(team_talk_delta_for_band(tone, band), player, &action_key),
-            player,
-        )
-        .clamp(-12, 12);
-
-        let new_morale = (base_morale + delta).clamp(10, 100) as u8;
-        let actual_delta = i16::from(new_morale) - base_morale;
-        player.morale = new_morale;
-        update_recent_team_talk(player, &action_key);
-
-        results.push(serde_json::json!({
-            "player_id": player.id,
-            "player_name": player.match_name,
-            "old_morale": base_morale,
-            "new_morale": new_morale,
-            "delta": actual_delta
-        }));
-    }
-
-    Ok(results)
 }

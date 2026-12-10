@@ -141,6 +141,9 @@ pub struct Game {
     /// What the manager has handed to the staff, and what the staff has proposed.
     #[serde(default)]
     pub delegation: domain::delegation::DelegationState,
+    /// What the manager has said to his players and the press, so that no occasion pays twice.
+    #[serde(default)]
+    pub interactions: domain::interactions::InteractionLedger,
     #[serde(default)]
     pub vacant_team_days: HashMap<String, u32>,
     #[serde(default)]
@@ -331,6 +334,7 @@ impl Game {
             days_since_last_job_offer: None,
             available_staff_market_last_activity_date: None,
             delegation: domain::delegation::DelegationState::default(),
+            interactions: domain::interactions::InteractionLedger::default(),
             vacant_team_days: HashMap::new(),
             world_history: WorldHistoryArchive::default(),
             edition_archive: Vec::new(),

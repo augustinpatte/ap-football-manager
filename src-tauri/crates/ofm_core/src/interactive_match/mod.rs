@@ -198,6 +198,16 @@ pub struct PlanView {
     pub formation: String,
 }
 
+/// The manager's side at the half-time of regulation play: the facts a team talk is built from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HalfTimeFacts {
+    pub user_is_home: bool,
+    pub goals_for: u32,
+    pub goals_against: u32,
+    /// Player ids in the dressing room: on the pitch or still available on the bench.
+    pub present: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct InteractiveView {
     pub session: SessionView,
@@ -389,6 +399,41 @@ impl InteractiveMatch {
     }
 
     // ---- reading
+
+    /// What a half-time talk needs to know about the manager's side, or `None` unless the match
+    /// is stopped at the half-time of regulation play with the manager in charge of a side: the
+    /// score from his side, and who is in the dressing room (on the pitch or available on the
+    /// bench; not those substituted off, which would be a different squad, nor those sent off).
+    /// Read from the engine's own session, so a talk cannot be given at another moment, to
+    /// another side, or to players who are not there.
+    pub fn half_time_facts(&self) -> Option<HalfTimeFacts> {
+        let side = self.user_side?;
+        let view = self.session()?.view();
+        // Extra time's own half-time falls after the regulation clock has run out.
+        if view.phase != apfm_match_lab::sim::GameState::HalfTime
+            || view.clock_ms >= self.regulation_ms
+        {
+            return None;
+        }
+        let team = if side == Side::Home { &view.home } else { &view.away };
+        let (goals_for, goals_against) = if side == Side::Home {
+            (view.score_home, view.score_away)
+        } else {
+            (view.score_away, view.score_home)
+        };
+        let present = team
+            .on_pitch
+            .iter()
+            .chain(team.bench.iter())
+            .map(|p| p.id.0.clone())
+            .collect();
+        Some(HalfTimeFacts {
+            user_is_home: side == Side::Home,
+            goals_for: u32::from(goals_for),
+            goals_against: u32::from(goals_against),
+            present,
+        })
+    }
 
     pub fn view(&self) -> Option<InteractiveView> {
         let live = self.session()?;

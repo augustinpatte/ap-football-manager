@@ -11,7 +11,7 @@ use ofm_core::game::{
 
 use crate::game_database::GameDatabase;
 use crate::repositories::{
-    archived_message_repo, competition_repo, custom_tactic_repo, delegation_repo,
+    archived_message_repo, competition_repo, custom_tactic_repo, delegation_repo, interaction_repo,
     edition_archive_repo, journal_repo, league_repo, manager_repo, message_repo, meta_repo,
     national_team_repo, news_repo, objective_repo, player_repo, retired_manager_repo,
     retired_player_repo, scouting_repo, staff_repo, stats_repo, team_repo,
@@ -201,6 +201,7 @@ fn write_game_to_connection(
     edition_archive_repo::persist_new_editions(conn, &game.edition_archive)?;
     custom_tactic_repo::replace_custom_tactics(conn, &game.custom_tactics)?;
     delegation_repo::replace_delegation(conn, &game.delegation)?;
+    interaction_repo::replace_interactions(conn, &game.interactions)?;
     transfer_obligation_repo::replace_transfer_obligations(conn, &game.transfer_obligations)?;
     retired_player_repo::archive_retired_players(conn, &game.retired_players)?;
     retired_manager_repo::archive_retired_managers(conn, &game.retired_managers)?;
@@ -335,6 +336,7 @@ impl GamePersistenceReader {
         let edition_archive = edition_archive_repo::load_editions(conn)?;
         let custom_tactics = custom_tactic_repo::load_custom_tactics(conn)?;
         let delegation = delegation_repo::load_delegation(conn)?;
+        let interactions = interaction_repo::load_interactions(conn)?;
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -438,6 +440,7 @@ impl GamePersistenceReader {
             edition_archive,
             custom_tactics,
             delegation,
+            interactions,
             retired_players,
             calendar_fingerprint: None,
             calendar_repair_pending: false,
