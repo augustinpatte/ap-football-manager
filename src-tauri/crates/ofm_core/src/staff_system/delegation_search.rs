@@ -40,8 +40,10 @@ const UPGRADE_HEADROOM: usize = 2;
 /// preferred size can still improve by exchange, provided the senior list has a place.
 const AMBITION_UPGRADE_HEADROOM: usize = 4;
 /// What an upgrade must add before an ambitious buyer looks beyond the squad's needs for it: twice
-/// the floor of an ordinary signing, about two and a half rating points across the eleven. Under
-/// it a better player is ordinary variation and the move is churn.
+/// the floor of an ordinary signing, 0.24 points of the eleven's *mean* rating (about 2.6 when
+/// summed over the eleven slots, not 2.6 per starter). The gain is the model's own and includes its
+/// forward-looking value, so a player a little better today can clear it by what he will become.
+/// Under it a better player is ordinary variation and the move is churn.
 pub(super) const AMBITION_MIN_GAIN: f32 = 2.0 * MIN_GAIN;
 /// Most upgrade needs looked at in one search, most severe first.
 const UPGRADES_CONSIDERED: usize = 3;

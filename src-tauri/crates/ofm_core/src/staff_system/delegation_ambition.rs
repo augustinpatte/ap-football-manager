@@ -617,3 +617,88 @@ fn an_upgrade_beyond_needs_must_add_twice_the_ordinary_floor() {
     assert_eq!(gain_floor(&want(true)), AMBITION_MIN_GAIN);
     const { assert!(AMBITION_MIN_GAIN >= 2.0 * crate::squad_intelligence::impact::MIN_GAIN) };
 }
+
+/// What the model says a forward of this rating adds to "team1"'s eleven, read by an assistant
+/// who cannot misjudge him, so that no perception noise can move the answer.
+fn gain_of_a_forward_rated(ovr: u8) -> f32 {
+    use super::delegation_search::{Eye, read_squad};
+    let mut g = elite_club_with_a_star_for_sale();
+    for p in g.players.iter_mut().filter(|p| p.id == "star") {
+        p.ovr = ovr;
+        p.potential = ovr;
+    }
+    let eye = Eye {
+        id: "assist",
+        rating: 100.0,
+    };
+    let squad = read_squad(&g, "team1", eye).expect("the club has a squad");
+    let star = g.players.iter().find(|p| p.id == "star").expect("star");
+    squad.signing(star, 0.0).expect("a candidate").gain
+}
+
+/// Given a forward whose gain, read without any perception noise, is above the ordinary floor and
+/// under the ambitious one (found in the model, not assumed)
+/// When the candidate evaluation looks for him once for a weak place and once beyond the needs
+/// Then the weak-place search takes him and the ambitious scan leaves him and counts him as "no
+/// better player": the doubled floor decides, nothing else differs between the two searches.
+#[test]
+fn a_forward_between_the_two_floors_is_taken_for_a_weak_place_and_left_by_the_scan() {
+    use super::delegation_plan::SquadPlan;
+    use super::delegation_search::{AMBITION_MIN_GAIN, Eye, Want, choose_target, read_squad};
+    use super::delegation_stance::Urgency;
+    use crate::squad_intelligence::impact::MIN_GAIN;
+    use domain::delegation::SearchSummary;
+
+    // The weakest star that clears the ordinary floor: the nearest rating above it.
+    let ovr = (77..=95)
+        .find(|ovr| gain_of_a_forward_rated(*ovr) >= MIN_GAIN)
+        .expect("some rating clears the ordinary floor");
+    let gain = gain_of_a_forward_rated(ovr);
+    assert!(
+        (MIN_GAIN..AMBITION_MIN_GAIN).contains(&gain),
+        "premise: a {ovr} forward adds {gain}, which is not between {MIN_GAIN} and {AMBITION_MIN_GAIN}"
+    );
+
+    let mut g = elite_club_with_a_star_for_sale();
+    for p in g.players.iter_mut().filter(|p| p.id == "star") {
+        p.ovr = ovr;
+        p.potential = ovr;
+    }
+    buying(&mut g, BuyingStance::Ambitious);
+    let eye = Eye {
+        id: "assist",
+        rating: 100.0,
+    };
+    let squad = read_squad(&g, "team1", eye).expect("squad");
+    let plan = SquadPlan::of(&g, "team1");
+    let search = |scan: bool| {
+        let want = Want {
+            group: 3,
+            role: "Forward".into(),
+            urgency: Urgency::Quality,
+            scan,
+        };
+        let mut tally = SearchSummary::default();
+        let found = choose_target(&g, "team1", eye, &squad, &plan, &[want], &mut tally);
+        (found, tally)
+    };
+
+    let (for_a_weak_place, _) = search(false);
+    let (beyond_needs, tally) = search(true);
+
+    assert_eq!(
+        for_a_weak_place
+            .map(|(target, _)| target.player_id)
+            .as_deref(),
+        Some("star"),
+        "the ordinary floor lets a forward of {gain} through"
+    );
+    assert!(
+        beyond_needs.is_none(),
+        "the ambitious floor must not let a forward of {gain} through"
+    );
+    assert!(
+        tally.no_better_player > 0,
+        "the scan reports that nobody was better enough"
+    );
+}
