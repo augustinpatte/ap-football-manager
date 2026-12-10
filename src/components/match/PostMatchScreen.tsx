@@ -1,17 +1,11 @@
 import { useId, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { GameStateData } from "../../store/gameStore";
-import {
-  type MatchSnapshot,
-  type MatchEvent,
-  getTeamTalkOptions,
-  type TeamTalkTone,
-} from "./types";
+import type { MatchSnapshot, MatchEvent } from "./types";
 import MatchEventSideBadge from "./MatchEventSideBadge";
 import { getEventDisplay, getPlayerName, goalPlayerLabel, makeTeamFallback } from "./helpers";
-import { getTalkIcon } from "./TeamTalkIcons";
-import { Badge, TeamLogo, ThemeToggle } from "../ui";
+import InteractionLauncher from "../interactions/InteractionLauncher";
+import { TeamLogo, ThemeToggle } from "../ui";
 import { QuickStat, renderScorers, PlayerRatingsPanel } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
 import { resolveMatchStatistics } from "./postMatchStats";
@@ -22,7 +16,6 @@ import {
   Trophy,
   TrendingDown,
   Minus,
-  Star,
   MessageCircle,
   ChevronRight,
   BarChart3,
@@ -47,6 +40,10 @@ interface PostMatchScreenProps {
     awayGoals: number;
     events: MatchEvent[];
   } | null;
+  /** The match this report is about, which the talk and the press about it are held for. */
+  fixtureRef?: { competitionId?: string | null; fixtureId: string } | null;
+  /** Refreshes the game after the manager has spoken. */
+  onGameUpdate?: (game: GameStateData) => void;
   onContinue: () => void;
   onFinish: () => void;
   /** Present only when a 2D replay of this match was stored; opens it read-only. */
@@ -109,6 +106,8 @@ export default function PostMatchScreen({
   importantEvents,
   storedResult,
   spatialResult,
+  fixtureRef,
+  onGameUpdate,
   onContinue,
   onFinish,
   onWatchReplay,
@@ -118,23 +117,9 @@ export default function PostMatchScreen({
   const reportId = useId();
   const scorersHeadingId = `${reportId}-scorers`;
   const substitutionsHeadingId = `${reportId}-substitutions`;
-  const teamTalkOptions = getTeamTalkOptions(t);
   const [activeTab, setActiveTab] = useState<PostMatchTab>(
     !isSpectator && userSide ? "teamTalk" : "matchReport",
   );
-  const [selectedTalk, setSelectedTalk] = useState<TeamTalkTone | null>(null);
-  const [talkDelivered, setTalkDelivered] = useState(false);
-  const [talkPending, setTalkPending] = useState(false);
-  const [talkError, setTalkError] = useState<string | null>(null);
-  const [talkResults, setTalkResults] = useState<
-    {
-      player_id: string;
-      player_name: string;
-      old_morale: number;
-      new_morale: number;
-      delta: number;
-    }[]
-  >([]);
 
   const homeFullTeam = gameState.teams.find((t) => t.id === snapshot.home_team.id);
   const awayFullTeam = gameState.teams.find((t) => t.id === snapshot.away_team.id);
@@ -201,38 +186,6 @@ export default function PostMatchScreen({
     events: reportEvents,
     eventsAreComplete: liveTimelineIsComplete,
   });
-
-  const suggestedTalks: TeamTalkTone[] =
-    resultType === "win"
-      ? ["praise", "calm", "motivational"]
-      : resultType === "loss"
-        ? ["motivational", "assertive", "disappointed"]
-        : ["calm", "motivational", "assertive"];
-
-  const handleDeliverTalk = async () => {
-    if (!selectedTalk || talkPending) return;
-    const context = resultType === "win" ? "winning" : resultType === "loss" ? "losing" : "drawing";
-    setTalkPending(true);
-    setTalkError(null);
-    try {
-      const results = await invoke<
-        {
-          player_id: string;
-          player_name: string;
-          old_morale: number;
-          new_morale: number;
-          delta: number;
-        }[]
-      >("apply_team_talk", { tone: selectedTalk, context });
-      setTalkResults(results);
-      setTalkDelivered(true);
-    } catch (err) {
-      console.error("Team talk failed:", err);
-      setTalkError(t("match.teamTalkFailed"));
-    } finally {
-      setTalkPending(false);
-    }
-  };
 
   const tabs: { id: PostMatchTab; label: string; icon: React.ReactNode }[] = [
     ...(!isSpectator && userSide
@@ -449,145 +402,37 @@ export default function PostMatchScreen({
               hidden={activeTab !== "teamTalk"}
               className="max-w-2xl mx-auto"
             >
-              {!talkDelivered ? (
-                <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-6 transition-colors duration-300">
-                  <div className="flex items-center gap-2 mb-4">
-                    <MessageCircle className="w-4 h-4 text-accent-400" />
-                    <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                      {t("match.postMatchTeamTalk")}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                    {t("match.addressPlayers")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3 mb-4">
-                    {teamTalkOptions.map((opt) => {
-                      const isSuggested = suggestedTalks.includes(opt.id);
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setSelectedTalk(opt.id)}
-                          className={`flex items-center gap-3 p-4 rounded-xl text-left transition-all ${
-                            selectedTalk === opt.id
-                              ? "bg-primary-500/20 ring-2 ring-primary-500/50"
-                              : "bg-gray-50 hover:bg-gray-100 dark:bg-navy-700/50 dark:hover:bg-navy-700"
-                          }`}
-                        >
-                          <span className="text-2xl">{getTalkIcon(opt.icon)}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <p
-                                className={`text-sm font-heading font-bold truncate ${
-                                  selectedTalk === opt.id
-                                    ? "text-primary-400"
-                                    : "text-gray-800 dark:text-gray-200"
-                                }`}
-                              >
-                                {opt.label}
-                              </p>
-                              {isSuggested && <Star className="w-3 h-3 text-accent-400 shrink-0" />}
-                            </div>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                              {opt.description}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedTalk && (
-                    <button
-                      type="button"
-                      onClick={handleDeliverTalk}
-                      disabled={talkPending}
-                      className={`w-full py-3 rounded-xl font-heading font-bold text-sm uppercase tracking-wider transition-colors ${
-                        talkPending
-                          ? "bg-gray-300 dark:bg-navy-600 text-gray-500 cursor-not-allowed"
-                          : "bg-primary-500/20 hover:bg-primary-500/30 text-primary-400"
-                      }`}
-                    >
-                      {talkPending ? t("match.delivering") : t("match.deliverTeamTalk")}
-                    </button>
-                  )}
-                  {talkError && <p className="text-sm text-red-500 mt-2">{talkError}</p>}
+              <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-6 transition-colors duration-300">
+                <div className="flex items-center gap-2 mb-4">
+                  <MessageCircle className="w-4 h-4 text-accent-400" />
+                  <h3 className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                    {t("match.postMatchTeamTalk")}
+                  </h3>
                 </div>
-              ) : (
-                <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-6 transition-colors duration-300">
-                  <div className="flex items-center gap-3 mb-5">
-                    <span className="text-2xl">{getTalkIcon(selectedTalk || "")}</span>
-                    <div>
-                      <p className="text-sm font-heading font-bold text-primary-400">
-                        {teamTalkOptions.find((o) => o.id === selectedTalk)?.label}
-                      </p>
-                      <Badge variant="success" size="sm">
-                        {t("match.delivered")}
-                      </Badge>
-                    </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                  {t("interaction.postMatchPrompt")}
+                </p>
+                {fixtureRef ? (
+                  <div className="flex flex-wrap items-start gap-4">
+                    <InteractionLauncher
+                      target={{
+                        kind: "postMatchTalk",
+                        competitionId: fixtureRef.competitionId,
+                        fixtureId: fixtureRef.fixtureId,
+                      }}
+                      onGameUpdate={onGameUpdate}
+                    />
+                    <InteractionLauncher
+                      target={{
+                        kind: "postMatchPress",
+                        competitionId: fixtureRef.competitionId,
+                        fixtureId: fixtureRef.fixtureId,
+                      }}
+                      onGameUpdate={onGameUpdate}
+                    />
                   </div>
-                  {talkResults.length > 0 && (
-                    <div className="rounded-lg overflow-hidden border border-gray-200 dark:border-navy-700">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="bg-gray-50 dark:bg-navy-700/50">
-                            <th className="text-left px-3 py-2 font-heading uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                              {t("match.player")}
-                            </th>
-                            <th className="text-right px-3 py-2 font-heading uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                              Δ
-                            </th>
-                            <th className="px-3 py-2 w-24"></th>
-                            <th className="text-right px-3 py-2 font-heading uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                              %
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-navy-700">
-                          {talkResults.map((r) => (
-                            <tr
-                              key={r.player_id}
-                              className="hover:bg-gray-50 dark:hover:bg-navy-700/30 transition-colors"
-                            >
-                              <td className="px-3 py-2 text-gray-700 dark:text-gray-300 font-medium truncate max-w-0 w-full">
-                                {r.player_name}
-                              </td>
-                              <td
-                                className={`px-3 py-2 text-right font-heading font-bold tabular-nums ${
-                                  r.delta > 0
-                                    ? "text-green-500"
-                                    : r.delta < 0
-                                      ? "text-red-400"
-                                      : "text-gray-400"
-                                }`}
-                              >
-                                {r.delta > 0 ? "+" : ""}
-                                {r.delta}
-                              </td>
-                              <td className="px-3 py-2">
-                                <div className="h-1.5 bg-gray-200 dark:bg-navy-600 rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full transition-all ${
-                                      r.new_morale >= 70
-                                        ? "bg-green-500"
-                                        : r.new_morale >= 40
-                                          ? "bg-yellow-500"
-                                          : "bg-red-500"
-                                    }`}
-                                    style={{ width: `${r.new_morale}%` }}
-                                  />
-                                </div>
-                              </td>
-                              <td className="px-3 py-2 text-right text-gray-500 dark:text-gray-400 tabular-nums font-heading">
-                                {r.new_morale}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
+                ) : null}
+              </div>
             </div>
           )}
 

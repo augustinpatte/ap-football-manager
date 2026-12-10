@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "只有你外租的球员才有归队名额。",
         "loaneeNotSenior": "外租的青训球员不占一线队名额。"
+      },
+      "interaction": {
+        "noClub": "必须有俱乐部才能对球队讲话。",
+        "matchInProgress": "比赛进行期间不行。",
+        "cooldown": "刚刚已对球队讲过话。{{days}} 天后可再次召开会议。",
+        "notDue": "这场比赛今天不举行。",
+        "notParticipant": "你的俱乐部没有参加这场比赛。",
+        "alreadyPlayed": "这场比赛已经踢完了。",
+        "noMatch": "没有可以谈论的比赛。",
+        "notHalfTime": "中场讲话只能在你自己比赛的中场时发表。",
+        "spectator": "你只是在观看这场比赛，因此不能对任何一方讲话。",
+        "tooLate": "时间过去太久，无法再谈论这场比赛。",
+        "nothingToSay": "现在没有什么可问或可说的。",
+        "alreadyHeld": "这个已经进行过了。",
+        "oneChoice": "请选择一句要说的话。",
+        "topicNotOffered": "该话题目前不可选。",
+        "optionNotOffered": "这里不能这样说。",
+        "topicRepeated": "每个问题只能有一个回答。"
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "暂不接触新球员的原因",
     "showDetails": "显示详情",
     "hideDetails": "收起详情"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "球队会议",
+      "preMatchTalk": "赛前讲话",
+      "halfTimeTalk": "中场讲话",
+      "postMatchTalk": "赛后讲话",
+      "preMatchPress": "赛前新闻发布会",
+      "postMatchPress": "赛后新闻发布会"
+    },
+    "open": {
+      "teamMeeting": "召开球队会议",
+      "preMatchTalk": "发表赛前讲话",
+      "halfTimeTalk": "发表中场讲话",
+      "postMatchTalk": "发表赛后讲话",
+      "preMatchPress": "召开赛前新闻发布会",
+      "postMatchPress": "召开赛后新闻发布会"
+    },
+    "about": "对手：{{opponent}}",
+    "chooseTopic": "这次会议谈什么？",
+    "chooseWords": "你对球队说什么？",
+    "say": "说出来",
+    "giveAnswers": "给出这些回答",
+    "skip": "跳过这次",
+    "postMatchPrompt": "可以对上场的球员讲话，也可以面对媒体。两者都是可选的，跳过不会有任何代价。",
+    "halfTimeNote": "现在的讲话会改变球队赛后的心情。比赛引擎不读取士气，所以不会改变这场比赛。",
+    "preMatchSection": "赛前",
+    "launcher": {
+      "review": "查看说过的话",
+      "skipped": "你选择了不发言。",
+      "held": {
+        "lifted": "球队反应良好。",
+        "steady": "球队无动于衷。",
+        "soured": "球队反应不佳。"
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "球队士气得到了提振。",
+        "steady": "球队大体上无动于衷。",
+        "soured": "球队反应不佳。"
+      },
+      "summary": "{{positive}} 人反应良好，{{neutral}} 人无动于衷，{{negative}} 人反应不佳。",
+      "alreadyHeld": "这已经开过了，所以没有任何变化。",
+      "skipped": "这次你选择不发言。没有人受到影响。",
+      "band": {
+        "positive": "反应良好",
+        "neutral": "无动于衷",
+        "negative": "反应不佳"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "成绩不佳：最近 {{played}} 场比赛输了 {{losses}} 场。",
+        "goodRun": "成绩不错：最近 {{played}} 场比赛赢了 {{wins}} 场。",
+        "heavyDefeat": "对阵 {{opponent}} 的惨败仍记忆犹新。",
+        "importantMatch": "即将与 {{opponent}} 进行一场重要的比赛。",
+        "unrest": "几名球员有未被倾听的顾虑。",
+        "ambition": "球队在联赛 {{clubs}} 支球队中排名第 {{position}}。",
+        "survival": "球队在 {{clubs}} 支球队中排名第 {{position}}，接近榜尾。",
+        "focus": "没有特别的场合：正好为接下来几周定下标准。"
+      },
+      "preMatchTalk": {
+        "favourite": "纸面上 {{opponent}} 是较弱的一方。",
+        "underdog": "纸面上 {{opponent}} 是较强的一方。",
+        "even": "{{opponent}} 与你的球队实力相近。"
+      },
+      "halfTimeTalk": {
+        "behind": "半场结束，你们以 {{goalsFor}}-{{goalsAgainst}} 落后于 {{opponent}}。",
+        "level": "半场结束，对阵 {{opponent}} 比分为 {{goalsFor}}-{{goalsAgainst}}。",
+        "ahead": "半场结束，你们以 {{goalsFor}}-{{goalsAgainst}} 领先 {{opponent}}。"
+      },
+      "postMatchTalk": {
+        "winExpected": "{{userScore}}-{{oppScore}} 战胜 {{oppName}}，在意料之中。",
+        "winSurprising": "{{userScore}}-{{oppScore}} 战胜较强的 {{oppName}}。",
+        "drawDisappointing": "{{userScore}}-{{oppScore}} 战平 {{oppName}}，本应击败的对手。",
+        "drawFair": "{{userScore}}-{{oppScore}} 战平 {{oppName}}，结果公平。",
+        "lossExpected": "{{userScore}}-{{oppScore}} 负于 {{oppName}}。",
+        "lossBad": "{{userScore}}-{{oppScore}} 负于 {{oppName}}，低于预期。"
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "我们有能力扭转局面。团结在一起，专注下一场比赛。",
+          "demand": "我们最近的表现不够好。我希望每个人都有所回应。",
+          "calm": "忘掉上一场的结果。我们冷静地工作，一场一场地进步。"
+        },
+        "goodRun": {
+          "praise": "这些结果是你们应得的。为自己的付出感到自豪。",
+          "stayHungry": "不错，但还什么都没赢。保持标准不变。",
+          "warn": "别松懈。谁降低水准，我会点名。"
+        },
+        "heavyDefeat": {
+          "accountable": "这是不可接受的。每个人都反思自己的责任并承担起来。",
+          "reset": "这只是一场比赛的结果。今天我们重新开始，一起再来。",
+          "blame": "我对你们中的一些人不满意。那场表现是一种耻辱。"
+        },
+        "importantMatch": {
+          "focus": "像往常一样准备。相信我们做过的工作，保持简单。",
+          "fire": "这就是我们踢球的意义。去展示你们是谁。",
+          "pressure": "所有人都在看这场比赛。我希望你们交出答卷。"
+        },
+        "unrest": {
+          "listen": "我知道有些人有顾虑。我的门是开着的，我会倾听。",
+          "unity": "我们共同赢，共同输。无论心里想什么，我们作为一个整体解决。",
+          "demandUnity": "我不希望更衣室里有抱怨。把它们留在门外。"
+        },
+        "ambition": {
+          "dream": "我们处境不错。目标放高一点，享受追逐的过程。",
+          "steady": "积分榜现在还不说明什么。继续把简单的事做好。",
+          "expect": "我们排在前面，我希望能保持在那里。没有借口。"
+        },
+        "survival": {
+          "fight": "我们比现在的排名要强。为每个球而拼，我们就会上升。",
+          "together": "保持冷静，团结一致。一场一场地来。",
+          "demandSurvival": "处在这个位置是不可接受的。我要求你们每个人现在就去改变它。"
+        },
+        "focus": {
+          "encourage": "我对大家的工作很满意。继续努力，互相督促。",
+          "standards": "我们的标准没有商量余地。每一次训练，每一天。",
+          "steadyHands": "无需改变任何东西。保持冷静、敏锐和团结。"
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "我们是热门，但必须靠自己赢得。尊重对手，踢好比赛。",
+          "trust": "踢出你们自己的比赛，彼此信任。",
+          "expectWin": "我们必须赢下这场。任何其他结果都是失败。"
+        },
+        "underdog": {
+          "noPressure": "我们没有压力。上场去享受吧。",
+          "believe": "状态好的时候我们能击败任何人。相信自己，放手去拼。",
+          "mustWin": "我们必须赢，无论付出什么代价。"
+        },
+        "even": {
+          "ownGame": "踢出你们自己的比赛，彼此信任。",
+          "intensity": "比赛将取决于强度。每个球都要第一个到。",
+          "takeRisks": "勇敢一些，敢于冒险。从第一声哨响就压上去。"
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "保持耐心。只要保持阵型，机会就会来。",
+          "demandMore": "我们需要更高的强度，以及前场三十米更好的决策。",
+          "blame": "太糟糕了。我希望下半场看到你们好得多的表现。"
+        },
+        "level": {
+          "intensity": "我们需要更高的强度。赢下对抗，让球转移得更快。",
+          "patientChances": "保持耐心；机会会来的。继续做我们正在做的事。",
+          "sharper": "我们不够犀利。前场三十米要有更好的决策。"
+        },
+        "ahead": {
+          "keepGoing": "上半场不错，但要继续。不要给他们回来的机会。",
+          "concentrate": "保持专注和冷静。保护好球。",
+          "enjoy": "干得好。享受下半场吧，最难的部分已经完成了。"
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "大家踢得好。这正是我们想要的踢法。",
+          "stayHumble": "结果不错，但要保持谦虚。下一场才是最重要的。",
+          "moreToCome": "还不错，但我知道这支队伍还有更多潜力。"
+        },
+        "winSurprising": {
+          "proud": "我为你们每一个人感到骄傲。今天是你们造成了不同。",
+          "believe": "当你们相信自己时就能做到这些。把它带到每一场比赛。",
+          "keepFeet": "很棒的结果。享受它，然后保持脚踏实地。"
+        },
+        "drawDisappointing": {
+          "sharper": "我们本该赢下这场。我们需要更犀利、更冷酷。",
+          "patience": "一分不是我们想要的，但我们继续努力，胜利会来的。",
+          "disappointed": "我很失望。我们本来可以比这更好。"
+        },
+        "drawFair": {
+          "solid": "稳健的一分。继续积累，继续进步。",
+          "praise": "努力不错。今天你们拼尽了全力。",
+          "hungry": "结果公平，但下次我希望你们更有渴望。"
+        },
+        "lossExpected": {
+          "heads": "抬起头来。我们拼尽全力，再来一次。",
+          "learn": "我们从中学习，然后继续前进。不要慌。",
+          "blame": "你们中有些人今天表现不够好。"
+        },
+        "lossBad": {
+          "accountable": "这离我们的期望差得很远。每个人都有责任。",
+          "reassure": "这种事难免。我们团结一致，做出回应。",
+          "harsh": "那是一种耻辱。我为我所看到的感到难堪。"
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "外界预计你的球队会赢下这场比赛。你如何面对这种压力？",
+        "underdog": "很少有人看好你的球队。你如何看待这场比赛？",
+        "even": "这看起来会是一场势均力敌的比赛。什么会决定结果？"
+      },
+      "opponent": "你怎么看今天的对手？",
+      "confidence": {
+        "poor": "最近成绩不太理想。信心还在吗？",
+        "good": "你们状态很好。如何保持下去？",
+        "mixed": "你现在对球队有多大信心？"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "我们尊重对手。开球前什么都没赢。",
+        "quality": "我们有赢球的实力，我希望我们能展现出来。",
+        "performance": "我希望球员们专注于表现，而不是结果。"
+      },
+      "opponent": {
+        "credit": "他们是一支有不错球员的好球队。我们必须发挥出最佳水平。",
+        "dismiss": "我不担心他们。该担心的是他们。",
+        "ownFocus": "我没有想他们。我们专注于自己的比赛。"
+      },
+      "confidence": {
+        "positive": "信心很足。球员们应得这份信心。",
+        "cautious": "我们保持现实。信心来自一场一场比赛的努力。",
+        "demanding": "我希望他们做得更多。信心需要每天去赢得。"
+      }
+    }
   }
 }

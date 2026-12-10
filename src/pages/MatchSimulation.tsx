@@ -22,6 +22,7 @@ import HalfTimeBreak from "../components/match/HalfTimeBreak";
 import PostMatchScreen from "../components/match/PostMatchScreen";
 import RoundDigestScreen from "../components/match/RoundDigestScreen";
 import PressConference from "../components/match/PressConference";
+import InteractionLauncher from "../components/interactions/InteractionLauncher";
 import PenaltyShootoutScreen from "../components/match/PenaltyShootoutScreen";
 import M12ReplayViewer from "../components/match/M12ReplayViewer";
 import InteractiveMatchScreen from "../components/match/InteractiveMatchScreen";
@@ -588,6 +589,31 @@ export default function MatchSimulation() {
           userSide={userSide}
           onStart={handleStartMatch}
           onUpdateSnapshot={handleSnapshotUpdate}
+          interactionsSlot={
+            currentFixture ? (
+              <section
+                aria-label={t("interaction.preMatchSection")}
+                className="flex flex-wrap items-start gap-4 px-6 py-3"
+              >
+                <InteractionLauncher
+                  target={{
+                    kind: "preMatchTalk",
+                    competitionId: currentFixture.competition_id,
+                    fixtureId: currentFixture.id,
+                  }}
+                  onGameUpdate={setGameState}
+                />
+                <InteractionLauncher
+                  target={{
+                    kind: "preMatchPress",
+                    competitionId: currentFixture.competition_id,
+                    fixtureId: currentFixture.id,
+                  }}
+                  onGameUpdate={setGameState}
+                />
+              </section>
+            ) : null
+          }
           viewModeSlot={
             <MatchViewModePanel
               busy={spatialAction}
@@ -667,6 +693,12 @@ export default function MatchSimulation() {
             importantEvents={importantEvents}
             storedResult={hasFinalizedMatch ? (currentFixture?.result ?? null) : null}
             spatialResult={postMatchResult}
+            fixtureRef={
+              currentFixture
+                ? { competitionId: currentFixture.competition_id, fixtureId: currentFixture.id }
+                : null
+            }
+            onGameUpdate={setGameState}
             onContinue={handlePostMatchContinue}
             onFinish={handleFinishMatch}
             onWatchReplay={
@@ -698,6 +730,10 @@ export default function MatchSimulation() {
           snapshot={settledSnapshot}
           gameState={gameState}
           userSide={userSide}
+          fixture={{
+            competitionId: currentFixture?.competition_id,
+            fixtureId: currentFixture?.id ?? "",
+          }}
           onFinish={handleFinishMatch}
           onGameUpdate={setGameState}
         />

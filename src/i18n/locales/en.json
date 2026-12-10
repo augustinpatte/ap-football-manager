@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "Only one of your players out on loan has a return place.",
         "loaneeNotSenior": "An academy player on loan takes no senior place."
+      },
+      "interaction": {
+        "noClub": "You need a club to speak to a squad.",
+        "matchInProgress": "Not while a match is in progress.",
+        "cooldown": "The squad has just been addressed. Another meeting can be held in {{days}} days.",
+        "notDue": "This match is not being played today.",
+        "notParticipant": "Your club is not playing in this match.",
+        "alreadyPlayed": "This match has already been played.",
+        "noMatch": "There is no match to talk about.",
+        "notHalfTime": "A half-time talk can only be given at half time of your own match.",
+        "spectator": "You are only watching this match, so you cannot address either side.",
+        "tooLate": "It is too long ago to talk about this match.",
+        "nothingToSay": "There is nothing to ask or say right now.",
+        "alreadyHeld": "This has already been held.",
+        "oneChoice": "Choose one thing to say.",
+        "topicNotOffered": "That topic is not on offer now.",
+        "optionNotOffered": "That is not something you can say here.",
+        "topicRepeated": "One answer per question, please."
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "Why nobody new is being approached",
     "showDetails": "Show the details",
     "hideDetails": "Hide the details"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "Team meeting",
+      "preMatchTalk": "Pre-match team talk",
+      "halfTimeTalk": "Half-time team talk",
+      "postMatchTalk": "Post-match team talk",
+      "preMatchPress": "Pre-match press conference",
+      "postMatchPress": "Post-match press conference"
+    },
+    "open": {
+      "teamMeeting": "Hold a team meeting",
+      "preMatchTalk": "Give a pre-match talk",
+      "halfTimeTalk": "Give a half-time talk",
+      "postMatchTalk": "Give a post-match talk",
+      "preMatchPress": "Hold a pre-match press conference",
+      "postMatchPress": "Hold a post-match press conference"
+    },
+    "about": "Opponent: {{opponent}}",
+    "chooseTopic": "What is the meeting about?",
+    "chooseWords": "What do you say to the squad?",
+    "say": "Say it",
+    "giveAnswers": "Give these answers",
+    "skip": "Skip this one",
+    "postMatchPrompt": "Speak to the players who took part, or face the press. Both are optional, and skipping costs nothing.",
+    "halfTimeNote": "A talk now changes how the squad feels after the match. The match engine does not read morale, so it does not change this match.",
+    "preMatchSection": "Before the match",
+    "launcher": {
+      "review": "See what was said",
+      "skipped": "You chose not to speak.",
+      "held": {
+        "lifted": "The squad took it well.",
+        "steady": "The squad was unmoved.",
+        "soured": "The squad took it badly."
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "The squad felt lifted by it.",
+        "steady": "The squad was largely unmoved.",
+        "soured": "The squad took it badly."
+      },
+      "summary": "{{positive}} responded well, {{neutral}} were unmoved, {{negative}} responded badly.",
+      "alreadyHeld": "This had already been held, so nothing changed.",
+      "skipped": "You chose not to speak this time. Nobody was affected.",
+      "band": {
+        "positive": "Responded well",
+        "neutral": "Unmoved",
+        "negative": "Responded badly"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "Results have been poor: {{losses}} defeats in the last {{played}} matches.",
+        "goodRun": "Results have been good: {{wins}} wins in the last {{played}} matches.",
+        "heavyDefeat": "The heavy defeat against {{opponent}} is still fresh.",
+        "importantMatch": "An important match against {{opponent}} is coming up.",
+        "unrest": "Several players have concerns they feel have not been heard.",
+        "ambition": "The club is {{position}} of {{clubs}} in the league.",
+        "survival": "The club is {{position}} of {{clubs}}, near the bottom of the league.",
+        "focus": "No particular occasion: a chance to set the standard for the weeks ahead."
+      },
+      "preMatchTalk": {
+        "favourite": "{{opponent}} are the weaker side on paper.",
+        "underdog": "{{opponent}} are the stronger side on paper.",
+        "even": "{{opponent}} and your side are closely matched."
+      },
+      "halfTimeTalk": {
+        "behind": "You are {{goalsFor}}-{{goalsAgainst}} behind {{opponent}} at half time.",
+        "level": "It is {{goalsFor}}-{{goalsAgainst}} against {{opponent}} at half time.",
+        "ahead": "You lead {{opponent}} {{goalsFor}}-{{goalsAgainst}} at half time."
+      },
+      "postMatchTalk": {
+        "winExpected": "A {{userScore}}-{{oppScore}} win over {{oppName}}, as expected.",
+        "winSurprising": "A {{userScore}}-{{oppScore}} win over {{oppName}}, the stronger side.",
+        "drawDisappointing": "A {{userScore}}-{{oppScore}} draw with {{oppName}}, a side you should beat.",
+        "drawFair": "A {{userScore}}-{{oppScore}} draw with {{oppName}}, a fair result.",
+        "lossExpected": "A {{userScore}}-{{oppScore}} defeat by {{oppName}}.",
+        "lossBad": "A {{userScore}}-{{oppScore}} defeat by {{oppName}}, below what was expected."
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "We have the quality to turn this around. Stay together and focus on the next game.",
+          "demand": "Our recent performances are not good enough. I expect a response from everyone.",
+          "calm": "Forget the last result. We work calmly and improve one game at a time."
+        },
+        "goodRun": {
+          "praise": "You have earned these results. Be proud of how you have worked.",
+          "stayHungry": "Good, but nothing is won. Keep the standards exactly where they are.",
+          "warn": "Do not get comfortable. I will pick out anyone who drops their level."
+        },
+        "heavyDefeat": {
+          "accountable": "That was not acceptable. Everyone looks at their own part and owns it.",
+          "reset": "It is one result. We reset today and go again together.",
+          "blame": "I am not happy with some of you. That performance was a disgrace."
+        },
+        "importantMatch": {
+          "focus": "Prepare as always. Trust the work we have done and keep it simple.",
+          "fire": "This is the kind of game you play for. Go and show who you are.",
+          "pressure": "Everyone is watching this one. I expect you to deliver."
+        },
+        "unrest": {
+          "listen": "I know some of you have concerns. My door is open and I will listen.",
+          "unity": "We win and lose together. Whatever is on your mind, we solve it as a group.",
+          "demandUnity": "I want no complaints in this dressing room. Leave them at the door."
+        },
+        "ambition": {
+          "dream": "We are in a strong position. Let us aim high and enjoy chasing it.",
+          "steady": "The table means nothing yet. Keep doing the simple things well.",
+          "expect": "We are up there and I expect us to stay there. No excuses."
+        },
+        "survival": {
+          "fight": "We are better than our position. Fight for every ball and we will climb.",
+          "together": "Stay calm and stay together. We take it one game at a time.",
+          "demandSurvival": "Being down here is unacceptable. I expect every one of you to fix it, now."
+        },
+        "focus": {
+          "encourage": "I am pleased with the work. Keep going and keep pushing each other.",
+          "standards": "Our standards are not negotiable. Every session, every day.",
+          "steadyHands": "Nothing needs to change. Stay calm, stay sharp and stay together."
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "We are favourites, but we have to earn it. Respect them and play properly.",
+          "trust": "Play your own game and trust each other.",
+          "expectWin": "We must win this. Anything less is a failure."
+        },
+        "underdog": {
+          "noPressure": "There is no pressure on us. Go out and enjoy it.",
+          "believe": "On our day we can beat anyone. Believe it and go for it.",
+          "mustWin": "We have to win this, whatever it takes."
+        },
+        "even": {
+          "ownGame": "Play your own game and trust each other.",
+          "intensity": "It will come down to intensity. Be first to every ball.",
+          "takeRisks": "Be brave and take risks. Attack them from the first whistle."
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "Stay patient. The chances will come if we keep our shape.",
+          "demandMore": "We need more intensity and better decisions in the final third.",
+          "blame": "That was awful. I expect much more from you in the second half."
+        },
+        "level": {
+          "intensity": "We need more intensity. Win your duels and move the ball faster.",
+          "patientChances": "Stay patient; the chances will come. Keep doing what we are doing.",
+          "sharper": "We are not sharp enough. Better decisions in the final third."
+        },
+        "ahead": {
+          "keepGoing": "Good first half, but keep going. Do not give them a way back.",
+          "concentrate": "Stay concentrated and calm. Look after the ball.",
+          "enjoy": "Well done. Just enjoy the second half, the hard work is done."
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "Well played, everyone. That is exactly how we wanted to play.",
+          "stayHumble": "Good result, but stay humble. The next game is the one that matters.",
+          "moreToCome": "That was fine, but I know there is more in this group."
+        },
+        "winSurprising": {
+          "proud": "I am proud of every one of you. You made the difference today.",
+          "believe": "You see what you can do when you believe. Take that into every game.",
+          "keepFeet": "A great result. Enjoy it, then keep your feet on the ground."
+        },
+        "drawDisappointing": {
+          "sharper": "We should have won that. We need to be sharper and more ruthless.",
+          "patience": "A point is not what we wanted, but we keep working and the wins will come.",
+          "disappointed": "I am disappointed. We were better than that."
+        },
+        "drawFair": {
+          "solid": "A solid point. Keep building and improving.",
+          "praise": "Good effort. You gave everything today.",
+          "hungry": "A fair result, but I want us hungrier next time."
+        },
+        "lossExpected": {
+          "heads": "Heads up. We gave everything and we go again.",
+          "learn": "We learn from this and move on. No panic.",
+          "blame": "That was not good enough from some of you."
+        },
+        "lossBad": {
+          "accountable": "That fell well short of what we expect. Everyone is accountable.",
+          "reassure": "It happens. We stay together and we respond.",
+          "harsh": "That was a disgrace. I am embarrassed by what I saw."
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "Your side is expected to win this match. How do you approach that pressure?",
+        "underdog": "Few are giving your side a chance. How do you see this game?",
+        "even": "This looks like a close match. What will decide it?"
+      },
+      "opponent": "What do you make of today's opponents?",
+      "confidence": {
+        "poor": "Results have been difficult lately. Is the confidence still there?",
+        "good": "You are in good form. How do you keep that going?",
+        "mixed": "How confident are you in the squad right now?"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "We respect our opponents. Nothing is won before kick-off.",
+        "quality": "We have the quality to win, and I expect us to show it.",
+        "performance": "I want my players to focus on the performance, not the result."
+      },
+      "opponent": {
+        "credit": "They are a good side with good players. We must be at our best.",
+        "dismiss": "I am not worried about them. They should be worried about us.",
+        "ownFocus": "I am not thinking about them. We focus on our own game."
+      },
+      "confidence": {
+        "positive": "The confidence is high. The players have earned it.",
+        "cautious": "We stay realistic. Confidence comes from the work, match by match.",
+        "demanding": "I want more from them. Confidence has to be earned every day."
+      }
+    }
   }
 }

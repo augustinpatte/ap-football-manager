@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "Místo pro návrat má jen váš hráč na hostování.",
         "loaneeNotSenior": "Hráč akademie na hostování nezabírá místo v A-týmu."
+      },
+      "interaction": {
+        "noClub": "Ke kádru můžete mluvit, jen pokud máte klub.",
+        "matchInProgress": "Ne, dokud probíhá zápas.",
+        "cooldown": "Kádr byl právě oslovený. Další poradu lze svolat za {{days}} dní.",
+        "notDue": "Tento zápas se dnes nehraje.",
+        "notParticipant": "Váš klub v tomto zápase nehraje.",
+        "alreadyPlayed": "Tento zápas už byl odehrán.",
+        "noMatch": "Není žádný zápas, o kterém by se dalo mluvit.",
+        "notHalfTime": "Proslov o poločase lze pronést jen o poločase vlastního zápasu.",
+        "spectator": "Tento zápas pouze sledujete, takže nemůžete oslovit žádný z týmů.",
+        "tooLate": "Je to příliš dávno na to, abyste o tomto zápase mluvili.",
+        "nothingToSay": "Teď není co se ptát ani říkat.",
+        "alreadyHeld": "Toto už proběhlo.",
+        "oneChoice": "Vyberte jednu věc, kterou řeknete.",
+        "topicNotOffered": "Toto téma teď není k dispozici.",
+        "optionNotOffered": "To zde říct nelze.",
+        "topicRepeated": "Jedna odpověď na otázku, prosím."
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "Proč se nikdo nový neoslovuje",
     "showDetails": "Zobrazit podrobnosti",
     "hideDetails": "Skrýt podrobnosti"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "Týmová porada",
+      "preMatchTalk": "Proslov před zápasem",
+      "halfTimeTalk": "Proslov o poločase",
+      "postMatchTalk": "Proslov po zápase",
+      "preMatchPress": "Tisková konference před zápasem",
+      "postMatchPress": "Tisková konference po zápase"
+    },
+    "open": {
+      "teamMeeting": "Svolat týmovou poradu",
+      "preMatchTalk": "Pronést proslov před zápasem",
+      "halfTimeTalk": "Pronést proslov o poločase",
+      "postMatchTalk": "Pronést proslov po zápase",
+      "preMatchPress": "Uspořádat tiskovou konferenci před zápasem",
+      "postMatchPress": "Uspořádat tiskovou konferenci po zápase"
+    },
+    "about": "Soupeř: {{opponent}}",
+    "chooseTopic": "O čem porada je?",
+    "chooseWords": "Co řekneš kádru?",
+    "say": "Říct to",
+    "giveAnswers": "Dát tyto odpovědi",
+    "skip": "Přeskočit",
+    "postMatchPrompt": "Promluv si s hráči, kteří hráli, nebo se postav novinářům. Obojí je nepovinné a přeskočení nic nestojí.",
+    "halfTimeNote": "Proslov teď změní náladu kádru po zápase. Herní engine morálku nečte, takže tento zápas nezmění.",
+    "preMatchSection": "Před zápasem",
+    "launcher": {
+      "review": "Zobrazit, co zaznělo",
+      "skipped": "Rozhodl ses nemluvit.",
+      "held": {
+        "lifted": "Kádr to přijal dobře.",
+        "steady": "Kádr zůstal bez reakce.",
+        "soured": "Kádr to přijal špatně."
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "Kádr se cítil posílen.",
+        "steady": "Kádr zůstal převážně bez reakce.",
+        "soured": "Kádr to přijal špatně."
+      },
+      "summary": "{{positive}} reagovalo dobře, {{neutral}} zůstalo bez reakce, {{negative}} reagovalo špatně.",
+      "alreadyHeld": "Toto už proběhlo, takže se nic nezměnilo.",
+      "skipped": "Tentokrát ses rozhodl nemluvit. Nikdo nebyl ovlivněn.",
+      "band": {
+        "positive": "Reagoval dobře",
+        "neutral": "Bez reakce",
+        "negative": "Reagoval špatně"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "Výsledky jsou slabé: {{losses}} porážek v posledních {{played}} zápasech.",
+        "goodRun": "Výsledky jsou dobré: {{wins}} výher v posledních {{played}} zápasech.",
+        "heavyDefeat": "Vysoká porážka s týmem {{opponent}} je stále čerstvá.",
+        "importantMatch": "Blíží se důležitý zápas proti týmu {{opponent}}.",
+        "unrest": "Několik hráčů má obavy, o nichž mají pocit, že nebyly vyslyšeny.",
+        "ambition": "Klub je v lize {{position}}. z {{clubs}}.",
+        "survival": "Klub je {{position}}. z {{clubs}}, blízko konce tabulky.",
+        "focus": "Žádná zvláštní příležitost: šance nastavit laťku na příští týdny."
+      },
+      "preMatchTalk": {
+        "favourite": "{{opponent}} je na papíře slabší tým.",
+        "underdog": "{{opponent}} je na papíře silnější tým.",
+        "even": "{{opponent}} a váš tým jsou vyrovnaní."
+      },
+      "halfTimeTalk": {
+        "behind": "O poločase prohráváte s týmem {{opponent}} {{goalsFor}}:{{goalsAgainst}}.",
+        "level": "O poločase je to {{goalsFor}}:{{goalsAgainst}} proti týmu {{opponent}}.",
+        "ahead": "O poločase vedete nad týmem {{opponent}} {{goalsFor}}:{{goalsAgainst}}."
+      },
+      "postMatchTalk": {
+        "winExpected": "Výhra {{userScore}}:{{oppScore}} nad týmem {{oppName}}, jak se čekalo.",
+        "winSurprising": "Výhra {{userScore}}:{{oppScore}} nad silnějším týmem {{oppName}}.",
+        "drawDisappointing": "Remíza {{userScore}}:{{oppScore}} s týmem {{oppName}}, který jste měli porazit.",
+        "drawFair": "Remíza {{userScore}}:{{oppScore}} s týmem {{oppName}}, spravedlivý výsledek.",
+        "lossExpected": "Porážka {{userScore}}:{{oppScore}} od týmu {{oppName}}.",
+        "lossBad": "Porážka {{userScore}}:{{oppScore}} od týmu {{oppName}}, pod očekáváním."
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "Máme kvalitu na to, abychom to otočili. Držte při sobě a soustřeďte se na další zápas.",
+          "demand": "Naše poslední výkony nestačí. Čekám reakci od každého.",
+          "calm": "Zapomeňte na poslední výsledek. Pracujeme v klidu a zlepšujeme se zápas od zápasu."
+        },
+        "goodRun": {
+          "praise": "Ty výsledky jste si zasloužili. Buďte hrdí na to, jak jste pracovali.",
+          "stayHungry": "Dobré, ale nic není vyhráno. Držte laťku přesně tam, kde je.",
+          "warn": "Nezabydlujte se. Upozorním na každého, kdo slevi."
+        },
+        "heavyDefeat": {
+          "accountable": "To bylo nepřijatelné. Každý se podívá na svůj podíl a vezme ho na sebe.",
+          "reset": "Je to jeden výsledek. Dnes se vyresetujeme a půjdeme do toho znovu společně.",
+          "blame": "Nejsem spokojený s některými z vás. Ten výkon byl ostuda."
+        },
+        "importantMatch": {
+          "focus": "Připravte se jako vždy. Věřte práci, kterou jsme odvedli, a hrajte jednoduše.",
+          "fire": "Pro takové zápasy se hraje. Ukažte, kdo jste.",
+          "pressure": "Na tenhle zápas se dívají všichni. Čekám, že podáte výkon."
+        },
+        "unrest": {
+          "listen": "Vím, že někteří máte obavy. Mé dveře jsou otevřené a poslouchám.",
+          "unity": "Vyhráváme i prohráváme spolu. Ať vás trápí cokoli, vyřešíme to jako skupina.",
+          "demandUnity": "Nechci v téhle kabině žádné stížnosti. Nechte je za dveřmi."
+        },
+        "ambition": {
+          "dream": "Jsme v dobré pozici. Mířme vysoko a užijme si tu honbu.",
+          "steady": "Tabulka zatím nic neznamená. Dál dělejte dobře jednoduché věci.",
+          "expect": "Jsme nahoře a čekám, že tam zůstaneme. Žádné výmluvy."
+        },
+        "survival": {
+          "fight": "Jsme lepší než naše pozice. Bojujte o každý balon a posuneme se výš.",
+          "together": "Klid a držte při sobě. Jdeme zápas po zápase.",
+          "demandSurvival": "Být tady dole je nepřijatelné. Čekám, že to každý z vás napraví, hned."
+        },
+        "focus": {
+          "encourage": "Jsem spokojený s prací. Pokračujte a tahejte se navzájem.",
+          "standards": "Naše standardy nejsou k diskusi. Každý trénink, každý den.",
+          "steadyHands": "Nic není třeba měnit. Klid, bdělost a soudržnost."
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "Jsme favorité, ale musíme si to zasloužit. Respektujte je a hrajte pořádně.",
+          "trust": "Hrajte svou hru a věřte jeden druhému.",
+          "expectWin": "Musíme vyhrát. Cokoli jiného je neúspěch."
+        },
+        "underdog": {
+          "noPressure": "Nic na nás netlačí. Jděte ven a užijte si to.",
+          "believe": "V náš den porazíme kohokoli. Věřte tomu a jděte do toho.",
+          "mustWin": "Musíme vyhrát, ať to stojí cokoli."
+        },
+        "even": {
+          "ownGame": "Hrajte svou hru a věřte jeden druhému.",
+          "intensity": "Rozhodne intenzita. Buďte první u každého míče.",
+          "takeRisks": "Buďte odvážní a riskujte. Napadejte je od prvního hvizdu."
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "Trpělivost. Šance přijdou, když udržíme formaci.",
+          "demandMore": "Potřebujeme větší intenzitu a lepší rozhodování v závěrečné třetině.",
+          "blame": "To bylo hrozné. Ve druhém poločase čekám mnohem víc."
+        },
+        "level": {
+          "intensity": "Potřebujeme větší intenzitu. Vyhrávejte souboje a rychleji hýbejte míčem.",
+          "patientChances": "Trpělivost; šance přijdou. Dělejte dál to, co děláme.",
+          "sharper": "Nejsme dost ostří. Lepší rozhodování v závěrečné třetině."
+        },
+        "ahead": {
+          "keepGoing": "Dobrý první poločas, ale pokračujte. Nedejte jim cestu zpět.",
+          "concentrate": "Zůstaňte soustředění a klidní. Opatrujte míč.",
+          "enjoy": "Dobrá práce. Užijte si druhý poločas, těžká práce je hotová."
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "Dobře jste hráli, všichni. Přesně takhle jsme chtěli hrát.",
+          "stayHumble": "Dobrý výsledek, ale zůstaňte skromní. Důležitý je další zápas.",
+          "moreToCome": "Bylo to fajn, ale vím, že v téhle skupině je víc."
+        },
+        "winSurprising": {
+          "proud": "Jsem hrdý na každého z vás. Dnes jste udělali rozdíl.",
+          "believe": "Vidíte, co dokážete, když tomu věříte. Berte to do každého zápasu.",
+          "keepFeet": "Skvělý výsledek. Užijte si ho a zůstaňte nohama na zemi."
+        },
+        "drawDisappointing": {
+          "sharper": "Měli jsme to vyhrát. Musíme být ostřejší a nemilosrdnější.",
+          "patience": "Bod není to, co jsme chtěli, ale pracujeme dál a výhry přijdou.",
+          "disappointed": "Jsem zklamaný. Byli jsme lepší než tohle."
+        },
+        "drawFair": {
+          "solid": "Solidní bod. Stavte dál a zlepšujte se.",
+          "praise": "Dobrá snaha. Dnes jste dali všechno.",
+          "hungry": "Spravedlivý výsledek, ale příště vás chci hladovější."
+        },
+        "lossExpected": {
+          "heads": "Hlavy vzhůru. Dali jsme všechno a jdeme znovu.",
+          "learn": "Poučíme se z toho a jdeme dál. Žádná panika.",
+          "blame": "Od některých z vás to nebylo dost dobré."
+        },
+        "lossBad": {
+          "accountable": "To bylo hluboko pod tím, co očekáváme. Zodpovědní jsme všichni.",
+          "reassure": "Stává se. Držíme při sobě a odpovíme.",
+          "harsh": "To byla ostuda. Stydím se za to, co jsem viděl."
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "Váš tým má podle očekávání vyhrát. Jak zvládáte tento tlak?",
+        "underdog": "Málokdo dává vašemu týmu šanci. Jak vidíte tento zápas?",
+        "even": "Vypadá to na vyrovnaný zápas. Co ho rozhodne?"
+      },
+      "opponent": "Co říkáte na dnešního soupeře?",
+      "confidence": {
+        "poor": "Výsledky byly v poslední době těžké. Je sebevědomí stále tam?",
+        "good": "Jste ve formě. Jak ji udržíte?",
+        "mixed": "Jak moc nyní věříte kádru?"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "Soupeře respektujeme. Před výkopem není nic vyhráno.",
+        "quality": "Máme kvalitu vyhrát a čekám, že ji ukážeme.",
+        "performance": "Chci, aby se hráči soustředili na výkon, ne na výsledek."
+      },
+      "opponent": {
+        "credit": "Jsou to dobrý tým s dobrými hráči. Musíme podat svůj nejlepší výkon.",
+        "dismiss": "Nedělám si z nich starosti. Oni by si měli dělat starosti z nás.",
+        "ownFocus": "Na ně nemyslím. Soustředíme se na vlastní hru."
+      },
+      "confidence": {
+        "positive": "Sebevědomí je vysoké. Hráči si ho zasloužili.",
+        "cautious": "Zůstáváme realističtí. Sebevědomí vychází z práce, zápas po zápasu.",
+        "demanding": "Chci od nich víc. Sebevědomí se musí získávat každý den."
+      }
+    }
   }
 }

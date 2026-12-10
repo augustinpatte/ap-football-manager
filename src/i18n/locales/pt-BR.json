@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "Só um jogador seu emprestado tem vaga de volta.",
         "loaneeNotSenior": "Um jogador da base emprestado não ocupa vaga principal."
+      },
+      "interaction": {
+        "noClub": "Você precisa de um clube para falar com um elenco.",
+        "matchInProgress": "Não enquanto uma partida está em andamento.",
+        "cooldown": "O elenco acabou de ser reunido. Outra reunião pode ser feita em {{days}} dias.",
+        "notDue": "Este jogo não é disputado hoje.",
+        "notParticipant": "Seu clube não joga neste jogo.",
+        "alreadyPlayed": "Este jogo já foi disputado.",
+        "noMatch": "Não há jogo sobre o qual falar.",
+        "notHalfTime": "A palestra do intervalo só pode ser dada no intervalo do seu próprio jogo.",
+        "spectator": "Você está apenas assistindo a este jogo, então não pode falar com nenhum dos times.",
+        "tooLate": "Faz tempo demais para falar sobre este jogo.",
+        "nothingToSay": "Não há nada a perguntar ou dizer agora.",
+        "alreadyHeld": "Isso já foi feito.",
+        "oneChoice": "Escolha uma coisa para dizer.",
+        "topicNotOffered": "Esse assunto não está disponível agora.",
+        "optionNotOffered": "Isso não pode ser dito aqui.",
+        "topicRepeated": "Uma resposta por pergunta, por favor."
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "Por que ninguém novo é procurado",
     "showDetails": "Ver detalhes",
     "hideDetails": "Ocultar detalhes"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "Reunião do time",
+      "preMatchTalk": "Palestra antes do jogo",
+      "halfTimeTalk": "Palestra no intervalo",
+      "postMatchTalk": "Palestra depois do jogo",
+      "preMatchPress": "Coletiva antes do jogo",
+      "postMatchPress": "Coletiva depois do jogo"
+    },
+    "open": {
+      "teamMeeting": "Fazer uma reunião do time",
+      "preMatchTalk": "Dar a palestra antes do jogo",
+      "halfTimeTalk": "Dar a palestra no intervalo",
+      "postMatchTalk": "Dar a palestra depois do jogo",
+      "preMatchPress": "Dar a coletiva antes do jogo",
+      "postMatchPress": "Dar a coletiva depois do jogo"
+    },
+    "about": "Adversário: {{opponent}}",
+    "chooseTopic": "Qual é o assunto da reunião?",
+    "chooseWords": "O que você diz ao elenco?",
+    "say": "Dizer",
+    "giveAnswers": "Dar essas respostas",
+    "skip": "Pular",
+    "postMatchPrompt": "Fale com os jogadores que atuaram ou encare a imprensa. As duas coisas são opcionais, e pular não custa nada.",
+    "halfTimeNote": "Uma palestra agora muda o humor do elenco depois do jogo. O motor da partida não lê a moral, então não altera este jogo.",
+    "preMatchSection": "Antes do jogo",
+    "launcher": {
+      "review": "Ver o que foi dito",
+      "skipped": "Você decidiu não falar.",
+      "held": {
+        "lifted": "O elenco recebeu bem.",
+        "steady": "O elenco ficou indiferente.",
+        "soured": "O elenco recebeu mal."
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "O elenco se sentiu motivado.",
+        "steady": "O elenco ficou, em geral, indiferente.",
+        "soured": "O elenco recebeu mal."
+      },
+      "summary": "{{positive}} reagiram bem, {{neutral}} ficaram indiferentes e {{negative}} reagiram mal.",
+      "alreadyHeld": "Isso já tinha sido feito, então nada mudou.",
+      "skipped": "Desta vez você decidiu não falar. Ninguém foi afetado.",
+      "band": {
+        "positive": "Reagiu bem",
+        "neutral": "Indiferente",
+        "negative": "Reagiu mal"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "Os resultados estão ruins: {{losses}} derrotas nos últimos {{played}} jogos.",
+        "goodRun": "Os resultados estão bons: {{wins}} vitórias nos últimos {{played}} jogos.",
+        "heavyDefeat": "A goleada sofrida contra o {{opponent}} ainda está fresca.",
+        "importantMatch": "Um jogo importante contra o {{opponent}} se aproxima.",
+        "unrest": "Vários jogadores têm preocupações que sentem não terem sido ouvidas.",
+        "ambition": "O clube é o {{position}}º de {{clubs}} na liga.",
+        "survival": "O clube é o {{position}}º de {{clubs}}, perto do fim da tabela.",
+        "focus": "Sem ocasião especial: uma chance de definir o padrão das próximas semanas."
+      },
+      "preMatchTalk": {
+        "favourite": "O {{opponent}} é o time mais fraco no papel.",
+        "underdog": "O {{opponent}} é o time mais forte no papel.",
+        "even": "O {{opponent}} e o seu time estão muito próximos."
+      },
+      "halfTimeTalk": {
+        "behind": "Vocês perdem por {{goalsFor}} a {{goalsAgainst}} para o {{opponent}} no intervalo.",
+        "level": "Está {{goalsFor}} a {{goalsAgainst}} contra o {{opponent}} no intervalo.",
+        "ahead": "Vocês vencem o {{opponent}} por {{goalsFor}} a {{goalsAgainst}} no intervalo."
+      },
+      "postMatchTalk": {
+        "winExpected": "Vitória por {{userScore}} a {{oppScore}} sobre o {{oppName}}, como esperado.",
+        "winSurprising": "Vitória por {{userScore}} a {{oppScore}} sobre o {{oppName}}, o time mais forte.",
+        "drawDisappointing": "Empate em {{userScore}} a {{oppScore}} com o {{oppName}}, um time que vocês deviam vencer.",
+        "drawFair": "Empate em {{userScore}} a {{oppScore}} com o {{oppName}}, um resultado justo.",
+        "lossExpected": "Derrota por {{userScore}} a {{oppScore}} para o {{oppName}}.",
+        "lossBad": "Derrota por {{userScore}} a {{oppScore}} para o {{oppName}}, abaixo do esperado."
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "Temos qualidade para virar isso. Fiquem juntos e foquem no próximo jogo.",
+          "demand": "Nossas atuações recentes não são boas o bastante. Espero uma resposta de todos.",
+          "calm": "Esqueçam o último resultado. Trabalhamos com calma e melhoramos jogo a jogo."
+        },
+        "goodRun": {
+          "praise": "Vocês merecem esses resultados. Tenham orgulho de como trabalharam.",
+          "stayHungry": "Bom, mas nada está ganho. Mantenham o padrão exatamente onde está.",
+          "warn": "Não se acomodem. Vou cobrar quem baixar o nível."
+        },
+        "heavyDefeat": {
+          "accountable": "Isso foi inaceitável. Cada um olha a sua parte e assume.",
+          "reset": "É um resultado só. Hoje a gente zera e recomeça junto.",
+          "blame": "Não estou satisfeito com alguns de vocês. Aquela atuação foi uma vergonha."
+        },
+        "importantMatch": {
+          "focus": "Preparem-se como sempre. Confiem no trabalho feito e mantenham a simplicidade.",
+          "fire": "É por jogos assim que a gente joga. Mostrem quem vocês são.",
+          "pressure": "Todo mundo está olhando para este jogo. Espero que vocês entreguem."
+        },
+        "unrest": {
+          "listen": "Sei que alguns têm preocupações. Minha porta está aberta e eu vou ouvir.",
+          "unity": "Ganhamos e perdemos juntos. O que for, resolvemos como grupo.",
+          "demandUnity": "Não quero reclamação neste vestiário. Deixem do lado de fora."
+        },
+        "ambition": {
+          "dream": "Estamos bem posicionados. Vamos mirar alto e curtir a busca.",
+          "steady": "A tabela ainda não significa nada. Continuem fazendo bem o simples.",
+          "expect": "Estamos lá em cima e espero que a gente fique. Sem desculpas."
+        },
+        "survival": {
+          "fight": "Somos melhores que a nossa posição. Briguem por cada bola e vamos subir.",
+          "together": "Calma e união. Um jogo de cada vez.",
+          "demandSurvival": "Estar aqui embaixo é inaceitável. Espero que cada um resolva isso, agora."
+        },
+        "focus": {
+          "encourage": "Estou satisfeito com o trabalho. Continuem e cobrem uns aos outros.",
+          "standards": "Nosso padrão não se negocia. Cada treino, todo dia.",
+          "steadyHands": "Nada precisa mudar. Calma, atenção e união."
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "Somos favoritos, mas temos que merecer. Respeitem o adversário e joguem direito.",
+          "trust": "Joguem o seu jogo e confiem uns nos outros.",
+          "expectWin": "Temos que vencer. Qualquer coisa menos é fracasso."
+        },
+        "underdog": {
+          "noPressure": "Não há pressão sobre nós. Entrem e aproveitem.",
+          "believe": "No nosso dia, ganhamos de qualquer um. Acreditem e vão pra cima.",
+          "mustWin": "Temos que vencer, custe o que custar."
+        },
+        "even": {
+          "ownGame": "Joguem o seu jogo e confiem uns nos outros.",
+          "intensity": "Vai ser decidido na intensidade. Cheguem primeiro em toda bola.",
+          "takeRisks": "Sejam corajosos e arrisquem. Ataquem desde o primeiro apito."
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "Paciência. As chances vão aparecer se mantivermos a organização.",
+          "demandMore": "Precisamos de mais intensidade e de decisões melhores no último terço.",
+          "blame": "Foi horrível. Espero muito mais de vocês no segundo tempo."
+        },
+        "level": {
+          "intensity": "Precisamos de mais intensidade. Ganhem as disputas e movimentem a bola mais rápido.",
+          "patientChances": "Paciência; as chances vão aparecer. Continuem fazendo o que estamos fazendo.",
+          "sharper": "Não estamos afiados o bastante. Decisões melhores no último terço."
+        },
+        "ahead": {
+          "keepGoing": "Bom primeiro tempo, mas continuem. Não deem caminho de volta pra eles.",
+          "concentrate": "Fiquem concentrados e calmos. Cuidem da bola.",
+          "enjoy": "Muito bem. Aproveitem o segundo tempo, o trabalho duro já foi feito."
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "Jogaram bem, pessoal. Era exatamente assim que queríamos jogar.",
+          "stayHumble": "Bom resultado, mas com humildade. O próximo jogo é o que importa.",
+          "moreToCome": "Foi bom, mas sei que este grupo tem mais."
+        },
+        "winSurprising": {
+          "proud": "Tenho orgulho de cada um de vocês. Hoje vocês fizeram a diferença.",
+          "believe": "Vocês veem o que conseguem quando acreditam. Levem isso para todo jogo.",
+          "keepFeet": "Um grande resultado. Curtam, mas mantenham os pés no chão."
+        },
+        "drawDisappointing": {
+          "sharper": "Devíamos ter ganhado. Precisamos ser mais afiados e mais letais.",
+          "patience": "Um ponto não é o que queríamos, mas seguimos trabalhando e as vitórias vão vir.",
+          "disappointed": "Estou decepcionado. Éramos melhores que isso."
+        },
+        "drawFair": {
+          "solid": "Um ponto sólido. Continuem construindo e melhorando.",
+          "praise": "Bom esforço. Vocês deram tudo hoje.",
+          "hungry": "Um resultado justo, mas na próxima quero vocês com mais fome."
+        },
+        "lossExpected": {
+          "heads": "Cabeça erguida. Demos tudo e vamos de novo.",
+          "learn": "Aprendemos com isso e seguimos. Sem pânico.",
+          "blame": "Não foi bom o bastante da parte de alguns."
+        },
+        "lossBad": {
+          "accountable": "Ficou muito aquém do que esperamos. Todos somos responsáveis.",
+          "reassure": "Acontece. Ficamos juntos e reagimos.",
+          "harsh": "Foi uma vergonha. Tenho vergonha do que vi."
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "Esperam que seu time vença este jogo. Como o senhor lida com essa pressão?",
+        "underdog": "Poucos dão chance ao seu time. Como o senhor vê este jogo?",
+        "even": "Parece um jogo parelho. O que vai decidir?"
+      },
+      "opponent": "O que o senhor acha dos adversários de hoje?",
+      "confidence": {
+        "poor": "Os resultados têm sido difíceis. A confiança ainda está lá?",
+        "good": "Vocês estão em boa fase. Como manter isso?",
+        "mixed": "Quão confiante o senhor está no elenco agora?"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "Respeitamos os adversários. Nada está ganho antes do apito inicial.",
+        "quality": "Temos qualidade para vencer e espero que a gente mostre.",
+        "performance": "Quero que meus jogadores foquem na atuação, não no resultado."
+      },
+      "opponent": {
+        "credit": "É um bom time, com bons jogadores. Temos que estar no nosso melhor.",
+        "dismiss": "Eles não me preocupam. Eles que se preocupem com a gente.",
+        "ownFocus": "Não estou pensando neles. Focamos no nosso jogo."
+      },
+      "confidence": {
+        "positive": "A confiança está alta. Os jogadores merecem.",
+        "cautious": "Somos realistas. A confiança vem do trabalho, jogo a jogo.",
+        "demanding": "Quero mais deles. A confiança se conquista todo dia."
+      }
+    }
   }
 }

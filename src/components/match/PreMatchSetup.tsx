@@ -43,6 +43,8 @@ interface PreMatchSetupProps {
   onUpdateSnapshot: (snap: MatchSnapshot) => void;
   /** Rendered between the header and the tabs: the other ways to play this match. */
   viewModeSlot?: ReactNode;
+  /** Rendered after it: what the manager can say before the match. */
+  interactionsSlot?: ReactNode;
 }
 
 /**
@@ -61,6 +63,7 @@ export default function PreMatchSetup({
   onStart,
   onUpdateSnapshot,
   viewModeSlot,
+  interactionsSlot,
 }: PreMatchSetupProps) {
   const tierOf = useRatingTiers();
   const { t } = useTranslation();
@@ -798,6 +801,7 @@ export default function PreMatchSetup({
       ) : null}
 
       {viewModeSlot}
+      {interactionsSlot}
 
       {/* Your Team / Opponent tabs */}
       <div className="shrink-0 flex items-center gap-1 border-b border-gray-200 dark:border-navy-700 bg-gray-50/80 dark:bg-navy-800/50 px-4">

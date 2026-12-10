@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "Dönüş yeri yalnızca kiralığa gönderdiğiniz oyuncularda olur.",
         "loaneeNotSenior": "Kiralıktaki akademi oyuncusu A takım yeri tutmaz."
+      },
+      "interaction": {
+        "noClub": "Bir kadroyla konuşmak için bir kulübe ihtiyacın var.",
+        "matchInProgress": "Bir maç sürerken olmaz.",
+        "cooldown": "Kadroyla az önce konuşuldu. Bir sonraki toplantı {{days}} gün sonra yapılabilir.",
+        "notDue": "Bu maç bugün oynanmıyor.",
+        "notParticipant": "Kulübün bu maçta oynamıyor.",
+        "alreadyPlayed": "Bu maç zaten oynandı.",
+        "noMatch": "Hakkında konuşulacak bir maç yok.",
+        "notHalfTime": "Devre arası konuşması yalnızca kendi maçının devre arasında yapılabilir.",
+        "spectator": "Bu maçı sadece izliyorsun, bu yüzden hiçbir tarafa seslenemezsin.",
+        "tooLate": "Bu maç hakkında konuşmak için çok geç.",
+        "nothingToSay": "Şu anda sorulacak ya da söylenecek bir şey yok.",
+        "alreadyHeld": "Bu zaten yapıldı.",
+        "oneChoice": "Söylenecek bir şey seç.",
+        "topicNotOffered": "Bu konu şu anda sunulmuyor.",
+        "optionNotOffered": "Bunu burada söyleyemezsin.",
+        "topicRepeated": "Soru başına tek cevap, lütfen."
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "Neden yeni kimseyle görüşülmüyor",
     "showDetails": "Ayrıntıları göster",
     "hideDetails": "Ayrıntıları gizle"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "Takım toplantısı",
+      "preMatchTalk": "Maç öncesi konuşma",
+      "halfTimeTalk": "Devre arası konuşması",
+      "postMatchTalk": "Maç sonrası konuşma",
+      "preMatchPress": "Maç öncesi basın toplantısı",
+      "postMatchPress": "Maç sonrası basın toplantısı"
+    },
+    "open": {
+      "teamMeeting": "Takım toplantısı yap",
+      "preMatchTalk": "Maç öncesi konuşma yap",
+      "halfTimeTalk": "Devre arası konuşması yap",
+      "postMatchTalk": "Maç sonrası konuşma yap",
+      "preMatchPress": "Maç öncesi basın toplantısı yap",
+      "postMatchPress": "Maç sonrası basın toplantısı yap"
+    },
+    "about": "Rakip: {{opponent}}",
+    "chooseTopic": "Toplantı neyle ilgili?",
+    "chooseWords": "Kadroya ne söylüyorsun?",
+    "say": "Söyle",
+    "giveAnswers": "Bu cevapları ver",
+    "skip": "Bunu atla",
+    "postMatchPrompt": "Oynayan oyuncularla konuş ya da basınla karşılaş. İkisi de isteğe bağlıdır ve atlamak hiçbir şeye mal olmaz.",
+    "halfTimeNote": "Şimdi yapılan bir konuşma, maçtan sonra kadronun ruh halini değiştirir. Maç motoru morali okumaz, bu yüzden bu maçı değiştirmez.",
+    "preMatchSection": "Maçtan önce",
+    "launcher": {
+      "review": "Söylenenleri gör",
+      "skipped": "Konuşmamayı seçtin.",
+      "held": {
+        "lifted": "Kadro bunu iyi karşıladı.",
+        "steady": "Kadro kayıtsız kaldı.",
+        "soured": "Kadro bunu kötü karşıladı."
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "Kadro moral buldu.",
+        "steady": "Kadro genel olarak kayıtsız kaldı.",
+        "soured": "Kadro bunu kötü karşıladı."
+      },
+      "summary": "{{positive}} oyuncu iyi tepki verdi, {{neutral}} oyuncu kayıtsız kaldı, {{negative}} oyuncu kötü tepki verdi.",
+      "alreadyHeld": "Bu zaten yapılmıştı, bu yüzden hiçbir şey değişmedi.",
+      "skipped": "Bu sefer konuşmamayı seçtin. Kimse etkilenmedi.",
+      "band": {
+        "positive": "İyi tepki verdi",
+        "neutral": "Kayıtsız",
+        "negative": "Kötü tepki verdi"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "Sonuçlar kötü: son {{played}} maçta {{losses}} yenilgi.",
+        "goodRun": "Sonuçlar iyi: son {{played}} maçta {{wins}} galibiyet.",
+        "heavyDefeat": "{{opponent}} karşısındaki ağır yenilgi hâlâ taze.",
+        "importantMatch": "{{opponent}} ile önemli bir maç yaklaşıyor.",
+        "unrest": "Birkaç oyuncunun dinlenmediğini düşündüğü kaygıları var.",
+        "ambition": "Kulüp ligde {{clubs}} takım arasında {{position}}. sırada.",
+        "survival": "Kulüp {{clubs}} takım arasında {{position}}. sırada, tablonun dibine yakın.",
+        "focus": "Özel bir vesile yok: önümüzdeki haftaların çıtasını belirlemek için bir fırsat."
+      },
+      "preMatchTalk": {
+        "favourite": "Kâğıt üzerinde {{opponent}} daha zayıf takım.",
+        "underdog": "Kâğıt üzerinde {{opponent}} daha güçlü takım.",
+        "even": "{{opponent}} ile takımın birbirine çok yakın."
+      },
+      "halfTimeTalk": {
+        "behind": "Devre arasında {{opponent}} karşısında {{goalsFor}}-{{goalsAgainst}} gerisindesiniz.",
+        "level": "Devre arasında {{opponent}} karşısında skor {{goalsFor}}-{{goalsAgainst}}.",
+        "ahead": "Devre arasında {{opponent}} karşısında {{goalsFor}}-{{goalsAgainst}} öndesiniz."
+      },
+      "postMatchTalk": {
+        "winExpected": "{{oppName}} karşısında {{userScore}}-{{oppScore}} galibiyet, beklendiği gibi.",
+        "winSurprising": "Daha güçlü {{oppName}} karşısında {{userScore}}-{{oppScore}} galibiyet.",
+        "drawDisappointing": "{{oppName}} ile {{userScore}}-{{oppScore}} berabere, yenmeniz gereken bir takım.",
+        "drawFair": "{{oppName}} ile {{userScore}}-{{oppScore}} berabere, adil bir sonuç.",
+        "lossExpected": "{{oppName}} karşısında {{userScore}}-{{oppScore}} yenilgi.",
+        "lossBad": "{{oppName}} karşısında {{userScore}}-{{oppScore}} yenilgi, beklentinin altında."
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "Bunu çevirecek kalitemiz var. Birlikte kalın ve sonraki maça odaklanın.",
+          "demand": "Son performanslarımız yeterli değil. Herkesten bir tepki bekliyorum.",
+          "calm": "Son sonucu unutun. Sakin çalışıyoruz ve maç maç ilerliyoruz."
+        },
+        "goodRun": {
+          "praise": "Bu sonuçları hak ettiniz. Nasıl çalıştığınızla gurur duyun.",
+          "stayHungry": "İyi, ama hiçbir şey kazanılmadı. Çıtayı tam olduğu yerde tutun.",
+          "warn": "Rahatlamayın. Seviyesini düşüreni ayrıca belirteceğim."
+        },
+        "heavyDefeat": {
+          "accountable": "Bu kabul edilemezdi. Herkes kendi payına baksın ve sahiplensin.",
+          "reset": "Bu tek bir sonuç. Bugün sıfırlıyoruz ve birlikte yeniden başlıyoruz.",
+          "blame": "Bazılarınızdan memnun değilim. O performans bir utançtı."
+        },
+        "importantMatch": {
+          "focus": "Her zamanki gibi hazırlanın. Yaptığımız işe güvenin ve basit tutun.",
+          "fire": "Böyle maçlar için oynanır. Kim olduğunuzu gösterin.",
+          "pressure": "Herkes bu maçı izliyor. Sonuç getirmenizi bekliyorum."
+        },
+        "unrest": {
+          "listen": "Bazılarınızın kaygıları olduğunu biliyorum. Kapım açık, dinleyeceğim.",
+          "unity": "Birlikte kazanır, birlikte kaybederiz. Aklınızda ne varsa, grup olarak çözeriz.",
+          "demandUnity": "Bu soyunma odasında şikâyet istemiyorum. Onları kapıda bırakın."
+        },
+        "ambition": {
+          "dream": "Güçlü bir konumdayız. Yükseği hedefleyelim ve peşinden koşmanın tadını çıkaralım.",
+          "steady": "Tablo henüz hiçbir şey ifade etmiyor. Basit şeyleri iyi yapmaya devam edin.",
+          "expect": "Üst sıralardayız ve orada kalmamızı bekliyorum. Bahane yok."
+        },
+        "survival": {
+          "fight": "Bulunduğumuz sıradan daha iyiyiz. Her top için savaşın, yükseleceğiz.",
+          "together": "Sakin kalın ve birlikte kalın. Maç maç ilerliyoruz.",
+          "demandSurvival": "Burada, aşağıda olmak kabul edilemez. Her birinizin bunu düzeltmesini bekliyorum, hemen."
+        },
+        "focus": {
+          "encourage": "Çalışmadan memnunum. Devam edin ve birbirinizi zorlayın.",
+          "standards": "Standartlarımız pazarlık konusu değil. Her antrenman, her gün.",
+          "steadyHands": "Hiçbir şeyin değişmesi gerekmiyor. Sakin, keskin ve birlikte kalın."
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "Favoriyiz, ama bunu hak etmeliyiz. Onlara saygı gösterin ve düzgün oynayın.",
+          "trust": "Kendi oyununuzu oynayın ve birbirinize güvenin.",
+          "expectWin": "Bunu kazanmalıyız. Daha azı başarısızlıktır."
+        },
+        "underdog": {
+          "noPressure": "Üzerimizde baskı yok. Çıkın ve tadını çıkarın.",
+          "believe": "Günümüzde herkesi yenebiliriz. İnanın ve gidin.",
+          "mustWin": "Ne pahasına olursa olsun bunu kazanmalıyız."
+        },
+        "even": {
+          "ownGame": "Kendi oyununuzu oynayın ve birbirinize güvenin.",
+          "intensity": "Karar yoğunluğa bağlı olacak. Her topta ilk siz olun.",
+          "takeRisks": "Cesur olun ve risk alın. İlk düdükten itibaren onlara saldırın."
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "Sabırlı olun. Düzenimizi korursak fırsatlar gelecek.",
+          "demandMore": "Daha fazla yoğunluğa ve son bölgede daha iyi kararlara ihtiyacımız var.",
+          "blame": "Berbattı. İkinci yarıda sizden çok daha fazlasını bekliyorum."
+        },
+        "level": {
+          "intensity": "Daha fazla yoğunluğa ihtiyacımız var. İkili mücadeleleri kazanın ve topu daha hızlı çevirin.",
+          "patientChances": "Sabırlı olun; fırsatlar gelecek. Yaptığımızı yapmaya devam edin.",
+          "sharper": "Yeterince keskin değiliz. Son bölgede daha iyi kararlar."
+        },
+        "ahead": {
+          "keepGoing": "İyi bir ilk yarıydı, ama devam edin. Onlara geri dönüş yolu bırakmayın.",
+          "concentrate": "Konsantre ve sakin kalın. Topu koruyun.",
+          "enjoy": "Aferin. İkinci yarının tadını çıkarın, zor iş bitti."
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "Herkes iyi oynadı. Tam olarak böyle oynamak istiyorduk.",
+          "stayHumble": "İyi sonuç, ama alçakgönüllü kalın. Önemli olan bir sonraki maç.",
+          "moreToCome": "İyiydi, ama bu grupta daha fazlası olduğunu biliyorum."
+        },
+        "winSurprising": {
+          "proud": "Her biriniz için gurur duyuyorum. Bugün farkı siz yarattınız.",
+          "believe": "İnandığınızda neler yapabildiğinizi görüyorsunuz. Bunu her maça taşıyın.",
+          "keepFeet": "Harika bir sonuç. Tadını çıkarın, sonra ayaklarınız yere bassın."
+        },
+        "drawDisappointing": {
+          "sharper": "Bunu kazanmalıydık. Daha keskin ve daha acımasız olmalıyız.",
+          "patience": "Bir puan istediğimiz şey değildi, ama çalışmaya devam ediyoruz ve galibiyetler gelecek.",
+          "disappointed": "Hayal kırıklığına uğradım. Bundan daha iyiydik."
+        },
+        "drawFair": {
+          "solid": "Sağlam bir puan. İnşa etmeye ve gelişmeye devam edin.",
+          "praise": "İyi çaba. Bugün her şeyinizi verdiniz.",
+          "hungry": "Adil bir sonuç, ama bir dahaki sefere sizi daha aç görmek istiyorum."
+        },
+        "lossExpected": {
+          "heads": "Başlar dik. Her şeyi verdik ve tekrar deniyoruz.",
+          "learn": "Bundan öğreniyoruz ve devam ediyoruz. Panik yok.",
+          "blame": "Bazılarınızdan bu yeterince iyi değildi."
+        },
+        "lossBad": {
+          "accountable": "Beklentilerimizin çok altında kaldı. Hepimiz sorumluyuz.",
+          "reassure": "Olur. Birlikte kalıyor ve karşılık veriyoruz.",
+          "harsh": "Bu bir utançtı. Gördüğüm şeyden utanıyorum."
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "Takımınızın bu maçı kazanması bekleniyor. Bu baskıya nasıl yaklaşıyorsunuz?",
+        "underdog": "Çok az kişi takımınıza şans veriyor. Bu maçı nasıl görüyorsunuz?",
+        "even": "Bu yakın bir maç gibi görünüyor. Ne belirleyecek?"
+      },
+      "opponent": "Bugünün rakibi hakkında ne düşünüyorsunuz?",
+      "confidence": {
+        "poor": "Son zamanlarda sonuçlar zor. Özgüven hâlâ var mı?",
+        "good": "İyi formdasınız. Bunu nasıl sürdürürsünüz?",
+        "mixed": "Şu anda kadroya ne kadar güveniyorsunuz?"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "Rakiplerimize saygı duyuyoruz. Başlama düdüğünden önce hiçbir şey kazanılmadı.",
+        "quality": "Kazanacak kalitemiz var ve bunu göstermemizi bekliyorum.",
+        "performance": "Oyuncularımın sonuca değil performansa odaklanmasını istiyorum."
+      },
+      "opponent": {
+        "credit": "İyi oyuncuları olan iyi bir takım. En iyi seviyemizde olmalıyız.",
+        "dismiss": "Onlar beni endişelendirmiyor. Onlar bizden endişelensin.",
+        "ownFocus": "Onları düşünmüyorum. Kendi oyunumuza odaklanıyoruz."
+      },
+      "confidence": {
+        "positive": "Özgüven yüksek. Oyuncular bunu hak etti.",
+        "cautious": "Gerçekçi kalıyoruz. Özgüven işten gelir, maç maç.",
+        "demanding": "Onlardan daha fazlasını istiyorum. Özgüven her gün kazanılmalı."
+      }
+    }
   }
 }

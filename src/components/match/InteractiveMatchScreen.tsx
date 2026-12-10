@@ -1,3 +1,4 @@
+import InteractionLauncher from "../interactions/InteractionLauncher";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TabPanel, Tabs } from "../ui";
@@ -148,6 +149,15 @@ export default function InteractiveMatchScreen<TFinish>({
       <p role="note" className="bg-sunken px-6 py-2 text-body text-fg-muted">
         {t("match.interactive.liveBadge")}
       </p>
+      {view.session.phase === "half_time" && view.user_side !== null && (
+        <section
+          aria-label={t("interaction.title.halfTimeTalk")}
+          className="flex flex-wrap items-start gap-4 bg-sunken px-6 py-3"
+        >
+          <InteractionLauncher target={{ kind: "halfTimeTalk" }} />
+          <p className="max-w-xl text-caption text-fg-muted">{t("interaction.halfTimeNote")}</p>
+        </section>
+      )}
       {finished && (
         <p className="bg-positive-tint px-6 py-2 text-body text-positive">
           {t("match.interactive.fullTimeHint")}

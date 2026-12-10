@@ -1,4 +1,5 @@
 import SeniorRegistrationCard from "./registration/SeniorRegistrationCard";
+import InteractionLauncher from "../interactions/InteractionLauncher";
 import { useTranslation } from "react-i18next";
 import { type GameStateData, useGameStore } from "../../store/gameStore";
 import type { PlayerSelectionOptions } from "../../store/gameStore";
@@ -66,6 +67,12 @@ export default function SquadTab({
           reference={refresh.reference}
         />
       ) : null}
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <InteractionLauncher
+          target={{ kind: "teamMeeting" }}
+          onGameUpdate={handleMutationComplete}
+        />
+      </div>
       <SeniorRegistrationCard
         className="mb-4"
         gameState={gameState}

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { GameStateData } from "../../store/gameStore";
 import {
@@ -9,12 +8,10 @@ import {
   type MatchEvent,
   FORMATIONS,
   PLAY_STYLES,
-  getTeamTalkOptions,
-  type TeamTalkTone,
 } from "./types";
 import MatchEventSideBadge from "./MatchEventSideBadge";
 import { getEventDisplay, goalPlayerLabel, makeTeamFallback } from "./helpers";
-import { getTalkIcon } from "./TeamTalkIcons";
+import InteractionLauncher from "../interactions/InteractionLauncher";
 import { SubPanel } from "./SubPanel";
 import { applyRoleChange } from "./applyRoleChange";
 import { sendMatchCommand } from "./matchCommands";
@@ -51,19 +48,7 @@ export default function HalfTimeBreak({
   onUpdateSnapshot,
 }: HalfTimeBreakProps) {
   const { t } = useTranslation();
-  const teamTalkOptions = getTeamTalkOptions(t);
-  const [selectedTalk, setSelectedTalk] = useState<TeamTalkTone | null>(null);
   const [showSubPanel, setShowSubPanel] = useState(false);
-  const [talkDelivered, setTalkDelivered] = useState(false);
-  const [talkResults, setTalkResults] = useState<
-    {
-      player_id: string;
-      player_name: string;
-      old_morale: number;
-      new_morale: number;
-      delta: number;
-    }[]
-  >([]);
 
   const homeFullTeam = gameState.teams.find((t) => t.id === snapshot.home_team.id);
   const awayFullTeam = gameState.teams.find((t) => t.id === snapshot.away_team.id);
@@ -116,28 +101,6 @@ export default function HalfTimeBreak({
       setShowSubPanel(false);
     }
     return outcome;
-  };
-
-  const handleDeliverTalk = async () => {
-    if (!selectedTalk) return;
-    const userScore = userSide === "Home" ? snapshot.home_score : snapshot.away_score;
-    const oppScore = userSide === "Home" ? snapshot.away_score : snapshot.home_score;
-    const context = userScore > oppScore ? "winning" : userScore < oppScore ? "losing" : "drawing";
-    try {
-      const results = await invoke<
-        {
-          player_id: string;
-          player_name: string;
-          old_morale: number;
-          new_morale: number;
-          delta: number;
-        }[]
-      >("apply_team_talk", { tone: selectedTalk, context });
-      setTalkResults(results);
-    } catch (err) {
-      console.error("Team talk failed:", err);
-    }
-    setTalkDelivered(true);
   };
 
   return (
@@ -283,93 +246,10 @@ export default function HalfTimeBreak({
                   </h3>
                 </div>
 
-                {!talkDelivered ? (
-                  <>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                      {t("match.teamTalkPrompt")}
-                    </p>
-                    <div className="flex flex-col gap-2">
-                      {teamTalkOptions.map((opt) => (
-                        <button
-                          type="button"
-                          key={opt.id}
-                          onClick={() => setSelectedTalk(opt.id)}
-                          className={`flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
-                            selectedTalk === opt.id
-                              ? "bg-primary-500/20 ring-2 ring-primary-500/50"
-                              : "bg-gray-100 hover:bg-gray-200 dark:bg-navy-700/50 dark:hover:bg-navy-700"
-                          }`}
-                        >
-                          <span className="text-xl">{getTalkIcon(opt.icon)}</span>
-                          <div>
-                            <p
-                              className={`text-sm font-heading font-bold ${
-                                selectedTalk === opt.id
-                                  ? "text-primary-400"
-                                  : "text-gray-800 dark:text-gray-200"
-                              }`}
-                            >
-                              {opt.label}
-                            </p>
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                              {opt.description}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                    {selectedTalk && (
-                      <button
-                        type="button"
-                        onClick={handleDeliverTalk}
-                        className="w-full mt-3 py-2.5 bg-primary-500/20 hover:bg-primary-500/30 text-primary-400 rounded-lg font-heading font-bold text-sm uppercase tracking-wider transition-colors"
-                      >
-                        {t("match.deliverTeamTalk")}
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 mb-1">
-                      {getTalkIcon(selectedTalk || "")}
-                      <p className="text-sm font-heading font-bold text-primary-400">
-                        {teamTalkOptions.find((o) => o.id === selectedTalk)?.label}
-                      </p>
-                      <Badge variant="success" size="sm">
-                        {t("match.delivered")}
-                      </Badge>
-                    </div>
-                    {talkResults.length > 0 && (
-                      <div className="flex flex-col gap-0.5 max-h-48 overflow-auto">
-                        {talkResults.map((r) => (
-                          <div
-                            key={r.player_id}
-                            className="flex items-center gap-2 px-2 py-1 text-xs"
-                          >
-                            <span className="text-gray-500 dark:text-gray-400 flex-1 truncate">
-                              {r.player_name}
-                            </span>
-                            <span
-                              className={`font-heading font-bold tabular-nums ${r.delta > 0 ? "text-green-400" : r.delta < 0 ? "text-red-400" : "text-gray-500 dark:text-gray-400"}`}
-                            >
-                              {r.delta > 0 ? "+" : ""}
-                              {r.delta}
-                            </span>
-                            <div className="w-12 h-1.5 bg-gray-300 dark:bg-navy-600 rounded-full overflow-hidden transition-colors duration-300">
-                              <div
-                                className={`h-full rounded-full ${r.new_morale >= 70 ? "bg-green-500" : r.new_morale >= 40 ? "bg-yellow-500" : "bg-red-500"}`}
-                                style={{ width: `${r.new_morale}%` }}
-                              />
-                            </div>
-                            <span className="text-gray-500 dark:text-gray-400 tabular-nums w-6 text-right">
-                              {r.new_morale}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                  {t("match.teamTalkPrompt")}
+                </p>
+                <InteractionLauncher target={{ kind: "halfTimeTalk" }} />
               </div>
             ) : (
               <div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-200 dark:border-navy-700 shadow-sm p-4 flex flex-col items-center justify-center py-8 transition-colors duration-300">

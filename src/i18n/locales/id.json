@@ -3806,6 +3806,24 @@
       "registration": {
         "notOurLoanee": "Hanya pemain Anda yang dipinjamkan yang punya tempat kembali.",
         "loaneeNotSenior": "Pemain akademi yang dipinjamkan tidak memakai tempat senior."
+      },
+      "interaction": {
+        "noClub": "Kamu butuh klub untuk berbicara kepada skuad.",
+        "matchInProgress": "Tidak saat pertandingan sedang berlangsung.",
+        "cooldown": "Skuad baru saja diajak bicara. Rapat berikutnya dapat diadakan dalam {{days}} hari.",
+        "notDue": "Pertandingan ini tidak dimainkan hari ini.",
+        "notParticipant": "Klubmu tidak bermain di pertandingan ini.",
+        "alreadyPlayed": "Pertandingan ini sudah dimainkan.",
+        "noMatch": "Tidak ada pertandingan untuk dibicarakan.",
+        "notHalfTime": "Pidato turun minum hanya dapat diberikan saat turun minum pertandingan klubmu sendiri.",
+        "spectator": "Kamu hanya menonton pertandingan ini, jadi tidak dapat berbicara kepada kedua tim.",
+        "tooLate": "Sudah terlalu lama untuk membicarakan pertandingan ini.",
+        "nothingToSay": "Saat ini tidak ada yang perlu ditanyakan atau dikatakan.",
+        "alreadyHeld": "Ini sudah pernah dilakukan.",
+        "oneChoice": "Pilih satu hal untuk dikatakan.",
+        "topicNotOffered": "Topik itu tidak tersedia sekarang.",
+        "optionNotOffered": "Itu tidak bisa dikatakan di sini.",
+        "topicRepeated": "Satu jawaban per pertanyaan, mohon."
       }
     },
     "sender": {
@@ -6089,5 +6107,226 @@
     "blockers": "Mengapa tidak ada pemain baru didekati",
     "showDetails": "Tampilkan rincian",
     "hideDetails": "Sembunyikan rincian"
+  },
+  "interaction": {
+    "title": {
+      "teamMeeting": "Rapat tim",
+      "preMatchTalk": "Pidato sebelum pertandingan",
+      "halfTimeTalk": "Pidato turun minum",
+      "postMatchTalk": "Pidato setelah pertandingan",
+      "preMatchPress": "Konferensi pers sebelum pertandingan",
+      "postMatchPress": "Konferensi pers setelah pertandingan"
+    },
+    "open": {
+      "teamMeeting": "Adakan rapat tim",
+      "preMatchTalk": "Beri pidato sebelum pertandingan",
+      "halfTimeTalk": "Beri pidato turun minum",
+      "postMatchTalk": "Beri pidato setelah pertandingan",
+      "preMatchPress": "Adakan konferensi pers sebelum pertandingan",
+      "postMatchPress": "Adakan konferensi pers setelah pertandingan"
+    },
+    "about": "Lawan: {{opponent}}",
+    "chooseTopic": "Apa topik rapatnya?",
+    "chooseWords": "Apa yang kamu katakan kepada skuad?",
+    "say": "Katakan",
+    "giveAnswers": "Berikan jawaban ini",
+    "skip": "Lewati",
+    "postMatchPrompt": "Bicaralah dengan pemain yang bermain, atau hadapi media. Keduanya opsional, dan melewatinya tidak berbiaya.",
+    "halfTimeNote": "Pidato sekarang mengubah suasana hati skuad setelah pertandingan. Mesin pertandingan tidak membaca moral, jadi pertandingan ini tidak berubah.",
+    "preMatchSection": "Sebelum pertandingan",
+    "launcher": {
+      "review": "Lihat apa yang dikatakan",
+      "skipped": "Kamu memilih untuk tidak berbicara.",
+      "held": {
+        "lifted": "Skuad menerimanya dengan baik.",
+        "steady": "Skuad tidak terpengaruh.",
+        "soured": "Skuad menerimanya dengan buruk."
+      }
+    },
+    "results": {
+      "mood": {
+        "lifted": "Skuad merasa terangkat.",
+        "steady": "Skuad sebagian besar tidak terpengaruh.",
+        "soured": "Skuad menerimanya dengan buruk."
+      },
+      "summary": "{{positive}} bereaksi baik, {{neutral}} tidak terpengaruh, {{negative}} bereaksi buruk.",
+      "alreadyHeld": "Ini sudah pernah dilakukan, jadi tidak ada yang berubah.",
+      "skipped": "Kali ini kamu memilih untuk tidak berbicara. Tidak ada yang terpengaruh.",
+      "band": {
+        "positive": "Bereaksi baik",
+        "neutral": "Tidak terpengaruh",
+        "negative": "Bereaksi buruk"
+      }
+    },
+    "topic": {
+      "teamMeeting": {
+        "poorRun": "Hasilnya buruk: {{losses}} kekalahan dalam {{played}} pertandingan terakhir.",
+        "goodRun": "Hasilnya bagus: {{wins}} kemenangan dalam {{played}} pertandingan terakhir.",
+        "heavyDefeat": "Kekalahan telak dari {{opponent}} masih segar.",
+        "importantMatch": "Pertandingan penting melawan {{opponent}} akan datang.",
+        "unrest": "Beberapa pemain punya kekhawatiran yang mereka rasa belum didengar.",
+        "ambition": "Klub berada di peringkat {{position}} dari {{clubs}} di liga.",
+        "survival": "Klub berada di peringkat {{position}} dari {{clubs}}, dekat dasar klasemen.",
+        "focus": "Tanpa momen khusus: kesempatan menetapkan standar untuk minggu-minggu ke depan."
+      },
+      "preMatchTalk": {
+        "favourite": "Di atas kertas {{opponent}} adalah tim yang lebih lemah.",
+        "underdog": "Di atas kertas {{opponent}} adalah tim yang lebih kuat.",
+        "even": "{{opponent}} dan timmu sangat seimbang."
+      },
+      "halfTimeTalk": {
+        "behind": "Saat turun minum kalian tertinggal {{goalsFor}}-{{goalsAgainst}} dari {{opponent}}.",
+        "level": "Saat turun minum skornya {{goalsFor}}-{{goalsAgainst}} melawan {{opponent}}.",
+        "ahead": "Saat turun minum kalian unggul {{goalsFor}}-{{goalsAgainst}} atas {{opponent}}."
+      },
+      "postMatchTalk": {
+        "winExpected": "Menang {{userScore}}-{{oppScore}} atas {{oppName}}, seperti yang diharapkan.",
+        "winSurprising": "Menang {{userScore}}-{{oppScore}} atas {{oppName}}, tim yang lebih kuat.",
+        "drawDisappointing": "Imbang {{userScore}}-{{oppScore}} dengan {{oppName}}, tim yang seharusnya kalian kalahkan.",
+        "drawFair": "Imbang {{userScore}}-{{oppScore}} dengan {{oppName}}, hasil yang adil.",
+        "lossExpected": "Kalah {{userScore}}-{{oppScore}} dari {{oppName}}.",
+        "lossBad": "Kalah {{userScore}}-{{oppScore}} dari {{oppName}}, di bawah harapan."
+      }
+    },
+    "option": {
+      "teamMeeting": {
+        "poorRun": {
+          "believe": "Kita punya kualitas untuk membalikkan ini. Tetaplah bersama dan fokus pada pertandingan berikutnya.",
+          "demand": "Penampilan kita belakangan ini tidak cukup baik. Saya mengharapkan tanggapan dari semua orang.",
+          "calm": "Lupakan hasil terakhir. Kita bekerja dengan tenang dan membaik satu pertandingan demi satu."
+        },
+        "goodRun": {
+          "praise": "Kalian pantas mendapatkan hasil ini. Banggalah dengan cara kalian bekerja.",
+          "stayHungry": "Bagus, tapi belum ada yang dimenangkan. Pertahankan standar persis di tempatnya.",
+          "warn": "Jangan merasa nyaman. Saya akan menunjuk siapa pun yang menurunkan levelnya."
+        },
+        "heavyDefeat": {
+          "accountable": "Itu tidak dapat diterima. Setiap orang melihat bagiannya sendiri dan bertanggung jawab.",
+          "reset": "Ini hanya satu hasil. Hari ini kita atur ulang dan mulai lagi bersama.",
+          "blame": "Saya tidak senang dengan sebagian dari kalian. Penampilan itu memalukan."
+        },
+        "importantMatch": {
+          "focus": "Bersiaplah seperti biasa. Percayai kerja yang sudah kita lakukan dan buat sederhana.",
+          "fire": "Untuk pertandingan seperti inilah kalian bermain. Tunjukkan siapa kalian.",
+          "pressure": "Semua orang menonton pertandingan ini. Saya harap kalian menunjukkan hasil."
+        },
+        "unrest": {
+          "listen": "Saya tahu sebagian dari kalian punya kekhawatiran. Pintu saya terbuka dan saya akan mendengarkan.",
+          "unity": "Kita menang dan kalah bersama. Apa pun yang kalian pikirkan, kita selesaikan sebagai kelompok.",
+          "demandUnity": "Saya tidak mau ada keluhan di ruang ganti ini. Tinggalkan di luar pintu."
+        },
+        "ambition": {
+          "dream": "Kita berada di posisi yang kuat. Mari bidik tinggi dan nikmati pengejarannya.",
+          "steady": "Klasemen belum berarti apa-apa. Terus lakukan hal-hal sederhana dengan baik.",
+          "expect": "Kita ada di atas dan saya berharap kita tetap di sana. Tanpa alasan."
+        },
+        "survival": {
+          "fight": "Kita lebih baik dari posisi kita. Berjuanglah untuk setiap bola dan kita akan naik.",
+          "together": "Tetap tenang dan tetap bersama. Kita jalani satu pertandingan demi satu.",
+          "demandSurvival": "Berada di bawah sini tidak dapat diterima. Saya mengharapkan kalian semua memperbaikinya, sekarang."
+        },
+        "focus": {
+          "encourage": "Saya puas dengan kerja kalian. Teruskan dan saling dorong.",
+          "standards": "Standar kita tidak bisa ditawar. Setiap sesi, setiap hari.",
+          "steadyHands": "Tidak ada yang perlu diubah. Tetap tenang, tajam, dan bersama."
+        }
+      },
+      "preMatchTalk": {
+        "favourite": {
+          "earnIt": "Kita unggulan, tapi harus membuktikannya. Hormati mereka dan bermainlah dengan benar.",
+          "trust": "Mainkan permainan kalian sendiri dan percayai satu sama lain.",
+          "expectWin": "Kita harus menang. Kurang dari itu adalah kegagalan."
+        },
+        "underdog": {
+          "noPressure": "Tidak ada tekanan pada kita. Keluarlah dan nikmati.",
+          "believe": "Di hari terbaik kita bisa mengalahkan siapa pun. Percayalah dan lakukan.",
+          "mustWin": "Kita harus menang, apa pun caranya."
+        },
+        "even": {
+          "ownGame": "Mainkan permainan kalian sendiri dan percayai satu sama lain.",
+          "intensity": "Ini akan ditentukan oleh intensitas. Jadilah yang pertama di setiap bola.",
+          "takeRisks": "Berani dan ambil risiko. Serang mereka sejak peluit pertama."
+        }
+      },
+      "halfTimeTalk": {
+        "behind": {
+          "patient": "Tetap sabar. Peluang akan datang jika kita menjaga bentuk.",
+          "demandMore": "Kita butuh lebih banyak intensitas dan keputusan yang lebih baik di sepertiga akhir.",
+          "blame": "Itu buruk sekali. Saya mengharapkan jauh lebih banyak dari kalian di babak kedua."
+        },
+        "level": {
+          "intensity": "Kita butuh lebih banyak intensitas. Menangkan duel dan gerakkan bola lebih cepat.",
+          "patientChances": "Tetap sabar; peluang akan datang. Teruskan apa yang kita lakukan.",
+          "sharper": "Kita kurang tajam. Keputusan yang lebih baik di sepertiga akhir."
+        },
+        "ahead": {
+          "keepGoing": "Babak pertama yang bagus, tapi teruskan. Jangan beri mereka jalan kembali.",
+          "concentrate": "Tetap fokus dan tenang. Jaga bolanya.",
+          "enjoy": "Bagus sekali. Nikmati babak kedua, kerja keras sudah selesai."
+        }
+      },
+      "postMatchTalk": {
+        "winExpected": {
+          "praise": "Bermain bagus, semuanya. Persis seperti itulah cara kita ingin bermain.",
+          "stayHumble": "Hasil bagus, tapi tetap rendah hati. Pertandingan berikutnya yang penting.",
+          "moreToCome": "Itu baik, tapi saya tahu kelompok ini punya lebih banyak."
+        },
+        "winSurprising": {
+          "proud": "Saya bangga pada setiap dari kalian. Hari ini kalianlah yang membuat perbedaan.",
+          "believe": "Kalian lihat apa yang bisa dilakukan saat percaya. Bawa itu ke setiap pertandingan.",
+          "keepFeet": "Hasil yang hebat. Nikmati, lalu tetap rendah hati."
+        },
+        "drawDisappointing": {
+          "sharper": "Kita seharusnya menang. Kita harus lebih tajam dan lebih kejam.",
+          "patience": "Satu poin bukan yang kita inginkan, tapi kita terus bekerja dan kemenangan akan datang.",
+          "disappointed": "Saya kecewa. Kita lebih baik dari itu."
+        },
+        "drawFair": {
+          "solid": "Satu poin yang kokoh. Teruslah membangun dan memperbaiki diri.",
+          "praise": "Usaha yang bagus. Kalian memberikan segalanya hari ini.",
+          "hungry": "Hasil yang adil, tapi lain kali saya ingin kalian lebih lapar."
+        },
+        "lossExpected": {
+          "heads": "Angkat kepala. Kita sudah memberikan segalanya dan kita coba lagi.",
+          "learn": "Kita belajar dari ini dan melangkah maju. Jangan panik.",
+          "blame": "Itu tidak cukup baik dari sebagian dari kalian."
+        },
+        "lossBad": {
+          "accountable": "Itu jauh di bawah yang kita harapkan. Semua bertanggung jawab.",
+          "reassure": "Itu terjadi. Kita tetap bersama dan merespons.",
+          "harsh": "Itu memalukan. Saya malu dengan apa yang saya lihat."
+        }
+      }
+    },
+    "question": {
+      "expectation": {
+        "favourite": "Tim Anda diharapkan menang di pertandingan ini. Bagaimana Anda menghadapi tekanan itu?",
+        "underdog": "Sedikit yang memberi peluang pada tim Anda. Bagaimana Anda melihat pertandingan ini?",
+        "even": "Ini tampak seperti pertandingan ketat. Apa yang akan menentukan?"
+      },
+      "opponent": "Bagaimana pendapat Anda tentang lawan hari ini?",
+      "confidence": {
+        "poor": "Hasil belakangan ini sulit. Apakah kepercayaan diri masih ada?",
+        "good": "Anda sedang dalam performa bagus. Bagaimana menjaganya?",
+        "mixed": "Seberapa yakin Anda pada skuad saat ini?"
+      }
+    },
+    "answer": {
+      "expectation": {
+        "respect": "Kami menghormati lawan. Tidak ada yang dimenangkan sebelum peluit kickoff.",
+        "quality": "Kami punya kualitas untuk menang, dan saya berharap kami menunjukkannya.",
+        "performance": "Saya ingin pemain fokus pada penampilan, bukan hasil."
+      },
+      "opponent": {
+        "credit": "Mereka tim bagus dengan pemain bagus. Kami harus tampil terbaik.",
+        "dismiss": "Saya tidak khawatir pada mereka. Merekalah yang harus khawatir pada kami.",
+        "ownFocus": "Saya tidak memikirkan mereka. Kami fokus pada permainan kami sendiri."
+      },
+      "confidence": {
+        "positive": "Kepercayaan diri tinggi. Para pemain pantas mendapatkannya.",
+        "cautious": "Kami tetap realistis. Kepercayaan diri datang dari kerja, pertandingan demi pertandingan.",
+        "demanding": "Saya ingin lebih dari mereka. Kepercayaan diri harus diraih setiap hari."
+      }
+    }
   }
 }
