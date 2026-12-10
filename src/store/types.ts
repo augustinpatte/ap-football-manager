@@ -1260,6 +1260,8 @@ export interface GameStateData {
    * the manager's answer (the dashboard only counts them); the staff screen reads the rest through
    * its own command.
    */
+  /** What the manager has said to his players and the press; backend bookkeeping. */
+  interactions?: { records: unknown[] };
   delegation?: {
     protected_players?: string[];
     proposals?: { id: string }[];

@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "manque urgent",
       "depth": "profondeur insuffisante",
-      "quality": "renforcement"
+      "quality": "renforcement",
+      "upgrade": "meilleur joueur"
     },
     "talks": "Négociations en cours",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Dernière recherche ({{date}}) : {{weighed}} étudiés ; {{overpriced}} trop chers, {{unaffordable}} hors budget, {{unwilling}} refusent de venir, {{notPossible}} impossibles.",
     "blockers": "Pourquoi personne d'autre n'est approché",
     "showDetails": "Voir le détail",
-    "hideDetails": "Masquer le détail"
+    "hideDetails": "Masquer le détail",
+    "policy": "Achats : {{buying}} · Ventes : {{selling}}",
+    "approvals": "{{count}} signatures ou enregistrements et {{offers}} offres attendent votre réponse.",
+    "lastSearchUpgrades": "Recherche de meilleurs joueurs : {{noBetter}} n'amélioreraient pas nettement l'équipe, {{notWorth}} ne valent pas leur prix.",
+    "phase": {
+      "notDelegated": "L'adjoint ne recrute pas pour vous.",
+      "awaitingApproval": "Un accord attend votre réponse.",
+      "negotiating": "Négociation avec un joueur ou son club.",
+      "registration": "Un accord est conclu et attend l'enregistrement du joueur.",
+      "windowClosed": "En attente de l'ouverture du marché des transferts.",
+      "waitingForPlace": "Une signature est souhaitée, mais la liste senior n'a pas encore de place pour lui.",
+      "healthy": "L'effectif n'a besoin de rien : aucun changement n'est prévu.",
+      "noBetterPlayer": "Recherche d'un meilleur joueur : aucun joueur connu n'améliorerait nettement l'équipe.",
+      "noSuitableCandidate": "Recherche effectuée : les joueurs utiles sont hors de portée en prix, salaire ou accord.",
+      "searching": "Recherche de joueurs."
+    }
   },
   "interaction": {
     "title": {

@@ -15,6 +15,11 @@ vi.mock("react-i18next", () => ({
 }));
 
 const status = (overrides: Partial<RecruitmentStatus> = {}): RecruitmentStatus => ({
+  buying: "ambitious",
+  selling: "veryFirm",
+  phase: "waitingForPlace",
+  approvalsWaiting: 0,
+  offersWaiting: 0,
   delegated: true,
   asksFirst: false,
   preferredSize: 25,
@@ -34,6 +39,10 @@ const status = (overrides: Partial<RecruitmentStatus> = {}): RecruitmentStatus =
     unaffordable: 4,
     unwilling: 2,
     not_possible: 1,
+    not_worth_it: 0,
+    no_better_player: 0,
+    looked_for_upgrades: false,
+    upgrade_waits_for_place: false,
   },
   ...overrides,
 });
@@ -54,6 +63,56 @@ describe("RecruitmentStatusCard", () => {
     expect(screen.getByText("Target")).toBeInTheDocument();
     expect(screen.getByText(/^recruitment\.blocker\.noPlace/)).toBeInTheDocument();
     expect(screen.getByText(/recruitment\.lastSearch .* 12 5 4 2 1/)).toBeInTheDocument();
+  });
+
+  /**
+   * Given an ambitious buyer who searched for a better player and found nobody
+   * Then the card shows the policy in force, says the search found nobody better (which is not a
+   *      healthy squad), and counts the upgrades turned down.
+   */
+  it("tells an ambitious search that found nobody from a healthy squad", async () => {
+    vi.mocked(invoke).mockResolvedValue(
+      status({
+        phase: "noBetterPlayer",
+        blockers: [],
+        priorities: [{ group: "Forward", kind: "upgrade" }],
+        lastSearch: {
+          date: "2026-08-01",
+          weighed: 0,
+          overpriced: 0,
+          unaffordable: 0,
+          unwilling: 0,
+          not_possible: 0,
+          not_worth_it: 3,
+          no_better_player: 41,
+          looked_for_upgrades: true,
+          upgrade_waits_for_place: false,
+        },
+      }),
+    );
+    render(<RecruitmentStatusCard refreshKey={0} />);
+
+    expect(await screen.findByText("recruitment.phase.noBetterPlayer")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "recruitment.policy staff.delegation.policy.buyingStance.ambitious staff.delegation.policy.sellingStance.veryFirm",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("recruitment.lastSearchUpgrades 41 3")).toBeInTheDocument();
+  });
+
+  /**
+   * Given deals waiting for the manager's answer
+   * Then the card says how many, so a signing that waits on him is not mistaken for inactivity.
+   */
+  it("says how many signings and offers wait for the manager", async () => {
+    vi.mocked(invoke).mockResolvedValue(
+      status({ phase: "awaitingApproval", approvalsWaiting: 2, offersWaiting: 1 }),
+    );
+    render(<RecruitmentStatusCard refreshKey={0} />);
+
+    expect(await screen.findByText("recruitment.phase.awaitingApproval")).toBeInTheDocument();
+    expect(screen.getByText("recruitment.approvals 2 1")).toBeInTheDocument();
   });
 
   it("says the squad wants nothing when there is no priority", async () => {

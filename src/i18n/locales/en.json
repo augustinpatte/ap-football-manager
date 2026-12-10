@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "badly short",
       "depth": "under strength",
-      "quality": "upgrade"
+      "quality": "upgrade",
+      "upgrade": "better player"
     },
     "talks": "Negotiations in hand",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Last search ({{date}}): {{weighed}} weighed; {{overpriced}} priced too high, {{unaffordable}} not affordable, {{unwilling}} unwilling to come, {{notPossible}} not possible.",
     "blockers": "Why nobody new is being approached",
     "showDetails": "Show the details",
-    "hideDetails": "Hide the details"
+    "hideDetails": "Hide the details",
+    "policy": "Buying: {{buying}} · Selling: {{selling}}",
+    "approvals": "{{count}} signings or registrations and {{offers}} offers are waiting for your answer.",
+    "lastSearchUpgrades": "Looking for better players: {{noBetter}} would not clearly improve the side, {{notWorth}} are not worth the price.",
+    "phase": {
+      "notDelegated": "The assistant is not recruiting for you.",
+      "awaitingApproval": "A deal is waiting for your answer.",
+      "negotiating": "Negotiating with a player or his club.",
+      "registration": "A deal is agreed and waits for the player to be registered.",
+      "windowClosed": "Waiting for the transfer window to open.",
+      "waitingForPlace": "A signing is wanted, but the senior list has no place for him yet.",
+      "healthy": "The squad needs nothing: no change is planned.",
+      "noBetterPlayer": "Searched for a better player: nobody known would clearly improve the side.",
+      "noSuitableCandidate": "Searched: the players who would help are out of reach on price, wage or consent.",
+      "searching": "Looking for players."
+    }
   },
   "interaction": {
     "title": {

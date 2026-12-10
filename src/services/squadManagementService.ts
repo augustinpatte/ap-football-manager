@@ -49,9 +49,36 @@ export interface SearchSummary {
   unaffordable: number;
   unwilling: number;
   not_possible: number;
+  /** An upgrade whose gain does not repay its price. */
+  not_worth_it: number;
+  /** Players read and rejected because none would clearly improve the side. */
+  no_better_player: number;
+  looked_for_upgrades: boolean;
+  upgrade_waits_for_place: boolean;
 }
 
+export type BuyingStance = "economical" | "balanced" | "ambitious";
+export type SellingStance = "flexible" | "balanced" | "firm" | "veryFirm";
+
+/** What the recruitment duty is doing now; one of these is always true. */
+export type RecruitmentPhase =
+  | "notDelegated"
+  | "awaitingApproval"
+  | "negotiating"
+  | "registration"
+  | "windowClosed"
+  | "waitingForPlace"
+  | "healthy"
+  | "noBetterPlayer"
+  | "noSuitableCandidate"
+  | "searching";
+
 export interface RecruitmentStatus {
+  buying: BuyingStance;
+  selling: SellingStance;
+  phase: RecruitmentPhase;
+  approvalsWaiting: number;
+  offersWaiting: number;
   delegated: boolean;
   asksFirst: boolean;
   preferredSize: number;
@@ -60,7 +87,7 @@ export interface RecruitmentStatus {
   transferMoney: number;
   wageRoom: number;
   groups: { group: PositionGroup; have: number; want: number; urgent: boolean }[];
-  priorities: { group: PositionGroup; kind: "urgent" | "depth" | "quality" }[];
+  priorities: { group: PositionGroup; kind: "urgent" | "depth" | "quality" | "upgrade" }[];
   talks: { playerId: string; playerName: string; group: PositionGroup }[];
   blockers: RecruitmentBlocker[];
   windowOpensOn: string | null;

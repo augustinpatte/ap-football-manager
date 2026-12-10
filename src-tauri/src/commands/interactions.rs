@@ -9,7 +9,18 @@ use log::info;
 use ofm_core::state::StateManager;
 use tauri::State;
 
-use crate::application::interactions::{self, Offer, Request};
+use crate::application::interactions::{self, Offer, Outcome, Request};
+use ofm_core::game::Game;
+use serde::Serialize;
+
+/// What a committed occasion returns: what was recorded, whether this call changed anything, and
+/// the game as it now stands, so the screens behind the dialog show the result.
+#[derive(Serialize)]
+pub struct Committed {
+    outcome: Outcome,
+    changed: bool,
+    game: Game,
+}
 
 /// What the manager can say on an occasion, or why nothing: topics justified by the career's
 /// state, each with its authored options.
@@ -40,7 +51,7 @@ pub fn commit_interaction(
     fixture_id: Option<String>,
     choices: Vec<Choice>,
     skip: bool,
-) -> Result<serde_json::Value, String> {
+) -> Result<Committed, String> {
     info!("[cmd] commit_interaction: kind={kind:?} skip={skip} choices={}", choices.len());
     let request = Request {
         kind,
@@ -49,8 +60,11 @@ pub fn commit_interaction(
     };
     let (outcome, changed) = interactions::commit(&state, &request, &choices, skip)?;
     let game = state
-        .get_game(|game| serde_json::to_value(game))
-        .ok_or("be.error.noActiveGameSession")?
-        .map_err(|_| "be.error.serialization".to_string())?;
-    Ok(serde_json::json!({ "outcome": outcome, "changed": changed, "game": game }))
+        .get_game(Game::clone)
+        .ok_or("be.error.noActiveGameSession")?;
+    Ok(Committed {
+        outcome,
+        changed,
+        game,
+    })
 }

@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "ciddi eksik",
       "depth": "derinlik eksik",
-      "quality": "kalite artışı"
+      "quality": "kalite artışı",
+      "upgrade": "daha iyi oyuncu"
     },
     "talks": "Süren görüşmeler",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Son arama ({{date}}): {{weighed}} oyuncu incelendi; {{overpriced}} çok pahalı, {{unaffordable}} bütçe dışı, {{unwilling}} gelmek istemiyor, {{notPossible}} mümkün değil.",
     "blockers": "Neden yeni kimseyle görüşülmüyor",
     "showDetails": "Ayrıntıları göster",
-    "hideDetails": "Ayrıntıları gizle"
+    "hideDetails": "Ayrıntıları gizle",
+    "policy": "Alım: {{buying}} · Satış: {{selling}}",
+    "approvals": "{{count}} imza veya tescil ile {{offers}} teklif yanıtını bekliyor.",
+    "lastSearchUpgrades": "Daha iyi oyuncular aranıyor: {{noBetter}} takımı belirgin biçimde güçlendirmezdi, {{notWorth}} fiyatına değmez.",
+    "phase": {
+      "notDelegated": "Yardımcı senin için oyuncu aramıyor.",
+      "awaitingApproval": "Bir anlaşma yanıtını bekliyor.",
+      "negotiating": "Bir oyuncu veya kulübüyle görüşülüyor.",
+      "registration": "Bir anlaşma yapıldı ve oyuncunun tescilini bekliyor.",
+      "windowClosed": "Transfer döneminin açılması bekleniyor.",
+      "waitingForPlace": "Bir imza isteniyor, ama kıdemli listesinde henüz yeri yok.",
+      "healthy": "Kadronun ihtiyacı yok: hiçbir değişiklik planlanmıyor.",
+      "noBetterPlayer": "Daha iyi bir oyuncu arandı: bilinen kimse takımı belirgin biçimde güçlendirmezdi.",
+      "noSuitableCandidate": "Arandı: yardımcı olacak oyuncular fiyat, maaş veya rıza bakımından ulaşılamaz.",
+      "searching": "Oyuncu aranıyor."
+    }
   },
   "interaction": {
     "title": {

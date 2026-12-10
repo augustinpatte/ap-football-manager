@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "carenza urgente",
       "depth": "poca profondità",
-      "quality": "miglioramento"
+      "quality": "miglioramento",
+      "upgrade": "giocatore migliore"
     },
     "talks": "Trattative in corso",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Ultima ricerca ({{date}}): {{weighed}} valutati; {{overpriced}} troppo cari, {{unaffordable}} fuori portata, {{unwilling}} non vogliono venire, {{notPossible}} impossibili.",
     "blockers": "Perché non si avvicina nessun altro",
     "showDetails": "Mostra i dettagli",
-    "hideDetails": "Nascondi i dettagli"
+    "hideDetails": "Nascondi i dettagli",
+    "policy": "Acquisti: {{buying}} · Vendite: {{selling}}",
+    "approvals": "{{count}} ingaggi o registrazioni e {{offers}} offerte attendono la tua risposta.",
+    "lastSearchUpgrades": "Ricerca di giocatori migliori: {{noBetter}} non migliorerebbero nettamente la squadra, {{notWorth}} non valgono il prezzo.",
+    "phase": {
+      "notDelegated": "L'assistente non sta reclutando per te.",
+      "awaitingApproval": "Un accordo attende la tua risposta.",
+      "negotiating": "Trattativa con un giocatore o il suo club.",
+      "registration": "Un accordo è concluso e attende la registrazione del giocatore.",
+      "windowClosed": "In attesa dell'apertura della finestra di mercato.",
+      "waitingForPlace": "Si vuole un ingaggio, ma la lista dei senior non ha ancora un posto per lui.",
+      "healthy": "La rosa non ha bisogno di nulla: nessun cambiamento previsto.",
+      "noBetterPlayer": "Cercato un giocatore migliore: nessuno conosciuto migliorerebbe nettamente la squadra.",
+      "noSuitableCandidate": "Cercato: i giocatori utili sono fuori portata per prezzo, ingaggio o consenso.",
+      "searching": "Ricerca di giocatori."
+    }
   },
   "interaction": {
     "title": {

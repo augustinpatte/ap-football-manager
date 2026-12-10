@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "严重短缺",
       "depth": "厚度不足",
-      "quality": "质量提升"
+      "quality": "质量提升",
+      "upgrade": "更强的球员"
     },
     "talks": "进行中的谈判",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "最近一次搜索（{{date}}）：评估 {{weighed}} 人；要价过高 {{overpriced}}，无力负担 {{unaffordable}}，不愿加盟 {{unwilling}}，无法成交 {{notPossible}}。",
     "blockers": "暂不接触新球员的原因",
     "showDetails": "显示详情",
-    "hideDetails": "收起详情"
+    "hideDetails": "收起详情",
+    "policy": "买入：{{buying}} · 卖出：{{selling}}",
+    "approvals": "有 {{count}} 笔签约或注册和 {{offers}} 个报价等待你的答复。",
+    "lastSearchUpgrades": "正在寻找更强的球员：{{noBetter}} 人不会明显提升球队，{{notWorth}} 人不值这个价格。",
+    "phase": {
+      "notDelegated": "助理没有替你招募球员。",
+      "awaitingApproval": "有一笔交易等待你的答复。",
+      "negotiating": "正在与球员或其俱乐部谈判。",
+      "registration": "交易已达成，等待球员注册。",
+      "windowClosed": "等待转会窗口开启。",
+      "waitingForPlace": "需要一笔签约，但一线名单暂时没有空位。",
+      "healthy": "球队没有需求：暂无任何变动计划。",
+      "noBetterPlayer": "已寻找更强的球员：已知球员中没有人能明显提升球队。",
+      "noSuitableCandidate": "已搜索：能帮助球队的球员在价格、工资或意愿上都够不到。",
+      "searching": "正在寻找球员。"
+    }
   },
   "interaction": {
     "title": {

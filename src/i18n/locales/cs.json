@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "akutní nedostatek",
       "depth": "nedostatečná šířka",
-      "quality": "posílení"
+      "quality": "posílení",
+      "upgrade": "lepší hráč"
     },
     "talks": "Probíhající jednání",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Poslední hledání ({{date}}): posouzeno {{weighed}}; příliš drahých {{overpriced}}, nedostupných {{unaffordable}}, nechtějí přijít {{unwilling}}, nemožných {{notPossible}}.",
     "blockers": "Proč se nikdo nový neoslovuje",
     "showDetails": "Zobrazit podrobnosti",
-    "hideDetails": "Skrýt podrobnosti"
+    "hideDetails": "Skrýt podrobnosti",
+    "policy": "Nákupy: {{buying}} · Prodeje: {{selling}}",
+    "approvals": "{{count}} angažmá nebo registrací a {{offers}} nabídek čeká na vaši odpověď.",
+    "lastSearchUpgrades": "Hledání lepších hráčů: {{noBetter}} by tým jasně nezlepšilo, {{notWorth}} nestojí za cenu.",
+    "phase": {
+      "notDelegated": "Asistent za vás nenabírá hráče.",
+      "awaitingApproval": "Obchod čeká na vaši odpověď.",
+      "negotiating": "Jednání s hráčem nebo jeho klubem.",
+      "registration": "Obchod je dohodnutý a čeká na registraci hráče.",
+      "windowClosed": "Čekání na otevření přestupového okna.",
+      "waitingForPlace": "Angažmá je žádoucí, ale seznam seniorů pro něj zatím nemá místo.",
+      "healthy": "Kádr nic nepotřebuje: žádná změna není plánována.",
+      "noBetterPlayer": "Hledal se lepší hráč: nikdo známý by tým jasně nezlepšil.",
+      "noSuitableCandidate": "Hledáno: hráči, kteří by pomohli, jsou mimo dosah cenou, platem nebo souhlasem.",
+      "searching": "Hledání hráčů."
+    }
   },
   "interaction": {
     "title": {

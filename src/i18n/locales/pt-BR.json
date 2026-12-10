@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "carência urgente",
       "depth": "pouca profundidade",
-      "quality": "melhoria"
+      "quality": "melhoria",
+      "upgrade": "jogador melhor"
     },
     "talks": "Negociações em andamento",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Última busca ({{date}}): {{weighed}} avaliados; {{overpriced}} caros demais, {{unaffordable}} fora do orçamento, {{unwilling}} não querem vir, {{notPossible}} impossíveis.",
     "blockers": "Por que ninguém novo é procurado",
     "showDetails": "Ver detalhes",
-    "hideDetails": "Ocultar detalhes"
+    "hideDetails": "Ocultar detalhes",
+    "policy": "Compras: {{buying}} · Vendas: {{selling}}",
+    "approvals": "{{count}} contratações ou registros e {{offers}} ofertas aguardam a sua resposta.",
+    "lastSearchUpgrades": "Procurando jogadores melhores: {{noBetter}} não melhorariam claramente o time, {{notWorth}} não valem o preço.",
+    "phase": {
+      "notDelegated": "O auxiliar não está contratando por você.",
+      "awaitingApproval": "Um negócio aguarda a sua resposta.",
+      "negotiating": "Negociando com um jogador ou o clube dele.",
+      "registration": "Um negócio está fechado e aguarda o registro do jogador.",
+      "windowClosed": "Aguardando a abertura da janela de transferências.",
+      "waitingForPlace": "Uma contratação é desejada, mas a lista de profissionais ainda não tem vaga para ele.",
+      "healthy": "O elenco não precisa de nada: nenhuma mudança prevista.",
+      "noBetterPlayer": "Procurou-se um jogador melhor: ninguém conhecido melhoraria claramente o time.",
+      "noSuitableCandidate": "Procurou-se: os jogadores que ajudariam estão fora de alcance por preço, salário ou consentimento.",
+      "searching": "Procurando jogadores."
+    }
   },
   "interaction": {
     "title": {

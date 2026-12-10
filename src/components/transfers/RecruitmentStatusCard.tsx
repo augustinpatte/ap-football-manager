@@ -89,6 +89,23 @@ export default function RecruitmentStatusCard({
             {t(open ? "recruitment.hideDetails" : "recruitment.showDetails")}
           </Button>
         </div>
+        <p className="text-caption text-fg-muted">
+          {t("recruitment.policy", {
+            buying: t(`staff.delegation.policy.buyingStance.${status.buying}`),
+            selling: t(`staff.delegation.policy.sellingStance.${status.selling}`),
+          })}
+        </p>
+        <p role="status" className="text-body font-bold text-fg">
+          {t(`recruitment.phase.${status.phase}`)}
+        </p>
+        {status.approvalsWaiting > 0 || status.offersWaiting > 0 ? (
+          <p className="text-body text-fg">
+            {t("recruitment.approvals", {
+              count: status.approvalsWaiting,
+              offers: status.offersWaiting,
+            })}
+          </p>
+        ) : null}
         <div>
           <p className="text-body text-fg">
             {t("recruitment.progress", {
@@ -171,6 +188,14 @@ export default function RecruitmentStatusCard({
               ))}
             </ul>
           </section>
+        ) : null}
+        {search?.looked_for_upgrades ? (
+          <p className="text-caption text-fg-muted">
+            {t("recruitment.lastSearchUpgrades", {
+              noBetter: search.no_better_player,
+              notWorth: search.not_worth_it,
+            })}
+          </p>
         ) : null}
         {search ? (
           <p className="text-caption text-fg-muted">

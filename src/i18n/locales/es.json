@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "falta urgente",
       "depth": "falta de fondo de armario",
-      "quality": "mejora"
+      "quality": "mejora",
+      "upgrade": "mejor jugador"
     },
     "talks": "Negociaciones en curso",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Última búsqueda ({{date}}): {{weighed}} valorados; {{overpriced}} demasiado caros, {{unaffordable}} inasumibles, {{unwilling}} no quieren venir, {{notPossible}} imposibles.",
     "blockers": "Por qué no se aborda a nadie más",
     "showDetails": "Ver los detalles",
-    "hideDetails": "Ocultar los detalles"
+    "hideDetails": "Ocultar los detalles",
+    "policy": "Compras: {{buying}} · Ventas: {{selling}}",
+    "approvals": "{{count}} fichajes o inscripciones y {{offers}} ofertas esperan tu respuesta.",
+    "lastSearchUpgrades": "Buscando mejores jugadores: {{noBetter}} no mejorarían claramente el equipo, {{notWorth}} no valen su precio.",
+    "phase": {
+      "notDelegated": "El asistente no ficha por ti.",
+      "awaitingApproval": "Un trato espera tu respuesta.",
+      "negotiating": "Negociando con un jugador o su club.",
+      "registration": "Un trato está acordado y espera la inscripción del jugador.",
+      "windowClosed": "Esperando a que se abra el mercado de fichajes.",
+      "waitingForPlace": "Se quiere un fichaje, pero la lista de seniors aún no tiene plaza para él.",
+      "healthy": "La plantilla no necesita nada: no se prevé ningún cambio.",
+      "noBetterPlayer": "Se buscó un jugador mejor: nadie conocido mejoraría claramente al equipo.",
+      "noSuitableCandidate": "Se buscó: los jugadores que ayudarían están fuera de alcance por precio, sueldo o consentimiento.",
+      "searching": "Buscando jugadores."
+    }
   },
   "interaction": {
     "title": {

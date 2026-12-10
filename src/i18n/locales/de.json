@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "dringender Mangel",
       "depth": "zu dünn besetzt",
-      "quality": "Verstärkung"
+      "quality": "Verstärkung",
+      "upgrade": "besserer Spieler"
     },
     "talks": "Laufende Verhandlungen",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Letzte Suche ({{date}}): {{weighed}} geprüft; {{overpriced}} zu teuer, {{unaffordable}} nicht bezahlbar, {{unwilling}} wollen nicht kommen, {{notPossible}} nicht möglich.",
     "blockers": "Warum niemand Neues angesprochen wird",
     "showDetails": "Details anzeigen",
-    "hideDetails": "Details ausblenden"
+    "hideDetails": "Details ausblenden",
+    "policy": "Käufe: {{buying}} · Verkäufe: {{selling}}",
+    "approvals": "{{count}} Verpflichtungen oder Registrierungen und {{offers}} Angebote warten auf deine Antwort.",
+    "lastSearchUpgrades": "Suche nach besseren Spielern: {{noBetter}} würden die Mannschaft nicht klar verbessern, {{notWorth}} sind ihren Preis nicht wert.",
+    "phase": {
+      "notDelegated": "Der Assistent verpflichtet nicht für dich.",
+      "awaitingApproval": "Ein Geschäft wartet auf deine Antwort.",
+      "negotiating": "Verhandlung mit einem Spieler oder seinem Verein.",
+      "registration": "Ein Geschäft ist vereinbart und wartet auf die Registrierung des Spielers.",
+      "windowClosed": "Warten auf die Öffnung des Transferfensters.",
+      "waitingForPlace": "Eine Verpflichtung ist gewünscht, aber die Seniorenliste hat noch keinen Platz für ihn.",
+      "healthy": "Der Kader braucht nichts: keine Veränderung geplant.",
+      "noBetterPlayer": "Nach einem besseren Spieler gesucht: niemand Bekanntes würde die Mannschaft klar verbessern.",
+      "noSuitableCandidate": "Gesucht: Die Spieler, die helfen würden, sind bei Preis, Gehalt oder Zustimmung außer Reichweite.",
+      "searching": "Suche nach Spielern."
+    }
   },
   "interaction": {
     "title": {

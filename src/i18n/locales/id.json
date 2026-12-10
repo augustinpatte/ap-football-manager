@@ -6092,7 +6092,8 @@
     "kind": {
       "urgent": "sangat kekurangan",
       "depth": "kurang pelapis",
-      "quality": "peningkatan kualitas"
+      "quality": "peningkatan kualitas",
+      "upgrade": "pemain yang lebih baik"
     },
     "talks": "Negosiasi berjalan",
     "blocker": {
@@ -6106,7 +6107,22 @@
     "lastSearch": "Pencarian terakhir ({{date}}): {{weighed}} ditimbang; {{overpriced}} terlalu mahal, {{unaffordable}} tak terjangkau, {{unwilling}} enggan datang, {{notPossible}} tidak memungkinkan.",
     "blockers": "Mengapa tidak ada pemain baru didekati",
     "showDetails": "Tampilkan rincian",
-    "hideDetails": "Sembunyikan rincian"
+    "hideDetails": "Sembunyikan rincian",
+    "policy": "Pembelian: {{buying}} · Penjualan: {{selling}}",
+    "approvals": "{{count}} perekrutan atau pendaftaran dan {{offers}} tawaran menunggu jawabanmu.",
+    "lastSearchUpgrades": "Mencari pemain yang lebih baik: {{noBetter}} tidak akan jelas memperkuat tim, {{notWorth}} tidak sepadan dengan harganya.",
+    "phase": {
+      "notDelegated": "Asisten tidak merekrut untukmu.",
+      "awaitingApproval": "Sebuah kesepakatan menunggu jawabanmu.",
+      "negotiating": "Bernegosiasi dengan pemain atau klubnya.",
+      "registration": "Kesepakatan sudah tercapai dan menunggu pendaftaran pemain.",
+      "windowClosed": "Menunggu bursa transfer dibuka.",
+      "waitingForPlace": "Perekrutan diinginkan, tetapi daftar senior belum punya tempat untuknya.",
+      "healthy": "Skuad tidak butuh apa-apa: tidak ada perubahan yang direncanakan.",
+      "noBetterPlayer": "Mencari pemain yang lebih baik: tidak ada yang dikenal yang jelas memperkuat tim.",
+      "noSuitableCandidate": "Dicari: pemain yang akan membantu berada di luar jangkauan karena harga, gaji, atau persetujuan.",
+      "searching": "Mencari pemain."
+    }
   },
   "interaction": {
     "title": {
