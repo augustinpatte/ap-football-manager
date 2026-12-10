@@ -83,3 +83,14 @@ Checked with `git ls-files` and `git grep`; no values were printed.
 | Proprietary world data in the repository | none; the world is installed from the owner's own save at run time |
 
 Nothing was found, so no remediation or secret rotation is recommended. If a secret is ever found in history, the correct response is to rotate it first; purging published history is a separate, explicitly approved operation.
+
+## Development storage policy (10 December 2026)
+
+A mission's scratch directory had grown to 31 GB across twenty missions because every study kept its own Cargo target, install sandbox, simulated saves and copy of the world. These rules keep that from recurring. They apply to the developer's machine and change nothing in the game.
+
+- **One compatible Cargo target directory per toolchain and feature set**, reused across missions (`CARGO_TARGET_DIR=~/apfm-scratch/cargo-target`, debug builds with `CARGO_PROFILE_DEV_DEBUG=0` for studies). A second directory is justified only for a baseline built from another commit; it is deleted when the comparison is reported.
+- **After a mission is delivered**, delete its Cargo caches, install sandboxes, `.app` stages, copies of the world database, simulated career saves, replay files and study binaries. Everything in that list can be regenerated from the commit and the commands in the report.
+- **Keep** the reproducible seeds, the commands, compact summaries (text, CSV, small JSON), essential failure fixtures (small, and in the repository when they are tests), the validation report, the original source datasets and the owner's own saves, and the current installer plus one previous installer for rollback.
+- **Never commit** build caches, disk images, databases, saves or generated study output (`.gitignore` lists them); a tracked file over 1 MB needs a reason in the commit message.
+- **Check free space before** a full workspace build, a release build or a simulation campaign (`df -h`), and again during it; keep at least 15 GB free for the final gates and packaging.
+- The cleanup of 10 December 2026 removed about 28 GB of regenerable study output and old installers from the scratch directory and `~/apfm-migration/output/`; nothing in the repository, no validation report and neither retained installer was touched.

@@ -67,3 +67,14 @@ fm24-import/
 player_history*.db
 *.fm
 __pycache__/
+
+# Development artifacts that must never be committed: saves, disk images, alternative Cargo
+# target directories used by study builds (see docs/development/repository-maintenance.md).
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.dmg
+*.app/
+build-target*/
+target-*/
