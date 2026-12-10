@@ -23,18 +23,24 @@ fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64) -> Play
     player.market_value = value;
     player.stage_wage(8_000);
     player.condition = 90;
+    // Two-footed, so that no side of the pitch carries a positional penalty into the squad's needs.
+    player.footedness = domain::player::Footedness::Both;
     player
 }
 
 /// "team1" is a balanced elite squad of 25 whose first eleven is level at 76 (so nobody in it is
-/// "below the standard of the rest" and the squad has no need of its own), with a bench at 68.
+/// "below the standard of the rest" and the squad has no need of its own), with a bench as good.
 /// "team2" holds a 90-rated forward, one a reader of the market would call a genuine star, priced
 /// well inside what "team1" can pay, and some ordinary players.
 fn elite_club_with_a_star_for_sale() -> Game {
+    use Position::{
+        CenterBack, CentralMidfielder, Goalkeeper, LeftBack, LeftMidfielder, RightBack,
+        RightMidfielder, Striker,
+    };
     let mut g = game(Some(80), 40);
     g.players.clear();
-    let mut add = |team: &str, prefix: &str, position: Position, ovrs: &[u8], value: u64| {
-        for (i, ovr) in ovrs.iter().enumerate() {
+    let mut add = |team: &str, prefix: &str, squad: &[(Position, u8)], value: u64| {
+        for (i, (position, ovr)) in squad.iter().enumerate() {
             g.players.push(member(
                 &format!("{prefix}{i}"),
                 team,
@@ -44,39 +50,61 @@ fn elite_club_with_a_star_for_sale() -> Game {
             ));
         }
     };
-    add("team1", "k", Position::Goalkeeper, &[76, 68, 66], 8_000_000);
+    // The first eleven of a 4-4-2, each in his own place and level at 76, then a bench as good, so that nobody is missed when a starter is out.
     add(
         "team1",
-        "d",
-        Position::Defender,
-        &[76, 76, 76, 76, 68, 68, 68, 68],
+        "a",
+        &[
+            (Goalkeeper, 76),
+            (RightBack, 76),
+            (CenterBack, 76),
+            (CenterBack, 76),
+            (LeftBack, 76),
+            (RightMidfielder, 76),
+            (CentralMidfielder, 76),
+            (CentralMidfielder, 76),
+            (LeftMidfielder, 76),
+            (Striker, 76),
+            (Striker, 76),
+        ],
         8_000_000,
     );
     add(
         "team1",
-        "m",
-        Position::Midfielder,
-        &[76, 76, 76, 76, 68, 68, 68, 68],
-        8_000_000,
+        "b",
+        &[
+            (Goalkeeper, 70),
+            (Goalkeeper, 66),
+            (RightBack, 76),
+            (CenterBack, 76),
+            (CenterBack, 76),
+            (LeftBack, 76),
+            (RightMidfielder, 76),
+            (CentralMidfielder, 76),
+            (CentralMidfielder, 76),
+            (LeftMidfielder, 76),
+            (Striker, 76),
+            (Striker, 76),
+            (Striker, 76),
+            (Striker, 76),
+        ],
+        3_000_000,
     );
+    add("team2", "ok", &[(Goalkeeper, 60), (Goalkeeper, 58)], 400_000);
     add(
-        "team1",
-        "f",
-        Position::Forward,
-        &[76, 76, 68, 68, 68, 68],
-        8_000_000,
-    );
-    add("team2", "ok", Position::Goalkeeper, &[60, 58], 400_000);
-    add("team2", "od", Position::Defender, &[60; 6], 400_000);
-    add("team2", "om", Position::Midfielder, &[60; 6], 400_000);
-    add("team2", "of", Position::Forward, &[60; 3], 400_000);
-    g.players.push(member(
-        "star",
         "team2",
-        Position::Forward,
-        90,
-        9_000_000,
-    ));
+        "od",
+        &[(CenterBack, 60), (RightBack, 60), (LeftBack, 60), (CenterBack, 60)],
+        400_000,
+    );
+    add(
+        "team2",
+        "om",
+        &[(CentralMidfielder, 60), (RightMidfielder, 60), (LeftMidfielder, 60)],
+        400_000,
+    );
+    add("team2", "of", &[(Striker, 60), (Striker, 60), (Striker, 60)], 400_000);
+    g.players.push(member("star", "team2", Striker, 90, 9_000_000));
     g.season_context.transfer_window.status = TransferWindowStatus::Open;
     g.season_context.transfer_window.days_remaining = Some(30);
     for team in &mut g.teams {
@@ -87,8 +115,7 @@ fn elite_club_with_a_star_for_sale() -> Game {
     let xi: Vec<String> = g
         .players
         .iter()
-        .filter(|p| p.team_id.as_deref() == Some("team1") && p.ovr == 76)
-        .take(11)
+        .filter(|p| p.team_id.as_deref() == Some("team1") && p.id.starts_with('a'))
         .map(|p| p.id.clone())
         .collect();
     g.teams[0].starting_xi_ids = xi;
@@ -197,14 +224,15 @@ fn ambition_buys_nobody_when_no_one_is_clearly_better() {
 fn ambition_does_not_chase_a_marginal_upgrade() {
     let mut g = elite_club_with_a_star_for_sale();
     for p in g.players.iter_mut().filter(|p| p.id == "star") {
-        p.ovr = 77;
-        p.potential = 77;
+        p.ovr = 78;
+        p.potential = 78;
     }
     buying(&mut g, BuyingStance::Ambitious);
 
     weeks(&mut g, 8);
 
     assert!(!went_for(&g, "star"));
+
 }
 
 /// Given the star's price is beyond the money one signing may take
@@ -316,4 +344,215 @@ fn a_full_list_does_not_deadlock_ambition_with_a_very_firm_seller() {
         "{:?}",
         g.delegation.recruitment
     );
+}
+
+// --- What the manager is told (the recruitment status) -------------------------------------------
+
+use super::delegation_status::{RecruitmentPhase, recruitment_status};
+
+fn phase(g: &Game) -> RecruitmentPhase {
+    recruitment_status(g).expect("the manager has a club").phase
+}
+
+/// Given a squad that needs nothing and a balanced buyer
+/// Then the status says the squad is healthy, not that something is stuck.
+#[test]
+fn a_squad_without_a_need_reads_as_healthy_for_a_balanced_buyer() {
+    let mut g = elite_club_with_a_star_for_sale();
+    buying(&mut g, BuyingStance::Balanced);
+    weeks(&mut g, 2);
+
+    assert_eq!(phase(&g), RecruitmentPhase::Healthy);
+}
+
+/// Given an ambitious buyer and nobody who would make the side clearly better
+/// Then the status says the search found nobody better, which is not the same as a healthy squad.
+#[test]
+fn an_ambitious_search_that_finds_nobody_better_says_so() {
+    let mut g = elite_club_with_a_star_for_sale();
+    for p in g.players.iter_mut().filter(|p| p.id == "star") {
+        p.ovr = 76;
+        p.potential = 76;
+    }
+    buying(&mut g, BuyingStance::Ambitious);
+    weeks(&mut g, 2);
+
+    assert_eq!(phase(&g), RecruitmentPhase::NoBetterPlayer);
+    let last = g.delegation.recruitment.last_search.clone().expect("a search");
+    assert!(last.looked_for_upgrades && last.no_better_player > 0, "{last:?}");
+}
+
+/// Given a deal that waits for the manager's yes
+/// Then the status says it is waiting for him, and counts it.
+#[test]
+fn a_signing_that_waits_for_the_manager_reads_as_awaiting_approval() {
+    let mut g = elite_club_with_a_star_for_sale();
+    g.delegation.limits.max_transfer_fee = 0;
+    buying(&mut g, BuyingStance::Ambitious);
+    weeks(&mut g, 4);
+
+    let status = recruitment_status(&g).expect("a status");
+    assert_eq!(status.phase, RecruitmentPhase::AwaitingApproval);
+    assert_eq!(status.approvals_waiting, 1);
+}
+
+/// Given the stance the manager chose
+/// Then the status shows the policy actually in force, so what he sees is what the staff uses.
+#[test]
+fn the_status_shows_the_policy_in_force() {
+    let mut g = elite_club_with_a_star_for_sale();
+    buying(&mut g, BuyingStance::Ambitious);
+    g.delegation.negotiation.selling = SellingStance::Firm;
+
+    let status = recruitment_status(&g).expect("a status");
+    assert_eq!(status.buying, BuyingStance::Ambitious);
+    assert_eq!(status.selling, SellingStance::Firm);
+    assert!(status.priorities.iter().any(|p| p.kind == "upgrade"), "{:?}", status.priorities);
+}
+
+/// Given a shut window
+/// Then the status says it is waiting for the window, whatever the stance.
+#[test]
+fn a_shut_window_reads_as_window_closed_for_an_ambitious_buyer() {
+    let mut g = elite_club_with_a_star_for_sale();
+    g.season_context.transfer_window.status = TransferWindowStatus::Closed;
+    g.season_context.transfer_window.days_remaining = None;
+    buying(&mut g, BuyingStance::Ambitious);
+
+    assert_eq!(phase(&g), RecruitmentPhase::WindowClosed);
+}
+
+// --- The places an ambitious buyer may and may not take -----------------------------------------
+
+fn with_loanees(g: &mut Game, how_good: u8) {
+    for i in 0..5 {
+        let mut loanee = member(
+            &format!("loan{i}"),
+            "team2",
+            Position::CentralMidfielder,
+            how_good,
+            200_000,
+        );
+        loanee.squad_role = SquadRole::Senior;
+        loanee.active_loan = Some(
+            serde_json::from_value(serde_json::json!({
+                "parent_team_id": "team1",
+                "loan_team_id": "team2",
+                "start_date": "2026-07-01",
+                "end_date": "2027-06-30",
+                "wage_contribution_pct": 50,
+                "return_place_held": true
+            }))
+            .expect("a loan"),
+        );
+        g.players.push(loanee);
+    }
+}
+
+fn held_places(g: &Game) -> usize {
+    crate::senior_places::senior_places(g, "team1").held.len()
+}
+
+/// Given a full list whose held return places belong to players who would be first-team players
+/// When an ambitious assistant with Total authority visits
+/// Then no place is given up and the star is not signed: the squad is kept, and the status says
+/// the better player is waiting for a place, which is an honest answer and not a deadlock.
+#[test]
+fn no_place_is_given_up_when_every_held_place_is_a_player_the_club_needs() {
+    let mut g = elite_club_with_a_star_for_sale();
+    with_loanees(&mut g, 80);
+    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    buying(&mut g, BuyingStance::Ambitious);
+
+    weeks(&mut g, 14);
+
+    assert_eq!(held_places(&g), 5, "no return place was given up");
+    assert!(!went_for(&g, "star"));
+    let status = recruitment_status(&g).expect("a status");
+    assert_eq!(status.phase, RecruitmentPhase::WaitingForPlace, "{status:?}");
+}
+
+/// Given the manager took a return place back by hand
+/// When an ambitious assistant wants the room
+/// Then that place is left alone: a manager's decision is not overridden.
+#[test]
+fn a_place_the_manager_took_back_is_not_given_up_for_an_upgrade() {
+    let mut g = elite_club_with_a_star_for_sale();
+    with_loanees(&mut g, 50);
+    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    for i in 0..5 {
+        g.delegation.recruitment.shelve(
+            &format!("loan{i}"),
+            "2099-01-01",
+            domain::delegation::ShelveReason::ManagerDeclined,
+        );
+    }
+    buying(&mut g, BuyingStance::Ambitious);
+
+    weeks(&mut g, 14);
+
+    assert_eq!(held_places(&g), 5);
+    assert!(!went_for(&g, "star"));
+}
+
+/// Given an assistant who asks before giving up a return place
+/// When an ambitious upgrade needs the room
+/// Then the give-up is a proposal and nothing is released behind the manager's back.
+#[test]
+fn giving_up_a_place_for_an_upgrade_is_asked_when_the_manager_asks_first() {
+    let mut g = elite_club_with_a_star_for_sale();
+    with_loanees(&mut g, 50);
+    g.delegation.apply_mode(domain::delegation::DelegationMode::Approval);
+    g.delegation.limits = DelegationLimits {
+        max_transfer_fee: 100_000_000,
+        max_commitment: 200_000_000,
+        ..DelegationLimits::default()
+    };
+    buying(&mut g, BuyingStance::Ambitious);
+
+    weeks(&mut g, 6);
+
+    assert_eq!(held_places(&g), 5);
+    assert!(g
+        .delegation
+        .proposals
+        .iter()
+        .any(|p| matches!(p.action, ProposalAction::ReleaseReturnPlace { .. })));
+    assert_eq!(phase(&g), RecruitmentPhase::AwaitingApproval);
+}
+
+/// Given a full list and a place that can be given up
+/// When the assistant signs the star
+/// Then the club is never over thirty, in registration or in commitments, on any day.
+#[test]
+fn the_list_is_never_over_thirty_on_the_way_to_an_upgrade() {
+    let mut g = elite_club_with_a_star_for_sale();
+    with_loanees(&mut g, 50);
+    g.delegation.apply_mode(domain::delegation::DelegationMode::Full);
+    buying(&mut g, BuyingStance::Ambitious);
+    for _ in 0..20 {
+        weeks(&mut g, 1);
+        let places = crate::senior_places::senior_places(&g, "team1");
+        assert!(
+            places.registered + places.held.len() <= places.limit,
+            "{places:?}"
+        );
+    }
+}
+
+/// Given an upgrade looked for beyond the squad's needs, and one looked for at a weak place
+/// Then the first has to add twice what the second does: a marginal upgrade is churn.
+#[test]
+fn an_upgrade_beyond_needs_must_add_twice_the_ordinary_floor() {
+    use super::delegation_search::{AMBITION_MIN_GAIN, Want, gain_floor};
+    use super::delegation_stance::Urgency;
+    let want = |scan| Want {
+        group: 3,
+        role: "Forward".into(),
+        urgency: Urgency::Quality,
+        scan,
+    };
+    assert_eq!(gain_floor(&want(false)), crate::squad_intelligence::impact::MIN_GAIN);
+    assert_eq!(gain_floor(&want(true)), AMBITION_MIN_GAIN);
+    assert!(AMBITION_MIN_GAIN >= 2.0 * crate::squad_intelligence::impact::MIN_GAIN);
 }

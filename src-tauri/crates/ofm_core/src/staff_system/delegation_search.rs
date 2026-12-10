@@ -52,6 +52,9 @@ const WAGE_WEIGHT: f32 = 15.0;
 /// What a point of side strength is worth against a rating point when ranking bodies for a hole.
 const GAIN_WEIGHT: f32 = 10.0;
 
+/// What every "the senior list has no place" refusal starts with (full, or full of promises).
+const PLACE_REFUSAL_PREFIX: &str = "be.error.freeAgents.squadFull";
+
 /// The assistant: who he is and how good, which is how well he reads a squad and a player.
 #[derive(Clone, Copy)]
 pub(super) struct Eye<'a> {
@@ -293,6 +296,16 @@ struct Candidate<'a> {
     marginal: Marginal,
 }
 
+/// What a quality upgrade has to add before it is looked at: the ordinary floor for a weak place,
+/// twice that for an upgrade an ambitious buyer looks for beyond the squad's needs.
+pub(super) fn gain_floor(want: &Want) -> f32 {
+    if want.scan {
+        AMBITION_MIN_GAIN
+    } else {
+        MIN_GAIN
+    }
+}
+
 /// How the assistant reads a player's rating.
 pub(super) fn perceived(game: &Game, eye: Eye<'_>, player: &Player) -> (f32, f32) {
     let blur = blur_points(
@@ -343,8 +356,7 @@ fn shortlist<'a>(
                 0
             };
             let rank = if want.urgency == Urgency::Quality {
-                let floor = if want.scan { AMBITION_MIN_GAIN } else { MIN_GAIN };
-                if marginal.gain < floor {
+                if marginal.gain < gain_floor(want) {
                     tally.no_better_player += 1;
                     return None;
                 }
@@ -532,9 +544,16 @@ fn weigh(
         tally.unaffordable += 1;
         return None;
     }
-    if bid_is_possible(game, &player.id, opening_fee, &TransferTerms::default()).is_err() {
-        tally.not_possible += 1;
-        return None;
+    if let Err(refusal) = bid_is_possible(game, &player.id, opening_fee, &TransferTerms::default())
+    {
+        // A better player the senior list has no place for yet is still the right target: the
+        // caller makes room for him by a step the manager's rules allow, or says he is waiting.
+        // Every other refusal is the club's own and ends the chase.
+        let only_the_place = want.scan && refusal.starts_with(PLACE_REFUSAL_PREFIX);
+        if !only_the_place {
+            tally.not_possible += 1;
+            return None;
+        }
     }
     // An upgrade has to add more than the money is worth to the club at the price really asked; a
     // body for a hole is judged by the hole.
