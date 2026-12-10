@@ -2,7 +2,9 @@
 
 Written for the owner of this repository, who builds AP Football Manager on their own Mac and plays it from a local `.dmg`. There is **no public installer**: the app is ad-hoc signed, not notarised, and is not distributed.
 
-Nothing below deletes a career. **Quit the app before every file step.** Replace `<release>` with the directory the build was written to. For the current build it is `~/apfm-scratch/europe22-cleanup23/release` (see [release-acceptance.md](../validation/release-acceptance.md#artifacts) for its checksums).
+Nothing below deletes a career. **Quit the app before every file step.** Replace `<release>` with the directory the build was written to. For the current build it is `~/apfm-scratch/playtest24/release` (checksums in [delegated-recruitment-and-manager-interactions.md](../validation/delegated-recruitment-and-manager-interactions.md#8-package)); the previous build, your rollback, is in `~/apfm-scratch/europe22-cleanup23/release` (see [release-acceptance.md](../validation/release-acceptance.md#artifacts)).
+
+> **The build of 10 December 2026 (PLAYTEST24) adds one table to a career's save file** (`manager_interactions`, migration 76). Your existing careers open and gain it on their first load; a career **saved by this build does not open in an older one**. Back up first (below): the backup is your way back. Squad meetings, talks and press conferences apply to a career already under way; nothing needs a new career.
 
 ## 1. Back up (a new directory every time)
 

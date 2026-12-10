@@ -89,6 +89,8 @@ Five read-only reviewers ran on the diff since the baseline. All substantive fin
 
 ## Artifacts
 
+> **Newer build.** The package of 10 December 2026 (ambitious recruitment, squad meetings, talks and press conferences; migration v076) is recorded in [delegated-recruitment-and-manager-interactions.md](delegated-recruitment-and-manager-interactions.md#8-package). The build below is its rollback.
+
 Built from the source tree of `7e19a7e66859a009a9776e956ab82715dc73f5fe` (identical `src` and `src-tauri` to `a6a54591`, which was HEAD when it was built; the working tree held only documentation and a formatting fix to `scripts/check-doc-links.mjs`, neither in the bundle), engine `apfm-match-lab` `06d59fb17a69223f52f71f04fa9e4324321fc4a3` resolved from the pinned git revision (`Cargo.lock` identical to the baseline; no `.cargo/config.toml`, only the `.example`, so no local path override). Recipe as in [final-2d-acceptance.md §12](final-2d-acceptance.md), with its own target directory:
 
 ```bash

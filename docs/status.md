@@ -1,10 +1,14 @@
 # Project status
 
-*As of 8 December 2026.* AP Football Manager is a **local playtest candidate**. It is built and tested on the author's machine; it has not been validated by anyone else, is not notarised, and has no public installer.
+*As of 10 December 2026.* AP Football Manager is a **local playtest candidate**. It is built and tested on the author's machine; it has not been validated by anyone else, is not notarised, and has no public installer.
 
 ## What works (tested)
 
 The Rust workspace and the frontend suites pass at the tested commit ([release-acceptance.md](validation/release-acceptance.md) lists every gate with its result). Careers of ten seasons run through the real daily turn, save and reload with identical fingerprints, and keep every financial, registration and population invariant. The three European club competitions are drawn, scheduled and verified every season (see [continental-draw-reliability.md](validation/continental-draw-reliability.md)).
+
+## Recruitment and manager interactions (PLAYTEST24)
+
+An ambitious buyer now looks for a clearly better player even in a squad with no need, the recruitment status says which phase it is in and why, and the manager can hold a squad meeting (Squad screen), give pre-match, half-time and post-match talks and take pre- and post-match press conferences, all through one validated backend path. The old talk and press commands, which trusted the client and let a conference be held every day for a squad-wide morale gain, are gone. Words move morale only: **the match engines read no morale, so no talk changes a result**. Evidence, root causes and open items: [delegated-recruitment-and-manager-interactions.md](validation/delegated-recruitment-and-manager-interactions.md). **Native acceptance of all of it: NOT VERIFIED — owner playtest required.**
 
 ## What has not been done
 
