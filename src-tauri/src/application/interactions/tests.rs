@@ -1112,13 +1112,13 @@ mod agent_parity {
     #[test]
     fn an_agent_cannot_use_a_tone_the_occasion_does_not_offer() {
         let state = state_after_a_defeat();
-        let before = state.get_game(|g| morale(g)).unwrap();
+        let before = state.get_game(morale).unwrap();
         let result = talk_by_tone(&state, "praise");
         assert_eq!(
             result.err().as_deref(),
             Some("be.error.interaction.optionNotOffered")
         );
-        assert_eq!(state.get_game(|g| morale(g)).unwrap(), before);
+        assert_eq!(state.get_game(morale).unwrap(), before);
         assert!(state
             .get_game(|g| g.interactions.records.is_empty())
             .unwrap());
@@ -1131,10 +1131,10 @@ mod agent_parity {
     fn an_agent_talk_takes_effect_once() {
         let state = state_after_a_defeat();
         let first = talk_by_tone(&state, "motivational").expect("offered");
-        let after = state.get_game(|g| morale(g)).unwrap();
+        let after = state.get_game(morale).unwrap();
         let second = talk_by_tone(&state, "motivational").expect("idempotent");
         assert!(!first.already_held && second.already_held);
-        assert_eq!(state.get_game(|g| morale(g)).unwrap(), after);
+        assert_eq!(state.get_game(morale).unwrap(), after);
         assert_eq!(state.get_game(|g| g.interactions.records.len()).unwrap(), 1);
     }
 
