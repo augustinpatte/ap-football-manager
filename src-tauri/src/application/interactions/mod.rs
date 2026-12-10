@@ -137,29 +137,48 @@ fn refusal(reason: &Unavailable) -> String {
 /// The key an occasion would have, for a kind that is not decided by a plan (a meeting's key is
 /// the day's), so an occasion already used can be shown even when it can no longer be held.
 fn recorded<'a>(game: &'a Game, request: &Request) -> Option<&'a InteractionRecord> {
+    let club = game.manager.team_id.as_deref()?;
     let today = plan::today_of(game);
-    let key = match request.kind {
-        InteractionKind::TeamMeeting => format!("meeting:{today}"),
-        kind => format!(
-            "{}:{}:{}",
-            kind.tag(),
-            request.competition_id.as_deref()?,
-            request.fixture_id.as_deref()?
-        ),
-    };
-    game.interactions.find(&key)
+    match request.kind {
+        InteractionKind::TeamMeeting => game
+            .interactions
+            .find_for(&plan::meeting_key(club, &today), club)
+            // Held before meetings named a club: its day still stands for the club he is at.
+            .or_else(|| {
+                game.interactions
+                    .find_for(&plan::legacy_meeting_key(&today), club)
+            }),
+        kind => {
+            let key = format!(
+                "{}:{}:{}",
+                kind.tag(),
+                request.competition_id.as_deref()?,
+                request.fixture_id.as_deref()?
+            );
+            game.interactions.find_for(&key, club)
+        }
+    }
 }
 
 /// What the manager is offered for this occasion, or why nothing is.
+///
+/// The live match is read inside the game's lock (see [`commit`] for the order), so the offer and
+/// the manager's club are one consistent reading.
 pub fn offer(state: &StateManager, request: &Request) -> Result<Offer, String> {
-    let team_id = state
-        .get_game(|game| game.manager.team_id.clone())
-        .ok_or("be.error.noActiveGameSession")?
-        .ok_or("be.error.noTeamAssigned")?;
-    let live = live::read(state, &team_id);
     state
-        .get_game(|game| offer_in(game, live.as_ref(), request))
+        .get_game(|game| {
+            let live = read_live(state, game);
+            offer_in(game, live.as_ref(), request)
+        })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+}
+
+/// The live match from the side of the club this game's manager is at *now*. Called with the game's
+/// lock held: the lock order is game, then live match. Nothing that holds a match session takes
+/// the game's lock inside it (checked by `a_match_session_never_waits_for_the_game_lock` and by
+/// the scan recorded in the PLAYTEST24 follow-up report), so the order cannot deadlock.
+fn read_live(state: &StateManager, game: &Game) -> Option<live::LiveFacts> {
+    live::read(state, game.manager.team_id.as_deref()?)
 }
 
 fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> Offer {
@@ -167,7 +186,13 @@ fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> O
     // The occasion's own key where it can be planned (a half-time talk names no fixture in the
     // request, but the live match does), otherwise the key the request implies.
     let record = match &planned {
-        Ok(occasion) => game.interactions.find(&occasion.key),
+        Ok(occasion) => game
+            .interactions
+            .find_for(
+                &occasion.key,
+                game.manager.team_id.as_deref().unwrap_or_default(),
+            )
+            .or_else(|| recorded(game, request)),
         Err(_) => recorded(game, request),
     };
     let held = record.map(|record| outcome_of(record, true));
@@ -230,19 +255,38 @@ fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> O
 
 /// Holds the occasion, or declines it, in one step. The refusal is returned before anything has
 /// been changed.
+///
+/// What the live match is doing, and which club the manager manages, are read **inside** the same
+/// lock that applies the effect. Read before it, a half-time talk could be accepted a moment after
+/// play had resumed, and a talk could be heard by the club the manager had just left.
 pub fn commit(
     state: &StateManager,
     request: &Request,
     choices: &[Choice],
     skip: bool,
 ) -> Result<(Outcome, bool), String> {
-    let team_id = state
-        .get_game(|game| game.manager.team_id.clone())
-        .ok_or("be.error.noActiveGameSession")?
-        .ok_or("be.error.noTeamAssigned")?;
-    let live = live::read(state, &team_id);
+    commit_after(state, request, choices, skip, || {})
+}
+
+/// [`commit`] with a hook that runs after the request has been received and before the game is
+/// locked: where another thread (play resuming, a second submission) could get in. Tests use it to
+/// make that interleaving deterministic; nothing else passes one.
+fn commit_after(
+    state: &StateManager,
+    request: &Request,
+    choices: &[Choice],
+    skip: bool,
+    before_lock: impl FnOnce(),
+) -> Result<(Outcome, bool), String> {
+    before_lock();
     state
-        .update_game(|game| commit_in(game, live.as_ref(), request, choices, skip))
+        .update_game_when(
+            |game| {
+                let live = read_live(state, game);
+                commit_in(game, live.as_ref(), request, choices, skip)
+            },
+            |result| matches!(result, Ok((_, true))),
+        )
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())?
 }
 
@@ -264,7 +308,7 @@ pub(crate) fn commit_in(
         .team_id
         .clone()
         .ok_or("be.error.noTeamAssigned")?;
-    if let Some(record) = game.interactions.find(&occasion.key) {
+    if let Some(record) = game.interactions.find_for(&occasion.key, &team_id) {
         return Ok((outcome_of(record, true), false));
     }
     // Only an explicit decline closes an occasion: an empty answer is a mistake, not a decision.
@@ -274,6 +318,7 @@ pub(crate) fn commit_in(
     if skip {
         let record = InteractionRecord {
             key: occasion.key.clone(),
+            club_id: team_id.clone(),
             kind: occasion.kind,
             date: occasion.today.clone(),
             trigger: occasion.trigger.clone(),
@@ -296,7 +341,7 @@ pub(crate) fn commit_in(
         .ok()
         .and_then(|d| d.checked_sub_signed(Duration::days(STACKING_WINDOW_DAYS)))
         .map_or_else(String::new, |d| d.format("%Y-%m-%d").to_string());
-    let stack = reaction::stacking_percent(game.interactions.held_since(&since));
+    let stack = reaction::stacking_percent(game.interactions.held_since_for(&since, &team_id));
     let mut rng = game.rng_for(&format!("interaction/{}", occasion.key), &occasion.today);
 
     let (reactions, mood) = if occasion.kind.is_talk() {
@@ -309,6 +354,7 @@ pub(crate) fn commit_in(
     }
     let record = InteractionRecord {
         key: occasion.key.clone(),
+        club_id: team_id.clone(),
         kind: occasion.kind,
         date: occasion.today.clone(),
         trigger: occasion.trigger.clone(),

@@ -86,9 +86,15 @@ pub struct Choice {
 /// One occasion on which the manager spoke, or was asked to and chose not to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InteractionRecord {
-    /// The occasion's stable identity: `meeting:2026-10-31`, or
-    /// `preTalk:<competition>:<fixture>` for a match. One record per key, ever.
+    /// The occasion's stable identity: `meeting:<club>:2026-10-31`, or
+    /// `preTalk:<competition>:<fixture>` for a match. One record per key, ever. (A meeting held
+    /// before records named a club is `meeting:2026-10-31`; it still stands for its day.)
     pub key: String,
+    /// The club whose squad heard it. Empty on a record written before this was kept: its club is
+    /// not known, so it counts for whichever club the manager is at, as it always did, and no club
+    /// is invented for it.
+    #[serde(default)]
+    pub club_id: String,
     pub kind: InteractionKind,
     /// `YYYY-MM-DD`, the game's date when it was held.
     pub date: String,
@@ -116,13 +122,17 @@ pub struct InteractionLedger {
 }
 
 impl InteractionLedger {
-    pub fn find(&self, key: &str) -> Option<&InteractionRecord> {
-        self.records.iter().find(|record| record.key == key)
+    /// The record of an occasion, as the club `club_id` sees it: a record of another club's squad is
+    /// not this club's occasion, whatever its key.
+    pub fn find_for(&self, key: &str, club_id: &str) -> Option<&InteractionRecord> {
+        self.records
+            .iter()
+            .find(|record| record.key == key && record.is_of(club_id))
     }
 
     /// Adds a record unless the occasion was already used; whether it was added.
     pub fn record(&mut self, record: InteractionRecord) -> bool {
-        if self.find(&record.key).is_some() {
+        if self.records.iter().any(|held| held.key == record.key) {
             return false;
         }
         self.records.push(record);
@@ -133,21 +143,35 @@ impl InteractionLedger {
         true
     }
 
-    /// The latest record of this kind that was not a decline.
-    pub fn last_held(&self, kind: InteractionKind) -> Option<&InteractionRecord> {
+    /// The latest record of this kind, at this club, that was not a decline.
+    pub fn last_held_for(
+        &self,
+        kind: InteractionKind,
+        club_id: &str,
+    ) -> Option<&InteractionRecord> {
         self.records
             .iter()
             .rev()
-            .find(|record| record.kind == kind && !record.skipped)
+            .find(|record| record.kind == kind && !record.skipped && record.is_of(club_id))
     }
 
-    /// Interactions held (not declined) on or after `since` (`YYYY-MM-DD`): what the squad has
-    /// already been through lately.
-    pub fn held_since(&self, since: &str) -> usize {
+    /// Interactions held (not declined) at this club on or after `since` (`YYYY-MM-DD`): what its
+    /// squad has already been through lately.
+    pub fn held_since_for(&self, since: &str, club_id: &str) -> usize {
         self.records
             .iter()
-            .filter(|record| !record.skipped && record.date.as_str() >= since)
+            .filter(|record| {
+                !record.skipped && record.date.as_str() >= since && record.is_of(club_id)
+            })
             .count()
+    }
+}
+
+impl InteractionRecord {
+    /// Whether this was said to `club_id`'s squad. A record that names no club (written before the
+    /// club was kept) cannot be proved to belong to another, so it belongs to this one.
+    pub fn is_of(&self, club_id: &str) -> bool {
+        self.club_id.is_empty() || self.club_id == club_id
     }
 }
 
@@ -158,6 +182,7 @@ mod tests {
     fn record(key: &str, kind: InteractionKind, date: &str, skipped: bool) -> InteractionRecord {
         InteractionRecord {
             key: key.into(),
+            club_id: String::new(),
             kind,
             date: date.into(),
             trigger: String::new(),
@@ -183,7 +208,7 @@ mod tests {
         let mut second = record("a", InteractionKind::TeamMeeting, "2026-08-09", false);
         second.mood = 4;
         assert!(!ledger.record(second));
-        assert_eq!(ledger.find("a").map(|r| r.mood), Some(0));
+        assert_eq!(ledger.find_for("a", "").map(|r| r.mood), Some(0));
     }
 
     /// Given more records than the ledger keeps
@@ -200,8 +225,12 @@ mod tests {
             ));
         }
         assert_eq!(ledger.records.len(), LEDGER_LIMIT);
-        assert!(ledger.find("k0").is_none());
-        assert!(ledger.find(&format!("k{}", LEDGER_LIMIT + 19)).is_some());
+        assert!(ledger.find_for("k0", "").is_none());
+        assert!(
+            ledger
+                .find_for(&format!("k{}", LEDGER_LIMIT + 19), "")
+                .is_some()
+        );
     }
 
     /// Given a declined occasion
@@ -216,9 +245,13 @@ mod tests {
             "2026-08-02",
             true,
         ));
-        assert!(ledger.find("m").is_some());
-        assert!(ledger.last_held(InteractionKind::TeamMeeting).is_none());
-        assert_eq!(ledger.held_since("2026-08-01"), 0);
+        assert!(ledger.find_for("m", "").is_some());
+        assert!(
+            ledger
+                .last_held_for(InteractionKind::TeamMeeting, "")
+                .is_none()
+        );
+        assert_eq!(ledger.held_since_for("2026-08-01", ""), 0);
     }
 
     /// Given a ledger saved before the feature existed (an empty object)
@@ -227,5 +260,40 @@ mod tests {
     fn an_old_save_reads_as_an_empty_ledger() {
         let ledger: InteractionLedger = serde_json::from_str("{}").expect("loads");
         assert!(ledger.records.is_empty());
+    }
+
+    /// Given a record written before clubs were kept, and one written at another club
+    /// When the ledger is read for a club
+    /// Then the old record counts for that club, as it always did, and the other club's does not.
+    #[test]
+    fn a_record_counts_for_its_club_and_an_unnamed_one_for_any() {
+        let mut ledger = InteractionLedger::default();
+        ledger.record(record(
+            "old",
+            InteractionKind::TeamMeeting,
+            "2026-08-02",
+            false,
+        ));
+        let mut elsewhere = record("away", InteractionKind::TeamMeeting, "2026-08-03", false);
+        elsewhere.club_id = "other".into();
+        ledger.record(elsewhere);
+        assert!(ledger.find_for("old", "mine").is_some());
+        assert!(ledger.find_for("away", "mine").is_none());
+        assert_eq!(
+            ledger
+                .last_held_for(InteractionKind::TeamMeeting, "mine")
+                .map(|r| r.key.as_str()),
+            Some("old")
+        );
+        assert_eq!(ledger.held_since_for("2026-08-01", "mine"), 1);
+    }
+
+    /// Given a v076 record saved without a club
+    /// Then it loads with no club named, and none is made up.
+    #[test]
+    fn a_record_saved_before_clubs_were_kept_names_none() {
+        let json = r#"{"key":"meeting:2026-08-02","kind":"teamMeeting","date":"2026-08-02"}"#;
+        let loaded: InteractionRecord = serde_json::from_str(json).expect("loads");
+        assert!(loaded.club_id.is_empty());
     }
 }

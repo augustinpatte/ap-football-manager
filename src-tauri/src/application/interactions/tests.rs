@@ -335,6 +335,94 @@ fn meetings_wait_seven_days() {
     assert!(offer_in(&game, None, &request(InteractionKind::TeamMeeting)).available);
 }
 
+/// Given a meeting a v076 save recorded under the old, club-less key, today
+/// When the manager looks at the meeting, and asks for it again
+/// Then it is shown as held and applies nothing a second time: the upgrade did not reopen the day.
+#[test]
+fn a_meeting_recorded_before_clubs_were_kept_still_stands_for_its_day() {
+    let mut game = three_defeats();
+    game.interactions
+        .record(domain::interactions::InteractionRecord {
+            key: format!("meeting:{TODAY}"),
+            club_id: String::new(),
+            kind: InteractionKind::TeamMeeting,
+            date: TODAY.into(),
+            trigger: String::new(),
+            choices: pick("poorRun", "believe"),
+            skipped: false,
+            reactions: vec![],
+            mood: 1,
+        });
+    let before = morale(&game);
+
+    let offered = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(offered.held.is_some() && !offered.available);
+    let (second, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
+    assert!(!changed && second.already_held);
+    assert_eq!(morale(&game), before);
+    assert_eq!(game.interactions.records.len(), 1);
+}
+
+/// Given a meeting held with one club's squad, and the manager takes another club's job the same day
+/// When he asks for a meeting at his new club
+/// Then the old club's record neither stands for it ("already held", with the old squad's
+/// reactions) nor starts its cooldown, and the meeting reaches the new club's players only.
+#[test]
+fn a_meeting_at_the_previous_club_neither_blocks_nor_is_shown_at_the_new_one() {
+    let mut game = three_defeats();
+    commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .unwrap();
+    let old_club_morale = morale(&game);
+    game.manager.hire("team2".into());
+
+    let offered = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(
+        offered.held.is_none(),
+        "the new squad was shown the old club's record"
+    );
+    assert!(offered.available, "{:?}", offered.unavailable);
+
+    let topic = offered.topics.first().expect("a topic");
+    let choice = pick(&topic.id, &topic.options[0]);
+    let (outcome, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &choice,
+        false,
+    )
+    .unwrap();
+    assert!(changed && !outcome.already_held);
+    assert!(
+        outcome
+            .reactions
+            .iter()
+            .all(|r| !r.player_id.starts_with('p')),
+        "the old club's players heard the new club's meeting"
+    );
+    let old_squad_unchanged = morale(&game)
+        .into_iter()
+        .filter(|(id, _)| id.starts_with('p'))
+        .eq(old_club_morale
+            .into_iter()
+            .filter(|(id, _)| id.starts_with('p')));
+    assert!(old_squad_unchanged);
+    assert_eq!(game.interactions.records.len(), 2);
+}
+
 /// Given a meeting held, and then a heavy defeat the meeting was not about
 /// When the manager asks again the next day
 /// Then he may, about that defeat alone, once.
@@ -902,6 +990,7 @@ fn stacking_interactions_does_not_farm_morale() {
                     .records
                     .push(domain::interactions::InteractionRecord {
                         key: format!("earlier{i}"),
+                        club_id: String::new(),
                         kind: InteractionKind::TeamMeeting,
                         date: TODAY.into(),
                         trigger: String::new(),
@@ -1046,7 +1135,7 @@ fn declining_a_match_talk_closes_it_and_weighs_on_nobody() {
     .unwrap();
     assert!(again.skipped && again.already_held && !changed);
     assert_eq!(morale(&game), before);
-    assert_eq!(game.interactions.held_since("2025-06-01"), 0);
+    assert_eq!(game.interactions.held_since_for("2025-06-01", "team1"), 0);
     let offer = offer_in(&game, None, &pre_match_request());
     assert!(offer.held.is_some_and(|h| h.skipped) && !offer.available);
 }
@@ -1165,7 +1254,7 @@ mod live_reading {
     use ofm_core::state::StateManager;
 
     use super::*;
-    use crate::application::interactions::live;
+    use crate::application::interactions::{commit, commit_after, live, offer};
 
     fn squad(team: &str) -> Vec<Player> {
         let mut players = Vec::new();
@@ -1264,6 +1353,151 @@ mod live_reading {
     fn a_match_played_without_him_is_not_his_to_address() {
         let (_state, facts, _, _) = live_state(true, MatchMode::Instant);
         assert!(facts.spectator);
+    }
+
+    fn first_player_of_team1(state: &StateManager) -> (String, u8) {
+        state
+            .get_game(|g| {
+                let p = g
+                    .players
+                    .iter()
+                    .find(|p| p.id.starts_with("team1"))
+                    .unwrap();
+                (p.id.clone(), p.morale)
+            })
+            .unwrap()
+    }
+
+    fn first_choice(offered: &crate::application::interactions::Offer) -> Vec<Choice> {
+        let topic = offered.topics.first().expect("a topic is offered");
+        pick(&topic.id, &topic.options[0])
+    }
+
+    /// Given a half-time talk offered while the match is stopped at half time
+    /// When play resumes after the request arrives and before the talk is applied
+    /// Then the talk is refused and nothing is recorded or moved: what the dressing room could
+    /// hear is read in the same lock that applies the effect.
+    #[test]
+    fn a_half_time_talk_submitted_as_play_resumes_is_refused() {
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        assert!(offered.available, "premise: it is half time");
+        let choice = first_choice(&offered);
+        let before = first_player_of_team1(&state);
+
+        let result = commit_after(&state, &request, &choice, false, || {
+            state.with_live_match(|session| {
+                session.step();
+                assert_ne!(session.snapshot().phase, engine::MatchPhase::HalfTime);
+            });
+        });
+
+        assert!(result.is_err(), "accepted after play resumed: {result:?}");
+        assert_eq!(first_player_of_team1(&state), before);
+        assert!(state
+            .get_game(|g| g.interactions.records.is_empty())
+            .unwrap());
+    }
+
+    /// Given the same half-time talk with nothing interleaved
+    /// Then it is accepted (the refusal above is the race, not the talk).
+    #[test]
+    fn the_same_half_time_talk_is_accepted_when_nothing_interleaves() {
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        let choice = first_choice(&offered);
+        let (outcome, changed) =
+            commit_after(&state, &request, &choice, false, || {}).expect("accepted");
+        assert!(changed && !outcome.already_held);
+    }
+
+    /// Given a talk that is accepted, and the manager moves to another club before a second
+    /// request for the same half-time arrives
+    /// Then the second request is not answered with the first club's record.
+    #[test]
+    fn a_talk_request_after_a_club_change_is_judged_for_the_new_club() {
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        let choice = first_choice(&offered);
+        commit(&state, &request, &choice, false).expect("held at team1");
+
+        let result = commit_after(&state, &request, &choice, false, || {
+            state.update_game(|g| g.manager.hire("team2".into()));
+        });
+
+        // The live match is team1's: the new club's manager has no half-time to address.
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(state.get_game(|g| g.interactions.records.len()).unwrap(), 1);
+    }
+
+    /// Given several submissions of the same meeting at once
+    /// Then exactly one takes effect, every caller gets the same record, and morale moved once.
+    #[test]
+    fn simultaneous_duplicate_submissions_take_effect_once() {
+        let state = std::sync::Arc::new(StateManager::new());
+        let mut game = career(&[("2025-06-05", 0, 1), ("2025-06-08", 0, 2)]);
+        game.players = squad("team1");
+        state.set_game(game);
+        let request = request(InteractionKind::TeamMeeting);
+        let offered = offer(&state, &request).expect("offer");
+        let choice = first_choice(&offered);
+
+        let handles: Vec<_> = (0..8)
+            .map(|_| {
+                let state = std::sync::Arc::clone(&state);
+                let request = request.clone();
+                let choice = choice.clone();
+                std::thread::spawn(move || commit(&state, &request, &choice, false))
+            })
+            .collect();
+        let results: Vec<_> = handles
+            .into_iter()
+            .map(|h| h.join().expect("no thread panicked"))
+            .collect();
+
+        let applied = results
+            .iter()
+            .filter(|r| matches!(r, Ok((_, true))))
+            .count();
+        assert_eq!(applied, 1, "{results:?}");
+        assert!(results.iter().all(Result::is_ok));
+        assert_eq!(state.get_game(|g| g.interactions.records.len()).unwrap(), 1);
+        let reference = results
+            .iter()
+            .find_map(|r| r.as_ref().ok().filter(|(_, c)| *c).map(|(o, _)| o.mood))
+            .unwrap();
+        assert!(results
+            .iter()
+            .all(|r| r.as_ref().is_ok_and(|(o, _)| o.mood == reference)));
+    }
+
+    /// Given the match session's lock is held by another thread while a commit runs
+    /// Then the commit waits for it and completes once released: the order (game, then match) has
+    /// no cycle with a thread that holds the match first and never asks for the game.
+    #[test]
+    fn a_match_session_never_waits_for_the_game_lock() {
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let state = std::sync::Arc::new(state);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        let choice = first_choice(&offered);
+        let stepper = {
+            let state = std::sync::Arc::clone(&state);
+            std::thread::spawn(move || {
+                for _ in 0..200 {
+                    state.with_live_match(|s| {
+                        let _ = s.snapshot();
+                    });
+                    state.with_interactive_match(|_| ());
+                }
+            })
+        };
+        let result = commit(&state, &request, &choice, false);
+        stepper.join().expect("the other thread finished");
+        assert!(result.is_ok(), "{result:?}");
     }
 
     /// Given a session just selected, before kick-off

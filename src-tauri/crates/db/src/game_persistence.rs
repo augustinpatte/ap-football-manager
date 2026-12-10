@@ -1081,7 +1081,8 @@ mod tests {
         let db = GameDatabase::open_in_memory().unwrap();
         let mut game = sample_game_with_clock(2032, 18);
         game.interactions.record(InteractionRecord {
-            key: "meeting:2032-07-18".into(),
+            key: "meeting:club-9:2032-07-18".into(),
+            club_id: "club-9".into(),
             kind: InteractionKind::TeamMeeting,
             date: "2032-07-18".into(),
             trigger: "fx-3".into(),
@@ -1099,6 +1100,7 @@ mod tests {
         });
         game.interactions.record(InteractionRecord {
             key: "halfTalk:league1:fix9".into(),
+            club_id: String::new(),
             kind: InteractionKind::HalfTimeTalk,
             date: "2032-07-18".into(),
             trigger: String::new(),

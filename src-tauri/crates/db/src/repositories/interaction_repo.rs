@@ -50,7 +50,8 @@ mod tests {
         let db = GameDatabase::open_in_memory().expect("a database");
         let mut ledger = InteractionLedger::default();
         ledger.record(InteractionRecord {
-            key: "meeting:2026-10-31".into(),
+            key: "meeting:club-9:2026-10-31".into(),
+            club_id: "club-9".into(),
             kind: InteractionKind::TeamMeeting,
             date: "2026-10-31".into(),
             trigger: "fx-9".into(),
@@ -68,6 +69,7 @@ mod tests {
         });
         ledger.record(InteractionRecord {
             key: "preTalk:c1:f1".into(),
+            club_id: String::new(),
             kind: InteractionKind::PreMatchTalk,
             date: "2026-11-02".into(),
             trigger: String::new(),

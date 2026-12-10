@@ -159,7 +159,7 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
                 .any(|r| r.trigger == m.fixture_id)
     });
     let mut justified = justified_topics(game, team_id, &today, &played, defeat);
-    let trigger = cooldown_gate(game, &today, defeat, &mut justified)?;
+    let trigger = cooldown_gate(game, team_id, &today, defeat, &mut justified)?;
     let topics = justified
         .into_iter()
         .filter_map(|(id, params)| talk_topic(InteractionKind::TeamMeeting, id, params))
@@ -170,7 +170,7 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
             .collect(),
     );
     Ok(Occasion {
-        key: format!("meeting:{today}"),
+        key: meeting_key(team_id, &today),
         kind: InteractionKind::TeamMeeting,
         today,
         trigger,
@@ -182,6 +182,16 @@ fn meeting(game: &Game, live: Option<&LiveFacts>, team_id: &str) -> Result<Occas
         score: None,
         ratings: BTreeMap::new(),
     })
+}
+
+/// The identity of the meeting a club holds on a day: one a day for each club's squad.
+pub(super) fn meeting_key(club_id: &str, today: &str) -> String {
+    format!("meeting:{club_id}:{today}")
+}
+
+/// What a meeting's key was before records named a club. Read, never written.
+pub(super) fn legacy_meeting_key(today: &str) -> String {
+    format!("meeting:{today}")
 }
 
 type Justified = Vec<(&'static str, BTreeMap<String, String>)>;
@@ -255,11 +265,15 @@ fn justified_topics(
 /// about (empty when none), so the same defeat is not a reason twice.
 fn cooldown_gate(
     game: &Game,
+    team_id: &str,
     today: &str,
     defeat: Option<&context::Played>,
     justified: &mut Justified,
 ) -> Result<String, Unavailable> {
-    if let Some(last) = game.interactions.last_held(InteractionKind::TeamMeeting) {
+    if let Some(last) = game
+        .interactions
+        .last_held_for(InteractionKind::TeamMeeting, team_id)
+    {
         let since = days_between(&last.date, today).unwrap_or(i64::MAX);
         if since < MEETING_COOLDOWN_DAYS {
             let newer = defeat.filter(|m| m.date.as_str() > last.date.as_str());
