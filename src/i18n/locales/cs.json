@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "Porovnat",
       "colRating": "Hodnocení",
-      "colAbility": "Schopnost (rozpětí)",
+      "colAbility": "Schopnosti (odhad)",
       "colPotential": "Potenciál (odhad)",
       "colImpact": "Pro váš kádr",
       "colWage": "Plat",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "Zpráva od {{scout}} ze dne {{date}}.",
       "reportsCombined": "Spojeno zpráv: {{count}}.",
-      "estimateNote": "Skutečná hodnota leží uvnitř každého rozpětí, ne však nutně uprostřed.",
+      "estimateNote": "Každý rozsah je odhad: asi ve čtyřech případech z pěti je v něm skutečná hodnota, někdy ale není.",
       "strengths": "Silné stránky",
       "weaknesses": "Slabé stránky",
       "noneStoodOut": "Nic nevynikalo",
@@ -2506,10 +2506,12 @@
       "loading": "Načítání zpráv…",
       "noShortlist": "Na seznamu zatím nikdo není.",
       "reportsTitle": "Skautské zprávy",
-      "reportsHint": "Co zjistili vaši skauti. Rozpětí obsahuje skutečnou hodnotu; lepší skaut nebo druhá návštěva ho zúží.",
+      "reportsHint": "Co zjistili vaši skauti. Každý rozsah je odhad, který se může mýlit; lepší skaut nebo pohled jiného skauta ho obvykle zúží.",
       "noReports": "Zatím žádné zprávy. Pošlete skauta za hráčem a začněte.",
       "addShortlistFor": "Přidat hráče {{player}} na seznam",
-      "removeShortlistFor": "Odebrat hráče {{player}} ze seznamu"
+      "removeShortlistFor": "Odebrat hráče {{player}} ze seznamu",
+      "readingsDisagree": "Vaši skauti ho hodnotí odlišně víc, než vysvětlují jejich chyby, proto je rozsah širší.",
+      "legacyReport": "Starší zpráva: její rozsah vznikl dřívějším pravidlem, které vždy obsahovalo skutečnou hodnotu, takže může být užší než nový odhad. Pošlete skauta znovu pro aktuální."
     },
     "risk": {
       "contractExpiring": "Smlouva končí do roka",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Odebrat hráče {{player}} ze seznamu hostování",
     "releaseFor": "Propustit hráče {{player}}",
     "coaching": "Trénink mládeže",
-    "coachingSummary": "Hodnocení {{rating}}: stropy se čtou s přesností zhruba {{width}} bodů ({{confidence}}).",
+    "coachingSummary": "Hodnocení {{rating}}: odhad stropu je široký asi {{width}} bodů ({{confidence}}) a stále se může mýlit.",
     "coachingNoStaff": "Žádný trenér mládeže ani vedoucí mládeže: stropy se čtou jen s přesností {{width}} bodů. Trenér mládeže také zrychluje vaši akademii.",
     "coachingBonus": "Vaši trenéři mládeže zrychlují vývoj v akademii o {{percent}} %.",
     "decisions": "Rozhodnutí",
@@ -6145,11 +6147,11 @@
       "high": "Vysoká jistota"
     },
     "hint": {
-      "estimate": "Odhad skauta: jeho skutečné hodnocení leží uvnitř tohoto rozpětí.",
+      "estimate": "Odhad skauta: jeho skutečné hodnocení je pravděpodobně v tomto rozsahu, ale může být mimo něj.",
       "estimateStale": "Odhad skauta z doby před touto sezónou: od té doby se mohl změnit. Pošlete skauta znovu pro čerstvý dojem.",
       "standing": "Jeho veřejná úroveň. Přesné hodnocení není známo, dokud ho někdo neskautuje.",
       "potentialStanding": "Veřejná úroveň jeho potenciálu. Přesný potenciál není znám, dokud nepřestoupí do vašeho klubu.",
-      "potentialEstimate": "Odhad vašeho týmu pro mládež: jeho strop leží v tomto rozpětí a strop není příslib."
+      "potentialEstimate": "Odhad vašeho mládežnického štábu: jeho strop je pravděpodobně v tomto rozsahu, ale může být mimo, a strop není příslib."
     },
     "a11y": {
       "exact": "Celkové hodnocení {{value}}",

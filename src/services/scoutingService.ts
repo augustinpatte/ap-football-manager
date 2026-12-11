@@ -69,6 +69,10 @@ export interface ScoutReportView {
   /** Attribute names, as in `common.attributes.*`. */
   strengths: string[];
   weaknesses: string[];
+  /** Scouts who read him this season differ by more than their own errors explain. */
+  readings_disagree?: boolean;
+  /** A report from before estimates could miss: its range always held the true rating. */
+  legacy?: boolean;
 }
 
 /** A player as the manager's club knows him: public facts, plus the club's own report if any. */

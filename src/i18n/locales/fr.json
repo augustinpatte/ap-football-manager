@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "Comparer",
       "colRating": "Note",
-      "colAbility": "Niveau (fourchette)",
+      "colAbility": "Niveau (estimation)",
       "colPotential": "Potentiel (est.)",
       "colImpact": "Pour votre effectif",
       "colWage": "Salaire",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "Rapport de {{scout}} le {{date}}.",
       "reportsCombined": "{{count}} rapports combinés.",
-      "estimateNote": "La vraie valeur se situe dans chaque fourchette, mais pas forcément au milieu.",
+      "estimateNote": "Chaque fourchette est une estimation : dans environ quatre cas sur cinq la vraie valeur s'y trouve, parfois non.",
       "strengths": "Points forts",
       "weaknesses": "Points faibles",
       "noneStoodOut": "Rien de marquant",
@@ -2506,10 +2506,12 @@
       "loading": "Chargement des rapports…",
       "noShortlist": "Personne dans votre liste pour l'instant.",
       "reportsTitle": "Rapports de recrutement",
-      "reportsHint": "Ce que vos recruteurs ont trouvé. Les fourchettes contiennent la vraie note ; un meilleur recruteur, ou une seconde visite, la resserre.",
+      "reportsHint": "Ce qu'ont trouvé vos recruteurs. Chaque fourchette est une estimation qui peut être fausse ; un meilleur recruteur, ou le regard d'un autre, la resserre en général.",
       "noReports": "Aucun rapport pour l'instant. Envoyez un recruteur voir un joueur pour commencer.",
       "addShortlistFor": "Ajouter {{player}} à votre liste",
-      "removeShortlistFor": "Retirer {{player}} de votre liste"
+      "removeShortlistFor": "Retirer {{player}} de votre liste",
+      "readingsDisagree": "Vos recruteurs le jugent différemment, plus que leurs propres erreurs ne l'expliquent ; la fourchette est donc plus large.",
+      "legacyReport": "Un ancien rapport : sa fourchette suivait une règle antérieure qui contenait toujours la vraie valeur ; elle peut donc être plus étroite qu'une estimation neuve. Renvoyez un recruteur pour en avoir une à jour."
     },
     "risk": {
       "contractExpiring": "Contrat à moins d'un an de son terme",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Retirer {{player}} de la liste de prêts",
     "releaseFor": "Libérer {{player}}",
     "coaching": "Encadrement des jeunes",
-    "coachingSummary": "Note {{rating}} : les plafonds sont lus à environ {{width}} points près ({{confidence}}).",
+    "coachingSummary": "Noté {{rating}} : une estimation du plafond couvre environ {{width}} points ({{confidence}}) et peut encore être fausse.",
     "coachingNoStaff": "Ni entraîneur des jeunes ni responsable de la formation : les plafonds ne sont lus qu'à {{width}} points près. Un entraîneur des jeunes accélère aussi votre académie.",
     "coachingBonus": "Vos entraîneurs des jeunes accélèrent la progression de l'académie de {{percent}} %.",
     "decisions": "Décisions",
@@ -6145,11 +6147,11 @@
       "high": "Confiance élevée"
     },
     "hint": {
-      "estimate": "Estimation d'un recruteur : sa vraie note se situe dans cette fourchette.",
+      "estimate": "Estimation d'un recruteur : sa vraie note est probablement dans cette fourchette, mais peut en sortir.",
       "estimateStale": "Estimation d'un recruteur datant d'avant cette saison : il a pu changer depuis. Faites-le observer à nouveau pour une lecture récente.",
       "standing": "Son niveau public. Sa note exacte n'est connue qu'une fois qu'il a été observé.",
       "potentialStanding": "Son niveau public de potentiel. Son potentiel exact n'est connu qu'une fois qu'il a rejoint votre club.",
-      "potentialEstimate": "Évaluation de votre staff des jeunes : son plafond se situe dans cette fourchette, et un plafond n'est pas une promesse."
+      "potentialEstimate": "Évaluation de votre staff jeunes : son plafond est probablement dans cette fourchette, mais peut en sortir, et un plafond n'est pas une promesse."
     },
     "a11y": {
       "exact": "Note globale {{value}}",

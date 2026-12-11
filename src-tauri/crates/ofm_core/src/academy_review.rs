@@ -505,60 +505,33 @@ mod tests {
         staff
     }
 
-    fn row_json(game: &Game, id: &str) -> serde_json::Value {
-        let review = academy_review(game).expect("the manager has a club");
-        let row = review.rows.iter().find(|r| r.player_id == id).expect("row");
-        serde_json::to_value(row).unwrap()
-    }
-
-    /// Without the identity fields, so two different youngsters can be compared.
-    fn anonymous(mut row: serde_json::Value) -> serde_json::Value {
-        let object = row.as_object_mut().unwrap();
-        for key in ["player_id", "full_name"] {
-            object.remove(key);
-        }
-        row
-    }
-
-    /// Given two academy players identical but for a true ceiling that falls in one assessment band
-    /// (with no youth staff the band is 24 wide; the pair is picked inside one 12-point cell of it),
-    /// and ceilings that would have given them different verdicts if the review had read them
+    /// Given academy players whose true ceilings differ
     /// When the review reads them
-    /// Then every field of their rows matches: verdict, reasons, band and advice give nothing away.
+    /// Then each row's ceiling is exactly what the youth staff's assessment says of him, and it is
+    /// an estimate: it is not the true ceiling's own band, and for some of them it misses it.
     #[test]
-    fn two_players_whose_ceilings_share_a_band_read_identically() {
+    fn every_row_shows_the_staffs_estimate_which_can_miss_the_truth() {
         use domain::player::Position::Midfielder;
-        let cover = academy_review(&club_with(&[("probe", Midfielder, 40, 45, 19)], vec![]))
-            .unwrap()
-            .rows[0]
-            .squad_cover;
-        // The ovr at which a ceiling at the band's foot leaves no room for a loan (under the five
-        // points a loan has to unlock) and one at its top leaves plenty, inside one 12-point band.
-        let (ovr, low, high) = (cover.saturating_sub(6)..=cover)
-            .find_map(|ovr| {
-                let start = (ovr + 4 - 1) / 12 * 12 + 1;
-                let (low, high) = (start.max(ovr), start + 11);
-                (high >= ovr + LOAN_MIN_HEADROOM as u8 && low < ovr + LOAN_MIN_HEADROOM as u8)
-                    .then_some((ovr, low, high))
-            })
-            .expect("a rating near the cover that straddles a band");
-        let honest = |ceiling: u8| judge_exact(&youth(ovr, ceiling), 19, cover, ovr, None).0;
-        assert_ne!(
-            honest(low),
-            honest(high),
-            "the fixture must discriminate: read directly, the two ceilings give different verdicts"
-        );
-        let game = club_with(
-            &[
-                ("low", Midfielder, ovr, low, 19),
-                ("high", Midfielder, ovr, high, 19),
-            ],
-            vec![],
-        );
-
-        assert_eq!(
-            anonymous(row_json(&game, "low")),
-            anonymous(row_json(&game, "high"))
+        let spec: Vec<(String, u8)> = (0..60u8)
+            .map(|n| (format!("y{n:02}"), 56 + n % 30))
+            .collect();
+        let academy: Vec<(&str, domain::player::Position, u8, u8, i32)> = spec
+            .iter()
+            .map(|(id, ceiling)| (id.as_str(), Midfielder, 50, *ceiling, 19))
+            .collect();
+        let game = club_with(&academy, vec![]);
+        let lens = AcademyLens::of(&game).unwrap();
+        let review = academy_review(&game).unwrap();
+        let mut missed = 0;
+        for row in &review.rows {
+            let player = game.players.iter().find(|p| p.id == row.player_id).unwrap();
+            let assessed = lens.ceiling_range_of(player).unwrap();
+            assert_eq!(row.ceiling.bounds(), (assessed.low, assessed.high));
+            missed += usize::from(!assessed.contains(player.potential.max(player.ovr)));
+        }
+        assert!(
+            missed > 0,
+            "an assessment that never missed would be the truth in a band"
         );
     }
 
@@ -576,30 +549,28 @@ mod tests {
         }
     }
 
-    /// Given two players of one verdict whose true ceilings order one way and then the other
-    /// When the review lists them
-    /// Then the list does not follow the true ceiling: inside one band the id decides.
+    /// Given an academy of one verdict
+    /// When the review lists it
+    /// Then inside a verdict the order follows the middle of the staff's estimate, best first, and a
+    /// tie falls to the id: the order is read from what the manager was told, not the true ceiling.
     #[test]
-    fn the_default_order_does_not_follow_the_true_ceiling_inside_a_band() {
+    fn the_default_order_follows_the_staffs_estimate_not_the_true_ceiling() {
         use domain::player::Position::Midfielder;
-        let order = |a_ceiling: u8, b_ceiling: u8| -> Vec<String> {
-            let game = club_with(
-                &[
-                    ("a", Midfielder, 50, a_ceiling, 19),
-                    ("b", Midfielder, 50, b_ceiling, 19),
-                ],
-                vec![],
-            );
-            academy_review(&game)
-                .unwrap()
-                .rows
-                .into_iter()
-                .map(|r| r.player_id)
-                .collect()
-        };
-
-        assert_eq!(order(62, 71), order(71, 62));
-        assert_eq!(order(62, 71), vec!["a", "b"]);
+        let spec: Vec<(String, u8)> = (0..24u8)
+            .map(|n| (format!("y{n:02}"), 58 + (n * 7) % 30))
+            .collect();
+        let academy: Vec<(&str, domain::player::Position, u8, u8, i32)> = spec
+            .iter()
+            .map(|(id, ceiling)| (id.as_str(), Midfielder, 50, *ceiling, 19))
+            .collect();
+        let game = club_with(&academy, vec![]);
+        let rows = academy_review(&game).unwrap().rows;
+        for pair in rows.windows(2) {
+            if pair[0].verdict == pair[1].verdict {
+                let (a, b) = (pair[0].ceiling.sort_value(), pair[1].ceiling.sort_value());
+                assert!(a > b || (a == b && pair[0].player_id < pair[1].player_id));
+            }
+        }
     }
 
     /// Given a ceiling far above another's, in different bands
@@ -618,33 +589,40 @@ mod tests {
     }
 
     /// Given a club with no youth staff and one with a strong head of youth
-    /// When the same player is reviewed
-    /// Then the strong department reads a narrower band inside the wide one, and the summary
-    /// says why.
+    /// When the same academy is reviewed
+    /// Then the strong department reads a narrower range and is trusted more, on average, and the
+    /// summary says why. (Each department's reading is its own: the narrow one is not nested in
+    /// the wide one, which is what stops a manager solving for the ceiling by changing staff.)
     #[test]
-    fn a_strong_youth_department_narrows_the_band_it_gives() {
+    fn a_strong_youth_department_narrows_the_range_it_gives() {
         use domain::player::Position::Midfielder;
-        let academy = [("y", Midfielder, 50, 68, 19)];
-        let band =
-            |game: &Game| match serde_json::from_value::<serde_json::Value>(row_json(game, "y"))
-                .unwrap()["ceiling"]
-                .clone()
-            {
-                serde_json::Value::Object(o) => (
-                    o["low"].as_u64().unwrap(),
-                    o["high"].as_u64().unwrap(),
-                    o["confidence"].as_str().unwrap().to_string(),
-                ),
-                other => panic!("{other}"),
+        let spec: Vec<String> = (0..20).map(|n| format!("y{n:02}")).collect();
+        let academy: Vec<(&str, domain::player::Position, u8, u8, i32)> = spec
+            .iter()
+            .map(|id| (id.as_str(), Midfielder, 50, 72, 19))
+            .collect();
+        let widths = |game: &Game| -> (f64, String) {
+            let rows = academy_review(game).unwrap().rows;
+            let mean = rows
+                .iter()
+                .map(|r| f64::from(r.ceiling.bounds().1 - r.ceiling.bounds().0))
+                .sum::<f64>()
+                / rows.len() as f64;
+            let trust = match &rows[0].ceiling {
+                RatingView::Estimate { confidence, .. } => format!("{confidence:?}"),
+                other => panic!("{other:?}"),
             };
+            (mean, trust)
+        };
         let bare = club_with(&academy, vec![]);
         let strong = club_with(&academy, vec![youth_staff(90)]);
-
-        let (bare_low, bare_high, bare_trust) = band(&bare);
-        let (low, high, trust) = band(&strong);
-        assert!(high - low < bare_high - bare_low);
-        assert!(bare_low <= low && high <= bare_high);
-        assert_eq!((bare_trust.as_str(), trust.as_str()), ("low", "high"));
+        let (bare_width, bare_trust) = widths(&bare);
+        let (strong_width, strong_trust) = widths(&strong);
+        assert!(strong_width < bare_width);
+        assert_eq!(
+            (bare_trust.as_str(), strong_trust.as_str()),
+            ("Low", "High")
+        );
         let summary = academy_review(&strong).unwrap().summary.unwrap();
         assert!(summary.coaching.has_staff && summary.coaching.progression_bonus_pct > 0);
         assert!(
@@ -700,12 +678,12 @@ mod tests {
         assert_eq!(judged(hopeful_top - 1), Verdict::UnlikelyToProgress);
     }
 
-    /// Given an academy of three on a club with no youth staff (bands 24 wide)
+    /// Given an academy on a club with no youth staff
     /// When the summary is read
-    /// Then the average ceiling is the average of the band middles, and the high-ceiling count
-    ///      includes a band whose foot reaches the A tier and excludes one whose top only reaches it.
+    /// Then the average ceiling is the average of the estimate's middles, and the high-ceiling count
+    ///      includes only a range whose foot reaches the A tier.
     #[test]
-    fn the_summary_averages_band_middles_and_counts_only_sure_high_ceilings() {
+    fn the_summary_averages_estimate_middles_and_counts_only_sure_high_ceilings() {
         use domain::player::Position::Midfielder;
         let game = club_with(
             &[
@@ -723,13 +701,17 @@ mod tests {
             .iter()
             .map(|row| u32::from(row.ceiling.sort_value()))
             .collect();
+        let sure: usize = review
+            .rows
+            .iter()
+            .filter(|row| row.ceiling.bounds().0 >= A_TIER_MIN_RATING)
+            .count();
 
         assert_eq!(
             u32::from(summary.average_ceiling.unwrap()),
             mids.iter().sum::<u32>() / 3
         );
-        // "sure": band 80-96, foot 80 >= 77; "maybe": band 73-96, foot 73 < 77.
-        assert_eq!(summary.high_ceiling_count, 1);
+        assert_eq!(summary.high_ceiling_count, sure);
     }
 
     /// Given a stranger at another club, an own youngster, and one of the club's out on loan

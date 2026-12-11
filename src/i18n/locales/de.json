@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "Vergleichen",
       "colRating": "Wertung",
-      "colAbility": "Fähigkeit (Spanne)",
+      "colAbility": "Fähigkeit (Einschätzung)",
       "colPotential": "Potenzial (gesch.)",
       "colImpact": "Für deinen Kader",
       "colWage": "Gehalt",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "Bericht von {{scout}} am {{date}}.",
       "reportsCombined": "{{count}} Berichte kombiniert.",
-      "estimateNote": "Der wahre Wert liegt in jeder Spanne, aber nicht unbedingt in der Mitte.",
+      "estimateNote": "Jede Spanne ist eine Einschätzung: In etwa vier von fünf Fällen liegt der wahre Wert darin, manchmal auch nicht.",
       "strengths": "Stärken",
       "weaknesses": "Schwächen",
       "noneStoodOut": "Nichts fiel auf",
@@ -2506,10 +2506,12 @@
       "loading": "Berichte werden geladen…",
       "noShortlist": "Noch niemand auf deiner Merkliste.",
       "reportsTitle": "Scoutingberichte",
-      "reportsHint": "Was deine Scouts gefunden haben. Die Spannen enthalten den wahren Wert; ein besserer Scout oder ein zweiter Blick macht sie enger.",
+      "reportsHint": "Was Ihre Scouts herausgefunden haben. Jede Spanne ist eine Einschätzung, die falsch sein kann; ein besserer Scout oder der Blick eines anderen Scouts macht sie meist enger.",
       "noReports": "Noch keine Berichte. Schick einen Scout zu einem Spieler, um zu beginnen.",
       "addShortlistFor": "{{player}} auf deine Merkliste setzen",
-      "removeShortlistFor": "{{player}} von deiner Merkliste entfernen"
+      "removeShortlistFor": "{{player}} von deiner Merkliste entfernen",
+      "readingsDisagree": "Ihre Scouts schätzen ihn unterschiedlicher ein, als ihre eigenen Fehler erklären; deshalb ist die Spanne breiter.",
+      "legacyReport": "Ein älterer Bericht: Seine Spanne entstand nach einer früheren Regel, die den wahren Wert stets enthielt, und kann daher enger sein als eine neue Einschätzung. Scouten Sie ihn erneut für eine aktuelle."
     },
     "risk": {
       "contractExpiring": "Vertrag endet innerhalb eines Jahres",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "{{player}} von der Leihliste nehmen",
     "releaseFor": "{{player}} freigeben",
     "coaching": "Jugendtraining",
-    "coachingSummary": "Bewertung {{rating}}: Obergrenzen werden auf etwa {{width}} Punkte genau gelesen ({{confidence}}).",
+    "coachingSummary": "Bewertet mit {{rating}}: Die Einschätzung eines Potenzials ist etwa {{width}} Punkte breit ({{confidence}}) und kann dennoch falsch sein.",
     "coachingNoStaff": "Kein Jugendtrainer oder Leiter Nachwuchs: Obergrenzen werden nur auf {{width}} Punkte genau gelesen. Ein Jugendtrainer beschleunigt außerdem deine Akademie.",
     "coachingBonus": "Deine Jugendtrainer beschleunigen die Entwicklung in der Akademie um {{percent}} %.",
     "decisions": "Entscheidungen",
@@ -6145,11 +6147,11 @@
       "high": "Hohe Sicherheit"
     },
     "hint": {
-      "estimate": "Schätzung eines Scouts: Seine wahre Wertung liegt in dieser Spanne.",
+      "estimate": "Die Einschätzung eines Scouts: Sein wahrer Wert liegt wahrscheinlich in dieser Spanne, kann aber auch außerhalb liegen.",
       "estimateStale": "Schätzung eines Scouts von vor dieser Saison: Er kann sich seither verändert haben. Lass ihn erneut beobachten, um einen aktuellen Eindruck zu bekommen.",
       "standing": "Sein öffentliches Niveau. Seine genaue Wertung ist erst bekannt, wenn er beobachtet wurde.",
       "potentialStanding": "Sein öffentliches Potenzialniveau. Sein genaues Potenzial ist erst bekannt, wenn er zu deinem Verein kommt.",
-      "potentialEstimate": "Einschätzung deines Jugendstabs: Seine Obergrenze liegt in dieser Spanne, und eine Obergrenze ist kein Versprechen."
+      "potentialEstimate": "Die Einschätzung Ihres Jugendstabs: Sein Potenzial liegt wahrscheinlich in dieser Spanne, kann aber auch außerhalb liegen, und ein Potenzial ist kein Versprechen."
     },
     "a11y": {
       "exact": "Gesamtwertung {{value}}",

@@ -3373,7 +3373,7 @@
     "dossier": {
       "compareColumn": "Comparar",
       "colRating": "Avaliação",
-      "colAbility": "Habilidade (intervalo)",
+      "colAbility": "Habilidade (estimativa)",
       "colPotential": "Potencial (est.)",
       "colImpact": "Para o seu elenco",
       "colWage": "Salário",
@@ -3400,7 +3400,7 @@
       },
       "scoutedBy": "Relatório de {{scout}} em {{date}}.",
       "reportsCombined": "{{count}} relatórios combinados.",
-      "estimateNote": "O valor real está dentro de cada intervalo, mas não necessariamente no meio.",
+      "estimateNote": "Cada intervalo é uma estimativa: em cerca de quatro casos em cinco o valor real está dentro, e às vezes não está.",
       "strengths": "Pontos fortes",
       "weaknesses": "Pontos fracos",
       "noneStoodOut": "Nenhum se destacou",
@@ -3428,10 +3428,12 @@
       "loading": "Carregando relatórios…",
       "noShortlist": "Ainda ninguém na sua lista.",
       "reportsTitle": "Relatórios de observação",
-      "reportsHint": "O que seus olheiros encontraram. Os intervalos contêm o valor real; um olheiro melhor, ou uma segunda visita, o estreita.",
+      "reportsHint": "O que seus olheiros encontraram. Cada intervalo é uma estimativa que pode estar errada; um olheiro melhor, ou o olhar de outro, costuma estreitá-lo.",
       "noReports": "Ainda não há relatórios. Envie um olheiro a um jogador para começar.",
       "addShortlistFor": "Adicionar {{player}} à sua lista",
-      "removeShortlistFor": "Remover {{player}} da sua lista"
+      "removeShortlistFor": "Remover {{player}} da sua lista",
+      "readingsDisagree": "Seus olheiros o avaliam de forma diferente, mais do que os erros deles explicam, por isso o intervalo é mais largo.",
+      "legacyReport": "Um relatório antigo: o intervalo seguiu uma regra anterior que sempre continha o valor real, por isso pode ser mais estreito que uma estimativa nova. Envie um olheiro de novo para ter uma atual."
     },
     "risk": {
       "contractExpiring": "O contrato termina em menos de um ano",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Remover {{player}} da lista de empréstimos",
     "releaseFor": "Dispensar {{player}}",
     "coaching": "Treino da base",
-    "coachingSummary": "Nota {{rating}}: os tetos são lidos com uma margem de cerca de {{width}} pontos ({{confidence}}).",
+    "coachingSummary": "Avaliado em {{rating}}: uma estimativa de teto tem cerca de {{width}} pontos de largura ({{confidence}}) e ainda pode estar errada.",
     "coachingNoStaff": "Sem treinador da base nem coordenador da base: os tetos só são lidos com uma margem de {{width}} pontos. Um treinador da base também acelera sua academia.",
     "coachingBonus": "Seus treinadores da base aceleram a progressão da academia em {{percent}}%.",
     "decisions": "Decisões",
@@ -6145,11 +6147,11 @@
       "high": "Confiança alta"
     },
     "hint": {
-      "estimate": "Estimativa de um olheiro: a avaliação real está dentro deste intervalo.",
+      "estimate": "Estimativa de um olheiro: o valor real dele provavelmente está neste intervalo, mas pode estar fora.",
       "estimateStale": "Estimativa de um olheiro de antes desta temporada: ele pode ter mudado desde então. Observe-o de novo para uma leitura atualizada.",
       "standing": "O nível público dele. A avaliação exata só é conhecida depois que você o observa.",
       "potentialStanding": "O nível público do potencial dele. O potencial exato só é conhecido depois que ele entrar no seu clube.",
-      "potentialEstimate": "Avaliação da sua comissão técnica da base: o teto dele está dentro deste intervalo, e um teto não é uma promessa."
+      "potentialEstimate": "Avaliação da sua comissão de base: o teto dele provavelmente está neste intervalo, mas pode estar fora, e um teto não é uma promessa."
     },
     "a11y": {
       "exact": "Avaliação geral {{value}}",

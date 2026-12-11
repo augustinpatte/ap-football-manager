@@ -2,62 +2,96 @@
 //!
 //! A player's `potential` is the development model's ceiling: the simulation reads it and the save
 //! keeps it, and it stays exact. The *manager* is not told it. His youth department assesses each
-//! youngster and hands over a band that always contains the ceiling, and how wide the band is
-//! depends on how good that department is (`StaffProfile::youth`, the rating that already speeds
-//! the academy's progression): a club with no youth staff learns little, a club with a strong head
-//! of youth learns a good deal, and nobody learns the number.
+//! youngster and hands over an **estimate** of it, and an estimate can be wrong: the plausible range
+//! is an 80 % interval around a noisy reading (the same model as a scout's, `scouting_observation`),
+//! so the true ceiling is outside it about one time in five. The youth staff see their own players
+//! every day, so their error is smaller than an outside scout's, and a better department is wrong
+//! by less: the three tiers (weak, average, strong) read to about 8, 5 and 3 points.
 //!
-//! The assessment is a pure function of the ceiling, the player's current rating and the
-//! department's rating. There is no random draw and nothing is stored, so it reads the same on
-//! every render, after every save and reload, and from every screen. The bands sit on a fixed grid
-//! (6, 12 or 24 points wide, each a multiple of the one before) rather than being centred on the
-//! truth with an error: a centre with an error moves with the band's width, so a manager who
-//! changed his staff and read the band again could solve for the ceiling. A grid band gives the
-//! same facts at every width, and a better department only ever shows a smaller band inside the
-//! larger one.
-//!
-//! Current ability is not assessed here: an academy player is the club's own, and the manager
-//! reads his own players exactly (`rating_view`).
+//! The assessment is a pure function of the player, the club, the department's *tier* and the
+//! season. There is no stored state, so it reads the same on every render, after every save and
+//! reload and from every screen, and it is not redrawn when his rating moves. What it does not do
+//! is give the manager a way to solve for the ceiling: the reading's error is drawn once per tier
+//! and season, and the error is the same size whatever the department's exact rating inside its
+//! tier, so changing staff and reading again brings a new, independent reading, never the same one
+//! at a different size. His own *current* ability is not assessed: an academy player is the
+//! club's own, and the manager reads his own players exactly (`rating_view`).
 
 use crate::game::Game;
 use crate::rating_view::RatingView;
 use crate::scouting_dossier::{Confidence, Range};
+use crate::scouting_observation::{Combined, Z_PLAUSIBLE, interval, normal};
 use crate::staff_system::profile::{StaffProfile, team_staff};
 use domain::player::Player;
 use domain::staff::StaffPost;
 use domain::team::TrainingFocus;
 use serde::Serialize;
 
-/// A department rated this well or better reads a ceiling to within a band of [`NARROW_BAND`].
+/// A department rated this well or better is strong.
 const STRONG_DEPARTMENT_MIN_RATING: f64 = 70.0;
-/// A department rated this well or better, but not strong, reads it to within [`MEDIUM_BAND`]. An
-/// average (50) department sits exactly here; an empty one is rated worse (`VACANT_RATING`).
+/// A department rated this well or better, but not strong, is average. An average (50) department
+/// sits exactly here; an empty one is rated worse (`VACANT_RATING`).
 const AVERAGE_DEPARTMENT_MIN_RATING: f64 = 50.0;
 
-const NARROW_BAND: u8 = 6;
-const MEDIUM_BAND: u8 = 12;
-const WIDE_BAND: u8 = 24;
+/// What a department's reading is wrong by, in rating points (one standard deviation), per tier.
+const STRONG_SIGMA: f64 = 3.0;
+const AVERAGE_SIGMA: f64 = 5.0;
+const WEAK_SIGMA: f64 = 8.0;
 
-/// How wide a band the department can give, and the trust that earns it.
-fn band_of_department(youth_rating: f64) -> (u8, Confidence) {
-    if youth_rating >= STRONG_DEPARTMENT_MIN_RATING {
-        (NARROW_BAND, Confidence::High)
-    } else if youth_rating >= AVERAGE_DEPARTMENT_MIN_RATING {
-        (MEDIUM_BAND, Confidence::Moderate)
-    } else {
-        (WIDE_BAND, Confidence::Low)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tier {
+    Weak,
+    Average,
+    Strong,
+}
+
+impl Tier {
+    fn of(youth_rating: f64) -> Self {
+        if youth_rating >= STRONG_DEPARTMENT_MIN_RATING {
+            Self::Strong
+        } else if youth_rating >= AVERAGE_DEPARTMENT_MIN_RATING {
+            Self::Average
+        } else {
+            Self::Weak
+        }
+    }
+
+    fn sigma(self) -> f64 {
+        match self {
+            Self::Strong => STRONG_SIGMA,
+            Self::Average => AVERAGE_SIGMA,
+            Self::Weak => WEAK_SIGMA,
+        }
+    }
+
+    fn confidence(self) -> Confidence {
+        match self {
+            Self::Strong => Confidence::High,
+            Self::Average => Confidence::Moderate,
+            Self::Weak => Confidence::Low,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Strong => "strong",
+            Self::Average => "average",
+            Self::Weak => "weak",
+        }
+    }
+
+    /// The width, in points, of the range the department reads a ceiling to.
+    fn band_width(self) -> u8 {
+        (2.0 * Z_PLAUSIBLE * self.sigma()).round() as u8
     }
 }
 
-/// The band of the grid that holds `true_ceiling`, never below the player's own rating (a ceiling
-/// cannot be under what he already is).
-fn ceiling_band(true_ceiling: u8, ovr: u8, width: u8) -> Range {
-    let ceiling = true_ceiling.max(ovr).clamp(1, 99);
-    let start = (ceiling - 1) / width * width + 1;
-    let end = (start + width - 1).min(99);
-    Range {
-        low: start.max(ovr),
-        high: end,
+/// A youngster's future is less written than a veteran's: his reading is wider.
+fn age_factor(age: i32) -> f64 {
+    match age {
+        ..=19 => 1.35,
+        20..=23 => 1.15,
+        _ => 1.0,
     }
 }
 
@@ -83,8 +117,9 @@ pub(crate) struct AcademyLens<'a> {
     game: &'a Game,
     team_id: String,
     youth_rating: f64,
-    width: u8,
-    confidence: Confidence,
+    tier: Tier,
+    /// The season the readings belong to: a new season is a new reading.
+    epoch: String,
 }
 
 impl<'a> AcademyLens<'a> {
@@ -92,22 +127,57 @@ impl<'a> AcademyLens<'a> {
     pub(crate) fn of(game: &'a Game) -> Option<Self> {
         let team_id = game.manager.team_id.clone()?;
         let youth_rating = StaffProfile::of(game, &team_id).youth;
-        let (width, confidence) = band_of_department(youth_rating);
+        let epoch = game
+            .season_context
+            .season_start
+            .clone()
+            .unwrap_or_else(|| game.clock.current_date.format("%Y").to_string());
         Some(Self {
             game,
             team_id,
             youth_rating,
-            width,
-            confidence,
+            tier: Tier::of(youth_rating),
+            epoch,
         })
     }
 
-    /// The band his department reads for the player's ceiling; `None` for a player who is not the
-    /// club's own (a stranger's ceiling is scouting's to estimate, not the academy's).
+    /// The range his department reads for the player's ceiling (an estimate, which can miss);
+    /// `None` for a player who is not the club's own (a stranger's ceiling is scouting's to
+    /// estimate, not the academy's).
     pub(crate) fn ceiling_range_of(&self, player: &Player) -> Option<Range> {
         let own = player.team_id.as_deref() == Some(self.team_id.as_str())
             || player.contract_club_id() == Some(self.team_id.as_str());
-        own.then(|| ceiling_band(player.potential, player.ovr, self.width))
+        own.then(|| self.read_ceiling(player))
+    }
+
+    fn read_ceiling(&self, player: &Player) -> Range {
+        let age = domain::age::age_on_or_unknown(
+            self.game.clock.current_date.date_naive(),
+            &player.date_of_birth,
+        );
+        let sigma = self.tier.sigma() * age_factor(age);
+        let latent = f64::from(player.potential.max(player.ovr));
+        // Drawn once per player, club, tier and season: nothing in it moves with his rating or with
+        // the department's exact rating, so there is no second reading to solve against.
+        let error = normal(&format!(
+            "academy-reading/{}/{}/{}/{}",
+            self.team_id,
+            player.id,
+            self.tier.name(),
+            self.epoch
+        )) * sigma;
+        let centre = (latent + error).clamp(1.0, 99.0);
+        let range = interval(&Combined {
+            centre,
+            sigma,
+            disagree: false,
+        });
+        // A ceiling cannot be under what he already is.
+        let low = range.low.max(player.ovr.min(99));
+        Range {
+            low,
+            high: range.high.max(low),
+        }
     }
 
     /// The ceiling as the screens read it, in the shape the rating projection uses for an estimate.
@@ -116,7 +186,7 @@ impl<'a> AcademyLens<'a> {
         Some(RatingView::Estimate {
             low: range.low,
             high: range.high,
-            confidence: self.confidence,
+            confidence: self.tier.confidence(),
             // Youth staff watch the academy every day: an assessment is never an old report.
             current: true,
             scouted_on: self.game.clock.current_date.date_naive().to_string(),
@@ -145,99 +215,12 @@ impl<'a> AcademyLens<'a> {
             has_staff: staff
                 .iter()
                 .any(|s| matches!(s.post(), StaffPost::YouthCoach | StaffPost::HeadOfYouth)),
-            confidence: self.confidence,
-            band_width: self.width,
+            confidence: self.tier.confidence(),
+            band_width: self.tier.band_width(),
             progression_bonus_pct: ((youth_mult - 1.0) * 100.0).round().clamp(0.0, 100.0) as u8,
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Given every ceiling and current rating a player can have, at every width the staff give
-    /// When the band is drawn
-    /// Then it holds the ceiling, stays in 1..=99, and never starts below his rating.
-    #[test]
-    fn the_band_always_holds_the_true_ceiling() {
-        for width in [NARROW_BAND, MEDIUM_BAND, WIDE_BAND] {
-            for ovr in 1..=99u8 {
-                for potential in 1..=99u8 {
-                    let band = ceiling_band(potential, ovr, width);
-                    let ceiling = potential.max(ovr);
-                    assert!(
-                        band.contains(ceiling),
-                        "ceiling {ceiling} outside {band:?} at width {width}"
-                    );
-                    assert!(band.low >= ovr && band.low >= 1 && band.high <= 99);
-                    assert!(band.high - band.low < width);
-                }
-            }
-        }
-    }
-
-    /// Given three departments of different quality
-    /// When the same player is assessed
-    /// Then the better the department, the narrower and the more trusted the band.
-    #[test]
-    fn a_better_youth_department_reads_a_narrower_band() {
-        let (none, none_trust) = band_of_department(20.0);
-        let (average, average_trust) = band_of_department(50.0);
-        let (strong, strong_trust) = band_of_department(85.0);
-        assert!(none > average && average > strong);
-        // The cut-offs themselves: 70 is a strong department, a hair under it is not; 50 is
-        // average, a hair under it is not.
-        assert_eq!(band_of_department(70.0).0, NARROW_BAND);
-        assert_eq!(band_of_department(69.9).0, MEDIUM_BAND);
-        assert_eq!(band_of_department(50.0).0, MEDIUM_BAND);
-        assert_eq!(band_of_department(49.9).0, WIDE_BAND);
-        assert_eq!(
-            (none_trust, average_trust, strong_trust),
-            (Confidence::Low, Confidence::Moderate, Confidence::High)
-        );
-    }
-
-    /// Given two players whose true ceilings differ but fall in one band of the grid
-    /// When they are assessed
-    /// Then the two readings are identical: the band says nothing about where inside it he is.
-    #[test]
-    fn two_ceilings_in_one_band_read_the_same() {
-        assert_eq!(
-            ceiling_band(62, 50, MEDIUM_BAND),
-            ceiling_band(71, 50, MEDIUM_BAND)
-        );
-        assert_ne!(
-            ceiling_band(71, 50, MEDIUM_BAND),
-            ceiling_band(73, 50, MEDIUM_BAND)
-        );
-    }
-
-    /// Given a department that improves
-    /// When the same player is read at each width
-    /// Then each narrower band sits inside the wider one, so changing staff and reading again
-    /// teaches nothing a strong department would not have shown directly.
-    #[test]
-    fn a_narrower_band_is_nested_in_the_wider_one() {
-        for ceiling in 1..=99u8 {
-            let wide = ceiling_band(ceiling, 1, WIDE_BAND);
-            let medium = ceiling_band(ceiling, 1, MEDIUM_BAND);
-            let narrow = ceiling_band(ceiling, 1, NARROW_BAND);
-            assert!(wide.low <= medium.low && medium.high <= wide.high);
-            assert!(medium.low <= narrow.low && narrow.high <= medium.high);
-        }
-    }
-
-    /// Given a youngster already at or above the bottom of his ceiling's band
-    /// When he is assessed
-    /// Then the band starts at his own rating, and one at his ceiling is not shown as exact.
-    #[test]
-    fn the_band_never_starts_below_the_players_own_rating() {
-        let band = ceiling_band(64, 63, NARROW_BAND);
-        assert_eq!(band, Range { low: 63, high: 66 });
-        assert!(
-            band.low < band.high,
-            "at his ceiling he is still a band, not a number"
-        );
-    }
-}
+mod tests;

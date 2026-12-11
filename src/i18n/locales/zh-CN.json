@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "对比",
       "colRating": "评分",
-      "colAbility": "能力(区间)",
+      "colAbility": "能力（估计）",
       "colPotential": "潜力(估计)",
       "colImpact": "对你的阵容",
       "colWage": "周薪",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "{{scout}} 于 {{date}} 提交的报告。",
       "reportsCombined": "已合并 {{count}} 份报告。",
-      "estimateNote": "真实数值位于每个区间之内,但不一定在中间。",
+      "estimateNote": "每个范围都是估计：大约五次中有四次真实数值在其中，有时不在。",
       "strengths": "优势",
       "weaknesses": "劣势",
       "noneStoodOut": "没有明显项",
@@ -2506,10 +2506,12 @@
       "loading": "正在加载报告…",
       "noShortlist": "名单中还没有球员。",
       "reportsTitle": "球探报告",
-      "reportsHint": "球探的发现。区间包含真实数值;更好的球探或再次考察会让区间更窄。",
+      "reportsHint": "你的球探的发现。每个范围都是可能有误的估计；更好的球探，或另一位球探的观察，通常能让它更窄。",
       "noReports": "暂无报告。派球探去考察球员即可开始。",
       "addShortlistFor": "将 {{player}} 加入名单",
-      "removeShortlistFor": "将 {{player}} 移出名单"
+      "removeShortlistFor": "将 {{player}} 移出名单",
+      "readingsDisagree": "你的球探对他的判断差异超出了各自误差能解释的范围，因此范围更宽。",
+      "legacyReport": "旧报告：其范围按照以前总会包含真实数值的规则划定，因此可能比新的估计更窄。再派球探以获得最新的估计。"
     },
     "risk": {
       "contractExpiring": "合同一年内到期",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "将 {{player}} 移出租借名单",
     "releaseFor": "解约 {{player}}",
     "coaching": "青训教练组",
-    "coachingSummary": "评分 {{rating}}:上限的判断误差约为 {{width}} 点({{confidence}})。",
+    "coachingSummary": "评分 {{rating}}：对上限的估计跨度约 {{width}} 点（{{confidence}}），仍可能有误。",
     "coachingNoStaff": "没有青训教练或青训主管:上限的判断误差只有 {{width}} 点。青训教练还能加快你的青训营发展。",
     "coachingBonus": "你的青训教练让青训营的成长速度提高 {{percent}}%。",
     "decisions": "决策",
@@ -6145,11 +6147,11 @@
       "high": "可信度高"
     },
     "hint": {
-      "estimate": "球探的估计:他的真实评分位于此区间之内。",
+      "estimate": "球探的估计：他的真实评分很可能在此范围内，但也可能在范围之外。",
       "estimateStale": "本赛季之前的球探估计:此后他可能已有变化。请再次派球探考察以获得最新判断。",
       "standing": "他的公开水平。在被考察之前,无法得知其确切评分。",
       "potentialStanding": "他潜力的公开水平。在他加入你的俱乐部之前,无法得知确切潜力。",
-      "potentialEstimate": "青训团队的评估:他的上限在这个区间内,而上限不是承诺。"
+      "potentialEstimate": "青训团队的评估：他的上限很可能在此范围内，但也可能在范围之外，上限不是承诺。"
     },
     "a11y": {
       "exact": "综合评分 {{value}}",

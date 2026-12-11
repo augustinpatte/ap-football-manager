@@ -98,6 +98,16 @@ export default function TargetDetailDialog({
                 t("scouting.dossier.reportsCombined", { count: report.reports })}{" "}
               {t("scouting.dossier.estimateNote")}
             </p>
+            {report.readings_disagree && (
+              <p role="note" className="text-caption text-fg">
+                {t("scouting.dossier.readingsDisagree")}
+              </p>
+            )}
+            {report.legacy && (
+              <p role="note" className="text-caption text-fg-muted">
+                {t("scouting.dossier.legacyReport")}
+              </p>
+            )}
             <h4 className={SECTION}>{t("scouting.dossier.strengths")}</h4>
             <AttributeList names={report.strengths} empty={t("scouting.dossier.noneStoodOut")} />
             <h4 className={SECTION}>{t("scouting.dossier.weaknesses")}</h4>

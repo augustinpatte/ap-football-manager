@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "Bandingkan",
       "colRating": "Peringkat",
-      "colAbility": "Kemampuan (kisaran)",
+      "colAbility": "Kemampuan (perkiraan)",
       "colPotential": "Potensi (perkiraan)",
       "colImpact": "Untuk skuad Anda",
       "colWage": "Gaji",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "Dilaporkan oleh {{scout}} pada {{date}}.",
       "reportsCombined": "{{count}} laporan digabungkan.",
-      "estimateNote": "Nilai sebenarnya berada di dalam setiap kisaran, tetapi belum tentu di tengah.",
+      "estimateNote": "Setiap rentang adalah perkiraan: sekitar empat dari lima kali nilai sebenarnya ada di dalamnya, dan kadang tidak.",
       "strengths": "Kekuatan",
       "weaknesses": "Kelemahan",
       "noneStoodOut": "Tidak ada yang menonjol",
@@ -2506,10 +2506,12 @@
       "loading": "Memuat laporan…",
       "noShortlist": "Belum ada siapa pun di daftar Anda.",
       "reportsTitle": "Laporan pemantauan",
-      "reportsHint": "Temuan pemandu bakat Anda. Kisaran memuat nilai sebenarnya; pemandu yang lebih baik atau pemantauan kedua mempersempitnya.",
+      "reportsHint": "Temuan pemandu bakat Anda. Setiap rentang adalah perkiraan yang bisa keliru; pemandu yang lebih baik, atau pandangan pemandu lain, biasanya memberi rentang lebih sempit.",
       "noReports": "Belum ada laporan. Kirim pemandu bakat ke seorang pemain untuk memulai.",
       "addShortlistFor": "Tambahkan {{player}} ke daftar pantauan",
-      "removeShortlistFor": "Hapus {{player}} dari daftar pantauan"
+      "removeShortlistFor": "Hapus {{player}} dari daftar pantauan",
+      "readingsDisagree": "Para pemandu bakat Anda menilainya berbeda lebih dari yang dijelaskan kesalahan mereka sendiri, jadi rentangnya lebih lebar.",
+      "legacyReport": "Laporan lama: rentangnya dibuat dengan aturan sebelumnya yang selalu memuat nilai sebenarnya, jadi bisa lebih sempit daripada perkiraan baru. Kirim pemandu lagi untuk yang terbaru."
     },
     "risk": {
       "contractExpiring": "Kontrak berakhir dalam setahun",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Hapus {{player}} dari daftar pinjaman",
     "releaseFor": "Lepaskan {{player}}",
     "coaching": "Pelatihan akademi",
-    "coachingSummary": "Peringkat {{rating}}: batas atas dibaca dengan selisih sekitar {{width}} poin ({{confidence}}).",
+    "coachingSummary": "Nilai {{rating}}: perkiraan batas kemampuan selebar sekitar {{width}} poin ({{confidence}}) dan tetap bisa keliru.",
     "coachingNoStaff": "Tidak ada pelatih akademi atau kepala akademi: batas atas hanya dibaca dengan selisih {{width}} poin. Pelatih akademi juga mempercepat akademi Anda.",
     "coachingBonus": "Pelatih akademi Anda mempercepat perkembangan akademi sebesar {{percent}}%.",
     "decisions": "Keputusan",
@@ -6145,11 +6147,11 @@
       "high": "Keyakinan tinggi"
     },
     "hint": {
-      "estimate": "Perkiraan pemandu bakat: rating aslinya berada di dalam kisaran ini.",
+      "estimate": "Perkiraan pemandu bakat: nilai sebenarnya kemungkinan ada di rentang ini, tetapi bisa di luarnya.",
       "estimateStale": "Perkiraan pemandu bakat dari sebelum musim ini: ia mungkin sudah berubah sejak itu. Pantau lagi untuk pembacaan terbaru.",
       "standing": "Tingkat publiknya. Rating pastinya tidak diketahui sampai ia dipantau.",
       "potentialStanding": "Tingkat publik potensinya. Potensi pastinya tidak diketahui sampai ia bergabung dengan klub Anda.",
-      "potentialEstimate": "Penilaian staf akademi Anda: batas atasnya ada dalam rentang ini, dan batas atas bukanlah janji."
+      "potentialEstimate": "Penilaian staf pemuda Anda: batas kemampuannya kemungkinan ada di rentang ini, tetapi bisa di luarnya, dan batas bukanlah janji."
     },
     "a11y": {
       "exact": "Rating keseluruhan {{value}}",

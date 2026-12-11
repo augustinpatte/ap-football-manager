@@ -2477,7 +2477,7 @@
     "dossier": {
       "compareColumn": "Confronta",
       "colRating": "Valutazione",
-      "colAbility": "Abilità (intervallo)",
+      "colAbility": "Abilità (stima)",
       "colPotential": "Potenziale (stima)",
       "colImpact": "Per la tua rosa",
       "colWage": "Stipendio",
@@ -2504,7 +2504,7 @@
       },
       "scoutedBy": "Rapporto di {{scout}} del {{date}}.",
       "reportsCombined": "{{count}} rapporti combinati.",
-      "estimateNote": "Il valore reale è dentro ogni intervallo, ma non necessariamente al centro.",
+      "estimateNote": "Ogni intervallo è una stima: in circa quattro casi su cinque il valore vero è al suo interno, a volte no.",
       "strengths": "Punti di forza",
       "weaknesses": "Punti deboli",
       "noneStoodOut": "Nessuno spicca",
@@ -2532,10 +2532,12 @@
       "loading": "Caricamento rapporti…",
       "noShortlist": "Nessuno nella lista per ora.",
       "reportsTitle": "Rapporti di scouting",
-      "reportsHint": "Ciò che hanno trovato i tuoi scout. Gli intervalli contengono il valore reale; uno scout migliore, o un secondo sguardo, li restringe.",
+      "reportsHint": "Ciò che hanno trovato i tuoi osservatori. Ogni intervallo è una stima che può essere sbagliata; un osservatore migliore, o lo sguardo di un altro, di solito lo restringe.",
       "noReports": "Ancora nessun rapporto. Manda uno scout da un giocatore per iniziare.",
       "addShortlistFor": "Aggiungi {{player}} alla lista",
-      "removeShortlistFor": "Rimuovi {{player}} dalla lista"
+      "removeShortlistFor": "Rimuovi {{player}} dalla lista",
+      "readingsDisagree": "I tuoi osservatori lo valutano in modo diverso più di quanto spieghino i loro errori, perciò l'intervallo è più ampio.",
+      "legacyReport": "Un rapporto più vecchio: il suo intervallo seguiva una regola precedente che conteneva sempre il valore vero, quindi può essere più stretto di una stima nuova. Manda di nuovo un osservatore per una stima aggiornata."
     },
     "risk": {
       "contractExpiring": "Contratto in scadenza entro un anno",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Rimuovi {{player}} dalla lista prestiti",
     "releaseFor": "Svincola {{player}}",
     "coaching": "Allenamento giovanile",
-    "coachingSummary": "Valutazione {{rating}}: i tetti sono letti con un margine di circa {{width}} punti ({{confidence}}).",
+    "coachingSummary": "Valutato {{rating}}: la stima di un limite è larga circa {{width}} punti ({{confidence}}) e può comunque essere sbagliata.",
     "coachingNoStaff": "Nessun allenatore giovanile né responsabile del settore giovanile: i tetti sono letti solo con un margine di {{width}} punti. Un allenatore giovanile accelera anche la tua academy.",
     "coachingBonus": "I tuoi allenatori giovanili accelerano la crescita dell'academy del {{percent}}%.",
     "decisions": "Decisioni",
@@ -6145,11 +6147,11 @@
       "high": "Fiducia alta"
     },
     "hint": {
-      "estimate": "Stima di uno scout: la sua valutazione reale è dentro questo intervallo.",
+      "estimate": "Stima di un osservatore: il suo valore vero è probabilmente in questo intervallo, ma può essere fuori.",
       "estimateStale": "Stima di uno scout precedente a questa stagione: potrebbe essere cambiato da allora. Fallo osservare di nuovo per una lettura aggiornata.",
       "standing": "Il suo livello pubblico. La valutazione esatta si conosce solo dopo che è stato osservato.",
       "potentialStanding": "Il suo livello pubblico di potenziale. Il potenziale esatto si conosce solo dopo che arriva nel tuo club.",
-      "potentialEstimate": "Valutazione del tuo staff giovanile: il suo tetto è in questo intervallo, e un tetto non è una promessa."
+      "potentialEstimate": "Valutazione del tuo staff giovanile: il suo limite è probabilmente in questo intervallo, ma può essere fuori, e un limite non è una promessa."
     },
     "a11y": {
       "exact": "Valutazione complessiva {{value}}",

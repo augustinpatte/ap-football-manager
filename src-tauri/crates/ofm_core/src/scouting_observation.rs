@@ -86,7 +86,7 @@ pub fn sigma_potential(judging_potential: u8, age: i32) -> Option<f64> {
 }
 
 /// A standard normal draw named by `key` (Box–Muller over the keyed generator).
-pub fn normal(key: &str) -> f64 {
+pub(crate) fn normal(key: &str) -> f64 {
     use rand::RngExt;
     let mut rng = crate::seed::rng_from_key(key);
     let u1: f64 = rng.random_range(f64::EPSILON..1.0);

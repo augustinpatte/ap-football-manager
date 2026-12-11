@@ -76,6 +76,14 @@ pub struct ReportView {
     pub confidence: Confidence,
     pub strengths: Vec<String>,
     pub weaknesses: Vec<String>,
+    /// Scouts who read him this season differ by more than their own errors explain; the range is
+    /// wider for it. Only a report of the noisy model can say so.
+    #[serde(default)]
+    pub readings_disagree: bool,
+    /// Written before estimates could miss the truth: its range always held it, so it may be
+    /// tighter than a new estimate of the same scout would be.
+    #[serde(default)]
+    pub legacy: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -272,6 +280,9 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
             confidence: r.confidence(),
             strengths: r.strengths.clone(),
             weaknesses: r.weaknesses.clone(),
+            readings_disagree: game.scouting_dossier.readings_disagree(&player.id),
+            legacy: game.scouting_dossier.model_of(r)
+                == crate::scouting_observation::ObservationModel::Legacy,
         }),
         fee_affordable,
         wage_permitted,

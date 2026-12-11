@@ -2451,7 +2451,7 @@
     "dossier": {
       "compareColumn": "Comparar",
       "colRating": "Valoración",
-      "colAbility": "Habilidad (rango)",
+      "colAbility": "Habilidad (estimación)",
       "colPotential": "Potencial (est.)",
       "colImpact": "Para tu plantilla",
       "colWage": "Salario",
@@ -2478,7 +2478,7 @@
       },
       "scoutedBy": "Informe de {{scout}} el {{date}}.",
       "reportsCombined": "{{count}} informes combinados.",
-      "estimateNote": "El valor real está dentro de cada rango, aunque no necesariamente en el centro.",
+      "estimateNote": "Cada rango es una estimación: en cuatro de cada cinco casos el valor real está dentro, y a veces no.",
       "strengths": "Puntos fuertes",
       "weaknesses": "Puntos débiles",
       "noneStoodOut": "Ninguno destacó",
@@ -2506,10 +2506,12 @@
       "loading": "Cargando informes…",
       "noShortlist": "Aún no hay nadie en tu lista.",
       "reportsTitle": "Informes de ojeo",
-      "reportsHint": "Lo que encontraron tus ojeadores. Los rangos contienen el valor real; un mejor ojeador, o una segunda visita, da uno más estrecho.",
+      "reportsHint": "Lo que encontraron tus ojeadores. Cada rango es una estimación que puede ser errónea; un ojeador mejor, o la mirada de otro, suele darte uno más estrecho.",
       "noReports": "Aún no hay informes. Envía un ojeador a un jugador para empezar.",
       "addShortlistFor": "Añadir a {{player}} a tu lista",
-      "removeShortlistFor": "Quitar a {{player}} de tu lista"
+      "removeShortlistFor": "Quitar a {{player}} de tu lista",
+      "readingsDisagree": "Tus ojeadores lo leen de forma distinta, más de lo que explican sus propios errores, por eso el rango es más amplio.",
+      "legacyReport": "Un informe antiguo: su rango se trazó con una regla anterior que siempre contenía el valor real, así que puede ser más estrecho que una estimación nueva. Vuelve a ojearlo para tener una actual."
     },
     "risk": {
       "contractExpiring": "El contrato termina en menos de un año",
@@ -6080,7 +6082,7 @@
     "unlistLoanFor": "Quitar a {{player}} de la lista de cesiones",
     "releaseFor": "Rescindir a {{player}}",
     "coaching": "Entrenamiento de cantera",
-    "coachingSummary": "Valoración {{rating}}: los techos se leen con un margen de unos {{width}} puntos ({{confidence}}).",
+    "coachingSummary": "Valorado con {{rating}}: una estimación del techo abarca unos {{width}} puntos ({{confidence}}) y aun así puede ser errónea.",
     "coachingNoStaff": "Sin entrenador de cantera ni director de cantera: los techos solo se leen con un margen de {{width}} puntos. Un entrenador de cantera también acelera tu academia.",
     "coachingBonus": "Tus entrenadores de cantera aceleran la progresión de la academia un {{percent}} %.",
     "decisions": "Decisiones",
@@ -6145,11 +6147,11 @@
       "high": "Confianza alta"
     },
     "hint": {
-      "estimate": "Estimación de un ojeador: su valoración real está dentro de este rango.",
+      "estimate": "Estimación de un ojeador: su valor real probablemente está en este rango, pero puede quedar fuera.",
       "estimateStale": "Estimación de un ojeador de antes de esta temporada: puede haber cambiado desde entonces. Vuelve a ojearlo para obtener una lectura nueva.",
       "standing": "Su nivel público. Su valoración exacta no se conoce hasta que se le ojea.",
       "potentialStanding": "Su nivel público de potencial. Su potencial exacto no se conoce hasta que fiche por tu club.",
-      "potentialEstimate": "Valoración de tu cuerpo técnico de cantera: su techo está dentro de este rango, y un techo no es una promesa."
+      "potentialEstimate": "Valoración de tu cuerpo técnico juvenil: su techo probablemente está en este rango, pero puede quedar fuera, y un techo no es una promesa."
     },
     "a11y": {
       "exact": "Valoración global {{value}}",
