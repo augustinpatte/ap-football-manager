@@ -665,6 +665,208 @@ fn a_retired_player_keeps_his_timeline() {
     assert_eq!(kinds, ["firstAppearance", "firstGoal", "retirement"]);
 }
 
+/// Given a followed player who left the club, came back and then retired
+/// Then his archived timeline still lists the moves from the movement ledger the archive kept, the
+///   return is named as one, and the answer says the ledger was known.
+#[test]
+fn a_retired_players_recorded_moves_stay_on_his_timeline() {
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let mut game = career();
+    begin_tracking(&mut game);
+    let player = game.players.iter_mut().find(|p| p.id == "m3").unwrap();
+    for (date, from, to) in [
+        ("2026-09-01", "mine", "rival"),
+        ("2027-01-10", "rival", "mine"),
+    ] {
+        player
+            .record_movement(PlayerMovementEntry {
+                from_team_id: Some(from.into()),
+                to_team_id: Some(to.into()),
+                ..PlayerMovementEntry::new(date, PlayerMovementKind::PermanentTransfer)
+            })
+            .expect("recorded");
+    }
+    player.retired = true;
+    crate::retirees::archive_retired_players(&mut game, "2027-06-30", 2026);
+
+    let timeline = query_player_timeline(&game, "m3").expect("a timeline");
+    assert!(timeline.retired && timeline.movements_known);
+    let moves: Vec<&str> = timeline
+        .entries
+        .iter()
+        .filter(|e| e.source == crate::career_memory::TimelineSource::Archive)
+        .map(|e| e.kind.as_str())
+        .collect();
+    assert_eq!(moves, ["transfer", "returnToClub"]);
+}
+
+/// Given a retired record that kept no movement ledger at all
+/// Then the timeline says the moves are unknown, which is not the same as "he never moved".
+#[test]
+fn a_retired_record_without_a_ledger_says_moves_are_unknown() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "m4")
+        .unwrap()
+        .retired = true;
+    crate::retirees::archive_retired_players(&mut game, "2027-06-30", 2026);
+    for record in &mut game.retired_players {
+        record.movements.clear();
+    }
+    let timeline = query_player_timeline(&game, "m4").expect("a timeline");
+    assert!(timeline.retired && !timeline.movements_known);
+    assert!(timeline.entries.iter().all(|e| e.kind != "transfer"));
+}
+
+/// Given two moves registered on the same day (out and straight back)
+/// Then each is its own entry with its own key, in ledger order, so nothing is merged or shown twice.
+#[test]
+fn two_moves_on_one_date_are_two_entries_with_distinct_keys() {
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let mut game = career();
+    begin_tracking(&mut game);
+    let player = game.players.iter_mut().find(|p| p.id == "m5").unwrap();
+    for (from, to) in [("mine", "rival"), ("rival", "mine")] {
+        player
+            .record_movement(PlayerMovementEntry {
+                from_team_id: Some(from.into()),
+                to_team_id: Some(to.into()),
+                ..PlayerMovementEntry::new("2026-09-01", PlayerMovementKind::PermanentTransfer)
+            })
+            .expect("recorded");
+    }
+    let timeline = query_player_timeline(&game, "m5").unwrap();
+    let keys: Vec<&str> = timeline.entries.iter().map(|e| e.key.as_str()).collect();
+    assert_eq!(keys.len(), 2);
+    assert_ne!(keys[0], keys[1]);
+    let kinds: Vec<&str> = timeline.entries.iter().map(|e| e.kind.as_str()).collect();
+    assert_eq!(kinds, ["transfer", "returnToClub"]);
+}
+
+// ---------------------------------------------------------------------------
+// Attribution: whose goals and appearances a club's tally holds
+// ---------------------------------------------------------------------------
+
+fn loan_of(parent: &str, to: &str, start_appearances: u32) -> domain::player::ActiveLoan {
+    domain::player::ActiveLoan {
+        parent_team_id: parent.into(),
+        loan_team_id: to.into(),
+        loan_team_name: None,
+        start_date: "2026-07-01".into(),
+        end_date: "2027-06-30".into(),
+        wage_contribution_pct: 50,
+        buy_option_fee: None,
+        loan_start_minutes: 0,
+        loan_start_appearances: start_appearances,
+        development_reported_minutes: 0,
+        development_reported_appearances: 0,
+        terms_source: domain::player::LoanTermsSource::Agreed,
+        return_place_held: true,
+    }
+}
+
+/// Given a player who joined this season from another club with twelve goals and twenty
+///   appearances in his season counters, and one who has been at the club all season with five and nine
+/// When the memory takes its first look
+/// Then the newcomer's tally at this club is empty (those matches were another club's, and the
+///   counters cannot be split), the long-serving player's is what his counters say, and the
+///   newcomer's first goal for the club is still recorded when he scores it.
+#[test]
+fn season_counters_carried_across_a_transfer_are_not_the_new_clubs() {
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let mut game = career();
+    game.season_context.season_start = Some("2026-08-01".into());
+    let newcomer = game.players.iter_mut().find(|p| p.id == "m7").unwrap();
+    newcomer.stats.goals = 12;
+    newcomer.stats.appearances = 20;
+    newcomer
+        .record_movement(PlayerMovementEntry {
+            from_team_id: Some("rival".into()),
+            to_team_id: Some("mine".into()),
+            ..PlayerMovementEntry::new("2026-08-10", PlayerMovementKind::PermanentTransfer)
+        })
+        .expect("recorded");
+    let regular = game.players.iter_mut().find(|p| p.id == "m8").unwrap();
+    regular.stats.goals = 5;
+    regular.stats.appearances = 9;
+
+    begin_tracking(&mut game);
+    let tally = |game: &Game, id: &str| game.career_memory.tallies[&format!("{id}|mine")].clone();
+    assert_eq!(
+        (tally(&game, "m7").appearances, tally(&game, "m7").goals),
+        (0, 0)
+    );
+    assert_eq!(
+        (tally(&game, "m8").appearances, tally(&game, "m8").goals),
+        (9, 5)
+    );
+
+    play(
+        &mut game,
+        "fx1",
+        &report(1, 0, &[("m7", stats(90, 1, 7.0))]),
+    );
+    assert_eq!(count(&game, "m7", MilestoneKind::FirstGoal), 1);
+    assert_eq!(count(&game, "m7", MilestoneKind::FirstAppearance), 1);
+}
+
+/// Given a player of ours on loan at the rival, whose season counters hold 30 appearances of which
+///   22 were before the loan
+/// When the memory takes its first look
+/// Then the rival's tally for him is the eight since the loan began; the goals, which were not
+///   snapshotted at the loan's start, are not claimed.
+#[test]
+fn a_loanees_counters_before_the_loan_are_not_the_borrowers() {
+    let mut game = career();
+    let loanee = game.players.iter_mut().find(|p| p.id == "m9").unwrap();
+    loanee.team_id = Some("rival".into());
+    loanee.active_loan = Some(loan_of("mine", "rival", 22));
+    loanee.stats.appearances = 30;
+    loanee.stats.goals = 11;
+
+    begin_tracking(&mut game);
+
+    let tally = &game.career_memory.tallies["m9|rival"];
+    assert_eq!((tally.appearances, tally.goals), (8, 0));
+}
+
+/// Given one finished match delivered twice to the memory by two paths
+/// Then it counts once: the tally, the edition count and the milestones are those of one match.
+#[test]
+fn a_match_delivered_twice_is_remembered_once() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    let scorer = report(3, 0, &[("m4", stats(90, 3, 9.3))]);
+    play(&mut game, "fx1", &scorer);
+    let before = game.career_memory.clone();
+    crate::career_memory::observe_match(&mut game, "fx1", &scorer);
+    crate::career_memory::observe_match(&mut game, "fx1", &scorer);
+    assert_eq!(game.career_memory, before);
+    assert_eq!(game.career_memory.tallies["m4|mine"].goals, 3);
+}
+
+/// Given two competitions that reuse a fixture id, and a hat-trick in each
+/// Then both are remembered: a match is told apart by competition and season, not by its id alone.
+#[test]
+fn a_fixture_id_reused_by_another_competition_is_another_match() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    let hat_trick = report(3, 0, &[("m4", stats(90, 3, 7.0))]);
+    play(&mut game, "fx1", &hat_trick);
+    // The cup's own fixture, with the same id, is finalised through the same stage.
+    let mut cup = game.league.take().unwrap();
+    cup.id = "cup".into();
+    cup.fixtures = vec![fixture("fx1", "2026-09-02", FixtureCompetition::Cup)];
+    cup.fixtures[0].competition_id = "cup".into();
+    game.league = Some(cup);
+    crate::career_memory::observe_match(&mut game, "fx1", &hat_trick);
+
+    assert_eq!(count(&game, "m4", MilestoneKind::HatTrick), 2);
+    assert_eq!(game.career_memory.tallies["m4|mine"].goals, 6);
+}
+
 /// Given a player the memory does not follow
 /// Then his timeline says so and invents nothing; an unknown id has none.
 #[test]

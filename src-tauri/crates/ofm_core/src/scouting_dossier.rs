@@ -502,6 +502,26 @@ pub(crate) fn prune_shortlist(game: &mut Game) {
 mod tests {
     use super::*;
 
+    /// Given attributes each holding a different value
+    /// When the dossier names them through its own slot order
+    /// Then each name carries the value of the attribute of that name. The dossier's order is not
+    ///      the development history's stored one (`aerial` is last here), and neither may be read
+    ///      with the other's names: each is tied to the names, by name.
+    #[test]
+    fn the_dossiers_names_follow_its_slots() {
+        let mut attributes: PlayerAttributes = serde_json::from_value(serde_json::json!({
+            "pace": 11, "stamina": 12, "strength": 13, "agility": 14, "passing": 15,
+            "shooting": 16, "tackling": 17, "dribbling": 18, "defending": 19, "positioning": 20,
+            "vision": 21, "decisions": 22, "composure": 23, "aggression": 24, "teamwork": 25,
+            "leadership": 26, "handling": 27, "reflexes": 28, "aerial": 29
+        }))
+        .unwrap();
+        let by_name = serde_json::to_value(&attributes).unwrap();
+        for (name, slot) in ATTRIBUTE_NAMES.iter().zip(attribute_slots(&mut attributes)) {
+            assert_eq!(u64::from(*slot), by_name[name].as_u64().unwrap(), "{name}");
+        }
+    }
+
     /// Given reports whose ability ranges are narrow, middling and wide
     /// When their confidence is read
     /// Then it falls with the width of the ability range, and the potential range (or its

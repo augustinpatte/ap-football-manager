@@ -2206,7 +2206,8 @@
         "returnToClub": "Regressou a {{club}}",
         "loan": "Emprestado a {{club}}",
         "loanEnd": "Terminou o empréstimo a {{club}}"
-      }
+      },
+      "movesUnknown": "O arquivo não guardou as mudanças deste jogador entre clubes, por isso não há nenhuma listada. Isso não quer dizer que não houve."
     },
     "development": {
       "title": "Evolução",

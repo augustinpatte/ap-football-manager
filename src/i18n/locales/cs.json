@@ -2206,7 +2206,8 @@
         "returnToClub": "Vrátil se do klubu {{club}}",
         "loan": "Hostuje v klubu {{club}}",
         "loanEnd": "Hostování v klubu {{club}} skončilo"
-      }
+      },
+      "movesUnknown": "Archiv si nezachoval přesuny tohoto hráče mezi kluby, proto žádné nejsou uvedeny. Neznamená to, že žádné nebyly."
     },
     "development": {
       "title": "Vývoj",

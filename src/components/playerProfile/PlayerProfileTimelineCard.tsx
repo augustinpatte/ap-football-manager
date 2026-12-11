@@ -77,6 +77,11 @@ export default function PlayerProfileTimelineCard({
                     })
                   : t("playerProfile.timeline.coverageNone")}
             </p>
+            {timeline.retired && !timeline.movementsKnown && (
+              <p role="note" className="mb-3 text-caption text-fg-muted">
+                {t("playerProfile.timeline.movesUnknown")}
+              </p>
+            )}
             {entries.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <span id={filterLabelId} className="text-caption font-semibold text-fg-muted">

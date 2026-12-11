@@ -2206,7 +2206,8 @@
         "returnToClub": "回到 {{club}}",
         "loan": "租借至 {{club}}",
         "loanEnd": "在 {{club}} 的租借结束"
-      }
+      },
+      "movesUnknown": "档案中没有保存该球员在俱乐部之间的转会记录,因此未列出。这并不表示他没有转会过。"
     },
     "development": {
       "title": "成长",

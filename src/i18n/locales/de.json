@@ -2206,7 +2206,8 @@
         "returnToClub": "Zu {{club}} zurückgekehrt",
         "loan": "An {{club}} ausgeliehen",
         "loanEnd": "Leihe bei {{club}} beendet"
-      }
+      },
+      "movesUnknown": "Das Archiv hat keine Wechsel dieses Spielers festgehalten, daher sind keine aufgeführt. Das heißt nicht, dass es keine gab."
     },
     "development": {
       "title": "Entwicklung",

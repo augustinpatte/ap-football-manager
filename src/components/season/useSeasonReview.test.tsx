@@ -20,7 +20,9 @@ function deferred() {
 }
 
 describe("useSeasonReview", () => {
-  beforeEach(() => vi.mocked(getSeasonReview).mockReset());
+  beforeEach(() => {
+    vi.mocked(getSeasonReview).mockReset();
+  });
 
   /** Given a season asked for and then another before the first answers, when the first answers
    *  last, then it is dropped: the view only ever shows the review it asked for. */

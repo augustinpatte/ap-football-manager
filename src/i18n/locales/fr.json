@@ -2206,7 +2206,8 @@
         "returnToClub": "De retour à {{club}}",
         "loan": "Prêté à {{club}}",
         "loanEnd": "Fin du prêt à {{club}}"
-      }
+      },
+      "movesUnknown": "L'archive n'a conservé aucun relevé des transferts de ce joueur, donc aucun n'est listé. Cela ne veut pas dire qu'il n'y en a pas eu."
     },
     "development": {
       "title": "Progression",

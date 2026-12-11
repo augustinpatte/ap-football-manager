@@ -202,6 +202,10 @@ pub struct CareerMemory {
     pub editions_read: BTreeMap<String, u32>,
     /// The days the manager was last told of a milestone (a fortnight's worth), the rate limit.
     pub announced_on: Vec<String>,
+    /// `<season>|<competition>|<fixture>` of each match already observed in the seasons still read:
+    /// a match delivered to the memory twice counts once. A fixture id is only unique within its
+    /// competition's edition, so the id alone is not the match.
+    pub observed_matches: BTreeSet<String>,
 }
 
 impl CareerMemory {
@@ -258,9 +262,27 @@ impl CareerMemory {
         }
     }
 
-    /// Drops the per-edition tallies older than [`EDITION_TALLY_SEASONS`] before `season`.
+    /// Notes a match as observed; `false` when it already was.
+    pub fn observe_match_once(
+        &mut self,
+        season: u32,
+        competition_id: &str,
+        fixture_id: &str,
+    ) -> bool {
+        self.observed_matches
+            .insert(match_key(season, competition_id, fixture_id))
+    }
+
+    /// Drops the per-edition tallies, and the observed matches, older than
+    /// [`EDITION_TALLY_SEASONS`] before `season`.
     pub fn forget_old_edition_tallies(&mut self, season: u32) {
         let first_kept = season.saturating_sub(EDITION_TALLY_SEASONS - 1);
+        self.observed_matches.retain(|key| {
+            key.split('|')
+                .next()
+                .and_then(|s| s.parse::<u32>().ok())
+                .is_none_or(|s| s >= first_kept)
+        });
         self.edition_matches.retain(|key, _| {
             key.split('|')
                 .nth(2)
@@ -268,6 +290,11 @@ impl CareerMemory {
                 .is_none_or(|s| s >= first_kept)
         });
     }
+}
+
+/// `<season>|<competition>|<fixture>`: what makes a match this match.
+pub fn match_key(season: u32, competition_id: &str, fixture_id: &str) -> String {
+    format!("{season}|{competition_id}|{fixture_id}")
 }
 
 /// `<player>|<club>`.
@@ -374,5 +401,25 @@ mod tests {
         }
         memory.forget_old_edition_tallies(2026);
         assert_eq!(memory.edition_matches.len(), 2);
+    }
+
+    /// Given matches observed in several seasons, and one match offered again
+    /// Then a repeat is refused, a same-id fixture of another competition or season is another
+    ///   match, and only the current and the previous season's are kept.
+    #[test]
+    fn a_match_is_observed_once_and_old_ones_are_forgotten() {
+        let mut memory = CareerMemory::default();
+        assert!(memory.observe_match_once(2026, "league", "fx1"));
+        assert!(!memory.observe_match_once(2026, "league", "fx1"));
+        assert!(memory.observe_match_once(2026, "cup", "fx1"));
+        assert!(memory.observe_match_once(2025, "league", "fx1"));
+        assert!(memory.observe_match_once(2024, "league", "fx1"));
+        memory.forget_old_edition_tallies(2026);
+        assert_eq!(memory.observed_matches.len(), 3);
+        assert!(
+            !memory
+                .observed_matches
+                .contains(&match_key(2024, "league", "fx1"))
+        );
     }
 }

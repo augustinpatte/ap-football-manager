@@ -15,6 +15,7 @@ describe("player timeline and development services", () => {
       trackingSince: "",
       followed: false,
       retired: false,
+      movementsKnown: true,
       entries: [],
     };
     vi.mocked(invoke).mockResolvedValue(timeline);

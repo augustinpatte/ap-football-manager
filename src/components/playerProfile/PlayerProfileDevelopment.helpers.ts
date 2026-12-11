@@ -2,7 +2,11 @@ import type { ChartTheme } from "../ui/charts/chartTheme";
 import type { PlayerAttributeKey } from "./PlayerProfile.attributes";
 import type { DevelopmentSample } from "../../services/playerDevelopmentService";
 
-/** The order the backend writes a sample's attributes in. The type check below keeps it complete. */
+/**
+ * The order the backend writes a sample's attributes in. Saved samples are positional, so it is
+ * never reordered: `developmentAttributeOrder.contract.json` is the order, tested against the
+ * backend's by name, and the type check below keeps it complete.
+ */
 export const DEVELOPMENT_ATTRIBUTE_ORDER = [
   "pace",
   "stamina",
@@ -75,15 +79,18 @@ export interface ChartRow {
 }
 
 /**
- * One row per reading, and a row of blanks inside any gap longer than [`GAP_DAYS`], so a stretch with
- * no readings is drawn as a break and never as a measured line.
+ * One row per reading, and a row of blanks inside any gap longer than [`GAP_DAYS`] and before any
+ * arrival reading, so a stretch with no readings is drawn as a break and never as a measured line.
  */
 export function chartRows(samples: DevelopmentSample[], keys: SeriesKey[]): ChartRow[] {
   const rows: ChartRow[] = [];
   samples.forEach((sample, index) => {
     const time = timeOf(sample.date);
     const previous = index > 0 ? timeOf(samples[index - 1].date) : null;
-    if (previous !== null && time - previous > GAP_DAYS * DAY_MS) {
+    // A long silence is a gap; so is an arrival, which is a new stint of ownership whatever the
+    // days between: the weeks in which he was not the club's are never joined by a measured line.
+    const beginsNewStint = sample.kind === "arrival";
+    if (previous !== null && (beginsNewStint || time - previous > GAP_DAYS * DAY_MS)) {
       const blank: ChartRow = { time: Math.round((time + previous) / 2) };
       for (const key of keys) blank[key] = null;
       rows.push(blank);

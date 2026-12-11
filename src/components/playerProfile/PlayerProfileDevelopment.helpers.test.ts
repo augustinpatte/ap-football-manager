@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import contract from "../../lib/developmentAttributeOrder.contract.json";
 import type { DevelopmentSample } from "../../services/playerDevelopmentService";
 import {
   DEVELOPMENT_ATTRIBUTE_ORDER,
@@ -88,5 +89,31 @@ describe("development helpers", () => {
     expect(low).toBeGreaterThanOrEqual(0);
     expect(high).toBeLessThanOrEqual(100);
     expect(high - low).toBeGreaterThanOrEqual(6);
+  });
+
+  /** Given the contract the backend's stored order is tested against, then the mirror is exactly it. */
+  it("reads attributes in the stored order the backend and this contract share", () => {
+    expect([...DEVELOPMENT_ATTRIBUTE_ORDER]).toEqual(contract.order);
+    expect(new Set(contract.order).size).toBe(19);
+  });
+
+  /** Given a player sold and signed again within the gap limit, when the readings are drawn, then the
+   *  line is broken at his return: the weeks between are not a measured stretch. */
+  it("breaks the line at an arrival even when it follows soon after the last reading", () => {
+    const rows = chartRows(
+      [
+        sample("2026-08-15", 70, { kind: "baseline" }),
+        sample("2026-09-20", 72, { kind: "arrival" }),
+        sample("2026-10-01", 73),
+      ],
+      ["ovr"],
+    );
+    expect(rows.map((row) => row.ovr)).toEqual([70, null, 72, 73]);
+  });
+
+  /** Given the first reading of a player, then an arrival with nothing before it is no break. */
+  it("draws nothing before a first arrival", () => {
+    const rows = chartRows([sample("2026-09-20", 72, { kind: "arrival" })], ["ovr"]);
+    expect(rows.map((row) => row.ovr)).toEqual([72]);
   });
 });

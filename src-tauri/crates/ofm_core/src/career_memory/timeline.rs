@@ -1,6 +1,7 @@
 //! A player's timeline: the memory's milestones set among the facts the archive already holds.
 
 use domain::career_memory::{CareerMemory, Milestone, MilestoneKind, SubjectKind};
+use domain::player::PlayerMovementEntry;
 use serde::Serialize;
 
 use crate::game::Game;
@@ -42,6 +43,10 @@ pub struct PlayerTimeline {
     /// Whether the memory follows this player. A player it does not follow has only archive facts.
     pub followed: bool,
     pub retired: bool,
+    /// Whether a movement ledger was available to read his moves from. When it was not (an archive
+    /// record that kept none), the absence of a move on the timeline means nothing: "unknown" is
+    /// not "he never moved".
+    pub movements_known: bool,
     pub entries: Vec<TimelineEntry>,
 }
 
@@ -99,27 +104,33 @@ pub fn query_player_timeline(game: &Game, player_id: &str) -> Option<PlayerTimel
         .filter(|m| is_a_players(m.kind))
         .map(entry_of)
         .collect();
-    if let Some(player) = active {
-        entries.extend(movement_entries(player));
-    }
+    // The archive record keeps the ledger a retiring player had, so his moves read the same way.
+    let ledger: Vec<PlayerMovementEntry> = match (active, retired) {
+        (Some(player), _) => player.movement_history.iter().cloned().collect(),
+        (None, Some(record)) => record.movements.clone(),
+        (None, None) => Vec::new(),
+    };
+    entries.extend(movement_entries(player_id, &ledger));
     entries.sort_by(|a, b| a.date.cmp(&b.date).then_with(|| a.key.cmp(&b.key)));
     Some(PlayerTimeline {
         player_id: player_id.to_string(),
         tracking_since: memory.tracking_since.clone(),
         followed: memory.tracked_players.contains(player_id),
-        retired: retired.is_some(),
+        retired: retired.is_some() && active.is_none(),
+        movements_known: !ledger.is_empty(),
         entries,
     })
 }
 
-/// Registered moves read from the player's movement ledger: transfers, loans and a return to a
-/// club he has been at before. Only completed moves are in the ledger, so a rumour or an agreed
-/// deal that was never registered cannot appear.
-fn movement_entries(player: &domain::player::Player) -> Vec<TimelineEntry> {
+/// Registered moves read from a movement ledger: transfers, loans and a return to a club he has
+/// been at before. Only completed moves are in the ledger, so a rumour or an agreed deal that was
+/// never registered cannot appear. A key carries the entry's place in the ledger, which only ever
+/// grows, so two moves on one day stay two entries.
+fn movement_entries(player_id: &str, ledger: &[PlayerMovementEntry]) -> Vec<TimelineEntry> {
     use domain::player::PlayerMovementKind as Kind;
     let mut been_at: Vec<String> = Vec::new();
     let mut entries = Vec::new();
-    for movement in player.movement_history.iter().cloned() {
+    for (place, movement) in ledger.iter().enumerate() {
         let club = movement.to_team_id.clone().unwrap_or_default();
         if let Some(from) = movement.from_team_id.clone()
             && !from.is_empty()
@@ -140,8 +151,8 @@ fn movement_entries(player: &domain::player::Player) -> Vec<TimelineEntry> {
         let Some(kind) = kind else { continue };
         entries.push(TimelineEntry {
             key: format!(
-                "player:{}:move:{}:{:?}",
-                player.id, movement.date, movement.kind
+                "player:{player_id}:move:{place}:{}:{:?}",
+                movement.date, movement.kind
             ),
             source: TimelineSource::Archive,
             kind: if returning {

@@ -1173,6 +1173,8 @@ mod tests {
             announced: true,
         });
         game.career_memory.announced_on = vec!["2032-07-18".into()];
+        game.career_memory
+            .observe_match_once(2032, "league-1", "fx-17");
 
         game.development.tracking_since = "2032-07-01".into();
         game.development.record(

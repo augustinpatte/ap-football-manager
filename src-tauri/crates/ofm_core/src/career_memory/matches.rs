@@ -109,11 +109,18 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
     }
     let today = today_of(game);
     with_memory(game, |game, memory| {
+        // A match is remembered once, whichever path delivers it and however often.
+        if !memory.observe_match_once(played.season, &played.competition_id, fixture_id) {
+            return;
+        }
         if ensure_baseline(game, memory, &today) {
             // The statistics already hold this match, and the baseline was read from them: take it
             // back out, or the match that started the memory would count twice.
             take_match_out_of_baseline(game, memory, report);
         }
+        let match_ref =
+            domain::career_memory::match_key(played.season, &played.competition_id, fixture_id)
+                .replace('|', ":");
         // Sorted, so the order of milestones never depends on a hash map's.
         let mut lines: Vec<_> = report
             .player_stats
@@ -137,7 +144,7 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
                 .tallies
                 .get(&key)
                 .cloned()
-                .unwrap_or_else(|| recorded_before(player, playing_at, false));
+                .unwrap_or_else(|| recorded_before(player, playing_at));
             let after = ClubTally {
                 appearances: before.appearances + 1,
                 goals: before.goals + u32::from(ps.goals),
@@ -198,14 +205,14 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
             if ps.goals >= 3 {
                 note(
                     MilestoneKind::HatTrick,
-                    format!("player:{player_id}:hatTrick:{fixture_id}"),
+                    format!("player:{player_id}:hatTrick:{match_ref}"),
                     u32::from(ps.goals),
                 );
             }
             if ps.rating >= EXCEPTIONAL_RATING && ps.minutes_played >= EXCEPTIONAL_RATING_MINUTES {
                 note(
                     MilestoneKind::ExceptionalRating,
-                    format!("player:{player_id}:rating:{fixture_id}"),
+                    format!("player:{player_id}:rating:{match_ref}"),
                     (ps.rating * 10.0).round() as u32,
                 );
             }

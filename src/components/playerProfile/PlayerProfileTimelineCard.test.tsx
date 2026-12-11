@@ -34,6 +34,7 @@ const timeline = (
   trackingSince: "2026-08-01",
   followed: true,
   retired: false,
+  movementsKnown: true,
   entries,
   ...over,
 });
@@ -153,5 +154,17 @@ describe("PlayerProfileTimelineCard", () => {
     failed.unmount();
     const none = render_(null, "ready");
     expect(none.container).toBeEmptyDOMElement();
+  });
+
+  /** Given a retired player whose record kept no moves, then the card says they are unknown, not absent. */
+  it("says a retired player's moves are unknown when the archive kept none", () => {
+    render_(timeline([], { retired: true, movementsKnown: false }));
+    expect(screen.getByRole("note")).toHaveTextContent("playerProfile.timeline.movesUnknown");
+  });
+
+  /** Given a retired player whose moves were kept, then no such note is shown (the control). */
+  it("does not claim the moves are unknown when they were kept", () => {
+    render_(timeline([], { retired: true, movementsKnown: true }));
+    expect(screen.queryByText("playerProfile.timeline.movesUnknown")).not.toBeInTheDocument();
   });
 });

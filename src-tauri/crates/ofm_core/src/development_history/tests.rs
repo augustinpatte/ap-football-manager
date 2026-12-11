@@ -4,7 +4,9 @@
 use chrono::{TimeZone, Utc};
 use domain::development_history::{ATTRIBUTE_ORDER, SampleKind};
 use domain::manager::Manager;
-use domain::player::{ActiveLoan, LoanTermsSource, SquadRole};
+use domain::player::{
+    ActiveLoan, LoanTermsSource, PlayerMovementEntry, PlayerMovementKind, SquadRole,
+};
 use domain::team::Team;
 
 use super::{observe_day, query_player_development};
@@ -288,4 +290,91 @@ fn the_wire_copy_carries_no_readings() {
     observe_day(&mut game, "2026-08-15");
     assert_eq!(game.ui_clone().development.total(), 0);
     assert!(game.development.total() > 0);
+}
+
+fn move_to(
+    game: &mut Game,
+    id: &str,
+    date: &str,
+    kind: PlayerMovementKind,
+    (from, to): (&str, &str),
+) {
+    set(game, id, |p| {
+        p.record_movement(PlayerMovementEntry {
+            from_team_id: Some(from.into()),
+            to_team_id: Some(to.into()),
+            ..PlayerMovementEntry::new(date, kind)
+        })
+        .expect("recorded");
+        p.team_id = Some(to.into());
+    });
+}
+
+/// Given a player sold and signed again a fortnight later, mid-month
+/// When the day he returns is observed
+/// Then that day gets an arrival reading, so the new stint is observable from its first day; the
+///   weeks he was not the club's have no reading, and the gap is a gap.
+#[test]
+fn a_player_who_is_signed_again_is_read_on_the_day_he_returns() {
+    let mut game = career();
+    observe_day(&mut game, "2026-08-15");
+    move_to(
+        &mut game,
+        "s1",
+        "2026-09-05",
+        PlayerMovementKind::PermanentTransfer,
+        ("mine", "rival"),
+    );
+    observe_day(&mut game, "2026-09-05");
+    observe_day(&mut game, "2026-09-12");
+    move_to(
+        &mut game,
+        "s1",
+        "2026-09-20",
+        PlayerMovementKind::PermanentTransfer,
+        ("rival", "mine"),
+    );
+    observe_day(&mut game, "2026-09-20");
+
+    let samples = query_player_development(&game, "s1").unwrap().samples;
+    let kinds: Vec<(&str, SampleKind)> =
+        samples.iter().map(|s| (s.date.as_str(), s.kind)).collect();
+    assert_eq!(
+        kinds,
+        [
+            ("2026-08-15", SampleKind::Baseline),
+            ("2026-09-20", SampleKind::Arrival)
+        ]
+    );
+}
+
+/// Given a player who renews, goes on loan and comes back (the club never changed)
+/// Then none of that is an arrival: he is read monthly and no new stint is announced.
+#[test]
+fn a_renewal_and_a_loan_are_not_arrivals() {
+    let mut game = career();
+    observe_day(&mut game, "2026-08-15");
+    move_to(
+        &mut game,
+        "s2",
+        "2026-09-03",
+        PlayerMovementKind::Renewal,
+        ("mine", "mine"),
+    );
+    move_to(
+        &mut game,
+        "s2",
+        "2026-09-04",
+        PlayerMovementKind::LoanReturn,
+        ("rival", "mine"),
+    );
+    observe_day(&mut game, "2026-09-04");
+    observe_day(&mut game, "2026-10-01");
+    let kinds: Vec<SampleKind> = query_player_development(&game, "s2")
+        .unwrap()
+        .samples
+        .iter()
+        .map(|s| s.kind)
+        .collect();
+    assert_eq!(kinds, [SampleKind::Baseline, SampleKind::Monthly]);
 }

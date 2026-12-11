@@ -295,4 +295,60 @@ mod tests {
         let history: DevelopmentHistory = serde_json::from_str("{}").unwrap();
         assert!(!history.is_tracking() && history.total() == 0);
     }
+
+    /// Given attributes each holding a different value
+    /// When they are written as a sample's array
+    /// Then every position holds the attribute [`ATTRIBUTE_ORDER`] names there, read by name through
+    ///   the player's own serialization, so a mapping that drifted from the names fails here.
+    #[test]
+    fn the_stored_order_maps_every_position_to_its_named_attribute() {
+        let attributes = PlayerAttributes {
+            pace: 11,
+            stamina: 12,
+            strength: 13,
+            agility: 14,
+            passing: 15,
+            shooting: 16,
+            tackling: 17,
+            dribbling: 18,
+            defending: 19,
+            positioning: 20,
+            vision: 21,
+            decisions: 22,
+            composure: 23,
+            aggression: 24,
+            teamwork: 25,
+            leadership: 26,
+            handling: 27,
+            reflexes: 28,
+            aerial: 29,
+        };
+        let by_name = serde_json::to_value(&attributes).unwrap();
+        let stored = attribute_values(&attributes);
+        for (position, name) in ATTRIBUTE_ORDER.iter().enumerate() {
+            assert_eq!(
+                u64::from(stored[position]),
+                by_name[name].as_u64().unwrap(),
+                "position {position} is {name}"
+            );
+        }
+    }
+
+    /// Given the contract file the frontend's mirror of the order is also tested against
+    /// Then the Rust constant is exactly that order: a saved sample is positional, so the order
+    ///   changes only by a migration, never by an edit on one side.
+    #[test]
+    fn the_stored_order_is_the_contract_the_frontend_mirrors() {
+        let contract: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../src/lib/developmentAttributeOrder.contract.json"
+        ))
+        .unwrap();
+        let order: Vec<&str> = contract["order"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        assert_eq!(order, ATTRIBUTE_ORDER);
+    }
 }

@@ -49,6 +49,18 @@ fn sample_of(
     }
 }
 
+/// Whether the player joined the club after the last reading held of him: a new stint of ownership,
+/// whose first day is read like any arrival. A player sold and signed again has readings from his
+/// first stint, and without this his second would begin at the next month's first, with nothing
+/// to say the weeks between were not the club's. A renewal, a loan and its return are not arrivals
+/// (`joined_current_club_on` ignores them).
+fn arrived_since_last_reading(player: &Player, held: &[DevelopmentSample]) -> bool {
+    match (player.joined_current_club_on(), held.last()) {
+        (Some(joined), Some(last)) => joined > last.date.as_str(),
+        _ => false,
+    }
+}
+
 /// Reads the club's own players when a reading is due. Nothing else changes.
 pub fn observe_day(game: &mut Game, today: &str) {
     let Some(club) = game.manager.team_id.clone() else {
@@ -68,7 +80,7 @@ pub fn observe_day(game: &mut Game, today: &str) {
                 let held = game.development.of(&player.id);
                 let kind = if first_look {
                     SampleKind::Baseline
-                } else if held.is_empty() {
+                } else if held.is_empty() || arrived_since_last_reading(player, held) {
                     SampleKind::Arrival
                 } else if first_of_month {
                     SampleKind::Monthly

@@ -55,9 +55,8 @@ pub(crate) fn belongs_to_followed_club(club_id: &str, player: &Player) -> bool {
 }
 
 /// What a player had recorded at `club_id` before the memory looked: his non-generated career
-/// rows there, and (for a player already at the club when it began) this season so far. A season
-/// the world generator made up is not a record and never counts.
-fn recorded_before(player: &Player, club_id: &str, with_this_season: bool) -> ClubTally {
+/// rows there. A season the world generator made up is not a record and never counts.
+fn recorded_before(player: &Player, club_id: &str) -> ClubTally {
     let mut tally = ClubTally::default();
     for row in player
         .career
@@ -67,11 +66,58 @@ fn recorded_before(player: &Player, club_id: &str, with_this_season: bool) -> Cl
         tally.appearances += row.appearances;
         tally.goals += row.goals;
     }
-    if with_this_season && player.team_id.as_deref() == Some(club_id) {
-        tally.appearances += player.stats.appearances;
-        tally.goals += player.stats.goals;
-    }
     tally
+}
+
+/// What this season's counters hold of his time at `club_id`, when they can be told apart from
+/// his time elsewhere. The counters follow a player from club to club, so a player who arrived
+/// during the season (or is on loan, whose counters began at his parent club) carries matches that
+/// were another club's; those are not claimed. A loan's appearances since it began are known, its
+/// goals are not (they were never snapshotted), so none are claimed. Whatever is not claimed is a
+/// first recorded at this club, never a first ever.
+fn this_season_at(player: &Player, club_id: &str, season_start: Option<&str>) -> ClubTally {
+    use domain::player::PlayerMovementKind as Kind;
+    if player.team_id.as_deref() != Some(club_id) {
+        return ClubTally::default();
+    }
+    if let Some(loan) = player
+        .active_loan
+        .as_ref()
+        .filter(|loan| loan.loan_team_id == club_id)
+    {
+        return ClubTally {
+            appearances: player
+                .stats
+                .appearances
+                .saturating_sub(loan.loan_start_appearances),
+            goals: 0,
+        };
+    }
+    let arrived_on = player
+        .movement_history
+        .iter()
+        .rev()
+        .find(|entry| {
+            matches!(
+                entry.kind,
+                Kind::PermanentTransfer | Kind::FreeAgentSigning | Kind::LoanToBuy
+            ) && entry.to_team_id.as_deref() == Some(club_id)
+        })
+        .map(|entry| entry.date.as_str());
+    let all_his_season_here = match (arrived_on, season_start) {
+        (None, _) => true,
+        (Some(arrived), Some(start)) => arrived <= start,
+        // An arrival the season's start cannot place: not claimed.
+        (Some(_), None) => false,
+    };
+    if all_his_season_here {
+        ClubTally {
+            appearances: player.stats.appearances,
+            goals: player.stats.goals,
+        }
+    } else {
+        ClubTally::default()
+    }
 }
 
 /// Takes the first look, once: who is followed, in which role, who is injured, which editions are
@@ -95,10 +141,17 @@ pub(crate) fn ensure_baseline(game: &Game, memory: &mut CareerMemory, today: &st
             .last_role
             .insert(player.id.clone(), format!("{:?}", player.squad_role));
         if let Some(playing_at) = player.team_id.as_deref() {
-            memory.tallies.insert(
-                tally_key(&player.id, playing_at),
-                recorded_before(player, playing_at, true),
+            let season = this_season_at(
+                player,
+                playing_at,
+                game.season_context.season_start.as_deref(),
             );
+            let mut tally = recorded_before(player, playing_at);
+            tally.appearances += season.appearances;
+            tally.goals += season.goals;
+            memory
+                .tallies
+                .insert(tally_key(&player.id, playing_at), tally);
         }
         if player.injury.is_some() {
             // Out when the memory began: its start is unknown, so it is neither announced nor

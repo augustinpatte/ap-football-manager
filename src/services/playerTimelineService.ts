@@ -28,6 +28,11 @@ export interface PlayerTimeline {
   /** Whether the game follows this player. One it does not has only what its records state. */
   followed: boolean;
   retired: boolean;
+  /**
+   * Whether a movement ledger was there to read his moves from. When it was not (an archive record
+   * that kept none) the absence of a move means nothing: unknown is not "never moved".
+   */
+  movementsKnown: boolean;
   entries: TimelineEntry[];
 }
 

@@ -2206,7 +2206,8 @@
         "returnToClub": "{{club}} kulübüne geri döndü",
         "loan": "{{club}} kulübüne kiralandı",
         "loanEnd": "{{club}} kiralığı sona erdi"
-      }
+      },
+      "movesUnknown": "Arşiv bu oyuncunun kulüpler arasındaki geçişlerini saklamadı, bu yüzden hiçbiri listelenmedi. Bu, hiç geçiş olmadığı anlamına gelmez."
     },
     "development": {
       "title": "Gelişim",

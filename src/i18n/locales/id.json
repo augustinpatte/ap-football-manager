@@ -2206,7 +2206,8 @@
         "returnToClub": "Kembali ke {{club}}",
         "loan": "Dipinjamkan ke {{club}}",
         "loanEnd": "Masa pinjaman di {{club}} berakhir"
-      }
+      },
+      "movesUnknown": "Arsip tidak menyimpan perpindahan pemain ini antarklub, jadi tidak ada yang tercantum. Itu tidak berarti tidak pernah ada."
     },
     "development": {
       "title": "Perkembangan",

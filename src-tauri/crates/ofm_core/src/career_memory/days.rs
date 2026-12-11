@@ -99,7 +99,7 @@ fn observe_people(
                 memory
                     .tallies
                     .entry(tally_key(id, playing_at))
-                    .or_insert_with(|| recorded_before(player, playing_at, false));
+                    .or_insert_with(|| recorded_before(player, playing_at));
             }
             if player.squad_role == SquadRole::Youth && !just_moved {
                 memory.record(milestone(
