@@ -192,6 +192,53 @@ fn a_debut_and_a_first_goal_are_remembered_and_an_unused_substitute_has_neither(
     );
 }
 
+/// Given a career whose memory has not looked yet, because the first thing to happen is a match
+/// When a followed player with nothing recorded for the club makes his debut in it and scores
+/// Then the debut and the first goal are still remembered, and he is on one appearance and one
+/// goal (the first look must not count the match that triggered it twice).
+#[test]
+fn a_match_that_starts_the_memory_is_counted_once() {
+    let mut game = career();
+    assert!(!game.career_memory.is_tracking());
+    play(
+        &mut game,
+        "fx1",
+        &report(1, 0, &[("m3", stats(90, 1, 7.4))]),
+    );
+    assert_eq!(
+        kinds(&game, "m3"),
+        vec![MilestoneKind::FirstAppearance, MilestoneKind::FirstGoal]
+    );
+    let tally = game
+        .career_memory
+        .tallies
+        .get(&super::tally_key("m3", "mine"))
+        .expect("a tally");
+    assert_eq!((tally.appearances, tally.goals), (1, 1));
+}
+
+/// Given a manager who takes charge of another club that already has players in its academy
+/// When the next day ends
+/// Then the academy's existing players are followed quietly (no "arrived at the academy" for
+/// anyone who was already there), and a youngster who joins the academy afterwards is still
+/// remembered as an arrival.
+#[test]
+fn a_new_club_s_existing_academy_is_not_announced_as_arriving() {
+    let mut game = career();
+    let mut resident = crate::world::test_fixtures::player_at("rkid", "rival", "2029-06-30");
+    resident.squad_role = SquadRole::Youth;
+    game.players.push(resident);
+    begin_tracking(&mut game);
+    game.manager.hire("rival".into());
+    observe_day(&mut game, "2026-08-16");
+    assert_eq!(count(&game, "rkid", MilestoneKind::AcademyArrival), 0);
+    let mut newcomer = crate::world::test_fixtures::player_at("rnew", "rival", "2029-06-30");
+    newcomer.squad_role = SquadRole::Youth;
+    game.players.push(newcomer);
+    observe_day(&mut game, "2026-08-17");
+    assert_eq!(count(&game, "rnew", MilestoneKind::AcademyArrival), 1);
+}
+
 /// Given a friendly
 /// When a followed player scores in it
 /// Then no competitive debut or goal is recorded; his first competitive match is still his debut.

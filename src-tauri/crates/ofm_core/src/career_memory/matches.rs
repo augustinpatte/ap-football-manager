@@ -66,6 +66,28 @@ fn find_played(game: &Game, fixture_id: &str) -> Option<Played> {
         .or_else(|| game.competitions.iter().find_map(in_league))
 }
 
+/// Undoes this match's share of a baseline taken from statistics that already include it.
+fn take_match_out_of_baseline(
+    game: &Game,
+    memory: &mut CareerMemory,
+    report: &engine::MatchReport,
+) {
+    for (player_id, ps) in &report.player_stats {
+        let Some(playing_at) = game
+            .players
+            .iter()
+            .find(|p| &p.id == player_id)
+            .and_then(|p| p.team_id.as_deref())
+        else {
+            continue;
+        };
+        if let Some(tally) = memory.tallies.get_mut(&tally_key(player_id, playing_at)) {
+            tally.appearances = tally.appearances.saturating_sub(1);
+            tally.goals = tally.goals.saturating_sub(u32::from(ps.goals));
+        }
+    }
+}
+
 /// A finished match, once: the debuts, the goals, the landmarks, the hat-trick, the return from
 /// injury, and the manager's own tally. Called after the statistics were applied.
 pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchReport) {
@@ -77,7 +99,11 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
     };
     let today = today_of(game);
     with_memory(game, |game, memory| {
-        ensure_baseline(game, memory, &today);
+        if ensure_baseline(game, memory, &today) {
+            // The statistics already hold this match, and the baseline was read from them: take it
+            // back out, or the match that started the memory would count twice.
+            take_match_out_of_baseline(game, memory, report);
+        }
         // Sorted, so the order of milestones never depends on a hash map's.
         let mut lines: Vec<_> = report
             .player_stats

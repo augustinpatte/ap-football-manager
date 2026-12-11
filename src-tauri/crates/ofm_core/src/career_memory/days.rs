@@ -28,8 +28,8 @@ pub fn observe_day(game: &mut Game, today: &str) {
             return;
         };
         let season = game.league.as_ref().map_or(0, |league| league.season);
-        observe_manager_club(game, memory, &club, &today, season);
-        observe_people(game, memory, &club, &today, season);
+        let moved = observe_manager_club(game, memory, &club, &today, season);
+        observe_people(game, memory, &club, &today, season, moved);
         observe_editions(game, memory, &club);
         memory.forget_old_edition_tallies(season);
     });
@@ -49,16 +49,16 @@ fn day_of<'a>(season: u32, date: &'a str, club_id: &'a str) -> Occasion<'a> {
     }
 }
 
-/// The manager has taken charge of another club.
+/// The manager has taken charge of another club. Returns whether he just did.
 fn observe_manager_club(
     game: &Game,
     memory: &mut CareerMemory,
     club: &str,
     today: &str,
     season: u32,
-) {
+) -> bool {
     if memory.manager_club == club {
-        return;
+        return false;
     }
     let manager_id = game.manager.id.clone();
     memory.record(milestone(
@@ -72,9 +72,19 @@ fn observe_manager_club(
         },
     ));
     memory.manager_club = club.to_string();
+    true
 }
 
-fn observe_people(game: &Game, memory: &mut CareerMemory, club: &str, today: &str, season: u32) {
+/// `just_moved`: the manager took charge today, so everyone already at the club is followed from
+/// now without a story, the way the first look treats the first club.
+fn observe_people(
+    game: &Game,
+    memory: &mut CareerMemory,
+    club: &str,
+    today: &str,
+    season: u32,
+    just_moved: bool,
+) {
     for player in game
         .players
         .iter()
@@ -91,7 +101,7 @@ fn observe_people(game: &Game, memory: &mut CareerMemory, club: &str, today: &st
                     .entry(tally_key(id, playing_at))
                     .or_insert_with(|| recorded_before(player, playing_at, false));
             }
-            if player.squad_role == SquadRole::Youth {
+            if player.squad_role == SquadRole::Youth && !just_moved {
                 memory.record(milestone(
                     SubjectKind::Player,
                     id,
