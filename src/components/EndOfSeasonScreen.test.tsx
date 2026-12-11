@@ -296,6 +296,49 @@ describe("EndOfSeasonScreen", () => {
     expect(onGameUpdate).toHaveBeenCalled();
   });
 
+  // The panel is tested alone; this is the wiring: once the season has rolled over, the screen
+  // asks for the review of the season that just ended, at the manager's current club (no club is
+  // named), and shows the review's answer, not a stale or invented one.
+  it("asks for the review of the season that just ended once the rollover is done", async () => {
+    const summary = {
+      season: 6,
+      league_name: "Premier League",
+      champion_id: "team-1",
+      champion_name: "Alpha FC",
+      user_position: 1,
+      user_points: 83,
+      user_won: 25,
+      user_drawn: 8,
+      user_lost: 5,
+      user_goals_for: 72,
+      user_goals_against: 30,
+      golden_boot_player: "Victor Vale",
+      golden_boot_goals: 24,
+      poty_player: "Victor Vale",
+      poty_rating: 7.8,
+      total_teams: 2,
+      season_awards: createAwards(),
+    };
+    vi.mocked(invoke).mockImplementation(async (command: string) =>
+      command === "get_season_review" ? null : { game: createGameState(), summary },
+    );
+
+    render(<EndOfSeasonScreen gameState={createGameState()} onGameUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start next season" }));
+
+    expect(await screen.findByText("Awards Ceremony")).toBeInTheDocument();
+    // The ceremony comes first; the review is on the screen that follows it.
+    expect(vi.mocked(invoke)).not.toHaveBeenCalledWith("get_season_review", expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await waitFor(() =>
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith("get_season_review", {
+        season: 6,
+        clubId: null,
+      }),
+    );
+    expect(await screen.findByText("seasonReview.notRecorded")).toBeInTheDocument();
+  });
+
   // The backend crowns the champion from the competition's own tiebreakers (head-to-head first in
   // some countries) and sends the table already in order; the screen must show that order, not
   // re-rank by goal difference and contradict the champion, promotion and relegation it decided.

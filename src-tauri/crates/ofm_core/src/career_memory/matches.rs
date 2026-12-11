@@ -6,6 +6,7 @@ use domain::career_memory::{
     MilestoneKind, SubjectKind, edition_key, tally_key,
 };
 use domain::league::{Fixture, League};
+use domain::player::Player;
 
 use super::{
     Occasion, UNOBSERVED_INJURY, ensure_baseline, milestone, recorded_before, today_of, with_memory,
@@ -88,6 +89,121 @@ fn take_match_out_of_baseline(
     }
 }
 
+/// The match being observed, as the player-level steps need it.
+struct ThisMatch<'a> {
+    played: &'a Played,
+    fixture_id: &'a str,
+    /// The match's identity in a milestone key (competition, season and fixture).
+    match_ref: &'a str,
+}
+
+/// Adds the match to the player's tally at the club he played for, and to his edition's count;
+/// returns the tally before and after.
+fn count_appearance(
+    memory: &mut CareerMemory,
+    player: &Player,
+    goals: u8,
+    playing_at: &str,
+    this_match: &ThisMatch<'_>,
+) -> (ClubTally, ClubTally) {
+    let played = this_match.played;
+    let key = tally_key(&player.id, playing_at);
+    let before = memory
+        .tallies
+        .get(&key)
+        .cloned()
+        .unwrap_or_else(|| recorded_before(player, playing_at));
+    let after = ClubTally {
+        appearances: before.appearances + 1,
+        goals: before.goals + u32::from(goals),
+    };
+    memory.tallies.insert(key, after.clone());
+    *memory
+        .edition_matches
+        .entry(edition_key(
+            &player.id,
+            &played.competition_id,
+            played.season,
+            playing_at,
+        ))
+        .or_default() += 1;
+    (before, after)
+}
+
+/// The milestones this match makes true of the player: debut, first goal, landmarks crossed, a
+/// hat-trick, an outstanding rating.
+fn note_milestones(
+    memory: &mut CareerMemory,
+    player_id: &str,
+    ps: &engine::PlayerMatchStats,
+    playing_at: &str,
+    (before, after): (&ClubTally, &ClubTally),
+    this_match: &ThisMatch<'_>,
+) {
+    let (played, fixture_id, match_ref) = (
+        this_match.played,
+        this_match.fixture_id,
+        this_match.match_ref,
+    );
+    let mut note = |kind: MilestoneKind, key: String, value: u32| {
+        memory.record(milestone(
+            SubjectKind::Player,
+            player_id,
+            kind,
+            key,
+            &on_fixture(played, fixture_id, playing_at, value),
+        ));
+    };
+    if before.appearances == 0 {
+        note(
+            MilestoneKind::FirstAppearance,
+            format!("player:{player_id}:firstApp:{playing_at}"),
+            1,
+        );
+    }
+    if before.goals == 0 && ps.goals > 0 {
+        note(
+            MilestoneKind::FirstGoal,
+            format!("player:{player_id}:firstGoal:{playing_at}"),
+            1,
+        );
+    }
+    for landmark in APPEARANCE_LANDMARKS
+        .iter()
+        .filter(|l| before.appearances < **l && **l <= after.appearances)
+    {
+        note(
+            MilestoneKind::AppearanceLandmark,
+            format!("player:{player_id}:apps{landmark}:{playing_at}"),
+            *landmark,
+        );
+    }
+    for landmark in GOAL_LANDMARKS
+        .iter()
+        .filter(|l| before.goals < **l && **l <= after.goals)
+    {
+        note(
+            MilestoneKind::GoalLandmark,
+            format!("player:{player_id}:goals{landmark}:{playing_at}"),
+            *landmark,
+        );
+    }
+    if ps.goals >= 3 {
+        note(
+            MilestoneKind::HatTrick,
+            format!("player:{player_id}:hatTrick:{match_ref}"),
+            u32::from(ps.goals),
+        );
+    }
+    if ps.rating >= EXCEPTIONAL_RATING && ps.minutes_played >= EXCEPTIONAL_RATING_MINUTES {
+        note(
+            MilestoneKind::ExceptionalRating,
+            format!("player:{player_id}:rating:{match_ref}"),
+            (ps.rating * 10.0).round() as u32,
+        );
+    }
+}
+
 /// A finished match, once: the debuts, the goals, the landmarks, the hat-trick, the return from
 /// injury, and the manager's own tally. Called after the statistics were applied.
 pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchReport) {
@@ -128,6 +244,11 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
             .filter(|(id, ps)| ps.minutes_played > 0 && memory.tracked_players.contains(*id))
             .collect();
         lines.sort_by(|a, b| a.0.cmp(b.0));
+        let this_match = ThisMatch {
+            played: &played,
+            fixture_id,
+            match_ref: &match_ref,
+        };
         for (player_id, ps) in lines {
             let Some(player) = game.players.iter().find(|p| &p.id == player_id) else {
                 continue;
@@ -139,83 +260,16 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
             if !played.competitive {
                 continue;
             }
-            let key = tally_key(player_id, playing_at);
-            let before = memory
-                .tallies
-                .get(&key)
-                .cloned()
-                .unwrap_or_else(|| recorded_before(player, playing_at));
-            let after = ClubTally {
-                appearances: before.appearances + 1,
-                goals: before.goals + u32::from(ps.goals),
-            };
-            memory.tallies.insert(key, after.clone());
-            *memory
-                .edition_matches
-                .entry(edition_key(
-                    player_id,
-                    &played.competition_id,
-                    played.season,
-                    playing_at,
-                ))
-                .or_default() += 1;
-            let mut note = |kind: MilestoneKind, key: String, value: u32| {
-                memory.record(milestone(
-                    SubjectKind::Player,
-                    player_id,
-                    kind,
-                    key,
-                    &on_fixture(&played, fixture_id, playing_at, value),
-                ));
-            };
-            if before.appearances == 0 {
-                note(
-                    MilestoneKind::FirstAppearance,
-                    format!("player:{player_id}:firstApp:{playing_at}"),
-                    1,
-                );
-            }
-            if before.goals == 0 && ps.goals > 0 {
-                note(
-                    MilestoneKind::FirstGoal,
-                    format!("player:{player_id}:firstGoal:{playing_at}"),
-                    1,
-                );
-            }
-            for landmark in APPEARANCE_LANDMARKS
-                .iter()
-                .filter(|l| before.appearances < **l && **l <= after.appearances)
-            {
-                note(
-                    MilestoneKind::AppearanceLandmark,
-                    format!("player:{player_id}:apps{landmark}:{playing_at}"),
-                    *landmark,
-                );
-            }
-            for landmark in GOAL_LANDMARKS
-                .iter()
-                .filter(|l| before.goals < **l && **l <= after.goals)
-            {
-                note(
-                    MilestoneKind::GoalLandmark,
-                    format!("player:{player_id}:goals{landmark}:{playing_at}"),
-                    *landmark,
-                );
-            }
-            if ps.goals >= 3 {
-                note(
-                    MilestoneKind::HatTrick,
-                    format!("player:{player_id}:hatTrick:{match_ref}"),
-                    u32::from(ps.goals),
-                );
-            }
-            if ps.rating >= EXCEPTIONAL_RATING && ps.minutes_played >= EXCEPTIONAL_RATING_MINUTES {
-                note(
-                    MilestoneKind::ExceptionalRating,
-                    format!("player:{player_id}:rating:{match_ref}"),
-                    (ps.rating * 10.0).round() as u32,
-                );
-            }
+            let (before, after) =
+                count_appearance(memory, player, ps.goals, playing_at, &this_match);
+            note_milestones(
+                memory,
+                player_id,
+                ps,
+                playing_at,
+                (&before, &after),
+                &this_match,
+            );
         }
         if played.competitive {
             observe_manager(game, memory, &club, &played, fixture_id, report);

@@ -474,6 +474,105 @@ fn a_new_heavy_defeat_allows_one_limited_exception() {
     );
 }
 
+fn legacy_meeting(date: &str) -> domain::interactions::InteractionRecord {
+    domain::interactions::InteractionRecord {
+        key: format!("meeting:{date}"),
+        club_id: String::new(),
+        kind: InteractionKind::TeamMeeting,
+        date: date.into(),
+        trigger: String::new(),
+        choices: pick("focus", "encourage"),
+        skipped: false,
+        reactions: vec![],
+        mood: 0,
+    }
+}
+
+/// Given a meeting a v076 save recorded under the club-less key, three days ago (inside the
+///   cooldown), and a heavy defeat since
+/// When the manager is offered a meeting, and commits the one offered
+/// Then the offer is the limited exception, about that defeat alone; the commit takes effect once
+///   under the club's own key; and asking again the same day is answered "held" and changes nothing.
+///   The old record's cooldown binds a meeting with no defeat, and the exception ends it.
+#[test]
+fn a_pre_club_meeting_still_sets_the_cooldown_and_the_defeat_exception_opens_one_meeting() {
+    let mut game = career(&[("2025-06-12", 1, 1)]);
+    game.interactions.record(legacy_meeting("2025-06-12"));
+    // Without a defeat the legacy record binds him, as a recorded one would.
+    let blocked = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(!blocked.available, "{:?}", blocked.unavailable);
+
+    game.competitions[0].fixtures.push(fixture(
+        "rout",
+        "2025-06-14",
+        "team1",
+        "team2",
+        Some((0, 4)),
+    ));
+    let offered = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(offered.available, "{:?}", offered.unavailable);
+    let ids: Vec<&str> = offered.topics.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, ["heavyDefeat"]);
+
+    let (outcome, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("heavyDefeat", "reset"),
+        false,
+    )
+    .unwrap();
+    assert!(changed && !outcome.already_held);
+    assert_eq!(outcome.key, format!("meeting:team1:{TODAY}"));
+    assert_eq!(game.interactions.records.len(), 2);
+
+    let again = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(again.held.is_some() && !again.available);
+    let (second, changed_again) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("heavyDefeat", "reset"),
+        false,
+    )
+    .unwrap();
+    assert!(!changed_again && second.already_held);
+    assert_eq!(game.interactions.records.len(), 2);
+}
+
+/// Given the exception meeting itself was held under the old key (a v076 save, today)
+/// Then the offer and the commit agree: held, nothing applied twice, no second record.
+#[test]
+fn a_defeat_exception_held_under_the_old_key_is_held_for_offer_and_commit_alike() {
+    let mut game = career(&[("2025-06-12", 1, 1)]);
+    game.interactions.record(legacy_meeting("2025-06-12"));
+    game.competitions[0].fixtures.push(fixture(
+        "rout",
+        "2025-06-14",
+        "team1",
+        "team2",
+        Some((0, 4)),
+    ));
+    let mut exception = legacy_meeting(TODAY);
+    exception.choices = pick("heavyDefeat", "reset");
+    game.interactions.record(exception);
+    let before = morale(&game);
+
+    let offered = offer_in(&game, None, &request(InteractionKind::TeamMeeting));
+    assert!(offered.held.is_some() && !offered.available);
+    let (outcome, changed) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("heavyDefeat", "reset"),
+        false,
+    )
+    .unwrap();
+    assert!(!changed && outcome.already_held);
+    assert_eq!(morale(&game), before);
+    assert_eq!(game.interactions.records.len(), 2);
+}
+
 /// Given the manager backs out of a meeting
 /// Then nothing is recorded and nobody is affected: it can still be held.
 #[test]
@@ -1482,6 +1581,76 @@ mod live_reading {
         assert!(results
             .iter()
             .all(|r| r.as_ref().is_ok_and(|(o, _)| o.mood == reference)));
+    }
+
+    /// Given another thread holds the live match's lock while it steps play out of half time
+    /// When a half-time talk is committed from a second thread during that
+    /// Then the commit waits for the lock (game first, then match: no cycle), reads the match only
+    ///   after it has resumed, and refuses: nothing is recorded and nobody's morale moves. This is
+    ///   the real interleaving, with the lock held, not a hook run before it.
+    #[test]
+    fn a_commit_that_waits_on_the_live_lock_sees_the_match_after_it_resumed() {
+        use std::sync::mpsc;
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let state = std::sync::Arc::new(state);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        assert!(offered.available, "premise: it is half time");
+        let choice = first_choice(&offered);
+        let before = first_player_of_team1(&state);
+
+        let (holding, held) = mpsc::channel();
+        let (released, release) = mpsc::channel::<()>();
+        let resumer = {
+            let state = std::sync::Arc::clone(&state);
+            std::thread::spawn(move || {
+                state.with_live_match(|session| {
+                    holding.send(()).expect("the test is listening");
+                    // The commit is started while this lock is held; it cannot read the match yet.
+                    release.recv().expect("the test releases it");
+                    session.step();
+                });
+            })
+        };
+        held.recv().expect("the lock is held");
+        let committer = {
+            let state = std::sync::Arc::clone(&state);
+            std::thread::spawn(move || commit(&state, &request, &choice, false))
+        };
+        // Give the commit time to reach the lock it must wait for, then let play resume.
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        released.send(()).expect("the resumer is waiting");
+        resumer.join().expect("the resumer finished");
+        let result = committer.join().expect("the commit finished");
+
+        assert!(result.is_err(), "accepted after play resumed: {result:?}");
+        assert_eq!(first_player_of_team1(&state), before);
+        assert!(state
+            .get_game(|g| g.interactions.records.is_empty())
+            .unwrap());
+    }
+
+    /// Given a request made in one career and a different career loaded before it is committed
+    /// Then it is judged against the career now loaded, which has no such match: refused, and nothing
+    ///   of the old career's offer is recorded in the new one.
+    #[test]
+    fn a_request_from_another_career_is_not_applied_to_the_one_now_loaded() {
+        let (state, _, _, _) = live_state(true, MatchMode::Live);
+        let request = request(InteractionKind::HalfTimeTalk);
+        let offered = offer(&state, &request).expect("offer");
+        let choice = first_choice(&offered);
+
+        let result = commit_after(&state, &request, &choice, false, || {
+            drop(state.take_live_match());
+            let mut other = career(&[]);
+            other.players = squad("team1");
+            state.set_game(other);
+        });
+
+        assert!(result.is_err(), "{result:?}");
+        assert!(state
+            .get_game(|g| g.interactions.records.is_empty())
+            .unwrap());
     }
 
     /// Given the match session's lock is held by another thread while a commit runs

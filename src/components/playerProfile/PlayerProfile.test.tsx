@@ -854,6 +854,53 @@ describe("PlayerProfile contract surfaces", () => {
    * When the profile opens
    * Then the past is listed on it and the gap before this career is said.
    */
+  // The cards are tested alone; this is the wiring: the real profile mounts them, asks the backend
+  // for this player by his id, and shows what came back, so a card nobody renders cannot pass.
+  it("mounts the development and timeline cards for this player and shows what they were told", async () => {
+    const player = createPlayer();
+    vi.mocked(invoke).mockImplementation(async (command: string, args?: InvokeArgs) => {
+      const asked = (args as { playerId?: string } | undefined)?.playerId;
+      if (command === "get_player_development") {
+        return {
+          playerId: asked,
+          trackingSince: "2026-08-15",
+          ownedNow: true,
+          retired: false,
+          samples: [],
+        };
+      }
+      if (command === "get_player_timeline") {
+        return {
+          playerId: asked,
+          trackingSince: "2026-08-15",
+          followed: true,
+          retired: false,
+          movementsKnown: true,
+          entries: [],
+        };
+      }
+      return defaultInvokeResponse(command);
+    });
+
+    render(
+      <PlayerProfile
+        player={player}
+        gameState={createGameState(player, [createStaff()])}
+        isOwnClub
+        onGameUpdate={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith("get_player_development", {
+        playerId: player.id,
+      }),
+    );
+    expect(vi.mocked(invoke)).toHaveBeenCalledWith("get_player_timeline", { playerId: player.id });
+    expect(await screen.findByText("playerProfile.timeline.title")).toBeInTheDocument();
+    expect(await screen.findByText("playerProfile.timeline.coverage")).toBeInTheDocument();
+  });
+
   it("shows the recorded past the backend answers with, and where it stops", async () => {
     const player = createPlayer({ provenance: { earlier_career: "unavailable" } });
     const gameState = createGameState(player);
