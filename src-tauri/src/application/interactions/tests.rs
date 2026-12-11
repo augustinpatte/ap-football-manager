@@ -406,6 +406,16 @@ fn a_meeting_at_the_previous_club_neither_blocks_nor_is_shown_at_the_new_one() {
     )
     .unwrap();
     assert!(changed && !outcome.already_held);
+    // The positive control: the new club's players did hear it, so the negative below is not
+    // satisfied by an empty list.
+    assert!(
+        outcome
+            .reactions
+            .iter()
+            .any(|r| r.player_id.starts_with('o')),
+        "the new club's players heard nothing: {:?}",
+        outcome.reactions
+    );
     assert!(
         outcome
             .reactions

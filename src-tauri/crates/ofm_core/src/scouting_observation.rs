@@ -77,12 +77,17 @@ pub fn sigma_potential(judging_potential: u8, age: i32) -> Option<f64> {
         return None;
     }
     let base = 2.5 + 9.0 * f64::from(100 - judging_potential.min(100)) / 100.0;
-    let age_factor = match age {
+    Some(base * age_factor(age))
+}
+
+/// A youngster's future is less written than a veteran's: his reading is wider. The academy's
+/// assessment of its own players uses the same factor as a scout's reading of a stranger.
+pub(crate) fn age_factor(age: i32) -> f64 {
+    match age {
         ..=19 => 1.35,
         20..=23 => 1.15,
         _ => 1.0,
-    };
-    Some(base * age_factor)
+    }
 }
 
 /// A standard normal draw named by `key` (Box–Muller over the keyed generator).

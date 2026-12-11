@@ -285,6 +285,11 @@ pub struct Game {
     pub squad_floor_top_ups: Vec<crate::squad_floor::SquadFloorTopUp>,
 }
 
+/// The serialised names of the fields [`Game::into_ui`] empties: the career's long memories, which
+/// a screen asks for by key when it needs them. Any other copy sent to a screen leaves out the same
+/// names, so the list lives here beside the code that empties them.
+pub const LONG_MEMORY_FIELDS: [&str; 3] = ["career_memory", "development", "season_reviews"];
+
 impl Game {
     /// The copy that goes to the screen: every player without the season-by-season
     /// `career` and the `movement_history` entries (about a quarter of the state), which

@@ -12,6 +12,7 @@ import {
   type SeriesKey,
   changeOf,
   chartRows,
+  readingOf,
   samplesInWindow,
   seriesColours,
   signed,
@@ -341,17 +342,7 @@ export default function PlayerProfileDevelopmentCard({
                             </th>
                             {keys.map((key) => (
                               <td key={key} className="py-1 pr-4 text-right tabular-nums text-fg">
-                                {key === "ovr"
-                                  ? sample.ovr
-                                  : key.startsWith("attr:")
-                                    ? (sample.attributes[
-                                        DEVELOPMENT_ATTRIBUTE_ORDER.indexOf(
-                                          key.slice(
-                                            5,
-                                          ) as (typeof DEVELOPMENT_ATTRIBUTE_ORDER)[number],
-                                        )
-                                      ] ?? "")
-                                    : sample[key as "technical" | "mental" | "physical"]}
+                                {readingOf(sample, key)}
                               </td>
                             ))}
                             <td className="py-1 text-right tabular-nums text-fg">

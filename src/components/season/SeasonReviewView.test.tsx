@@ -119,7 +119,8 @@ describe("SeasonReviewView", () => {
             name: "Borrowed",
             date: "2026-09-02",
             otherClubId: "c9",
-            fee: null,
+            // A loan that carries a fee in the data: it must still stay out of the money shown.
+            fee: 1_000_000,
             loan: true,
           },
         ],
@@ -132,7 +133,7 @@ describe("SeasonReviewView", () => {
     ).toBeInTheDocument();
     const loan = screen.getByText(/seasonReview\.arrivalLine\|name=Borrowed/);
     expect(loan).toHaveTextContent("seasonReview.onLoan");
-    expect(loan).not.toHaveTextContent("M");
+    expect(loan).not.toHaveTextContent("M1000000");
     expect(screen.getByText(/seasonReview\.netPaid\|amount=M4000000/)).toBeInTheDocument();
     expect(screen.getByText("seasonReview.transfersNote")).toBeInTheDocument();
   });
@@ -174,5 +175,11 @@ describe("SeasonReviewView", () => {
   it("claims no division move before the renewal is known", () => {
     view({ ...base, sealed: false, divisionMove: "promoted" });
     expect(screen.queryByText(/seasonReview\.move/)).not.toBeInTheDocument();
+  });
+
+  /** Given a sealed review of a promotion, then the move is claimed (the control for the case above). */
+  it("states the division move once the renewal is known", () => {
+    view({ ...base, sealed: true, divisionMove: "promoted" });
+    expect(screen.getByText(/seasonReview\.move\.promoted/)).toBeInTheDocument();
   });
 });

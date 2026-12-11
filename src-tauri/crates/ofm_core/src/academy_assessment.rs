@@ -20,7 +20,7 @@
 use crate::game::Game;
 use crate::rating_view::RatingView;
 use crate::scouting_dossier::{Confidence, Range};
-use crate::scouting_observation::{Combined, Z_PLAUSIBLE, interval, normal};
+use crate::scouting_observation::{Combined, Z_PLAUSIBLE, age_factor, interval, normal};
 use crate::staff_system::profile::{StaffProfile, team_staff};
 use domain::player::Player;
 use domain::staff::StaffPost;
@@ -83,15 +83,6 @@ impl Tier {
     /// The width, in points, of the range the department reads a ceiling to.
     fn band_width(self) -> u8 {
         (2.0 * Z_PLAUSIBLE * self.sigma()).round() as u8
-    }
-}
-
-/// A youngster's future is less written than a veteran's: his reading is wider.
-fn age_factor(age: i32) -> f64 {
-    match age {
-        ..=19 => 1.35,
-        20..=23 => 1.15,
-        _ => 1.0,
     }
 }
 

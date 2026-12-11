@@ -491,12 +491,14 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
     review.sealed = true;
 }
 
-/// A review's list for the screen: every season the game holds one for, newest first.
-pub fn season_review_seasons(game: &Game) -> Vec<(u32, String)> {
+/// A club's list for the screen: every season the game holds a review of it for, newest first,
+/// with the club's name as it was.
+pub fn season_review_seasons(game: &Game, club_id: &str) -> Vec<(u32, String)> {
     let mut list: Vec<(u32, String)> = game
         .season_reviews
         .reviews
         .iter()
+        .filter(|r| r.club_id == club_id)
         .map(|r| (r.season, r.club_name.clone()))
         .collect();
     list.sort_by_key(|listing| std::cmp::Reverse(listing.0));

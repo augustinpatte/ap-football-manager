@@ -33,7 +33,7 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
                 let wire = || {
                     let mut value = serde_json::to_value(&*game).unwrap_or_default();
                     if let Some(object) = value.as_object_mut() {
-                        for key in ["career_memory", "development", "season_reviews"] {
+                        for key in ofm_core::game::LONG_MEMORY_FIELDS {
                             object.remove(key);
                         }
                     }
@@ -66,18 +66,10 @@ pub fn get_season_review_seasons(
     state
         .get_game(|game| {
             let club = game.manager.team_id.clone().unwrap_or_default();
-            let mut list: Vec<SeasonReviewListing> = game
-                .season_reviews
-                .reviews
-                .iter()
-                .filter(|r| r.club_id == club)
-                .map(|r| SeasonReviewListing {
-                    season: r.season,
-                    club_name: r.club_name.clone(),
-                })
-                .collect();
-            list.sort_by_key(|listing| std::cmp::Reverse(listing.season));
-            list
+            ofm_core::season_review::season_review_seasons(game, &club)
+                .into_iter()
+                .map(|(season, club_name)| SeasonReviewListing { season, club_name })
+                .collect()
         })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
 }
