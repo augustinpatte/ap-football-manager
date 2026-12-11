@@ -179,7 +179,7 @@ The shown result is a mood word and a band per player (a mark and a word, never 
 
 Over 40 seeds a heavy defeat answered with an apt word and a misjudged one: the apt word is better on average by more than half a point, **and neither is a guaranteed boost or penalty** (an apt word can still land badly on a player who distrusts the manager; a misjudged one can still land well on a loyal one).
 
-Not covered by an automated test, and said plainly: concurrent calls (the single `update_game` closure serialises them; no race test), a full-game save/reload through the production persistence path of a recorded ledger (the repository round trip is tested, the game-level one is not), and the interface-level journey against the real backend.
+Not covered by an automated test when this section was first written, and said plainly: concurrent calls (the single `update_game` closure serialises them; no race test), a full-game save/reload through the production persistence path of a recorded ledger, and the interface-level journey against the real backend. **Reconciled in IMMERSION25:** the first draft of this paragraph and §7 disagreed about the game-level round trip. §7 is right: `game_persistence::write_and_read_game_preserves_what_the_manager_has_said` was added by the reviewers' fixes, and IMMERSION25 added the save, quit, reload, retry and rollover test (`interactions::tests::through_the_save_and_the_rollover`) and the race and duplicate-submission tests ([career-immersion-and-scouting.md](career-immersion-and-scouting.md)).
 
 ## 6. Season rollover and long careers
 

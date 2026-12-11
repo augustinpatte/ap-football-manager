@@ -281,7 +281,6 @@ fn objective_name(kind: &ObjectiveType) -> &'static str {
         ObjectiveType::FinancialStability => "FinancialStability",
     }
 }
-}
 
 /// Step 1: the season as it stands when the table is final. Called once per rollover; a second
 /// call for the same club and season changes nothing.

@@ -19,6 +19,7 @@ This document describes the major gameplay systems in OpenFoot Manager beyond ma
 - [The Squad Floor](#the-squad-floor)
 - [The Senior List and Unregistered Players](#the-senior-list-and-unregistered-players)
 - [Youth Intake](#youth-intake)
+- [Career memory, development readings, scouting estimates and the season review](#career-memory-development-readings-scouting-estimates-and-the-season-review)
 
 ---
 
@@ -928,3 +929,46 @@ then reads the act on the ordinary scale (careless, reckless, excessive force); 
 borderline second caution is read more leniently, as a referee would. Cards, bans and
 `Player::can_play()` are unchanged. Numbers, references and limits:
 [`docs/archive/runs-f/f4-3-final-balance.md`](archive/runs-f/f4-3-final-balance.md) section 8.
+
+## Career memory, development readings, scouting estimates and the season review
+
+Four systems that keep and show what a career has been. None of them draws a random number, changes a
+rating, a contract or a result, or is part of the copy of the game the screens receive; each has its own
+query. Evidence, measurements and limits: [`career-immersion-and-scouting.md`](validation/career-immersion-and-scouting.md).
+
+**Career memory** (`ofm_core::career_memory`, migration v077). A ledger of facts the rest of the game
+would forget about the people and clubs the manager follows: a debut, a first goal, appearance and goal
+landmarks, a hat-trick, a major injury and the first match he plays after it, an academy arrival and the
+promotion to the senior squad, a trophy, a division's individual award, a retirement, and the manager's
+first match, first win, landmarks and club changes. It is written by three read-only observers: the stage
+every club fixture ends in (so every match mode writes through the same code), the end of each day, and the
+retirement archive. A fact has a stable key and is recorded once. Coverage is stated, not implied: the
+memory starts on the day it first looks (`tracking_since`), a player's recorded past at a club prevents a
+"first", a season the world generator made up never counts, a loan belongs to the playing club, an unused
+substitute has no debut, a friendly is not competitive, and a trophy goes to a player who played for the
+winner in that edition. Transfers, loans and returns to a club are not copied: the profile reads them from
+the movement ledger. Recording is separate from telling: notable milestones reach the inbox at most one a
+day and four a fortnight, most significant first, once each (the sent-ledger, not the mailbox, remembers).
+
+**Development readings** (`ofm_core::development_history`). One compact reading a month, and one on arrival,
+of every player whose contract the club holds (its loanees out included, players on loan *to* it not): rating,
+the three attribute groups, every attribute, season minutes, appearances and injured days, market value, and
+for a youngster the youth staff's *assessed* ceiling band. Never the ceiling itself. A day is read once, the
+past is not rewritten, and a gap is a gap.
+
+**Scouting estimates** (`ofm_core::scouting_observation`). A scout's reading is the latent value plus a bias
+persistent for that scout and that player plus noise of this report; the shown range is the 80 % plausible
+interval as whole points, so the truth is outside it about one time in five. A better scout is wrong by
+less, a youngster's ceiling is harder to read, a second report from the same scout narrows only the noise,
+another scout narrows more, and readings that disagree widen the range (nothing is intersected). The youth
+staff's ceiling assessment uses the same model with a smaller error (3, 5 and 8 points for strong, average and
+weak departments) and is drawn once per player, club, tier and season so that changing staff cannot be used
+to solve for the true ceiling. Reports from before the model stay as they were and are labelled.
+
+**Season review** (`ofm_core::season_review`). One record per club and season, captured inside the rollover
+once the table is final and before the statistics reset, sealed after the competitions are renewed and never
+rewritten: the league line, cups and continental results, board objectives, the club's leaders, the biggest
+win, the season's milestones, the registered moves with their agreed fees (loans in neither side of the net),
+the squad change and the previous season. A manager who joined mid-season gets a scoped review, and a part
+the game could not establish is named in `unavailable`, not made up.
+
