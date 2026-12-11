@@ -15,6 +15,7 @@ Current acceptance evidence for AP Football Manager. Start with [release-accepta
 | Sporting intelligence and the owner release candidate | [sporting-intelligence-and-release-candidate.md](sporting-intelligence-and-release-candidate.md) |
 | Delegated squad and market | [delegated-squad-and-market.md](delegated-squad-and-market.md) |
 | Ambitious recruitment; squad meetings, match talks and press conferences | [delegated-recruitment-and-manager-interactions.md](delegated-recruitment-and-manager-interactions.md) |
+| Season reviews per club, attribution of leaders and milestones, scouting range calibration, the Analysis tab (a partly completed mission: read its verdict table first) | [football-analytics-and-sharing.md](football-analytics-and-sharing.md) |
 | Regression closure; final corrective pass | [regression-closure.md](regression-closure.md), [final-corrective-pass-and-2d-acceptance.md](final-corrective-pass-and-2d-acceptance.md) |
 | 2D release candidate and hardening | [2d-release-candidate.md](2d-release-candidate.md), [final-2d-hardening.md](final-2d-hardening.md), [2d-experience-audit.md](2d-experience-audit.md) |
 | Economy and market equilibrium; AI squad management | [economic-and-market-equilibrium.md](economic-and-market-equilibrium.md), [ai-squad-management-audit.md](ai-squad-management-audit.md), [ai-squad-management-corrective-pass.md](ai-squad-management-corrective-pass.md) |

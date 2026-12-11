@@ -122,3 +122,12 @@ draws and the calibration is frozen). The attribute order exists in the domain, 
 integrity check. The frontend lists which milestone kinds belong to the club or the manager instead
 of reading `subject`, and has no contract test against the Rust kinds. Four enum-to-string
 conversions go through `serde_json::to_value`. Three fetch hooks share one shape.
+
+---
+
+**Update, 11 December 2026.** The items this report left open (the holdout calibration that was not untouched,
+the missing `seal()`, loan-net and hook tests, the former-club reviews, the size limits, the leaders read from
+season counters) were taken up in [football-analytics-and-sharing.md](football-analytics-and-sharing.md),
+which says for each what was fixed, what could not be reproduced and what is still open. The statement above
+that the leaders were the club's was true of the club's *current roster*, not of the matches it played; the
+newer report replaces it.

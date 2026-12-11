@@ -10,6 +10,17 @@ The Rust workspace and the frontend suites pass at the tested commit ([release-a
 
 An ambitious buyer now looks for a clearly better player even in a squad with no need, the recruitment status says which phase it is in and why, and the manager can hold a squad meeting (Squad screen), give pre-match, half-time and post-match talks and take pre- and post-match press conferences, all through one validated backend path. The old talk and press commands, which trusted the client and let a conference be held every day for a squad-wide morale gain, are gone. Words move morale only: **the match engines read no morale, so no talk changes a result**. Evidence, root causes and open items: [delegated-recruitment-and-manager-interactions.md](validation/delegated-recruitment-and-manager-interactions.md). **Native acceptance of all of it: NOT VERIFIED — owner playtest required.**
 
+## Analytics and sharing (ANALYTICS26, partly done)
+
+Season reviews are now kept for every club the manager has worked at and can be reopened at a former club
+or while unemployed; their leaders are counted match by match for the club (never from a player's
+season totals), and they carry the season's money from the cash journal. Scouting ranges now report a
+disputed ceiling apart from a disputed ability, ignore readings months old, and never show a point. An
+**Analysis** tab shows the club's results and the detail the match engine measured (a match it did not
+measure is "not measured", never a zero). Not done: pre- and post-match analysis, player comparison,
+export, the Players and Opponent analysis sections, rendered or native acceptance, a new package.
+Evidence, trials and limits: [football-analytics-and-sharing.md](validation/football-analytics-and-sharing.md).
+
 ## What has not been done
 
 - **The native macOS window has not been operated** by an automated run. A packaged app was launched in isolation and exercised through its backend and a browser fixture only. **Native macOS GUI acceptance: NOT VERIFIED — owner playtest required.**
