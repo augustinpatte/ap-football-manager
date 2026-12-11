@@ -502,3 +502,81 @@ fn only_a_player_with_a_club_has_a_fee() {
     assert!(views[1].fee_affordable.is_none());
     assert!(views[1].is_free_agent);
 }
+
+/// Scouts every target once with `scout_id`, one after another.
+fn scout_everyone(game: &mut Game, scout_id: &str, targets: usize) {
+    for n in 0..targets {
+        send_scout(game, scout_id, &format!("t{n}")).unwrap();
+        finish(game);
+    }
+}
+
+/// Given eighty identical players (rated 62, ceiling 78) and one ordinary scout
+/// When he scouts each
+/// Then some are underrated and some overrated by a margin that matters (a pleasant surprise and a
+///      disappointment waiting to be found out), the screens show many different ranges for what
+///      is the same player, and a second scout's look makes the group's reading better on
+///      average without making every one right.
+#[test]
+fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
+    let targets = 80;
+    let mut game = game_with(vec![scout("s1", 55, 55), scout("s2", 55, 55)], targets);
+    scout_everyone(&mut game, "s1", targets);
+    let first: Vec<(i32, i32)> = (0..targets)
+        .map(|n| {
+            let r = game.scouting_dossier.report_on(&format!("t{n}")).unwrap();
+            (i32::from(r.ability.mid()), i32::from(r.potential.unwrap().mid()))
+        })
+        .collect();
+    let underrated = first.iter().filter(|(a, _)| *a <= 62 - 3).count();
+    let overrated = first.iter().filter(|(a, _)| *a >= 62 + 3).count();
+    assert!(underrated >= 3 && overrated >= 3, "{underrated} under, {overrated} over");
+    let ceilings_off = first.iter().filter(|(_, p)| (p - 78).abs() >= 5).count();
+    assert!(ceilings_off >= 5, "ceilings are read with error too: {ceilings_off}");
+
+    // The same player, read differently by the club: the screens' ratings are not one range.
+    let ids: Vec<String> = (0..targets).map(|n| format!("t{n}")).collect();
+    let ranges: std::collections::BTreeSet<(u8, u8)> = targets_view(&game, &ids)
+        .into_iter()
+        .filter_map(|t| t.report.map(|r| (r.ability.low, r.ability.high)))
+        .collect();
+    assert!(ranges.len() >= 8, "{} distinct ranges for one player", ranges.len());
+
+    scout_everyone(&mut game, "s2", targets);
+    let mean_error = |read: &dyn Fn(usize) -> i32| -> f64 {
+        (0..targets).map(|n| f64::from((read(n) - 62).abs())).sum::<f64>() / targets as f64
+    };
+    let before = mean_error(&|n| first[n].0);
+    let after = mean_error(&|n| {
+        i32::from(game.scouting_dossier.report_on(&format!("t{n}")).unwrap().ability.mid())
+    });
+    assert!(after < before, "a second scout did not help on average: {before} -> {after}");
+    let still_wrong = (0..targets)
+        .filter(|n| {
+            let r = game.scouting_dossier.report_on(&format!("t{n}")).unwrap();
+            !r.ability.contains(62)
+        })
+        .count();
+    assert!(still_wrong > 0, "no one is ever still wrong after two scouts");
+    assert!(game.scouting_dossier.reports.iter().all(|r| r.reports == 2));
+}
+
+/// Given a scout's estimate that is wrong
+/// Then it is wrong the same way every time the game is loaded or the day is replayed: a surprise is
+///      found by playing the player, not by re-rolling the report.
+#[test]
+fn a_wrong_estimate_stays_wrong_until_someone_looks_again() {
+    let build = || {
+        let mut game = game_with(vec![scout("s1", 40, 40)], 6);
+        scout_everyone(&mut game, "s1", 6);
+        game
+    };
+    let (a, b) = (build(), build());
+    assert_eq!(
+        serde_json::to_string(&a.scouting_dossier).unwrap(),
+        serde_json::to_string(&b.scouting_dossier).unwrap()
+    );
+    let reloaded: ofm_core::scouting_dossier::ScoutingDossier =
+        serde_json::from_str(&serde_json::to_string(&a.scouting_dossier).unwrap()).unwrap();
+    assert_eq!(reloaded, a.scouting_dossier);
+}

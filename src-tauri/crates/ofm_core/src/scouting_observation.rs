@@ -311,6 +311,26 @@ mod tests {
         assert!(!agree.disagree);
     }
 
+    /// Given a plausible interval with fractional ends
+    /// Then the range is exactly the whole points inside it: no point of free coverage at either end.
+    #[test]
+    fn the_range_holds_exactly_the_whole_points_inside_the_interval() {
+        // 70.0 +- 2.5632: the interval is [67.44, 72.56], whose whole points are 68 to 72.
+        let range = interval(&Combined {
+            centre: 70.0,
+            sigma: 2.0,
+            disagree: false,
+        });
+        assert_eq!((range.low, range.high), (68, 72));
+        // Narrower than three points is widened to three, around the nearest point.
+        let tight = interval(&Combined {
+            centre: 70.2,
+            sigma: 0.3,
+            disagree: false,
+        });
+        assert_eq!((tight.low, tight.high), (69, 71));
+    }
+
     /// Given a reading at either end of the scale
     /// Then the interval stays on the scale and is never empty.
     #[test]

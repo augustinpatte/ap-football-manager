@@ -93,13 +93,13 @@ pub struct ScoutReport {
 }
 
 impl ScoutReport {
-    /// Trust in the ability reading, from the width of its range: a scout rated 80 or more gives
-    /// high, 60 to 79 moderate, and a second report on the same player can lift either a step.
+    /// Trust in the ability reading, from the width of its range: a scout rated about 80 or more gives
+    /// high, about 55 to 79 moderate, and more reports on the same player can lift either a step.
     /// The potential range is shown as it is, wider and honest about it; it does not move this.
     pub fn confidence(&self) -> Confidence {
         match self.ability.width() {
             0..=5 => Confidence::High,
-            6..=10 => Confidence::Moderate,
+            6..=9 => Confidence::Moderate,
             _ => Confidence::Low,
         }
     }
