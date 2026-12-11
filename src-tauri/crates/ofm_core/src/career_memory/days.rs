@@ -33,6 +33,7 @@ pub fn observe_day(game: &mut Game, today: &str) {
         observe_editions(game, memory, &club);
         memory.forget_old_edition_tallies(season);
     });
+    super::announce(game, &today);
 }
 
 fn day_of<'a>(season: u32, date: &'a str, club_id: &'a str) -> Occasion<'a> {

@@ -2167,6 +2167,46 @@
       "allCompetitions": "Toutes compétitions, telles que les enregistre votre base de joueurs importée. La dernière saison enregistrée peut être incomplète.",
       "endsAfter": "Rien n'est enregistré après {{season}}.",
       "dashNote": "— : non renseigné."
+    },
+    "timeline": {
+      "title": "Chronologie de la carrière",
+      "loading": "Chargement de la chronologie…",
+      "failed": "La chronologie n'a pas pu être chargée.",
+      "coverage": "Enregistré par le jeu depuis le {{date}}. Les transferts antérieurs viennent de ses archives.",
+      "coverageNone": "L'enregistrement n'a pas encore commencé.",
+      "notFollowed": "Les archives de votre club ne suivent pas ce joueur : seuls les transferts enregistrés sont listés.",
+      "filterLabel": "Afficher",
+      "filter": {
+        "all": "Tout",
+        "matches": "Matchs",
+        "squad": "Effectif",
+        "injuries": "Blessures",
+        "honours": "Palmarès",
+        "club": "Clubs"
+      },
+      "empty": "Rien n'est encore enregistré ici.",
+      "dateObserved": "au plus tard le {{date}}",
+      "openClub": "Ouvrir {{club}}",
+      "showMore": "Afficher {{count}} de plus",
+      "kind": {
+        "academyArrival": "A rejoint l'académie de {{club}}",
+        "firstTeamPromotion": "Promu en équipe première de {{club}}",
+        "firstAppearance": "Première apparition officielle enregistrée avec {{club}}",
+        "firstGoal": "Premier but enregistré avec {{club}}",
+        "appearanceLandmark": "Apparitions enregistrées avec {{club}} : {{value}}",
+        "goalLandmark": "Buts enregistrés avec {{club}} : {{value}}",
+        "hatTrick": "Triplé ou plus en un match : {{value}} buts",
+        "exceptionalRating": "Prestation exceptionnelle, notée {{rating}}",
+        "majorInjury": "Blessure grave ({{injury}}) ; jours d'absence : {{value}}",
+        "returnFromInjury": "De retour en match après une blessure grave",
+        "trophyWon": "A remporté {{competition}} avec {{club}}",
+        "awardWon": "Distinction : {{award}} ({{competition}})",
+        "retirement": "A pris sa retraite",
+        "transfer": "Arrivé à {{club}}",
+        "returnToClub": "De retour à {{club}}",
+        "loan": "Prêté à {{club}}",
+        "loanEnd": "Fin du prêt à {{club}}"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Joueur",
       "pressOfficer": "Attaché de Presse",
       "scout": "Recruteur",
-      "transferCommittee": "Comité des transferts"
+      "transferCommittee": "Comité des transferts",
+      "careerHistorian": "Historien du club"
     },
     "role": {
       "chairman": "Président",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Directeur Sportif",
       "intlLiaison": "Chargé des Relations Internationales",
       "player": "Joueur",
-      "scout": "Recruteur"
+      "scout": "Recruteur",
+      "clubHistorian": "Archives du club"
     },
     "source": {
       "sportsGazette": "Gazette Sportive",
@@ -4539,6 +4581,44 @@
         "subject": "Joueurs hors de la liste du groupe professionnel",
         "body": "{{count}} joueur(s) sous contrat ne figurent pas sur votre liste du groupe professionnel : {{names}}.\n\nLa liste compte {{registered}} places occupées sur {{limit}}, et {{held}} autres sont réservées à des joueurs qui reviennent de prêt et à des transferts en attente d'enregistrement ; il reste donc {{free}} place(s) libre(s). Ces joueurs continuent de s'entraîner avec l'équipe et sont payés, mais ne peuvent pas être alignés en match.\n\nPour en enregistrer un, ouvrez l'onglet Effectif, choisissez le joueur et utilisez « Enregistrer sur la liste du groupe professionnel ». Il faut pour cela une place libre.",
         "actionReview": "Examiner l'effectif"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} promu en équipe première",
+          "body": "{{player}} est passé de l'académie à l'équipe première de {{club}}."
+        },
+        "firstAppearance": {
+          "subject": "Première apparition avec {{club}} : {{player}}",
+          "body": "{{player}} a disputé son premier match officiel enregistré avec {{club}}."
+        },
+        "firstGoal": {
+          "subject": "Premier but avec {{club}} : {{player}}",
+          "body": "{{player}} a marqué son premier but enregistré avec {{club}}."
+        },
+        "hatTrick": {
+          "subject": "Triplé : {{player}}",
+          "body": "{{player}} a inscrit {{value}} buts en un match avec {{club}}."
+        },
+        "awardWon": {
+          "subject": "Distinction : {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) a remporté la distinction de la saison : {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} prend sa retraite",
+          "body": "{{player}} a pris sa retraite sportive. Le récit de sa carrière reste dans la chronologie."
+        },
+        "managerFirstWin": {
+          "subject": "Votre première victoire avec {{club}}",
+          "body": "Votre première victoire officielle à la tête de {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} matchs à la tête de {{club}}",
+          "body": "Vous avez dirigé {{value}} matchs officiels de {{club}}."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} victoires avec {{club}}",
+          "body": "Vous avez gagné {{value}} matchs officiels à la tête de {{club}}."
+        }
       }
     },
     "news": {

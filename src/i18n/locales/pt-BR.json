@@ -2167,6 +2167,46 @@
       "allCompetitions": "Todas as competições, como registradas no banco de dados de jogadores importado. A última temporada registrada pode estar incompleta.",
       "endsAfter": "Nada está registrado depois de {{season}}.",
       "dashNote": "— significa não registrado."
+    },
+    "timeline": {
+      "title": "Linha do tempo da carreira",
+      "loading": "Carregando a linha do tempo…",
+      "failed": "Não foi possível carregar a linha do tempo.",
+      "coverage": "Registrado pelo jogo desde {{date}}. As transferências anteriores vêm dos seus registros.",
+      "coverageNone": "O registro ainda não começou.",
+      "notFollowed": "Os registros do seu clube não acompanham este jogador, então só as transferências registradas aparecem.",
+      "filterLabel": "Mostrar",
+      "filter": {
+        "all": "Tudo",
+        "matches": "Partidas",
+        "squad": "Elenco",
+        "injuries": "Lesões",
+        "honours": "Honrarias",
+        "club": "Clubes"
+      },
+      "empty": "Ainda não há nada registrado aqui.",
+      "dateObserved": "até {{date}}",
+      "openClub": "Abrir {{club}}",
+      "showMore": "Mostrar mais {{count}}",
+      "kind": {
+        "academyArrival": "Entrou na base do {{club}}",
+        "firstTeamPromotion": "Promovido ao time principal do {{club}}",
+        "firstAppearance": "Primeira aparição oficial registrada pelo {{club}}",
+        "firstGoal": "Primeiro gol registrado pelo {{club}}",
+        "appearanceLandmark": "Jogos registrados pelo {{club}}: {{value}}",
+        "goalLandmark": "Gols registrados pelo {{club}}: {{value}}",
+        "hatTrick": "Hat-trick ou mais em uma partida: {{value}} gols",
+        "exceptionalRating": "Atuação de destaque, com nota {{rating}}",
+        "majorInjury": "Lesão grave ({{injury}}); dias afastado: {{value}}",
+        "returnFromInjury": "De volta a uma partida após uma lesão grave",
+        "trophyWon": "Venceu {{competition}} pelo {{club}}",
+        "awardWon": "Prêmio: {{award}} ({{competition}})",
+        "retirement": "Aposentou-se do futebol",
+        "transfer": "Transferiu-se para o {{club}}",
+        "returnToClub": "Voltou ao {{club}}",
+        "loan": "Emprestado ao {{club}}",
+        "loanEnd": "Terminou o empréstimo ao {{club}}"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Jogador",
       "pressOfficer": "Assessor de Imprensa",
       "scout": "Olheiro",
-      "transferCommittee": "Comitê de Transferências"
+      "transferCommittee": "Comitê de Transferências",
+      "careerHistorian": "Historiador do clube"
     },
     "role": {
       "chairman": "Presidente",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Diretor de Futebol",
       "intlLiaison": "Relações Internacionais",
       "player": "Jogador",
-      "scout": "Olheiro"
+      "scout": "Olheiro",
+      "clubHistorian": "Arquivo do clube"
     },
     "source": {
       "sportsGazette": "Gazeta Esportiva",
@@ -4539,6 +4581,44 @@
         "subject": "Jogadores fora da lista principal",
         "body": "{{count}} jogador(es) com contrato não estão na sua lista principal: {{names}}.\n\nA lista tem {{registered}} de {{limit}} vagas ocupadas e mais {{held}} estão reservadas para jogadores que voltam de empréstimo e negócios aguardando inscrição, então há {{free}} vaga(s) livre(s). Esses jogadores continuam treinando com o elenco e recebem salário, mas não podem ser escalados para uma partida.\n\nPara inscrever um, abra a aba Elenco, escolha o jogador e use «Inscrever na lista principal». É preciso ter uma vaga livre.",
         "actionReview": "Revisar o elenco"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} promovido ao time principal",
+          "body": "{{player}} subiu da base para o time principal do {{club}}."
+        },
+        "firstAppearance": {
+          "subject": "Primeira aparição pelo {{club}}: {{player}}",
+          "body": "{{player}} disputou a primeira partida oficial registrada pelo {{club}}."
+        },
+        "firstGoal": {
+          "subject": "Primeiro gol pelo {{club}}: {{player}}",
+          "body": "{{player}} marcou o primeiro gol registrado pelo {{club}}."
+        },
+        "hatTrick": {
+          "subject": "Hat-trick de {{player}}",
+          "body": "{{player}} marcou {{value}} gols em uma partida pelo {{club}}."
+        },
+        "awardWon": {
+          "subject": "Prêmio: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) ganhou o prêmio da temporada: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} se aposentou",
+          "body": "{{player}} se aposentou do futebol. O registro da carreira permanece na linha do tempo."
+        },
+        "managerFirstWin": {
+          "subject": "Sua primeira vitória pelo {{club}}",
+          "body": "Sua primeira vitória oficial no comando do {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} jogos pelo {{club}}",
+          "body": "Você comandou {{value}} partidas oficiais do {{club}}."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} vitórias pelo {{club}}",
+          "body": "Você ganhou {{value}} partidas oficiais no comando do {{club}}."
+        }
       }
     },
     "news": {

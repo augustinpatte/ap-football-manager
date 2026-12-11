@@ -151,6 +151,10 @@ pub struct Milestone {
     pub value: u32,
     #[serde(default)]
     pub detail: String,
+    /// Whether delivery has dealt with it: told to the manager, or judged not worth telling. A
+    /// fact is recorded whatever happens to its delivery.
+    #[serde(default)]
+    pub announced: bool,
 }
 
 /// Appearances and goals observed for one player at one club, in this career.
@@ -196,6 +200,8 @@ pub struct CareerMemory {
     pub manager_club: String,
     /// The latest season of each competition whose archived edition has been read.
     pub editions_read: BTreeMap<String, u32>,
+    /// The days the manager was last told of a milestone (a fortnight's worth), the rate limit.
+    pub announced_on: Vec<String>,
 }
 
 impl CareerMemory {
@@ -292,6 +298,7 @@ mod tests {
             fixture_id: String::new(),
             value: 0,
             detail: String::new(),
+            announced: false,
         }
     }
 

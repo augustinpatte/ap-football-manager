@@ -4,6 +4,7 @@ use std::sync::Arc;
 use tauri::State;
 
 use domain::message::InboxMessage;
+use ofm_core::career_memory::{query_player_timeline, PlayerTimeline};
 use ofm_core::player_knowledge::{players_knowledge, PlayerKnowledge};
 use ofm_core::rating_view::{ratings_view, youth_prospect_readings, ProspectReading, RatingView};
 use ofm_core::slices::competitions::{query_competitions, CompetitionsQuery, CompetitionsView};
@@ -137,6 +138,18 @@ pub async fn get_player_history(
 ) -> Result<Option<PlayerHistory>, String> {
     state
         .get_game(|game| query_player_history(game, &player_id))
+        .ok_or_else(|| NO_ACTIVE_GAME.to_string())
+}
+
+/// A player's career timeline: the milestones the game observed and the moves its ledger records,
+/// for an active or a retired player. Loaded when a profile opens; never part of the game state.
+#[tauri::command]
+pub async fn get_player_timeline(
+    state: State<'_, Arc<StateManager>>,
+    player_id: String,
+) -> Result<Option<PlayerTimeline>, String> {
+    state
+        .get_game(|game| query_player_timeline(game, &player_id))
         .ok_or_else(|| NO_ACTIVE_GAME.to_string())
 }
 

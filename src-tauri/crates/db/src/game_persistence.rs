@@ -1159,7 +1159,9 @@ mod tests {
             fixture_id: "fx-3".into(),
             value: 1,
             detail: String::new(),
+            announced: true,
         });
+        game.career_memory.announced_on = vec!["2032-07-18".into()];
 
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
         let loaded = GamePersistenceReader::read_game(&db).unwrap();

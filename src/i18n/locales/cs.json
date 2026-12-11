@@ -2167,6 +2167,46 @@
       "allCompetitions": "Všechny soutěže tak, jak je eviduje vaše importovaná databáze hráčů. Poslední zaznamenaná sezóna může být neúplná.",
       "endsAfter": "Po sezóně {{season}} není nic zaznamenáno.",
       "dashNote": "— znamená nezaznamenáno."
+    },
+    "timeline": {
+      "title": "Časová osa kariéry",
+      "loading": "Načítám časovou osu…",
+      "failed": "Časovou osu se nepodařilo načíst.",
+      "coverage": "Hra to zaznamenává od {{date}}. Dřívější přestupy pocházejí z jejích záznamů.",
+      "coverageNone": "Zaznamenávání ještě nezačalo.",
+      "notFollowed": "Záznamy vašeho klubu tohoto hráče nesledují, proto jsou uvedeny jen zapsané přestupy.",
+      "filterLabel": "Zobrazit",
+      "filter": {
+        "all": "Vše",
+        "matches": "Zápasy",
+        "squad": "Kádr",
+        "injuries": "Zranění",
+        "honours": "Úspěchy",
+        "club": "Kluby"
+      },
+      "empty": "Zatím tu nic není zaznamenáno.",
+      "dateObserved": "do {{date}}",
+      "openClub": "Otevřít {{club}}",
+      "showMore": "Zobrazit dalších {{count}}",
+      "kind": {
+        "academyArrival": "Vstoupil do akademie klubu {{club}}",
+        "firstTeamPromotion": "Povýšen do A-týmu klubu {{club}}",
+        "firstAppearance": "První zaznamenaný soutěžní zápas za {{club}}",
+        "firstGoal": "První zaznamenaný gól za {{club}}",
+        "appearanceLandmark": "Zaznamenané zápasy za {{club}}: {{value}}",
+        "goalLandmark": "Zaznamenané góly za {{club}}: {{value}}",
+        "hatTrick": "Hattrick nebo víc v jednom zápase: {{value}} gólů",
+        "exceptionalRating": "Vynikající výkon s hodnocením {{rating}}",
+        "majorInjury": "Vážné zranění ({{injury}}); dní mimo hru: {{value}}",
+        "returnFromInjury": "Zpět v zápase po vážném zranění",
+        "trophyWon": "Vítězství v soutěži {{competition}} s klubem {{club}}",
+        "awardWon": "Ocenění: {{award}} ({{competition}})",
+        "retirement": "Ukončil kariéru",
+        "transfer": "Přestoupil do klubu {{club}}",
+        "returnToClub": "Vrátil se do klubu {{club}}",
+        "loan": "Hostuje v klubu {{club}}",
+        "loanEnd": "Hostování v klubu {{club}} skončilo"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Hráč",
       "pressOfficer": "Tiskový mluvčí",
       "scout": "Skaut",
-      "transferCommittee": "Přestupová komise"
+      "transferCommittee": "Přestupová komise",
+      "careerHistorian": "Klubový historik"
     },
     "role": {
       "chairman": "Předseda",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Sportovní ředitel",
       "intlLiaison": "Mezinárodní koordinátor",
       "player": "Hráč",
-      "scout": "Skaut"
+      "scout": "Skaut",
+      "clubHistorian": "Klubový archiv"
     },
     "source": {
       "sportsGazette": "Sportovní věstník",
@@ -4539,6 +4581,44 @@
         "subject": "Hráči mimo soupisku A-týmu",
         "body": "Hráči pod smlouvou, kteří nejsou na vaší soupisce A-týmu: {{count}} ({{names}}).\n\nSoupiska má obsazeno {{registered}} z {{limit}} míst, dalších {{held}} je vyhrazeno pro hráče vracející se z hostování a pro dohody čekající na registraci, takže volných míst je {{free}}. Tito hráči dál trénují s týmem a pobírají plat, ale nelze je nominovat do zápasu.\n\nChcete-li jednoho zaregistrovat, otevřete kartu Soupiska, vyberte hráče a použijte „Zaregistrovat na soupisku A-týmu“. Je k tomu potřeba volné místo.",
         "actionReview": "Zkontrolovat kádr"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} povýšen do A-týmu",
+          "body": "{{player}} postoupil z akademie do A-týmu klubu {{club}}."
+        },
+        "firstAppearance": {
+          "subject": "První zápas za {{club}}: {{player}}",
+          "body": "{{player}} odehrál první zaznamenaný soutěžní zápas za {{club}}."
+        },
+        "firstGoal": {
+          "subject": "První gól za {{club}}: {{player}}",
+          "body": "{{player}} vstřelil první zaznamenaný gól za {{club}}."
+        },
+        "hatTrick": {
+          "subject": "Hattrick: {{player}}",
+          "body": "{{player}} vstřelil za {{club}} v jednom zápase {{value}} gólů."
+        },
+        "awardWon": {
+          "subject": "Ocenění: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) získal cenu sezóny: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} ukončil kariéru",
+          "body": "{{player}} ukončil kariéru. Záznam kariéry zůstává na časové ose."
+        },
+        "managerFirstWin": {
+          "subject": "Vaše první výhra s {{club}}",
+          "body": "Vaše první soutěžní vítězství v roli trenéra klubu {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} zápasů u klubu {{club}}",
+          "body": "Řídil jste {{value}} soutěžních zápasů klubu {{club}}."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} výher s klubem {{club}}",
+          "body": "Vyhrál jste {{value}} soutěžních zápasů v roli trenéra klubu {{club}}."
+        }
       }
     },
     "news": {

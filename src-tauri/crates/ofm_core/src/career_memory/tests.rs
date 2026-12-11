@@ -700,3 +700,160 @@ fn moves_come_from_the_movement_ledger_and_a_return_is_named() {
     let kinds: Vec<&str> = timeline.entries.iter().map(|e| e.kind.as_str()).collect();
     assert_eq!(kinds, ["transfer", "returnToClub"]);
 }
+
+/// Given a division's awards, won by a followed player and by one nobody follows
+/// When the awards are observed twice (a retry of the season's end)
+/// Then the followed winner has the award once, dated by the last match, and the other has none.
+#[test]
+fn an_individual_award_is_remembered_for_a_followed_winner_once() {
+    use crate::season_awards::{AwardEntry, SeasonAwards};
+    let mut game = career();
+    begin_tracking(&mut game);
+    let entry = |id: &str, value: f64| AwardEntry {
+        player_id: id.into(),
+        player_name: id.into(),
+        team_id: "mine".into(),
+        team_name: "mine FC".into(),
+        value,
+    };
+    let awards = SeasonAwards {
+        golden_boot: vec![entry("m3", 21.0)],
+        player_of_year: vec![entry("r3", 7.9)],
+        most_appearances: vec![entry("m4", 40.0)],
+        ..SeasonAwards::default()
+    };
+    super::observe_awards(&mut game, &awards, 2026, "league", "2027-05-20");
+    super::observe_awards(&mut game, &awards, 2026, "league", "2027-05-20");
+    assert_eq!(count(&game, "m3", MilestoneKind::AwardWon), 1);
+    let award = game
+        .career_memory
+        .find("player:m3:award:goldenBoot:league:2026")
+        .expect("the golden boot");
+    assert_eq!((award.date.as_str(), award.value), ("2027-05-20", 21));
+    assert_eq!(count(&game, "r3", MilestoneKind::AwardWon), 0);
+    assert_eq!(
+        count(&game, "m4", MilestoneKind::AwardWon),
+        0,
+        "an appearance count is not an honour"
+    );
+}
+
+fn told(game: &Game) -> Vec<String> {
+    game.messages
+        .iter()
+        .filter(|m| m.id.starts_with("milestone_"))
+        .map(|m| m.id.clone())
+        .collect()
+}
+
+/// Given a graduate's promotion and a veteran's debut on the same day
+/// When the day ends
+/// Then the manager is told of the graduate only (a veteran signing's debut is not news), once, and
+/// the veteran's debut is still on his timeline.
+#[test]
+fn a_graduate_is_announced_and_a_veterans_debut_is_only_recorded() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "kid")
+        .unwrap()
+        .squad_role = SquadRole::Senior;
+    play(
+        &mut game,
+        "fx1",
+        &report(0, 0, &[("m3", stats(90, 0, 6.5))]),
+    );
+    observe_day(&mut game, TODAY);
+    observe_day(&mut game, TODAY);
+    assert_eq!(told(&game), vec!["milestone_player:kid:promoted:mine"]);
+    assert_eq!(count(&game, "m3", MilestoneKind::FirstAppearance), 1);
+    let message = game
+        .messages
+        .iter()
+        .find(|m| m.id.starts_with("milestone_"))
+        .unwrap();
+    assert_eq!(message.context.player_id.as_deref(), Some("kid"));
+    assert_eq!(
+        message.subject_key.as_deref(),
+        Some("be.msg.milestone.firstTeamPromotion.subject")
+    );
+}
+
+/// Given more notable milestones in a week than the rate allows
+/// Then one is told a day, the most significant first, never more than four in a fortnight, and
+/// every one is still recorded.
+#[test]
+fn announcements_are_rate_limited_by_significance_and_everything_is_recorded() {
+    use crate::season_awards::{AwardEntry, SeasonAwards};
+    let mut game = career();
+    begin_tracking(&mut game);
+    let entry = |id: &str| AwardEntry {
+        player_id: id.into(),
+        player_name: id.into(),
+        team_id: "mine".into(),
+        team_name: "mine FC".into(),
+        value: 10.0,
+    };
+    // Six honours and a hat-trick, all on the same day.
+    play(
+        &mut game,
+        "fx1",
+        &report(3, 0, &[("m3", stats(90, 3, 7.0))]),
+    );
+    for (n, id) in ["m1", "m2", "m4", "m5", "m6"].iter().enumerate() {
+        let awards = SeasonAwards {
+            golden_boot: vec![entry(id)],
+            ..SeasonAwards::default()
+        };
+        super::observe_awards(&mut game, &awards, 2026, &format!("league{n}"), TODAY);
+    }
+    observe_day(&mut game, TODAY);
+    assert_eq!(told(&game).len(), 1, "one a day");
+    assert!(
+        told(&game)[0].contains(":award:"),
+        "an honour before a hat-trick: {:?}",
+        told(&game)
+    );
+    for day in 16..=19 {
+        game.clock.current_date = Utc.with_ymd_and_hms(2026, 8, day, 12, 0, 0).unwrap();
+        observe_day(&mut game, &format!("2026-08-{day}"));
+    }
+    // Four in the fortnight, then nothing more, though the milestones were all recorded.
+    assert_eq!(told(&game).len(), 4);
+    assert_eq!(
+        game.career_memory
+            .milestones
+            .iter()
+            .filter(|m| m.kind == MilestoneKind::AwardWon)
+            .count(),
+        5
+    );
+}
+
+/// Given a milestone that is already a few days old when delivery looks
+/// Then it is kept and not announced: it is history, not news.
+#[test]
+fn a_stale_milestone_is_kept_and_not_announced() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "kid")
+        .unwrap()
+        .squad_role = SquadRole::Senior;
+    observe_day(&mut game, "2026-08-16");
+    assert!(
+        game.career_memory
+            .find("player:kid:promoted:mine")
+            .is_some()
+    );
+    // The inbox was cleared and a week passes before delivery would run again.
+    game.messages.retain(|m| !m.id.starts_with("milestone_"));
+    for m in &mut game.career_memory.milestones {
+        m.announced = false;
+    }
+    super::announce(&mut game, "2026-08-30");
+    assert!(told(&game).is_empty());
+    assert!(game.career_memory.milestones.iter().all(|m| m.announced));
+}

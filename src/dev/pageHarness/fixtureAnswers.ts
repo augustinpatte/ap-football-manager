@@ -159,6 +159,57 @@ export function fixtureHandlers(
         ? histories[playerId]
         : UNANSWERED;
     },
+    // A followed club's player: a few seasons of the story the game observed, no real match.
+    get_player_timeline: ({ playerId }) =>
+      typeof playerId === "string"
+        ? {
+            playerId,
+            trackingSince: "2026-07-01",
+            followed: true,
+            retired: false,
+            entries: [
+              {
+                key: "k1",
+                source: "milestone",
+                kind: "firstAppearance",
+                date: "2026-08-15",
+                season: 2026,
+                precision: "day",
+                clubId: "",
+                competitionId: "",
+                fixtureId: "",
+                value: 1,
+                detail: "",
+              },
+              {
+                key: "k2",
+                source: "milestone",
+                kind: "firstGoal",
+                date: "2026-08-15",
+                season: 2026,
+                precision: "day",
+                clubId: "",
+                competitionId: "",
+                fixtureId: "",
+                value: 1,
+                detail: "",
+              },
+              {
+                key: "k3",
+                source: "milestone",
+                kind: "majorInjury",
+                date: "2026-10-02",
+                season: 2026,
+                precision: "observed",
+                clubId: "",
+                competitionId: "",
+                fixtureId: "",
+                value: 42,
+                detail: "common.injuries.kneeLigamentTear",
+              },
+            ],
+          }
+        : UNANSWERED,
     get_training_outlook: () => fixture.trainingOutlook,
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,

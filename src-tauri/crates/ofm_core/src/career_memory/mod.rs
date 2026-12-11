@@ -16,11 +16,15 @@
 //! (`tracking_since`), what a player had done before it is never claimed as a first, and a
 //! record the game generated rather than played is not counted.
 
+mod announce;
+mod awards;
 mod days;
 mod matches;
 mod retirement;
 mod timeline;
 
+pub use announce::announce;
+pub use awards::observe_awards;
 pub use days::observe_day;
 pub use matches::observe_match;
 pub use retirement::observe_retirement;
@@ -150,6 +154,7 @@ pub(crate) fn milestone(
         fixture_id: on.fixture_id.to_string(),
         value: on.value,
         detail: on.detail.to_string(),
+        announced: false,
     }
 }
 

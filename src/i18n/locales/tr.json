@@ -2167,6 +2167,46 @@
       "allCompetitions": "Tüm turnuvalar, içe aktardığınız oyuncu veritabanında kayıtlı olduğu gibi. Kayıtlı son sezon eksik olabilir.",
       "endsAfter": "{{season}} sezonundan sonrası kayıtlı değil.",
       "dashNote": "— kayıtlı değil demektir."
+    },
+    "timeline": {
+      "title": "Kariyer zaman çizelgesi",
+      "loading": "Zaman çizelgesi yükleniyor…",
+      "failed": "Zaman çizelgesi yüklenemedi.",
+      "coverage": "Oyun {{date}} tarihinden beri kaydediyor. Daha önceki transferler oyunun kayıtlarından gelir.",
+      "coverageNone": "Kayıt henüz başlamadı.",
+      "notFollowed": "Kulübünüzün kayıtları bu oyuncuyu izlemiyor; yalnızca tescil edilmiş transferler listelenir.",
+      "filterLabel": "Göster",
+      "filter": {
+        "all": "Tümü",
+        "matches": "Maçlar",
+        "squad": "Kadro",
+        "injuries": "Sakatlıklar",
+        "honours": "Onurlar",
+        "club": "Kulüpler"
+      },
+      "empty": "Burada henüz kayıtlı bir şey yok.",
+      "dateObserved": "en geç {{date}}",
+      "openClub": "{{club}} sayfasını aç",
+      "showMore": "{{count}} tane daha göster",
+      "kind": {
+        "academyArrival": "{{club}} akademisine katıldı",
+        "firstTeamPromotion": "{{club}} A takımına yükseltildi",
+        "firstAppearance": "{{club}} adına kaydedilen ilk resmî maç",
+        "firstGoal": "{{club}} adına kaydedilen ilk gol",
+        "appearanceLandmark": "{{club}} adına kayıtlı maç sayısı: {{value}}",
+        "goalLandmark": "{{club}} adına kayıtlı gol sayısı: {{value}}",
+        "hatTrick": "Bir maçta hat-trick veya fazlası: {{value}} gol",
+        "exceptionalRating": "Olağanüstü performans, puan {{rating}}",
+        "majorInjury": "Ciddi sakatlık ({{injury}}); kayıp gün: {{value}}",
+        "returnFromInjury": "Ciddi sakatlığın ardından maça döndü",
+        "trophyWon": "{{club}} ile {{competition}} kazandı",
+        "awardWon": "Ödül: {{award}} ({{competition}})",
+        "retirement": "Futbolu bıraktı",
+        "transfer": "{{club}} kulübüne katıldı",
+        "returnToClub": "{{club}} kulübüne geri döndü",
+        "loan": "{{club}} kulübüne kiralandı",
+        "loanEnd": "{{club}} kiralığı sona erdi"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Oyuncu",
       "pressOfficer": "Basın Sözcüsü",
       "scout": "Gözlemci",
-      "transferCommittee": "Transfer Komitesi"
+      "transferCommittee": "Transfer Komitesi",
+      "careerHistorian": "Kulüp tarihçisi"
     },
     "role": {
       "chairman": "Kulüp Başkanı",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Futbol Direktörü",
       "intlLiaison": "Uluslararası İlişkiler Sorumlusu",
       "player": "Oyuncu",
-      "scout": "Gözlemci"
+      "scout": "Gözlemci",
+      "clubHistorian": "Kulüp arşivi"
     },
     "source": {
       "sportsGazette": "Spor Gazetesi",
@@ -4539,6 +4581,44 @@
         "subject": "A takım kadro listesi dışında kalan oyuncular",
         "body": "Sözleşmeli {{count}} oyuncu A takım kadro listenizde yer almıyor: {{names}}.\n\nListede {{limit}} yerin {{registered}} tanesi dolu, {{held}} yer daha kiradan dönecek oyuncular ve kaydı bekleyen anlaşmalar için ayrılmış durumda; yani {{free}} yer boş. Bu oyuncular takımla antrenman yapmaya ve maaş almaya devam eder ama maça çıkarılamaz.\n\nBirini kaydetmek için Kadro sekmesini açın, oyuncuyu seçin ve «A takım kadro listesine kaydet» seçeneğini kullanın. Bunun için boş bir yer gerekir.",
         "actionReview": "Kadroyu incele"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} A takıma yükseltildi",
+          "body": "{{player}}, {{club}} akademisinden A takıma çıktı."
+        },
+        "firstAppearance": {
+          "subject": "{{club}} adına ilk maç: {{player}}",
+          "body": "{{player}}, {{club}} adına kaydedilen ilk resmî maçına çıktı."
+        },
+        "firstGoal": {
+          "subject": "{{club}} adına ilk gol: {{player}}",
+          "body": "{{player}}, {{club}} adına kaydedilen ilk golünü attı."
+        },
+        "hatTrick": {
+          "subject": "{{player}} hat-trick yaptı",
+          "body": "{{player}}, {{club}} adına bir maçta {{value}} gol attı."
+        },
+        "awardWon": {
+          "subject": "Ödül: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) sezonun ödülünü kazandı: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} futbolu bıraktı",
+          "body": "{{player}} futbolu bıraktı. Kariyer kaydı zaman çizelgesinde kalır."
+        },
+        "managerFirstWin": {
+          "subject": "{{club}} ile ilk galibiyetiniz",
+          "body": "{{club}} başında ilk resmî galibiyetiniz."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{club}} ile {{value}} maç",
+          "body": "{{club}} ile {{value}} resmî maça çıktınız."
+        },
+        "managerWinLandmark": {
+          "subject": "{{club}} ile {{value}} galibiyet",
+          "body": "{{club}} başında {{value}} resmî maç kazandınız."
+        }
       }
     },
     "news": {

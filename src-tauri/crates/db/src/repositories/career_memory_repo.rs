@@ -88,6 +88,7 @@ mod tests {
             fixture_id: "fx-9".into(),
             value: 1,
             detail: "x".into(),
+            announced: true,
         });
 
         replace_part(db.conn(), MILESTONES, &memory).expect("saves");

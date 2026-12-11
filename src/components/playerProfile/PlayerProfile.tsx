@@ -18,6 +18,7 @@ import PlayerProfileAdvancedStatsCard from "./PlayerProfileAdvancedStatsCard";
 import { buildPlayerAttributeGroups, isGoalkeeper } from "./PlayerProfile.attributes";
 import { calcAgeOnDate } from "../../lib/valueFormatting";
 import { formatDate } from "../../lib/dateFormatting";
+import { competitionDisplayName } from "../../lib/competitionName";
 import PlayerProfileAttributesCard from "./PlayerProfileAttributesCard";
 import PlayerProfileCareerHistoryCard from "./PlayerProfileCareerHistoryCard";
 import PlayerProfileContractCard from "./PlayerProfileContractCard";
@@ -26,6 +27,8 @@ import PlayerProfileInjuryBanner from "./PlayerProfileInjuryBanner";
 import PlayerProfileLoanStatusBanner from "./PlayerProfileLoanStatusBanner";
 import PlayerProfileOutsideOwnerBanner from "./PlayerProfileOutsideOwnerBanner";
 import PlayerProfileMovementHistoryCard from "./PlayerProfileMovementHistoryCard";
+import PlayerProfileTimelineCard from "./PlayerProfileTimelineCard";
+import { usePlayerTimeline } from "./usePlayerTimeline";
 import PlayerProfileRecentMatchesCard from "./PlayerProfileRecentMatchesCard";
 import PlayerProfileRenewalModal from "./PlayerProfileRenewalModal";
 import PlayerProfileSeasonStatsCard from "./PlayerProfileSeasonStatsCard";
@@ -177,6 +180,10 @@ export default function PlayerProfile({
     gameState.clock.current_date,
   );
   const history = usePlayerHistory(player, gameState.clock.current_date);
+  const { timeline, status: timelineStatus } = usePlayerTimeline(
+    player.id,
+    gameState.clock.current_date,
+  );
   const attributesPlayer = scoutedReport
     ? { ...player, attributes: scoutedReport.attributes }
     : player;
@@ -382,6 +389,19 @@ export default function PlayerProfile({
           earlierCareer={player.provenance?.earlier_career}
           background={history.background}
           careerStartYear={new Date(gameState.clock.start_date).getUTCFullYear()}
+          t={t}
+        />
+
+        <PlayerProfileTimelineCard
+          timeline={timeline}
+          status={timelineStatus}
+          clubName={(clubId) => gameState.teams.find((team) => team.id === clubId)?.name ?? ""}
+          competitionName={(competitionId) => {
+            const competition = gameState.competitions?.find((c) => c.id === competitionId);
+            return competition ? competitionDisplayName(competition, t) : "";
+          }}
+          formatDate={(date) => formatDate(date, i18n.language)}
+          onSelectClub={onSelectTeam}
           t={t}
         />
 

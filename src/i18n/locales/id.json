@@ -2167,6 +2167,46 @@
       "allCompetitions": "Semua kompetisi, sebagaimana dicatat basis data pemain yang Anda impor. Musim terakhir yang tercatat bisa jadi belum lengkap.",
       "endsAfter": "Tidak ada catatan setelah {{season}}.",
       "dashNote": "— berarti tidak tercatat."
+    },
+    "timeline": {
+      "title": "Lini masa karier",
+      "loading": "Memuat lini masa…",
+      "failed": "Lini masa tidak dapat dimuat.",
+      "coverage": "Dicatat oleh permainan sejak {{date}}. Perpindahan sebelumnya berasal dari catatan permainan.",
+      "coverageNone": "Pencatatan belum dimulai.",
+      "notFollowed": "Catatan klub Anda tidak mengikuti pemain ini, jadi hanya perpindahan yang terdaftar yang ditampilkan.",
+      "filterLabel": "Tampilkan",
+      "filter": {
+        "all": "Semua",
+        "matches": "Pertandingan",
+        "squad": "Skuad",
+        "injuries": "Cedera",
+        "honours": "Penghargaan",
+        "club": "Klub"
+      },
+      "empty": "Belum ada yang tercatat di sini.",
+      "dateObserved": "paling lambat {{date}}",
+      "openClub": "Buka {{club}}",
+      "showMore": "Tampilkan {{count}} lagi",
+      "kind": {
+        "academyArrival": "Bergabung dengan akademi {{club}}",
+        "firstTeamPromotion": "Dipromosikan ke tim utama {{club}}",
+        "firstAppearance": "Penampilan kompetitif pertama yang tercatat untuk {{club}}",
+        "firstGoal": "Gol pertama yang tercatat untuk {{club}}",
+        "appearanceLandmark": "Penampilan tercatat untuk {{club}}: {{value}}",
+        "goalLandmark": "Gol tercatat untuk {{club}}: {{value}}",
+        "hatTrick": "Hat-trick atau lebih dalam satu laga: {{value}} gol",
+        "exceptionalRating": "Penampilan luar biasa, dinilai {{rating}}",
+        "majorInjury": "Cedera serius ({{injury}}); hari absen: {{value}}",
+        "returnFromInjury": "Kembali bermain setelah cedera serius",
+        "trophyWon": "Juara {{competition}} bersama {{club}}",
+        "awardWon": "Penghargaan: {{award}} ({{competition}})",
+        "retirement": "Pensiun dari sepak bola",
+        "transfer": "Bergabung dengan {{club}}",
+        "returnToClub": "Kembali ke {{club}}",
+        "loan": "Dipinjamkan ke {{club}}",
+        "loanEnd": "Masa pinjaman di {{club}} berakhir"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Pemain",
       "pressOfficer": "Pejabat Pers",
       "scout": "Scout",
-      "transferCommittee": "Komite Transfer"
+      "transferCommittee": "Komite Transfer",
+      "careerHistorian": "Sejarawan Klub"
     },
     "role": {
       "chairman": "Ketua",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Direktur Sepak Bola",
       "intlLiaison": "Penghubung Internasional",
       "player": "Pemain",
-      "scout": "Scout"
+      "scout": "Scout",
+      "clubHistorian": "Arsip klub"
     },
     "source": {
       "sportsGazette": "Gazette Olahraga",
@@ -4539,6 +4581,44 @@
         "subject": "Pemain di luar daftar skuad utama",
         "body": "{{count}} pemain berkontrak tidak masuk daftar skuad utama kamu: {{names}}.\n\nDaftar terisi {{registered}} dari {{limit}} tempat, dan {{held}} tempat lagi dicadangkan untuk pemain yang kembali dari pinjaman serta kesepakatan yang menunggu pendaftaran, sehingga {{free}} tempat masih kosong. Para pemain ini tetap berlatih bersama tim dan digaji, tetapi tidak bisa dipilih untuk pertandingan.\n\nUntuk mendaftarkan salah satunya, buka tab Skuad, pilih pemain, lalu gunakan \"Daftarkan ke daftar skuad utama\". Diperlukan satu tempat kosong.",
         "actionReview": "Tinjau skuad"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} dipromosikan ke tim utama",
+          "body": "{{player}} naik dari akademi ke tim utama {{club}}."
+        },
+        "firstAppearance": {
+          "subject": "Penampilan pertama untuk {{club}}: {{player}}",
+          "body": "{{player}} memainkan laga kompetitif pertama yang tercatat untuk {{club}}."
+        },
+        "firstGoal": {
+          "subject": "Gol pertama untuk {{club}}: {{player}}",
+          "body": "{{player}} mencetak gol pertama yang tercatat untuk {{club}}."
+        },
+        "hatTrick": {
+          "subject": "Hat-trick oleh {{player}}",
+          "body": "{{player}} mencetak {{value}} gol dalam satu laga untuk {{club}}."
+        },
+        "awardWon": {
+          "subject": "Penghargaan: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) meraih penghargaan musim ini: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} pensiun",
+          "body": "{{player}} telah pensiun dari sepak bola. Catatan kariernya tetap ada di lini masa."
+        },
+        "managerFirstWin": {
+          "subject": "Kemenangan pertama Anda bersama {{club}}",
+          "body": "Kemenangan kompetitif pertama Anda sebagai pelatih {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} laga bersama {{club}}",
+          "body": "Anda telah memimpin {{value}} laga kompetitif {{club}}."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} kemenangan bersama {{club}}",
+          "body": "Anda telah memenangkan {{value}} laga kompetitif sebagai pelatih {{club}}."
+        }
       }
     },
     "news": {

@@ -2167,6 +2167,46 @@
       "allCompetitions": "所有赛事，以你导入的球员数据库记录为准。最后记录的赛季可能不完整。",
       "endsAfter": "{{season}} 之后没有记录。",
       "dashNote": "— 表示未记录。"
+    },
+    "timeline": {
+      "title": "职业生涯时间线",
+      "loading": "正在加载时间线…",
+      "failed": "无法加载时间线。",
+      "coverage": "游戏自 {{date}} 起开始记录。更早的转会来自游戏的档案。",
+      "coverageNone": "尚未开始记录。",
+      "notFollowed": "你的俱乐部档案没有跟踪该球员，因此只列出已登记的转会。",
+      "filterLabel": "显示",
+      "filter": {
+        "all": "全部",
+        "matches": "比赛",
+        "squad": "阵容",
+        "injuries": "伤病",
+        "honours": "荣誉",
+        "club": "俱乐部"
+      },
+      "empty": "这里还没有记录。",
+      "dateObserved": "不晚于 {{date}}",
+      "openClub": "打开 {{club}}",
+      "showMore": "再显示 {{count}} 条",
+      "kind": {
+        "academyArrival": "加入 {{club}} 青训营",
+        "firstTeamPromotion": "升入 {{club}} 一线队",
+        "firstAppearance": "为 {{club}} 记录在案的首次正式比赛",
+        "firstGoal": "为 {{club}} 记录在案的首个进球",
+        "appearanceLandmark": "在 {{club}} 的记录出场数：{{value}}",
+        "goalLandmark": "在 {{club}} 的记录进球数：{{value}}",
+        "hatTrick": "单场帽子戏法或更多：{{value}} 球",
+        "exceptionalRating": "表现出色，评分 {{rating}}",
+        "majorInjury": "重伤（{{injury}}）；缺阵天数：{{value}}",
+        "returnFromInjury": "重伤后回到比赛",
+        "trophyWon": "与 {{club}} 赢得 {{competition}}",
+        "awardWon": "奖项：{{award}}（{{competition}}）",
+        "retirement": "退役",
+        "transfer": "加盟 {{club}}",
+        "returnToClub": "回到 {{club}}",
+        "loan": "租借至 {{club}}",
+        "loanEnd": "在 {{club}} 的租借结束"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "球员",
       "pressOfficer": "新闻官",
       "scout": "球探",
-      "transferCommittee": "转会委员会"
+      "transferCommittee": "转会委员会",
+      "careerHistorian": "俱乐部史官"
     },
     "role": {
       "chairman": "主席",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "足球总监",
       "intlLiaison": "国际联络官",
       "player": "球员",
-      "scout": "球探"
+      "scout": "球探",
+      "clubHistorian": "俱乐部档案"
     },
     "source": {
       "sportsGazette": "体育公报",
@@ -4539,6 +4581,44 @@
         "subject": "球员未列入一线队名单",
         "body": "有 {{count}} 名已签约球员未列入你的一线队名单：{{names}}。\n\n名单共 {{limit}} 个名额，已用 {{registered}} 个，另有 {{held}} 个保留给外租后会回归的球员和等待注册的交易，因此还剩 {{free}} 个空位。这些球员仍会随队训练并领取薪水，但不能被选入比赛。\n\n要注册其中一人，请打开“阵容”页，选择该球员并使用“注册进一线队名单”。这需要有空位。",
         "actionReview": "查看阵容"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} 升入一线队",
+          "body": "{{player}} 从青训升入了 {{club}} 一线队。"
+        },
+        "firstAppearance": {
+          "subject": "{{club}} 首次出场：{{player}}",
+          "body": "{{player}} 为 {{club}} 踢了第一场有记录的正式比赛。"
+        },
+        "firstGoal": {
+          "subject": "{{club}} 首球：{{player}}",
+          "body": "{{player}} 打进了为 {{club}} 记录在案的第一个进球。"
+        },
+        "hatTrick": {
+          "subject": "帽子戏法：{{player}}",
+          "body": "{{player}} 在一场比赛中为 {{club}} 打进 {{value}} 球。"
+        },
+        "awardWon": {
+          "subject": "奖项：{{award}} – {{player}}",
+          "body": "{{player}}（{{club}}）赢得本赛季奖项：{{award}}。"
+        },
+        "retirement": {
+          "subject": "{{player}} 宣布退役",
+          "body": "{{player}} 已退役。他的职业记录保留在时间线上。"
+        },
+        "managerFirstWin": {
+          "subject": "你执教 {{club}} 的首场胜利",
+          "body": "你执教 {{club}} 以来的第一场正式比赛胜利。"
+        },
+        "managerMatchLandmark": {
+          "subject": "执教 {{club}} {{value}} 场比赛",
+          "body": "你已率领 {{club}} 踢了 {{value}} 场正式比赛。"
+        },
+        "managerWinLandmark": {
+          "subject": "执教 {{club}} {{value}} 场胜利",
+          "body": "你执教 {{club}} 已赢得 {{value}} 场正式比赛。"
+        }
       }
     },
     "news": {

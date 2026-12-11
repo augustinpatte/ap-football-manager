@@ -2167,6 +2167,46 @@
       "allCompetitions": "Alle Wettbewerbe, so wie sie deine importierte Spielerdatenbank erfasst. Die zuletzt erfasste Saison kann unvollständig sein.",
       "endsAfter": "Nach {{season}} ist nichts erfasst.",
       "dashNote": "— bedeutet nicht erfasst."
+    },
+    "timeline": {
+      "title": "Karriere-Zeitleiste",
+      "loading": "Zeitleiste wird geladen …",
+      "failed": "Die Zeitleiste konnte nicht geladen werden.",
+      "coverage": "Vom Spiel aufgezeichnet seit {{date}}. Frühere Wechsel stammen aus den Aufzeichnungen des Spiels.",
+      "coverageNone": "Die Aufzeichnung hat noch nicht begonnen.",
+      "notFollowed": "Die Aufzeichnungen Ihres Vereins verfolgen diesen Spieler nicht; es sind nur registrierte Wechsel aufgeführt.",
+      "filterLabel": "Anzeigen",
+      "filter": {
+        "all": "Alle",
+        "matches": "Spiele",
+        "squad": "Kader",
+        "injuries": "Verletzungen",
+        "honours": "Ehrungen",
+        "club": "Vereine"
+      },
+      "empty": "Hier ist noch nichts aufgezeichnet.",
+      "dateObserved": "bis {{date}}",
+      "openClub": "{{club}} öffnen",
+      "showMore": "{{count}} weitere anzeigen",
+      "kind": {
+        "academyArrival": "Zur Akademie von {{club}} gestoßen",
+        "firstTeamPromotion": "In die erste Mannschaft von {{club}} befördert",
+        "firstAppearance": "Erster aufgezeichneter Pflichtspieleinsatz für {{club}}",
+        "firstGoal": "Erstes aufgezeichnetes Tor für {{club}}",
+        "appearanceLandmark": "Aufgezeichnete Einsätze für {{club}}: {{value}}",
+        "goalLandmark": "Aufgezeichnete Tore für {{club}}: {{value}}",
+        "hatTrick": "Hattrick oder mehr in einem Spiel: {{value}} Tore",
+        "exceptionalRating": "Herausragende Leistung, bewertet mit {{rating}}",
+        "majorInjury": "Schwere Verletzung ({{injury}}); Ausfalltage: {{value}}",
+        "returnFromInjury": "Nach schwerer Verletzung wieder im Spiel",
+        "trophyWon": "{{competition}} mit {{club}} gewonnen",
+        "awardWon": "Auszeichnung: {{award}} ({{competition}})",
+        "retirement": "Karriere beendet",
+        "transfer": "Zu {{club}} gewechselt",
+        "returnToClub": "Zu {{club}} zurückgekehrt",
+        "loan": "An {{club}} ausgeliehen",
+        "loanEnd": "Leihe bei {{club}} beendet"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Spieler",
       "pressOfficer": "Pressesprecher",
       "scout": "Scout",
-      "transferCommittee": "Transferausschuss"
+      "transferCommittee": "Transferausschuss",
+      "careerHistorian": "Vereinschronist"
     },
     "role": {
       "chairman": "Vorsitzender",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Sportdirektor",
       "intlLiaison": "Internationaler Verbindungsbeauftragter",
       "player": "Spieler",
-      "scout": "Scouts"
+      "scout": "Scouts",
+      "clubHistorian": "Vereinsarchiv"
     },
     "source": {
       "sportsGazette": "Sportgazette",
@@ -4539,6 +4581,44 @@
         "subject": "Spieler nicht auf der Profikaderliste",
         "body": "{{count}} Spieler mit Vertrag stehen nicht auf deiner Profikaderliste: {{names}}.\n\nDie Liste umfasst {{registered}} von {{limit}} Plätzen; {{held}} weitere sind für Leihrückkehrer und noch nicht registrierte Transfers reserviert, sodass {{free}} Platz/Plätze frei sind. Diese Spieler trainieren weiter mit der Mannschaft und werden bezahlt, können aber nicht für ein Spiel aufgestellt werden.\n\nUm einen Spieler zu melden, öffne den Reiter Kader, wähle den Spieler und nutze „In die Profikaderliste melden“. Dafür muss ein Platz frei sein.",
         "actionReview": "Kader prüfen"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} in die erste Mannschaft befördert",
+          "body": "{{player}} ist aus der Akademie in die erste Mannschaft von {{club}} aufgerückt."
+        },
+        "firstAppearance": {
+          "subject": "Erster Einsatz für {{club}}: {{player}}",
+          "body": "{{player}} hat sein erstes aufgezeichnetes Pflichtspiel für {{club}} bestritten."
+        },
+        "firstGoal": {
+          "subject": "Erstes Tor für {{club}}: {{player}}",
+          "body": "{{player}} hat das erste aufgezeichnete Tor für {{club}} erzielt."
+        },
+        "hatTrick": {
+          "subject": "Hattrick: {{player}}",
+          "body": "{{player}} erzielte für {{club}} in einem Spiel {{value}} Tore."
+        },
+        "awardWon": {
+          "subject": "Auszeichnung: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) hat die Saisonauszeichnung gewonnen: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} beendet die Karriere",
+          "body": "{{player}} hat die Fußballkarriere beendet. Die Laufbahn bleibt in der Zeitleiste erhalten."
+        },
+        "managerFirstWin": {
+          "subject": "Ihr erster Sieg mit {{club}}",
+          "body": "Ihr erster Pflichtspielsieg als Trainer von {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} Spiele bei {{club}}",
+          "body": "Sie haben {{value}} Pflichtspiele von {{club}} geleitet."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} Siege mit {{club}}",
+          "body": "Sie haben {{value}} Pflichtspiele als Trainer von {{club}} gewonnen."
+        }
       }
     },
     "news": {

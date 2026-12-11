@@ -2193,6 +2193,46 @@
       "allCompetitions": "Tutte le competizioni, come le registra il database giocatori importato. L'ultima stagione registrata può essere incompleta.",
       "endsAfter": "Nulla è registrato dopo la stagione {{season}}.",
       "dashNote": "— indica un dato non registrato."
+    },
+    "timeline": {
+      "title": "Cronologia della carriera",
+      "loading": "Caricamento della cronologia…",
+      "failed": "Non è stato possibile caricare la cronologia.",
+      "coverage": "Registrato dal gioco dal {{date}}. I trasferimenti precedenti vengono dai suoi archivi.",
+      "coverageNone": "La registrazione non è ancora iniziata.",
+      "notFollowed": "Gli archivi del tuo club non seguono questo giocatore: sono elencati solo i trasferimenti registrati.",
+      "filterLabel": "Mostra",
+      "filter": {
+        "all": "Tutto",
+        "matches": "Partite",
+        "squad": "Rosa",
+        "injuries": "Infortuni",
+        "honours": "Riconoscimenti",
+        "club": "Club"
+      },
+      "empty": "Qui non è ancora stato registrato nulla.",
+      "dateObserved": "entro il {{date}}",
+      "openClub": "Apri {{club}}",
+      "showMore": "Mostra altri {{count}}",
+      "kind": {
+        "academyArrival": "Entrato nell'accademia di {{club}}",
+        "firstTeamPromotion": "Promosso in prima squadra al {{club}}",
+        "firstAppearance": "Prima presenza ufficiale registrata con il {{club}}",
+        "firstGoal": "Primo gol registrato con il {{club}}",
+        "appearanceLandmark": "Presenze registrate con il {{club}}: {{value}}",
+        "goalLandmark": "Gol registrati con il {{club}}: {{value}}",
+        "hatTrick": "Tripletta o più in una partita: {{value}} gol",
+        "exceptionalRating": "Prestazione eccezionale, voto {{rating}}",
+        "majorInjury": "Infortunio grave ({{injury}}); giorni di stop: {{value}}",
+        "returnFromInjury": "Di nuovo in campo dopo un infortunio grave",
+        "trophyWon": "Ha vinto {{competition}} con il {{club}}",
+        "awardWon": "Premio: {{award}} ({{competition}})",
+        "retirement": "Si è ritirato dal calcio",
+        "transfer": "Passato al {{club}}",
+        "returnToClub": "Tornato al {{club}}",
+        "loan": "In prestito al {{club}}",
+        "loanEnd": "Prestito al {{club}} concluso"
+      }
     }
   },
   "teamProfile": {
@@ -3840,7 +3880,8 @@
       "player": "Giocatore",
       "pressOfficer": "Addetto stampa",
       "scout": "Osservatore",
-      "transferCommittee": "Comitato trasferimenti"
+      "transferCommittee": "Comitato trasferimenti",
+      "careerHistorian": "Storico del club"
     },
     "role": {
       "chairman": "Presidente",
@@ -3854,7 +3895,8 @@
       "directorOfFootball": "Direttore sportivo",
       "intlLiaison": "Responsabile relazioni internazionali",
       "player": "Giocatore",
-      "scout": "Osservatore"
+      "scout": "Osservatore",
+      "clubHistorian": "Archivio del club"
     },
     "source": {
       "sportsGazette": "Gazzetta Sportiva",
@@ -4539,6 +4581,44 @@
         "subject": "Giocatori fuori dalla lista della prima squadra",
         "body": "{{count}} giocatore/i sotto contratto non sono nella tua lista della prima squadra: {{names}}.\n\nLa lista occupa {{registered}} posti su {{limit}} e altri {{held}} sono riservati a chi rientra da un prestito e ad affari in attesa di tesseramento, quindi i posti liberi sono {{free}}. Questi giocatori si allenano comunque con la squadra e sono pagati, ma non possono essere schierati in partita.\n\nPer tesserarne uno, apri la scheda Rosa, scegli il giocatore e usa «Tessera nella lista della prima squadra». Serve un posto libero.",
         "actionReview": "Rivedi la rosa"
+      },
+      "milestone": {
+        "firstTeamPromotion": {
+          "subject": "{{player}} promosso in prima squadra",
+          "body": "{{player}} passou da academia à prima squadra del {{club}}."
+        },
+        "firstAppearance": {
+          "subject": "Prima presenza con il {{club}}: {{player}}",
+          "body": "{{player}} ha giocato la prima partita ufficiale registrata con il {{club}}."
+        },
+        "firstGoal": {
+          "subject": "Primo gol con il {{club}}: {{player}}",
+          "body": "{{player}} ha segnato il primo gol registrato con il {{club}}."
+        },
+        "hatTrick": {
+          "subject": "Tripletta: {{player}}",
+          "body": "{{player}} ha segnato {{value}} gol in una partita con il {{club}}."
+        },
+        "awardWon": {
+          "subject": "Premio: {{award}} – {{player}}",
+          "body": "{{player}} ({{club}}) ha vinto il premio della stagione: {{award}}."
+        },
+        "retirement": {
+          "subject": "{{player}} si ritira",
+          "body": "{{player}} ha lasciato il calcio. La sua carriera resta nella cronologia."
+        },
+        "managerFirstWin": {
+          "subject": "La tua prima vittoria con il {{club}}",
+          "body": "La tua prima vittoria ufficiale alla guida del {{club}}."
+        },
+        "managerMatchLandmark": {
+          "subject": "{{value}} partite con il {{club}}",
+          "body": "Hai guidato il {{club}} in {{value}} partite ufficiali."
+        },
+        "managerWinLandmark": {
+          "subject": "{{value}} vittorie con il {{club}}",
+          "body": "Hai vinto {{value}} partite ufficiali alla guida del {{club}}."
+        }
       }
     },
     "news": {

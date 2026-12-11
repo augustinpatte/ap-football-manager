@@ -1097,6 +1097,8 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
     // 2. Compute the user's division's awards before resetting stats
     let awards = compute_division_season_awards(game, league);
 
+    // The winners are remembered for the people the memory follows, dated by the last match.
+    let division_id = league.id.clone();
     // 3. Build summary
     let user_position = final_standings
         .iter()
@@ -1155,6 +1157,8 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         season_awards: awards.clone(),
         ..EndOfSeasonSummary::default()
     };
+
+    crate::career_memory::observe_awards(game, &awards, season, &division_id, &last_fixture_date);
 
     // 4. Record team season history, pay prize money, and update reputation for
     //    every league division — not just the user's competition — so the whole
