@@ -257,6 +257,21 @@ fn disagreeing_scouts_widen_the_range_instead_of_collapsing_it() {
     assert!(range.high - range.low >= 3, "{range:?}");
     let (single, _, _) = ranges_of(&[obs("a", 50.0)]).unwrap();
     assert!(range.mid() > single.mid());
+    // Wider than every scout's own range, not merely flagged: three readings that cannot all be
+    // right are less certain than any one of them claims to be.
+    let widest_alone = ["a", "b", "c"]
+        .iter()
+        .zip([50.0, 66.0, 82.0])
+        .map(|(scout, value)| {
+            let (alone, _, _) = ranges_of(&[obs(scout, value)]).unwrap();
+            alone.high - alone.low
+        })
+        .max()
+        .unwrap();
+    assert!(
+        range.high - range.low > widest_alone,
+        "{range:?} is not wider than a single scout's {widest_alone} points"
+    );
 }
 
 /// Given a ceiling reading below the ability reading of the same player

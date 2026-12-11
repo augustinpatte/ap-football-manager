@@ -144,16 +144,24 @@ pub fn combine(readings: &[(&str, f64, f64)]) -> Option<Combined> {
     }
     let weight_sum: f64 = witnesses.iter().map(|(_, v)| 1.0 / v).sum();
     let centre = witnesses.iter().map(|(m, v)| m / v).sum::<f64>() / weight_sum;
-    let disagree = witnesses.len() > 1 && {
-        let q: f64 = witnesses
+    // How much more the witnesses scatter than their own errors allow (chi-square per degree of
+    // freedom). Above `DISAGREEMENT_RATIO` they are said to disagree, and the combined error is
+    // then scaled by the same factor: readings that cannot all be right are less certain than any
+    // of them claims, so the range grows instead of shrinking as witnesses are added.
+    let dispersion = if witnesses.len() > 1 {
+        witnesses
             .iter()
             .map(|(m, v)| (m - centre).powi(2) / v)
-            .sum();
-        q / (witnesses.len() as f64 - 1.0) > DISAGREEMENT_RATIO
+            .sum::<f64>()
+            / (witnesses.len() as f64 - 1.0)
+    } else {
+        0.0
     };
+    let disagree = dispersion > DISAGREEMENT_RATIO;
+    let widening = if disagree { dispersion.sqrt() } else { 1.0 };
     Some(Combined {
         centre,
-        sigma: (1.0 / weight_sum).sqrt(),
+        sigma: (1.0 / weight_sum).sqrt() * widening,
         disagree,
     })
 }
@@ -307,6 +315,9 @@ mod tests {
         assert!((c.centre - 65.0).abs() < 1e-9);
         let range = interval(&c);
         assert!(range.width() >= 2, "{range:?}");
+        // Wider than either scout's own interval: a disagreement is less certain than one voice.
+        let alone = interval(&combine(&[("s1", 55.0, 2.0)]).unwrap());
+        assert!(range.width() > alone.width(), "{range:?} vs {alone:?}");
         let agree = combine(&[("s1", 70.0, 3.0), ("s2", 71.0, 3.0)]).unwrap();
         assert!(!agree.disagree);
     }

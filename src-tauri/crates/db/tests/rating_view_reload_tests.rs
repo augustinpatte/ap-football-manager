@@ -96,7 +96,7 @@ fn the_readings_survive_a_save_and_a_reload_and_an_old_report_stays_old() {
             RatingView::Estimate {
                 low: 57,
                 high: 65,
-                confidence: Confidence::Moderate,
+                confidence: Confidence::Low,
                 current: false,
                 scouted_on: "2026-03-10".to_string(),
             },
