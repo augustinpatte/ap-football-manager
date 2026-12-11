@@ -22,7 +22,7 @@
 //! (evaluated once, after the criteria and the model were frozen).
 
 use ofm_core::scouting_observation::{
-    Observation, interval, ranges_of, read, sigma_ability, sigma_potential, combine,
+    Observation, combine, interval, ranges_of, read, sigma_ability, sigma_potential,
 };
 
 const JUDGING: [u8; 5] = [20, 40, 60, 80, 95];
@@ -41,8 +41,17 @@ struct Cell {
 }
 
 /// `reports` readings by `scouts` different scouts (1 scout = the same scout again), `n` players.
-fn run(prefix: &str, latent: u8, sigma: f64, scouts: usize, reports: usize, n: usize, tag: &str) -> Cell {
-    let (mut covered, mut error_sum, mut over, mut abs, mut tail, mut width) = (0usize, 0.0, 0usize, 0.0, 0usize, 0.0);
+fn run(
+    prefix: &str,
+    latent: u8,
+    sigma: f64,
+    scouts: usize,
+    reports: usize,
+    n: usize,
+    tag: &str,
+) -> Cell {
+    let (mut covered, mut error_sum, mut over, mut abs, mut tail, mut width) =
+        (0usize, 0.0, 0usize, 0.0, 0usize, 0.0);
     let mut combined_sigma = 0.0;
     let mut on_scale = true;
     for i in 0..n {
@@ -55,10 +64,15 @@ fn run(prefix: &str, latent: u8, sigma: f64, scouts: usize, reports: usize, n: u
                 (scout, value)
             })
             .collect();
-        let triples: Vec<(&str, f64, f64)> = readings.iter().map(|(s, v)| (s.as_str(), *v, sigma)).collect();
+        let triples: Vec<(&str, f64, f64)> = readings
+            .iter()
+            .map(|(s, v)| (s.as_str(), *v, sigma))
+            .collect();
         let c = combine(&triples).unwrap();
         let range = interval(&c);
-        on_scale &= (1..=99).contains(&range.low) && (1..=99).contains(&range.high) && range.low <= range.high;
+        on_scale &= (1..=99).contains(&range.low)
+            && (1..=99).contains(&range.high)
+            && range.low <= range.high;
         let truth = f64::from(latent);
         let error = c.centre - truth;
         covered += usize::from(range.low <= latent && latent <= range.high);
@@ -89,14 +103,25 @@ fn check_cells(prefix: &str, n: usize) -> Vec<String> {
     for judging in JUDGING {
         for latent in LATENT {
             let sigma = sigma_ability(judging);
-            let c = run(prefix, latent, sigma, 1, 1, n, &format!("a{judging}-{latent}"));
+            let c = run(
+                prefix,
+                latent,
+                sigma,
+                1,
+                1,
+                n,
+                &format!("a{judging}-{latent}"),
+            );
             let label = format!("ability J{judging} latent {latent}");
             // Rounding to whole points moves a narrow range's coverage a little either way.
             if !(0.75..=0.90).contains(&c.coverage) {
                 fail(format!("{label}: coverage {:.3}", c.coverage));
             }
             if c.mean_error.abs() > 0.10 * c.sigma {
-                fail(format!("{label}: bias {:.3} (sigma {:.2})", c.mean_error, c.sigma));
+                fail(format!(
+                    "{label}: bias {:.3} (sigma {:.2})",
+                    c.mean_error, c.sigma
+                ));
             }
             if !(0.45..=0.55).contains(&c.over) {
                 fail(format!("{label}: over {:.3}", c.over));
@@ -114,7 +139,15 @@ fn check_cells(prefix: &str, n: usize) -> Vec<String> {
         for age in [18, 21, 26, 31] {
             for latent in [55u8, 70, 85] {
                 let sigma = sigma_potential(judging, age).unwrap();
-                let c = run(prefix, latent, sigma, 1, 1, n, &format!("p{judging}-{age}-{latent}"));
+                let c = run(
+                    prefix,
+                    latent,
+                    sigma,
+                    1,
+                    1,
+                    n,
+                    &format!("p{judging}-{age}-{latent}"),
+                );
                 let label = format!("potential J{judging} age {age} latent {latent}");
                 if !(0.75..=0.90).contains(&c.coverage) {
                     fail(format!("{label}: coverage {:.3}", c.coverage));
@@ -128,9 +161,20 @@ fn check_cells(prefix: &str, n: usize) -> Vec<String> {
     // 2: near the ends of the scale.
     for judging in [40u8, 80] {
         for latent in NEAR_ENDS {
-            let c = run(prefix, latent, sigma_ability(judging), 1, 1, n, &format!("e{judging}-{latent}"));
+            let c = run(
+                prefix,
+                latent,
+                sigma_ability(judging),
+                1,
+                1,
+                n,
+                &format!("e{judging}-{latent}"),
+            );
             if !(0.70..=0.95).contains(&c.coverage) || !c.all_on_scale {
-                fail(format!("end J{judging} latent {latent}: coverage {:.3}, on scale {}", c.coverage, c.all_on_scale));
+                fail(format!(
+                    "end J{judging} latent {latent}: coverage {:.3}, on scale {}",
+                    c.coverage, c.all_on_scale
+                ));
             }
         }
     }
@@ -148,7 +192,10 @@ fn check_cells(prefix: &str, n: usize) -> Vec<String> {
     let same = run(prefix, 60, sigma, 1, 3, n, "k3same");
     let many = run(prefix, 60, sigma, 3, 3, n, "k3many");
     if !(one.mae > same.mae && same.mae > many.mae) {
-        fail(format!("MAE one {:.3}, same scout x3 {:.3}, three scouts {:.3}", one.mae, same.mae, many.mae));
+        fail(format!(
+            "MAE one {:.3}, same scout x3 {:.3}, three scouts {:.3}",
+            one.mae, same.mae, many.mae
+        ));
     }
     for (label, c) in [("same scout x3", &same), ("three scouts", &many)] {
         if !(0.75..=0.90).contains(&c.coverage) {
@@ -156,13 +203,19 @@ fn check_cells(prefix: &str, n: usize) -> Vec<String> {
         }
     }
     if !(many.width < same.width && same.width < one.width) {
-        fail(format!("widths one {:.2}, same {:.2}, many {:.2}", one.width, same.width, many.width));
+        fail(format!(
+            "widths one {:.2}, same {:.2}, many {:.2}",
+            one.width, same.width, many.width
+        ));
     }
     // 8: names do not matter.
     let group_a = run(&format!("{prefix}-club-bayern"), 60, sigma, 1, 1, n, "g");
     let group_b = run(&format!("{prefix}-nation-brazil"), 60, sigma, 1, 1, n, "g");
     if (group_a.coverage - group_b.coverage).abs() >= 0.02 {
-        fail(format!("groups differ: {:.3} vs {:.3}", group_a.coverage, group_b.coverage));
+        fail(format!(
+            "groups differ: {:.3} vs {:.3}",
+            group_a.coverage, group_b.coverage
+        ));
     }
     failures
 }
@@ -198,7 +251,8 @@ fn disagreeing_scouts_widen_the_range_instead_of_collapsing_it() {
         potential: None,
         potential_sigma: None,
     };
-    let (range, _, disagree) = ranges_of(&[obs("a", 50.0), obs("b", 66.0), obs("c", 82.0)]).unwrap();
+    let (range, _, disagree) =
+        ranges_of(&[obs("a", 50.0), obs("b", 66.0), obs("c", 82.0)]).unwrap();
     assert!(disagree);
     assert!(range.high - range.low >= 3, "{range:?}");
     let (single, _, _) = ranges_of(&[obs("a", 50.0)]).unwrap();

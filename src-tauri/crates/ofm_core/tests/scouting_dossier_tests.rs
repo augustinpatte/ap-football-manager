@@ -9,7 +9,9 @@ use domain::team::Team;
 use ofm_core::clock::GameClock;
 use ofm_core::game::Game;
 use ofm_core::scouting::{cancel_scouting, process_scouting, reassign_scouting, send_scout};
-use ofm_core::scouting_dossier::{Confidence, SHORTLIST_MAX, shortlist_add, shortlist_remove};
+use ofm_core::scouting_dossier::{
+    Confidence, Range, SHORTLIST_MAX, shortlist_add, shortlist_remove,
+};
 use ofm_core::scouting_view::{ReportStatus, dossier_view, targets_view};
 
 fn attrs() -> PlayerAttributes {
@@ -119,12 +121,13 @@ fn truth(game: &Game, id: &str) -> (u8, u8) {
 
 /// Given a scout sent to a player
 /// When the job finishes
-/// Then the dossier holds a report whose ranges contain the true ability and potential but are
-///      not centred on them, and the player is no longer unscouted.
+/// Then the dossier holds a report, written by the noisy model, whose range is centred on what the
+///      scout read rather than on the truth, and the player is no longer unscouted.
 #[test]
-fn a_finished_job_writes_a_report_with_ranges_that_hold_the_truth() {
+fn a_finished_job_writes_a_report_from_a_noisy_reading() {
     let mut off_centre = 0;
-    for n in 0..20 {
+    let mut outside = 0;
+    for n in 0..60 {
         let mut game = game_with(vec![scout("s1", 70, 70)], 1);
         // A different assignment day gives a different draw.
         game.clock.advance_days(n);
@@ -132,13 +135,21 @@ fn a_finished_job_writes_a_report_with_ranges_that_hold_the_truth() {
         finish(&mut game);
         let report = game.scouting_dossier.report_on("t0").expect("a report");
         let (ovr, potential) = truth(&game, "t0");
-        assert!(report.ability.contains(ovr));
-        assert!(report.potential.unwrap().contains(potential));
+        assert_eq!(
+            game.scouting_dossier.model_of(report),
+            ofm_core::scouting_observation::ObservationModel::Noisy
+        );
         if report.ability.mid() != ovr {
             off_centre += 1;
         }
+        if !report.ability.contains(ovr) || !report.potential.unwrap().contains(potential) {
+            outside += 1;
+        }
     }
-    assert!(off_centre > 5, "the estimate was centred on the truth");
+    assert!(off_centre > 40, "the estimate was centred on the truth");
+    // An estimate misses sometimes (about one range in five); a model that never missed would be
+    // the one this replaced.
+    assert!(outside > 0, "no report in sixty ever missed the truth");
 }
 
 /// Given a sharp scout and a poor one on the same players
@@ -162,36 +173,30 @@ fn scout_quality_sets_the_width_and_the_confidence() {
     assert!(poor.potential.is_none());
 }
 
-/// Given a player scouted twice in the same season, over many different assignment days
-/// When the second report lands
-/// Then the count is two and the range still holds the truth; it is never wider than the first and,
-///      for some pair of draws, strictly narrower (narrowing, not replacement: a replaced report
-///      would keep the same width); a report from a later season replaces the old one instead.
+/// Given a player scouted twice in the same season by the same scout, and once by another
+/// When the reports land
+/// Then the count rises, the readings behind them are kept, the second scout narrows the range more
+///      than the first scout's second report, nothing is intersected into a point, and a report from
+///      a later season replaces the old one.
 #[test]
-fn a_second_report_narrows_in_the_same_season_and_replaces_across_seasons() {
-    let mut strictly_narrower = 0;
-    for offset in 0..30 {
-        let mut game = game_with(vec![scout("s1", 50, 50)], 1);
-        game.clock.advance_days(offset);
-        game.season_context.season_start = Some("2025-01-01".to_string());
-        send_scout(&mut game, "s1", "t0").unwrap();
-        finish(&mut game);
-        let first = game.scouting_dossier.report_on("t0").unwrap().clone();
-        send_scout(&mut game, "s1", "t0").unwrap();
-        finish(&mut game);
-        let second = game.scouting_dossier.report_on("t0").unwrap().clone();
-        assert_eq!(second.reports, 2);
-        assert!(second.ability.width() <= first.ability.width());
-        assert!(second.ability.contains(truth(&game, "t0").0));
-        assert_eq!(game.scouting_dossier.reports.len(), 1);
-        if second.ability.width() < first.ability.width() {
-            strictly_narrower += 1;
-        }
-    }
-    assert!(
-        strictly_narrower > 0,
-        "the second report never narrowed the first"
-    );
+fn reports_combine_in_a_season_and_a_later_season_replaces_them() {
+    let mut game = game_with(vec![scout("s1", 50, 50), scout("s2", 50, 50)], 1);
+    game.season_context.season_start = Some("2025-01-01".to_string());
+    send_scout(&mut game, "s1", "t0").unwrap();
+    finish(&mut game);
+    let first = game.scouting_dossier.report_on("t0").unwrap().clone();
+    send_scout(&mut game, "s1", "t0").unwrap();
+    finish(&mut game);
+    let again = game.scouting_dossier.report_on("t0").unwrap().clone();
+    send_scout(&mut game, "s2", "t0").unwrap();
+    finish(&mut game);
+    let other = game.scouting_dossier.report_on("t0").unwrap().clone();
+    assert_eq!((first.reports, again.reports, other.reports), (1, 2, 3));
+    assert!(again.ability.width() <= first.ability.width());
+    assert!(other.ability.width() < again.ability.width());
+    assert!(other.ability.width() >= 2, "a report is never a point");
+    assert_eq!(game.scouting_dossier.reports.len(), 1);
+    assert_eq!(game.scouting_dossier.observations[0].observations.len(), 3);
 
     let mut game = game_with(vec![scout("s1", 50, 50)], 1);
     game.season_context.season_start = Some("2025-06-01".to_string());
@@ -202,6 +207,66 @@ fn a_second_report_narrows_in_the_same_season_and_replaces_across_seasons() {
     send_scout(&mut game, "s1", "t0").unwrap();
     finish(&mut game);
     assert_eq!(game.scouting_dossier.report_on("t0").unwrap().reports, 1);
+    assert_eq!(game.scouting_dossier.observations[0].observations.len(), 1);
+}
+
+/// Given a report from before the noisy model, whose range held the truth
+/// When a save is loaded and a new report is made on the same player the same season
+/// Then the legacy report is never re-drawn on load, is recognised as legacy, and the new reading
+///      starts a set of its own while the count of reports goes on.
+#[test]
+fn a_legacy_report_stays_legacy_until_a_new_reading_replaces_it() {
+    let mut game = game_with(vec![scout("s1", 60, 60)], 1);
+    game.season_context.season_start = Some("2025-01-01".to_string());
+    game.scouting_dossier
+        .reports
+        .push(ofm_core::scouting_dossier::ScoutReport {
+            player_id: "t0".into(),
+            scout_id: "old".into(),
+            scout_name: "Old Scout".into(),
+            scouted_on: "2025-02-01".into(),
+            judging_ability: 60,
+            judging_potential: 60,
+            reports: 1,
+            ability: Range { low: 66, high: 74 },
+            potential: Some(Range { low: 70, high: 84 }),
+            age: 20,
+            strengths: vec![],
+            weaknesses: vec![],
+        });
+    let before = serde_json::to_string(&game.scouting_dossier).unwrap();
+    let reloaded: ofm_core::scouting_dossier::ScoutingDossier =
+        serde_json::from_str(&before).unwrap();
+    assert_eq!(
+        serde_json::to_string(&reloaded).unwrap(),
+        before,
+        "loading must not re-draw it"
+    );
+    let legacy = game.scouting_dossier.reports[0].clone();
+    assert_eq!(
+        game.scouting_dossier.model_of(&legacy),
+        ofm_core::scouting_observation::ObservationModel::Legacy
+    );
+    game.clock.advance_days(10);
+    send_scout(&mut game, "s1", "t0").unwrap();
+    finish(&mut game);
+    let report = game.scouting_dossier.report_on("t0").unwrap();
+    assert_eq!(report.reports, 2);
+    assert_eq!(game.scouting_dossier.observations[0].observations.len(), 1);
+}
+
+/// Given the same scout reading the same player on two different days
+/// Then the two readings are different numbers (each report brings its own noise) and both are kept.
+#[test]
+fn two_reports_of_one_scout_are_two_readings() {
+    let mut game = game_with(vec![scout("s1", 30, 30)], 1);
+    send_scout(&mut game, "s1", "t0").unwrap();
+    finish(&mut game);
+    send_scout(&mut game, "s1", "t0").unwrap();
+    finish(&mut game);
+    let set = &game.scouting_dossier.observations[0].observations;
+    assert_eq!(set.len(), 2);
+    assert_ne!(set[0].ability, set[1].ability);
 }
 
 /// Given the same career state twice

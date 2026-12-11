@@ -2,18 +2,26 @@
 //! shortlist of players it is following.
 //!
 //! A scout does not hand the manager a player's hidden numbers. He hands over an *estimate*: a
-//! range for the player's current ability and, when he is good enough at judging potential, a wider
-//! one for his potential. The true value always lies inside a range (that is what makes it a
-//! range and not a guess), but the middle of the range is not the truth: the scout's error moves
-//! the centre by up to 60 % of the half-width either way. A better scout gives a narrower range;
-//! a second report on the same player in the same season narrows it again, because both ranges
-//! contain the truth and the club keeps what they have in common.
+//! plausible range for the player's current ability and, when he is good enough at judging
+//! potential, a wider one for his potential. The range is the 80 % plausible interval of a noisy
+//! reading (`scouting_observation`): it is centred on what the scout read, not on the truth, and
+//! **the truth lies outside it about one time in five**. A better scout is wrong by less and a
+//! youngster's potential is harder to read than a veteran's. A second report from the same scout
+//! shares his bias and narrows the range only a little; a report from another scout narrows it
+//! more, and readings that disagree widen the answer, they are never intersected away.
+//!
+//! A report written before this model existed stays as it was: its range held the truth, and it is
+//! never re-drawn when a save loads (`ScoutingDossier::model_of`).
 //!
 //! Nothing here stores a player's true potential or true attributes: the report holds the
 //! estimate and the snapshot of attributes *as the scout saw them*, so a screen reading the
 //! dossier cannot show more than the club has earned.
 
 use crate::game::{Game, ScoutedPlayer};
+use crate::scouting_observation::{
+    OBSERVATIONS_KEPT, Observation, ObservationModel, combine, ranges_of, read, sigma_ability,
+    sigma_potential,
+};
 use domain::player::{Player, PlayerAttributes};
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
@@ -50,12 +58,6 @@ impl Range {
 
     pub fn contains(self, value: u8) -> bool {
         (self.low..=self.high).contains(&value)
-    }
-
-    fn intersect(self, other: Range) -> Option<Range> {
-        let low = self.low.max(other.low);
-        let high = self.high.min(other.high);
-        (low <= high).then_some(Range { low, high })
     }
 }
 
@@ -117,6 +119,16 @@ pub struct ScoutingDossier {
     /// The day through which the staff in charge of the scouting duty have read the reports, so a
     /// report is judged once: a player the manager takes off the shortlist is not put back.
     pub delegate_reviewed_through: String,
+    /// The readings behind each current report written by the noisy model, so a later report can
+    /// be combined with them honestly. A player with none has a legacy report (or none).
+    pub observations: Vec<ObservationSet>,
+}
+
+/// The readings of one season on one player.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ObservationSet {
+    pub player_id: String,
+    pub observations: Vec<Observation>,
 }
 
 impl ScoutingDossier {
@@ -138,52 +150,49 @@ impl ScoutingDossier {
             .filter(|report| season_start.is_none_or(|start| report.scouted_on.as_str() >= start))
     }
 
+    /// Which model wrote the report held on a player: the noisy one when the readings behind it
+    /// are here and the latest is the report's own day, the legacy one otherwise.
+    pub fn model_of(&self, report: &ScoutReport) -> ObservationModel {
+        let behind = self
+            .observations
+            .iter()
+            .find(|set| set.player_id == report.player_id)
+            .and_then(|set| set.observations.last());
+        if behind.is_some_and(|last| last.scouted_on == report.scouted_on) {
+            ObservationModel::Noisy
+        } else {
+            ObservationModel::Legacy
+        }
+    }
+
+    /// Whether the scouts who reported on a player read him too differently for their own errors
+    /// to explain. Only a report of the noisy model can say so.
+    pub fn readings_disagree(&self, player_id: &str) -> bool {
+        let Some(set) = self
+            .observations
+            .iter()
+            .find(|set| set.player_id == player_id)
+        else {
+            return false;
+        };
+        let readings: Vec<(&str, f64, f64)> = set
+            .observations
+            .iter()
+            .map(|o| {
+                (
+                    o.scout_id.as_str(),
+                    f64::from(o.ability),
+                    f64::from(o.ability_sigma),
+                )
+            })
+            .collect();
+        combine(&readings).is_some_and(|c| c.disagree)
+    }
+
     pub fn is_shortlisted(&self, player_id: &str) -> bool {
         self.shortlist
             .iter()
             .any(|entry| entry.player_id == player_id)
-    }
-}
-
-/// Half the width of the ability range a scout with `judging` reports.
-fn ability_half_width(judging: u8) -> u8 {
-    match judging {
-        80.. => 2,
-        60..=79 => 4,
-        40..=59 => 6,
-        _ => 9,
-    }
-}
-
-/// Half the width of the potential range, or `None` for a scout who cannot judge it. A young
-/// player's potential is harder to read than a veteran's, whose future is mostly his present.
-fn potential_half_width(judging_potential: u8, age: i32) -> Option<u8> {
-    let base = match judging_potential {
-        80.. => 4,
-        60..=79 => 7,
-        40..=59 => 10,
-        30..=39 => 14,
-        _ => return None,
-    };
-    Some(if age <= 19 { base + 2 } else { base })
-}
-
-/// A range of half-width `half_width` that contains `truth` and is not centred on it: the centre
-/// is off by a deterministic amount of up to 60 % of the half-width, drawn from `key`. Always
-/// exactly `2 * half_width` wide.
-fn estimate(truth: u8, half_width: u8, key: &str) -> Range {
-    let truth = truth.clamp(1, 99);
-    let reach = (u16::from(half_width) * 6 / 10) as i16;
-    let offset = crate::seed::rng_from_key(key).random_range(-reach..=reach);
-    let centre = i16::from(truth) + offset;
-    let half = i16::from(half_width);
-    // Against the ends of the scale the whole range slides rather than being cut, so its width
-    // stays what the scout's skill makes it (a clipped range would be narrower, and so look
-    // more certain, exactly for the players at the extremes) and still holds the truth.
-    let low = (centre - half).clamp(1, 99 - 2 * half);
-    Range {
-        low: low as u8,
-        high: (low + 2 * half) as u8,
     }
 }
 
@@ -334,35 +343,47 @@ pub(crate) fn record_report(
         domain::age::age_on_or_unknown(game.clock.current_date.date_naive(), &player.date_of_birth);
 
     let key = format!("scout-estimate/{assignment_id}/{today}");
-    let mut ability = estimate(
-        player.ovr,
-        ability_half_width(judging_ability),
-        &format!("{key}/ovr"),
-    );
-    let mut potential = potential_half_width(judging_potential, age).map(|half| {
-        estimate(
-            player.potential.max(player.ovr),
-            half,
-            &format!("{key}/pot"),
-        )
-    });
-    let read = read_attributes(&player.attributes, judging_ability, &format!("{key}/attrs"));
-    let (strengths, weaknesses) = judge_attributes(player, &read);
+    // What the scout read, in the namespaces of his own bias and this report's noise.
+    let sigma_a = sigma_ability(judging_ability);
+    let sigma_p = sigma_potential(judging_potential, age);
+    let latent_ceiling = player.potential.max(player.ovr);
+    let observation = Observation {
+        scout_id: scout_id.to_string(),
+        scouted_on: today.clone(),
+        ability: read(player.ovr, sigma_a, scout_id, player_id, "ovr", &key) as f32,
+        ability_sigma: sigma_a as f32,
+        potential: sigma_p
+            .map(|sigma| read(latent_ceiling, sigma, scout_id, player_id, "pot", &key) as f32),
+        potential_sigma: sigma_p.map(|sigma| sigma as f32),
+    };
+    let read_attrs = read_attributes(&player.attributes, judging_ability, &format!("{key}/attrs"));
+    let (strengths, weaknesses) = judge_attributes(player, &read_attrs);
 
     let season_start = game.season_context.season_start.as_deref();
     let previous = game
         .scouting_dossier
         .current_report_on(player_id, season_start)
         .cloned();
-    let mut reports = 1;
-    if let Some(old) = &previous {
-        reports = old.reports + 1;
-        ability = old.ability.intersect(ability).unwrap_or(ability);
-        potential = match (old.potential, potential) {
-            (Some(a), Some(b)) => Some(a.intersect(b).unwrap_or(b)),
-            (a, b) => b.or(a),
-        };
+    let reports = previous.as_ref().map_or(1, |old| old.reports + 1);
+    // Readings of this season are kept; a report from a legacy model, or from an earlier season,
+    // is not a reading of the player as he is now and starts a new set.
+    let mut readings: Vec<Observation> = previous
+        .as_ref()
+        .filter(|old| game.scouting_dossier.model_of(old) == ObservationModel::Noisy)
+        .and_then(|_| {
+            game.scouting_dossier
+                .observations
+                .iter()
+                .find(|set| set.player_id == player_id)
+                .map(|set| set.observations.clone())
+        })
+        .unwrap_or_default();
+    readings.push(observation);
+    if readings.len() > OBSERVATIONS_KEPT {
+        readings.remove(0);
     }
+    let (ability, potential, _) = ranges_of(&readings)?;
+    let read = read_attrs;
     let report = ScoutReport {
         player_id: player_id.to_string(),
         scout_id: scout_id.to_string(),
@@ -381,12 +402,28 @@ pub(crate) fn record_report(
     let dossier = &mut game.scouting_dossier;
     dossier.reports.retain(|old| old.player_id != player_id);
     dossier.reports.push(report.clone());
+    dossier
+        .observations
+        .retain(|set| set.player_id != player_id);
+    dossier.observations.push(ObservationSet {
+        player_id: player_id.to_string(),
+        observations: readings,
+    });
     if dossier.reports.len() > REPORTS_MAX {
         dossier
             .reports
             .sort_by(|a, b| a.scouted_on.cmp(&b.scouted_on));
         let excess = dossier.reports.len() - REPORTS_MAX;
         dossier.reports.drain(..excess);
+        // A reading with no report in front of it is never read again.
+        let held: std::collections::HashSet<&str> = dossier
+            .reports
+            .iter()
+            .map(|r| r.player_id.as_str())
+            .collect();
+        dossier
+            .observations
+            .retain(|set| held.contains(set.player_id.as_str()));
     }
     game.scouted_players.retain(|s| s.player_id != player_id);
     game.scouted_players.push(ScoutedPlayer {
@@ -463,69 +500,6 @@ pub(crate) fn prune_shortlist(game: &mut Game) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Given any true rating and any half-width
-    /// When an estimate is made, with many different keys
-    /// Then the truth is always inside the range, the range is never wider than twice the
-    ///      half-width, and the centre is not always the truth.
-    #[test]
-    fn an_estimate_contains_the_truth_without_being_centred_on_it() {
-        let mut off_centre = 0;
-        for truth in [1u8, 5, 40, 63, 94, 99] {
-            for half in [2u8, 4, 6, 9, 14] {
-                for n in 0..40 {
-                    let range = estimate(truth, half, &format!("k{n}"));
-                    assert!(range.contains(truth), "{truth} not in {range:?} (±{half})");
-                    assert_eq!(range.width(), 2 * half);
-                    if range.mid() != truth {
-                        off_centre += 1;
-                    }
-                }
-            }
-        }
-        assert!(off_centre > 200, "the estimate is centred on the truth");
-    }
-
-    /// Given the same key
-    /// When an estimate is made twice
-    /// Then it is the same, so a replayed day reads the same report.
-    #[test]
-    fn an_estimate_is_deterministic() {
-        assert_eq!(estimate(70, 6, "same"), estimate(70, 6, "same"));
-    }
-
-    /// Given a scout who cannot judge potential, a mediocre one and a good one
-    /// When the half-widths are read
-    /// Then the first reports none, and a better scout always reports a narrower range, with the
-    ///      young player harder to read than the old.
-    #[test]
-    fn better_judging_means_narrower_ranges() {
-        assert_eq!(potential_half_width(20, 18), None);
-        let mut last = u8::MAX;
-        for judging in [35u8, 45, 65, 85] {
-            let half = potential_half_width(judging, 25).unwrap();
-            assert!(half < last);
-            last = half;
-        }
-        assert!(potential_half_width(65, 18) > potential_half_width(65, 27));
-        assert!(ability_half_width(90) < ability_half_width(70));
-        assert!(ability_half_width(70) < ability_half_width(50));
-        assert!(ability_half_width(50) < ability_half_width(10));
-    }
-
-    /// Given two ranges that both contain the truth
-    /// When they are intersected
-    /// Then the truth is still inside, and the result is no wider than either.
-    #[test]
-    fn a_second_report_narrows_without_losing_the_truth() {
-        for n in 0..60 {
-            let a = estimate(72, 9, &format!("a{n}"));
-            let b = estimate(72, 9, &format!("b{n}"));
-            let both = a.intersect(b).expect("both contain 72");
-            assert!(both.contains(72));
-            assert!(both.width() <= a.width().min(b.width()));
-        }
-    }
 
     /// Given reports whose ability ranges are narrow, middling and wide
     /// When their confidence is read

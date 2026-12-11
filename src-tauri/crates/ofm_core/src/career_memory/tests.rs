@@ -857,3 +857,25 @@ fn a_stale_milestone_is_kept_and_not_announced() {
     assert!(told(&game).is_empty());
     assert!(game.career_memory.milestones.iter().all(|m| m.announced));
 }
+
+/// Given a milestone that was told and whose message the manager then deleted
+/// When delivery looks again, even with the milestone marked as not yet told
+/// Then it is not told a second time: the sent-ledger remembers, not the mailbox.
+#[test]
+fn a_deleted_announcement_is_not_sent_again() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "kid")
+        .unwrap()
+        .squad_role = SquadRole::Senior;
+    observe_day(&mut game, "2026-08-16");
+    assert_eq!(told(&game).len(), 1);
+    game.messages.retain(|m| !m.id.starts_with("milestone_"));
+    for m in &mut game.career_memory.milestones {
+        m.announced = false;
+    }
+    super::announce(&mut game, "2026-08-17");
+    assert!(told(&game).is_empty());
+}

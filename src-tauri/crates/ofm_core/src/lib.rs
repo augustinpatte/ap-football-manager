@@ -95,6 +95,7 @@ pub mod schedule;
 mod schedule_pattern;
 pub mod scouting;
 pub mod scouting_dossier;
+pub mod scouting_observation;
 pub mod scouting_view;
 pub mod season_awards;
 pub mod season_context;

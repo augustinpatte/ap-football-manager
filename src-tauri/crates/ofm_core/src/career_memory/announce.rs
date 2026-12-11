@@ -170,8 +170,9 @@ pub fn announce(game: &mut Game, today: &str) {
         }
         let m = memory.milestones[index].clone();
         let Some(stem) = stem(m.kind) else { continue };
-        let id = format!("milestone_{}", m.key);
-        if !game.messages.iter().any(|existing| existing.id == id) {
+        // The sent-ledger is the memory of what has been told, not the mailbox: a deleted message
+        // must not be told again.
+        if !crate::inbox::already_emitted(game, &format!("milestone_{}", m.key)) {
             told.push(message_of(game, &m, stem));
             memory.announced_on.push(today.to_string());
             room_today -= 1;
@@ -186,6 +187,6 @@ pub fn announce(game: &mut Game, today: &str) {
             m.announced = true;
         }
     }
-    game.messages.extend(told);
+    crate::inbox::emit_all(game, told);
     game.career_memory = memory;
 }
