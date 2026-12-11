@@ -475,3 +475,84 @@ fn the_final_namespace_meets_every_displayed_range_criterion() {
     let failures = check_all(FINAL_NAMESPACE, 20_000);
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+/// Cell figures for the report: coverage, signed bias and absolute error of the range's middle,
+/// mean width, and the share of readings flagged, per cell. It reads its own namespace (`a3-report`)
+/// and judges nothing, so it never touches the development or the final one. Run on request:
+/// `cargo test -p ofm_core --test scouting_displayed_ranges -- --ignored report --nocapture`.
+#[test]
+#[ignore = "prints the figures the report quotes; judges nothing"]
+fn report_the_cells() {
+    let n = 20_000usize;
+    let prefix = "a3-report";
+    println!("cell|n|coverage|bias|mae|width");
+    let line = |label: String, t: &Tally, bias: f64, mae: f64| {
+        println!(
+            "{label}|{}|{:.4}|{bias:+.3}|{mae:.3}|{:.2}",
+            t.n,
+            t.share(t.covered_ability),
+            t.width_sum / t.n as f64
+        );
+    };
+    for j in [40u8, 60, 80] {
+        for (scouts, reports, name) in [
+            (1, 1, "1 report"),
+            (1, 3, "3 reports 1 scout"),
+            (3, 3, "3 scouts"),
+        ] {
+            let mut t = Tally::default();
+            let (mut bias, mut mae) = (0.0, 0.0);
+            for i in 0..n {
+                let readings = plain(
+                    prefix,
+                    &format!("r-{j}-{scouts}x{reports}"),
+                    i,
+                    j,
+                    25,
+                    (60, 60),
+                    (scouts, reports),
+                );
+                let shown = ranges_of(&readings).unwrap();
+                let mid = f64::from(shown.ability.low + shown.ability.high) / 2.0;
+                bias += mid - 60.0;
+                mae += (mid - 60.0).abs();
+                t.add(&shown, 60, 60);
+            }
+            line(
+                format!("ability J{j} {name}"),
+                &t,
+                bias / n as f64,
+                mae / n as f64,
+            );
+        }
+    }
+    for (age, gap) in [(18, 15), (22, 5), (27, 0)] {
+        let mut t = Tally::default();
+        let (mut bias, mut mae) = (0.0, 0.0);
+        for i in 0..n {
+            let readings = plain(
+                prefix,
+                &format!("rp-{age}-{gap}"),
+                i,
+                60,
+                age,
+                (60, 60 + gap),
+                (1, 1),
+            );
+            let shown = ranges_of(&readings).unwrap();
+            let p = shown.potential.unwrap();
+            let mid = f64::from(p.low + p.high) / 2.0;
+            bias += mid - f64::from(60 + gap);
+            mae += (mid - f64::from(60 + gap)).abs();
+            t.covered_ability = t.covered_potential;
+            t.add(&shown, 60, 60 + gap);
+        }
+        let covered = t.covered_potential as f64 / n as f64;
+        println!(
+            "ceiling J60 age {age} gap {gap}|{n}|{covered:.4}|{:+.3}|{:.3}|{:.2}",
+            bias / n as f64,
+            mae / n as f64,
+            t.width_sum / n as f64
+        );
+    }
+}
