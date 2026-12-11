@@ -2195,7 +2195,7 @@
         "firstGoal": "První zaznamenaný gól za {{club}}",
         "appearanceLandmark": "Zaznamenané zápasy za {{club}}: {{value}}",
         "goalLandmark": "Zaznamenané góly za {{club}}: {{value}}",
-        "hatTrick": "Hattrick nebo víc v jednom zápase: {{value}} gólů",
+        "hatTrick": "Hattrick nebo víc v jednom zápase (počet gólů: {{value}})",
         "exceptionalRating": "Vynikající výkon s hodnocením {{rating}}",
         "majorInjury": "Vážné zranění ({{injury}}); dní mimo hru: {{value}}",
         "returnFromInjury": "Zpět v zápase po vážném zranění",
@@ -2222,6 +2222,7 @@
         "year": "Posledních 12 měsíců"
       },
       "series": "Zobrazit v grafu",
+      "seriesLimit": "Najednou lze zobrazit nejvýše {{max}} křivky; jednu odeberte, abyste mohli přidat další.",
       "addAttribute": "Přidat do grafu jednu vlastnost",
       "noAttribute": "Žádná jednotlivá vlastnost",
       "changes": "Změna za období",
@@ -4636,7 +4637,7 @@
         },
         "hatTrick": {
           "subject": "Hattrick: {{player}}",
-          "body": "{{player}} vstřelil za {{club}} v jednom zápase {{value}} gólů."
+          "body": "{{player}} vstřelil za {{club}} v jednom zápase hattrick nebo víc (počet gólů: {{value}})."
         },
         "awardWon": {
           "subject": "Ocenění: {{award}} – {{player}}",
@@ -4652,11 +4653,11 @@
         },
         "managerMatchLandmark": {
           "subject": "{{value}} zápasů u klubu {{club}}",
-          "body": "Řídil jste {{value}} soutěžních zápasů klubu {{club}}."
+          "body": "Pod vaším vedením odehrál klub {{club}} {{value}} soutěžních zápasů."
         },
         "managerWinLandmark": {
           "subject": "{{value}} výher s klubem {{club}}",
-          "body": "Vyhrál jste {{value}} soutěžních zápasů v roli trenéra klubu {{club}}."
+          "body": "Pod vaším vedením klub {{club}} vyhrál {{value}} soutěžních zápasů."
         }
       }
     },
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Přehledy sezón",
       "select": "Sezóna",
+      "choose": "Vyberte sezónu",
       "empty": "Zatím nebyla přezkoumána žádná sezóna. Přehled vzniká na konci sezóny."
     },
     "squadTitle": "Kádr"

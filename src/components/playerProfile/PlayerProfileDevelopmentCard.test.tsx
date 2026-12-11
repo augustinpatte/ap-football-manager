@@ -158,6 +158,31 @@ describe("PlayerProfileDevelopmentCard", () => {
     ).toBe(true);
   });
 
+  /**
+   * Given four lines on the chart
+   * When the controls that can add a fifth are disabled
+   * Then the card says why, and the disabled controls are described by that note.
+   */
+  it("says why the controls are disabled once four lines are shown", () => {
+    view(development([sample("2026-07-01", 55), sample("2026-08-01", 57)]));
+    expect(screen.queryByText(/playerProfile\.development\.seriesLimit/)).not.toBeInTheDocument();
+    for (const group of ["technical", "mental", "physical"]) {
+      fireEvent.click(screen.getByRole("checkbox", { name: `common.attrGroups.${group}` }));
+    }
+    const note = screen.getByText("playerProfile.development.seriesLimit|max=4");
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).toHaveAccessibleDescription(note.textContent ?? "");
+    }
+  });
+
+  /** Given the readings table behind its summary, then a keyboard user can focus and scroll it. */
+  it("lets the readings table be focused as a named region", () => {
+    view(development([sample("2026-07-01", 55), sample("2026-08-01", 57)]));
+    fireEvent.click(screen.getByText("playerProfile.development.tableSummary"));
+    const region = screen.getByRole("region", { name: "playerProfile.development.tableCaption" });
+    expect(region).toHaveAttribute("tabindex", "0");
+  });
+
   /** Given loading and failure, then each is announced. */
   it("announces loading and a failure, and hides when the game has no answer", () => {
     const loading = view(null, "loading");

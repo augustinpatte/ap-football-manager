@@ -32,6 +32,17 @@ describe("SeasonReviewsCard", () => {
     await waitFor(() => expect(screen.getByText("seasonReview.reopen.empty")).toBeInTheDocument());
   });
 
+  /** Given reviews to reopen, then the unchosen picker reads as an instruction, not as a dash. */
+  it("names the empty choice", async () => {
+    vi.mocked(getSeasonReviewSeasons).mockResolvedValue([{ season: 2026, clubName: "Bayern" }]);
+    render(<SeasonReviewsCard gameState={game} />);
+    const select = await screen.findByRole("combobox", { name: "seasonReview.reopen.select" });
+    fireEvent.click(select);
+    expect(
+      await screen.findByRole("option", { name: "seasonReview.reopen.choose" }),
+    ).toBeInTheDocument();
+  });
+
   /** Given reviews of two seasons, when one is chosen, then that season's review is asked for (reading advances nothing). */
   it("reopens the chosen season", async () => {
     vi.mocked(getSeasonReviewSeasons).mockResolvedValue([

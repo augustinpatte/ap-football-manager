@@ -8,7 +8,7 @@ import {
   samplesInWindow,
   signed,
   trendOf,
-  valueOf,
+  readingOf,
   yDomain,
 } from "./PlayerProfileDevelopment.helpers";
 
@@ -71,8 +71,8 @@ describe("development helpers", () => {
 
   /** Given an individual attribute, then it is read by its place in the backend's order. */
   it("reads an attribute by its position", () => {
-    expect(valueOf(sample("2026-01-01", 50), "attr:pace")).toBe(40);
-    expect(valueOf(sample("2026-01-01", 50), "attr:reflexes")).toBe(58);
+    expect(readingOf(sample("2026-01-01", 50), "attr:pace")).toBe(40);
+    expect(readingOf(sample("2026-01-01", 50), "attr:reflexes")).toBe(58);
   });
 
   /** Given a fall, a rise and no change, then each is worded and signed, so colour is never the only signal. */

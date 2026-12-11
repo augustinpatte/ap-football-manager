@@ -53,7 +53,7 @@ export default function SeasonReviewsCard({ gameState }: { gameState: GameStateD
                 }
               >
                 <option value="" disabled>
-                  —
+                  {t("seasonReview.reopen.choose")}
                 </option>
                 {seasons.map((listing) => (
                   <option key={listing.season} value={String(listing.season)}>

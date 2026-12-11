@@ -79,10 +79,7 @@ export default function PlayerProfileTimelineCard({
             </p>
             {entries.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-3">
-                <span
-                  id={filterLabelId}
-                  className="text-caption font-heading font-bold uppercase tracking-label text-fg-muted"
-                >
+                <span id={filterLabelId} className="text-caption font-semibold text-fg-muted">
                   {t("playerProfile.timeline.filterLabel")}
                 </span>
                 <SegmentedControl

@@ -2222,6 +2222,7 @@
         "year": "12 derniers mois"
       },
       "series": "Afficher sur le graphique",
+      "seriesLimit": "{{max}} courbes au maximum à la fois ; retirez-en une pour en ajouter une autre.",
       "addAttribute": "Ajouter un attribut au graphique",
       "noAttribute": "Aucun attribut en particulier",
       "changes": "Évolution sur la période",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Bilans de saison",
       "select": "Saison",
+      "choose": "Choisissez une saison",
       "empty": "Aucune saison n'a encore été passée en revue. Un bilan s'écrit à la fin d'une saison."
     },
     "squadTitle": "Effectif"

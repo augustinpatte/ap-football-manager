@@ -9,7 +9,12 @@ import {
 } from "recharts";
 import { ChartContainer } from "../ui/charts/ChartContainer";
 import { useChartTheme } from "../ui/charts/chartTheme";
-import { type ChartRow, type SeriesKey, yDomain } from "./PlayerProfileDevelopment.helpers";
+import {
+  type ChartRow,
+  type SeriesKey,
+  seriesColours,
+  yDomain,
+} from "./PlayerProfileDevelopment.helpers";
 
 /** Dash patterns tell the lines apart without colour: the legend draws the same pattern. */
 export const SERIES_DASHES = ["", "6 3", "2 3", "10 3 2 3"] as const;
@@ -31,7 +36,7 @@ export function PlayerDevelopmentChart({
   description,
 }: PlayerDevelopmentChartProps) {
   const theme = useChartTheme();
-  const colours = [theme.primary, theme.secondary, theme.textColor, theme.axisColor];
+  const colours = seriesColours(theme);
   return (
     <ChartContainer height={200}>
       <div role="img" aria-label={description} className="h-full w-full">

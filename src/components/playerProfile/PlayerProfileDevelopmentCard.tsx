@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
 import type { DevelopmentSample, PlayerDevelopment } from "../../services/playerDevelopmentService";
+import { useChartTheme } from "../ui/charts/chartTheme";
 import { Badge, Card, CardBody, CardHeader, Checkbox, SegmentedControl, Select } from "../ui";
 import { PlayerDevelopmentChart, SERIES_DASHES } from "./PlayerDevelopmentChart";
 import {
@@ -12,6 +13,7 @@ import {
   changeOf,
   chartRows,
   samplesInWindow,
+  seriesColours,
   signed,
   trendOf,
 } from "./PlayerProfileDevelopment.helpers";
@@ -76,6 +78,8 @@ export default function PlayerProfileDevelopmentCard({
   const headingId = useId();
   const periodId = useId();
   const seriesId = useId();
+  const capNoteId = useId();
+  const colours = seriesColours(useChartTheme());
   const [period, setPeriod] = useState<DevelopmentWindow>("all");
   const [groups, setGroups] = useState<SeriesKey[]>(["ovr"]);
   const [attribute, setAttribute] = useState<string>(NO_ATTRIBUTE);
@@ -137,10 +141,7 @@ export default function PlayerProfileDevelopmentCard({
               <>
                 <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-3">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span
-                      id={periodId}
-                      className="text-caption font-heading font-bold uppercase tracking-label text-fg-muted"
-                    >
+                    <span id={periodId} className="text-caption font-semibold text-fg-muted">
                       {t("playerProfile.development.period")}
                     </span>
                     <SegmentedControl
@@ -154,10 +155,7 @@ export default function PlayerProfileDevelopmentCard({
                     />
                   </div>
                   <fieldset className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-0 p-0">
-                    <legend
-                      id={seriesId}
-                      className="mb-1 text-caption font-heading font-bold uppercase tracking-label text-fg-muted"
-                    >
+                    <legend id={seriesId} className="mb-1 text-caption font-semibold text-fg-muted">
                       {t("playerProfile.development.series")}
                     </legend>
                     {GROUP_SERIES.map((key) => (
@@ -168,6 +166,7 @@ export default function PlayerProfileDevelopmentCard({
                           id={`${seriesId}-${key}`}
                           checked={groups.includes(key)}
                           disabled={!groups.includes(key) && atCap}
+                          aria-describedby={atCap ? capNoteId : undefined}
                           onChange={() => toggleGroup(key)}
                         />
                         <label htmlFor={`${seriesId}-${key}`}>{seriesLabel(key, t)}</label>
@@ -176,6 +175,7 @@ export default function PlayerProfileDevelopmentCard({
                     <Select
                       selectSize="sm"
                       aria-label={t("playerProfile.development.addAttribute")}
+                      aria-describedby={atCap ? capNoteId : undefined}
                       value={attribute}
                       onChange={(event) => setAttribute(event.target.value)}
                     >
@@ -190,6 +190,11 @@ export default function PlayerProfileDevelopmentCard({
                     </Select>
                   </fieldset>
                 </div>
+                {atCap && (
+                  <p id={capNoteId} className="mb-3 text-caption text-fg-muted">
+                    {t("playerProfile.development.seriesLimit", { max: MAX_SERIES })}
+                  </p>
+                )}
 
                 {samples.length < 2 ? (
                   <p className="text-caption text-fg-muted">
@@ -223,7 +228,7 @@ export default function PlayerProfileDevelopmentCard({
                               y1="4"
                               x2="28"
                               y2="4"
-                              stroke="currentColor"
+                              stroke={colours[index % colours.length]}
                               strokeWidth="2"
                               strokeDasharray={SERIES_DASHES[index % SERIES_DASHES.length]}
                             />
@@ -299,7 +304,13 @@ export default function PlayerProfileDevelopmentCard({
                   <summary className="cursor-pointer rounded-sm text-caption font-semibold text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page">
                     {t("playerProfile.development.tableSummary")}
                   </summary>
-                  <div className="mt-2 overflow-x-auto">
+                  <section
+                    aria-label={t("playerProfile.development.tableCaption")}
+                    // Focusable so a keyboard user can scroll a table wider than the card.
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus
+                    tabIndex={0}
+                    className="mt-2 overflow-x-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
+                  >
                     <table className="w-full text-caption">
                       <caption className="sr-only">
                         {t("playerProfile.development.tableCaption")}
@@ -350,7 +361,7 @@ export default function PlayerProfileDevelopmentCard({
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </section>
                 </details>
               </>
             )}

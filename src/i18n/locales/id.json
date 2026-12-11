@@ -2222,6 +2222,7 @@
         "year": "12 bulan terakhir"
       },
       "series": "Tampilkan di grafik",
+      "seriesLimit": "Paling banyak {{max}} garis sekaligus; hapus satu untuk menambah yang lain.",
       "addAttribute": "Tambahkan satu atribut ke grafik",
       "noAttribute": "Tanpa atribut tunggal",
       "changes": "Perubahan dalam periode",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Tinjauan musim",
       "select": "Musim",
+      "choose": "Pilih musim",
       "empty": "Belum ada musim yang ditinjau. Tinjauan dibuat saat musim berakhir."
     },
     "squadTitle": "Skuad"

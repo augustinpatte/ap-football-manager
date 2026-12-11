@@ -2222,6 +2222,7 @@
         "year": "Last 12 months"
       },
       "series": "Show on the chart",
+      "seriesLimit": "At most {{max}} lines at once; clear one to add another.",
       "addAttribute": "Add one attribute to the chart",
       "noAttribute": "No single attribute",
       "changes": "Change over the period",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Season reviews",
       "select": "Season",
+      "choose": "Choose a season",
       "empty": "No season has been reviewed yet. A review is written when a season ends."
     },
     "squadTitle": "Squad"

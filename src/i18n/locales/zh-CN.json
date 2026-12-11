@@ -2222,6 +2222,7 @@
         "year": "最近 12 个月"
       },
       "series": "在图表中显示",
+      "seriesLimit": "最多同时显示 {{max}} 条线；请先取消一条再添加其他。",
       "addAttribute": "向图表添加一项属性",
       "noAttribute": "不加单项属性",
       "changes": "该时间段的变化",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "赛季回顾",
       "select": "赛季",
+      "choose": "选择赛季",
       "empty": "尚无赛季回顾。回顾会在赛季结束时生成。"
     },
     "squadTitle": "阵容"

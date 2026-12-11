@@ -1,3 +1,4 @@
+import type { ChartTheme } from "../ui/charts/chartTheme";
 import type { PlayerAttributeKey } from "./PlayerProfile.attributes";
 import type { DevelopmentSample } from "../../services/playerDevelopmentService";
 
@@ -35,6 +36,10 @@ export type DevelopmentWindow = "year" | "all";
 
 /** At most this many lines at once: more is clutter, not insight. */
 export const MAX_SERIES = 4;
+/** The colour of each line, in order: the chart draws them and the legend swatches repeat them. */
+export function seriesColours(theme: ChartTheme): string[] {
+  return [theme.primary, theme.secondary, theme.textColor, theme.axisColor];
+}
 /** A gap longer than this between two readings breaks the line rather than joining them. */
 export const GAP_DAYS = 45;
 const DAY_MS = 86_400_000;
@@ -43,7 +48,7 @@ export function timeOf(date: string): number {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
-export function valueOf(sample: DevelopmentSample, key: SeriesKey): number {
+export function readingOf(sample: DevelopmentSample, key: SeriesKey): number {
   if (key.startsWith("attr:")) {
     const index = DEVELOPMENT_ATTRIBUTE_ORDER.indexOf(
       key.slice(5) as (typeof DEVELOPMENT_ATTRIBUTE_ORDER)[number],
@@ -84,7 +89,7 @@ export function chartRows(samples: DevelopmentSample[], keys: SeriesKey[]): Char
       rows.push(blank);
     }
     const row: ChartRow = { time };
-    for (const key of keys) row[key] = valueOf(sample, key);
+    for (const key of keys) row[key] = readingOf(sample, key);
     rows.push(row);
   });
   return rows;
@@ -104,9 +109,9 @@ export function changeOf(samples: DevelopmentSample[], key: SeriesKey): Change |
   const first = samples[0];
   const latest = samples[samples.length - 1];
   return {
-    first: valueOf(first, key),
-    latest: valueOf(latest, key),
-    delta: valueOf(latest, key) - valueOf(first, key),
+    first: readingOf(first, key),
+    latest: readingOf(latest, key),
+    delta: readingOf(latest, key) - readingOf(first, key),
     firstDate: first.date,
     latestDate: latest.date,
   };

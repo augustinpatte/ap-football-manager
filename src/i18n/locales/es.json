@@ -2222,6 +2222,7 @@
         "year": "Últimos 12 meses"
       },
       "series": "Mostrar en el gráfico",
+      "seriesLimit": "Como máximo {{max}} líneas a la vez; quita una para añadir otra.",
       "addAttribute": "Añadir un atributo al gráfico",
       "noAttribute": "Ningún atributo concreto",
       "changes": "Cambio en el período",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Balances de temporada",
       "select": "Temporada",
+      "choose": "Elige una temporada",
       "empty": "Aún no se ha revisado ninguna temporada. El balance se escribe al terminar cada temporada."
     },
     "squadTitle": "Plantilla"

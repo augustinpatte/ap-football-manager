@@ -2174,7 +2174,7 @@
       "failed": "Die Zeitleiste konnte nicht geladen werden.",
       "coverage": "Vom Spiel aufgezeichnet seit {{date}}. Frühere Wechsel stammen aus den Aufzeichnungen des Spiels.",
       "coverageNone": "Die Aufzeichnung hat noch nicht begonnen.",
-      "notFollowed": "Die Aufzeichnungen Ihres Vereins verfolgen diesen Spieler nicht; es sind nur registrierte Wechsel aufgeführt.",
+      "notFollowed": "Die Aufzeichnungen deines Vereins verfolgen diesen Spieler nicht; es sind nur registrierte Wechsel aufgeführt.",
       "filterLabel": "Anzeigen",
       "filter": {
         "all": "Alle",
@@ -2222,6 +2222,7 @@
         "year": "Letzte 12 Monate"
       },
       "series": "Im Diagramm zeigen",
+      "seriesLimit": "Höchstens {{max}} Linien gleichzeitig; entferne eine, um eine andere hinzuzufügen.",
       "addAttribute": "Ein Attribut zum Diagramm hinzufügen",
       "noAttribute": "Kein einzelnes Attribut",
       "changes": "Veränderung im Zeitraum",
@@ -2506,12 +2507,12 @@
       "loading": "Berichte werden geladen…",
       "noShortlist": "Noch niemand auf deiner Merkliste.",
       "reportsTitle": "Scoutingberichte",
-      "reportsHint": "Was Ihre Scouts herausgefunden haben. Jede Spanne ist eine Einschätzung, die falsch sein kann; ein besserer Scout oder der Blick eines anderen Scouts macht sie meist enger.",
+      "reportsHint": "Was deine Scouts herausgefunden haben. Jede Spanne ist eine Einschätzung, die falsch sein kann; ein besserer Scout oder der Blick eines anderen Scouts macht sie meist enger.",
       "noReports": "Noch keine Berichte. Schick einen Scout zu einem Spieler, um zu beginnen.",
       "addShortlistFor": "{{player}} auf deine Merkliste setzen",
       "removeShortlistFor": "{{player}} von deiner Merkliste entfernen",
-      "readingsDisagree": "Ihre Scouts schätzen ihn unterschiedlicher ein, als ihre eigenen Fehler erklären; deshalb ist die Spanne breiter.",
-      "legacyReport": "Ein älterer Bericht: Seine Spanne entstand nach einer früheren Regel, die den wahren Wert stets enthielt, und kann daher enger sein als eine neue Einschätzung. Scouten Sie ihn erneut für eine aktuelle."
+      "readingsDisagree": "Deine Scouts schätzen ihn unterschiedlicher ein, als ihre eigenen Fehler erklären; deshalb ist die Spanne breiter.",
+      "legacyReport": "Ein älterer Bericht: Seine Spanne entstand nach einer früheren Regel, die den wahren Wert stets enthielt, und kann daher enger sein als eine neue Einschätzung. Scoute ihn erneut für eine aktuelle."
     },
     "risk": {
       "contractExpiring": "Vertrag endet innerhalb eines Jahres",
@@ -4647,16 +4648,16 @@
           "body": "{{player}} hat die Fußballkarriere beendet. Die Laufbahn bleibt in der Zeitleiste erhalten."
         },
         "managerFirstWin": {
-          "subject": "Ihr erster Sieg mit {{club}}",
-          "body": "Ihr erster Pflichtspielsieg als Trainer von {{club}}."
+          "subject": "Dein erster Sieg mit {{club}}",
+          "body": "Dein erster Pflichtspielsieg als Trainer von {{club}}."
         },
         "managerMatchLandmark": {
           "subject": "{{value}} Spiele bei {{club}}",
-          "body": "Sie haben {{value}} Pflichtspiele von {{club}} geleitet."
+          "body": "Du hast {{value}} Pflichtspiele von {{club}} geleitet."
         },
         "managerWinLandmark": {
           "subject": "{{value}} Siege mit {{club}}",
-          "body": "Sie haben {{value}} Pflichtspiele als Trainer von {{club}} gewonnen."
+          "body": "Du hast {{value}} Pflichtspiele als Trainer von {{club}} gewonnen."
         }
       }
     },
@@ -6151,7 +6152,7 @@
       "estimateStale": "Schätzung eines Scouts von vor dieser Saison: Er kann sich seither verändert haben. Lass ihn erneut beobachten, um einen aktuellen Eindruck zu bekommen.",
       "standing": "Sein öffentliches Niveau. Seine genaue Wertung ist erst bekannt, wenn er beobachtet wurde.",
       "potentialStanding": "Sein öffentliches Potenzialniveau. Sein genaues Potenzial ist erst bekannt, wenn er zu deinem Verein kommt.",
-      "potentialEstimate": "Die Einschätzung Ihres Jugendstabs: Sein Potenzial liegt wahrscheinlich in dieser Spanne, kann aber auch außerhalb liegen, und ein Potenzial ist kein Versprechen."
+      "potentialEstimate": "Die Einschätzung deines Jugendstabs: Sein Potenzial liegt wahrscheinlich in dieser Spanne, kann aber auch außerhalb liegen, und ein Potenzial ist kein Versprechen."
     },
     "a11y": {
       "exact": "Gesamtwertung {{value}}",
@@ -6473,7 +6474,7 @@
     "loading": "Rückblick wird geladen …",
     "failed": "Der Rückblick konnte nicht geladen werden.",
     "notRecorded": "Diese Saison wurde gespielt, bevor Rückblicke geführt wurden; es gibt keinen. Nichts wird nachträglich rekonstruiert.",
-    "partialTenure": "Sie haben am {{date}} übernommen. Tabelle und Bestenlisten gelten für die ganze Saison des Vereins; Ihre eigene Bilanz beginnt an diesem Tag.",
+    "partialTenure": "Du hast am {{date}} übernommen. Tabelle und Bestenlisten gelten für die ganze Saison des Vereins; Deine eigene Bilanz beginnt an diesem Tag.",
     "league": "{{position}}. von {{teams}} in {{league}}: {{points}} Punkte ({{won}} Siege, {{drawn}} Remis, {{lost}} Niederlagen), Tore {{gf}}–{{ga}}",
     "champions": "Meister: {{club}}",
     "move": {
@@ -6499,11 +6500,11 @@
       "clubTitle": "{{club}} gewann {{competition}}",
       "promotion": "{{club}} ist aufgestiegen",
       "relegation": "{{club}} ist abgestiegen",
-      "managerFirstMatch": "Ihr erstes Spiel als Trainer von {{club}}",
-      "managerFirstWin": "Ihr erster Sieg als Trainer von {{club}}",
+      "managerFirstMatch": "Dein erstes Spiel als Trainer von {{club}}",
+      "managerFirstWin": "Dein erster Sieg als Trainer von {{club}}",
       "managerMatchLandmark": "{{value}} Spiele bei {{club}}",
       "managerWinLandmark": "{{value}} Siege mit {{club}}",
-      "clubChange": "Sie haben {{club}} übernommen"
+      "clubChange": "Du hast {{club}} übernommen"
     },
     "transfers": "Transfergeschäft",
     "arrivals": "Zugänge ({{count}})",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Saisonrückblicke",
       "select": "Saison",
+      "choose": "Saison wählen",
       "empty": "Noch keine Saison wurde ausgewertet. Ein Rückblick entsteht am Ende einer Saison."
     },
     "squadTitle": "Kader"

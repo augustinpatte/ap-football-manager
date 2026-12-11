@@ -2216,22 +2216,22 @@
       "showMore": "Mostra altri {{count}}",
       "kind": {
         "academyArrival": "Entrato nell'accademia di {{club}}",
-        "firstTeamPromotion": "Promosso in prima squadra al {{club}}",
-        "firstAppearance": "Prima presenza ufficiale registrata con il {{club}}",
-        "firstGoal": "Primo gol registrato con il {{club}}",
-        "appearanceLandmark": "Presenze registrate con il {{club}}: {{value}}",
-        "goalLandmark": "Gol registrati con il {{club}}: {{value}}",
+        "firstTeamPromotion": "Promosso alla prima squadra di {{club}}",
+        "firstAppearance": "Prima presenza ufficiale registrata con {{club}}",
+        "firstGoal": "Primo gol registrato con {{club}}",
+        "appearanceLandmark": "Presenze registrate con {{club}}: {{value}}",
+        "goalLandmark": "Gol registrati con {{club}}: {{value}}",
         "hatTrick": "Tripletta o più in una partita: {{value}} gol",
         "exceptionalRating": "Prestazione eccezionale, voto {{rating}}",
         "majorInjury": "Infortunio grave ({{injury}}); giorni di stop: {{value}}",
         "returnFromInjury": "Di nuovo in campo dopo un infortunio grave",
-        "trophyWon": "Ha vinto {{competition}} con il {{club}}",
+        "trophyWon": "Ha vinto {{competition}} con {{club}}",
         "awardWon": "Premio: {{award}} ({{competition}})",
         "retirement": "Si è ritirato dal calcio",
-        "transfer": "Passato al {{club}}",
-        "returnToClub": "Tornato al {{club}}",
-        "loan": "In prestito al {{club}}",
-        "loanEnd": "Prestito al {{club}} concluso"
+        "transfer": "Passato a {{club}}",
+        "returnToClub": "Tornato a {{club}}",
+        "loan": "In prestito a {{club}}",
+        "loanEnd": "Prestito a {{club}} concluso"
       }
     },
     "development": {
@@ -2248,6 +2248,7 @@
         "year": "Ultimi 12 mesi"
       },
       "series": "Mostra nel grafico",
+      "seriesLimit": "Al massimo {{max}} linee alla volta; toglierne una per aggiungerne un'altra.",
       "addAttribute": "Aggiungi un attributo al grafico",
       "noAttribute": "Nessun attributo singolo",
       "changes": "Variazione nel periodo",
@@ -2266,7 +2267,7 @@
       "ceilingEstimate": "Stima dello staff sul suo limite",
       "ceilingBand": "{{low}}–{{high}}, una stima del {{date}} che può essere sbagliata",
       "academy": "Accademia",
-      "onLoan": "In prestito al {{club}}",
+      "onLoan": "In prestito a {{club}}",
       "tableSummary": "Tabella delle letture",
       "tableCaption": "Letture mensili dei valori scelti, dalla più recente",
       "date": "Data"
@@ -4624,19 +4625,19 @@
       "milestone": {
         "firstTeamPromotion": {
           "subject": "{{player}} promosso in prima squadra",
-          "body": "{{player}} passou da academia à prima squadra del {{club}}."
+          "body": "{{player}} è passato dall'accademia alla prima squadra di {{club}}."
         },
         "firstAppearance": {
-          "subject": "Prima presenza con il {{club}}: {{player}}",
-          "body": "{{player}} ha giocato la prima partita ufficiale registrata con il {{club}}."
+          "subject": "Prima presenza con {{club}}: {{player}}",
+          "body": "{{player}} ha giocato la prima partita ufficiale registrata con {{club}}."
         },
         "firstGoal": {
-          "subject": "Primo gol con il {{club}}: {{player}}",
-          "body": "{{player}} ha segnato il primo gol registrato con il {{club}}."
+          "subject": "Primo gol con {{club}}: {{player}}",
+          "body": "{{player}} ha segnato il primo gol registrato con {{club}}."
         },
         "hatTrick": {
           "subject": "Tripletta: {{player}}",
-          "body": "{{player}} ha segnato {{value}} gol in una partita con il {{club}}."
+          "body": "{{player}} ha segnato {{value}} gol in una partita con {{club}}."
         },
         "awardWon": {
           "subject": "Premio: {{award}} – {{player}}",
@@ -4647,16 +4648,16 @@
           "body": "{{player}} ha lasciato il calcio. La sua carriera resta nella cronologia."
         },
         "managerFirstWin": {
-          "subject": "La tua prima vittoria con il {{club}}",
-          "body": "La tua prima vittoria ufficiale alla guida del {{club}}."
+          "subject": "La tua prima vittoria con {{club}}",
+          "body": "La tua prima vittoria ufficiale alla guida di {{club}}."
         },
         "managerMatchLandmark": {
-          "subject": "{{value}} partite con il {{club}}",
-          "body": "Hai guidato il {{club}} in {{value}} partite ufficiali."
+          "subject": "{{value}} partite con {{club}}",
+          "body": "Hai guidato {{club}} in {{value}} partite ufficiali."
         },
         "managerWinLandmark": {
-          "subject": "{{value}} vittorie con il {{club}}",
-          "body": "Hai vinto {{value}} partite ufficiali alla guida del {{club}}."
+          "subject": "{{value}} vittorie con {{club}}",
+          "body": "Hai vinto {{value}} partite ufficiali alla guida di {{club}}."
         }
       }
     },
@@ -6499,17 +6500,17 @@
       "clubTitle": "{{club}} ha vinto {{competition}}",
       "promotion": "{{club}} è stato promosso",
       "relegation": "{{club}} è retrocesso",
-      "managerFirstMatch": "La tua prima partita alla guida del {{club}}",
-      "managerFirstWin": "La tua prima vittoria alla guida del {{club}}",
-      "managerMatchLandmark": "{{value}} partite con il {{club}}",
-      "managerWinLandmark": "{{value}} vittorie con il {{club}}",
-      "clubChange": "Hai preso il comando del {{club}}"
+      "managerFirstMatch": "La tua prima partita alla guida di {{club}}",
+      "managerFirstWin": "La tua prima vittoria alla guida di {{club}}",
+      "managerMatchLandmark": "{{value}} partite con {{club}}",
+      "managerWinLandmark": "{{value}} vittorie con {{club}}",
+      "clubChange": "Hai preso il comando di {{club}}"
     },
     "transfers": "Trasferimenti",
     "arrivals": "Arrivi ({{count}})",
     "departures": "Partenze ({{count}})",
     "arrivalLine": "{{name}} dal {{club}}",
-    "departureLine": "{{name}} al {{club}}",
+    "departureLine": "{{name}} a {{club}}",
     "onLoan": "prestito",
     "netReceived": "Saldo dei trasferimenti definitivi: {{amount}} incassati",
     "netPaid": "Saldo dei trasferimenti definitivi: {{amount}} spesi",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Resoconti di stagione",
       "select": "Stagione",
+      "choose": "Scegli una stagione",
       "empty": "Nessuna stagione è stata ancora riesaminata. Il resoconto si scrive a fine stagione."
     },
     "squadTitle": "Rosa"

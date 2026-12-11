@@ -2222,6 +2222,7 @@
         "year": "Son 12 ay"
       },
       "series": "Grafikte göster",
+      "seriesLimit": "Aynı anda en fazla {{max}} çizgi; başka bir tane eklemek için birini kaldırın.",
       "addAttribute": "Grafiğe bir özellik ekle",
       "noAttribute": "Tek özellik yok",
       "changes": "Dönemdeki değişim",
@@ -6526,6 +6527,7 @@
     "reopen": {
       "title": "Sezon değerlendirmeleri",
       "select": "Sezon",
+      "choose": "Bir sezon seçin",
       "empty": "Henüz hiçbir sezon değerlendirilmedi. Değerlendirme sezon bitince yazılır."
     },
     "squadTitle": "Kadro"
