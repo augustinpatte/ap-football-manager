@@ -161,14 +161,17 @@ export default function PlayerProfileDevelopmentCard({
                       {t("playerProfile.development.series")}
                     </legend>
                     {GROUP_SERIES.map((key) => (
-                      <label key={key} className="flex items-center gap-2 text-body text-fg">
+                      // The primitive wraps its own input in a label, so this one is named by `id`
+                      // and `htmlFor` (nested labels leave the input without a name in a browser).
+                      <div key={key} className="flex items-center gap-2 text-body text-fg">
                         <Checkbox
+                          id={`${seriesId}-${key}`}
                           checked={groups.includes(key)}
                           disabled={!groups.includes(key) && atCap}
                           onChange={() => toggleGroup(key)}
                         />
-                        {seriesLabel(key, t)}
-                      </label>
+                        <label htmlFor={`${seriesId}-${key}`}>{seriesLabel(key, t)}</label>
+                      </div>
                     ))}
                     <Select
                       selectSize="sm"

@@ -129,6 +129,20 @@ describe("PlayerProfileDevelopmentCard", () => {
     expect(screen.getByRole("columnheader", { name: "common.ovr" })).toBeInTheDocument();
   });
 
+  /**
+   * Given the series checkboxes
+   * Then each is named by a label that points at it with `for` (a label nested inside the
+   * primitive's own label leaves the input without a name in a real browser, which a unit test's
+   * name computation does not notice).
+   */
+  it("names every series checkbox by a label that points at it", () => {
+    view(development([sample("2026-07-01", 55), sample("2026-08-01", 57)]));
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box.id).not.toBe("");
+      expect(document.querySelector(`label[for="${box.id}"]`)?.textContent).not.toBe("");
+    }
+  });
+
   /** Given an attribute added to the chart, then its change is written too, and at most four lines are allowed. */
   it("adds one attribute and caps the lines at four", () => {
     view(development([sample("2026-07-01", 55), sample("2026-08-01", 57)]));
