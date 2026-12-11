@@ -11,75 +11,27 @@
 //! touches a random stream, a statistic, a contract or a result, so a career with and without it is
 //! the same career.
 
+mod finances;
+mod leaders;
+mod ledger;
+mod transfers;
+
 use domain::career_memory::{MilestoneKind, SubjectKind};
 use domain::league::{CompetitionType, Fixture, FixtureStatus};
-use domain::player::{Player, PlayerMovementKind};
 use domain::season_review::{
-    CompetitionResult, DivisionMove, LeagueResult, MatchLine, MilestoneLine, MoveLine,
-    ObjectiveResult, PlayerLine, PreviousSeason, SeasonReview, SquadChange, Transfers,
+    ClubSeasonLedger, CompetitionResult, DivisionMove, LeaderScope, LeagueResult, MatchLine,
+    MilestoneLine, ObjectiveResult, PlayerLine, PreviousSeason, SeasonReview, SquadChange,
 };
 
 use crate::end_of_season::{EndOfSeasonSummary, UserDivisionMove};
 use crate::game::{Game, ObjectiveType};
 
-/// A season average counts for the "best rated" line only from this many rated matches, or this
-/// share of the club's matches, whichever is more: a few brilliant matches are not a season.
-const BEST_RATED_MIN_MATCHES: u32 = 5;
-const BEST_RATED_MIN_SHARE: f64 = 0.4;
 /// A player's rating points gained over the season count as "most improved" from this many.
 const MOST_IMPROVED_MIN_GAIN: i32 = 3;
 /// Milestones kept on a review.
 const MILESTONES_KEPT: usize = 12;
 /// An academy breakthrough has to have played at least this many matches.
 const BREAKTHROUGH_MIN_APPEARANCES: u32 = 5;
-
-fn is_the_clubs(player: &Player, club: &str) -> bool {
-    player.team_id.as_deref() == Some(club)
-}
-
-/// The player with the most `of`, ties to the fewer appearances and then the id, so the answer is
-/// the same however the roster is ordered.
-fn leader(game: &Game, club: &str, of: impl Fn(&Player) -> u32, min: u32) -> Option<PlayerLine> {
-    game.players
-        .iter()
-        .filter(|p| is_the_clubs(p, club) && of(p) >= min.max(1))
-        .max_by(|a, b| {
-            of(a)
-                .cmp(&of(b))
-                .then_with(|| b.stats.appearances.cmp(&a.stats.appearances))
-                .then_with(|| b.id.cmp(&a.id))
-        })
-        .map(|p| PlayerLine {
-            player_id: p.id.clone(),
-            name: p.match_name.clone(),
-            value: f64::from(of(p)),
-            appearances: p.stats.appearances,
-        })
-}
-
-fn best_rated(game: &Game, club: &str, club_matches: u32) -> Option<PlayerLine> {
-    let floor =
-        BEST_RATED_MIN_MATCHES.max((BEST_RATED_MIN_SHARE * f64::from(club_matches)).ceil() as u32);
-    game.players
-        .iter()
-        .filter(|p| {
-            is_the_clubs(p, club)
-                && crate::match_rating::is_rated(p.stats.avg_rating)
-                && p.stats.rated_appearances >= floor
-        })
-        .max_by(|a, b| {
-            a.stats
-                .avg_rating
-                .total_cmp(&b.stats.avg_rating)
-                .then_with(|| b.id.cmp(&a.id))
-        })
-        .map(|p| PlayerLine {
-            player_id: p.id.clone(),
-            name: p.match_name.clone(),
-            value: f64::from(p.stats.avg_rating),
-            appearances: p.stats.rated_appearances,
-        })
-}
 
 /// The club's biggest win of the season in a competitive match it played, the earliest on a tie.
 fn largest_win(game: &Game, club: &str) -> Option<MatchLine> {
@@ -128,59 +80,6 @@ fn largest_win(game: &Game, club: &str) -> Option<MatchLine> {
         goals_against: theirs,
         home: f.home_team_id == club,
     })
-}
-
-/// The registered moves in or out of the club since `from`, read from the players' movement
-/// ledgers: the one record of a move that was completed, never a rumour or a deal still pending.
-fn transfers(game: &Game, club: &str, from: &str) -> Transfers {
-    let mut arrivals = Vec::new();
-    let mut departures = Vec::new();
-    for player in &game.players {
-        for movement in player
-            .movement_history
-            .iter()
-            .filter(|m| m.date.as_str() >= from)
-        {
-            let permanent = matches!(
-                movement.kind,
-                PlayerMovementKind::PermanentTransfer | PlayerMovementKind::FreeAgentSigning
-            );
-            let loan = movement.kind == PlayerMovementKind::LoanStart;
-            if !permanent && !loan {
-                continue;
-            }
-            let line = |other: &Option<String>| MoveLine {
-                player_id: player.id.clone(),
-                name: player.match_name.clone(),
-                date: movement.date.clone(),
-                other_club_id: other.clone().unwrap_or_default(),
-                fee: movement.fee,
-                loan,
-            };
-            if movement.to_team_id.as_deref() == Some(club) {
-                arrivals.push(line(&movement.from_team_id));
-            } else if movement.from_team_id.as_deref() == Some(club) {
-                departures.push(line(&movement.to_team_id));
-            }
-        }
-    }
-    let by_date =
-        |a: &MoveLine, b: &MoveLine| (&a.date, &a.player_id).cmp(&(&b.date, &b.player_id));
-    arrivals.sort_by(by_date);
-    departures.sort_by(by_date);
-    let fees = |lines: &[MoveLine]| -> i64 {
-        lines
-            .iter()
-            .filter(|l| !l.loan)
-            .filter_map(|l| l.fee)
-            .map(|f| i64::try_from(f).unwrap_or(i64::MAX))
-            .sum()
-    };
-    Transfers {
-        net_fees_received: fees(&departures) - fees(&arrivals),
-        arrivals,
-        departures,
-    }
 }
 
 /// The owned player who gained the most rating points over the season's readings (at least
@@ -282,8 +181,114 @@ fn objective_name(kind: &ObjectiveType) -> &'static str {
     }
 }
 
+/// Feeds the club-season ledger from a finished competitive match of the manager's club. Called by
+/// `career_memory::observe_match`, the one stage every finished fixture passes through.
+pub(crate) fn record_club_match(
+    game: &mut Game,
+    club: &str,
+    fixture_id: &str,
+    (competition_id, season, date): (&str, u32, &str),
+    (home_team_id, away_team_id): (&str, &str),
+    report: &engine::MatchReport,
+) {
+    ledger::record_match(
+        game,
+        club,
+        &ledger::LedgerMatch {
+            fixture_id,
+            competition_id,
+            season,
+            date,
+            home_team_id,
+            away_team_id,
+        },
+        report,
+    );
+}
+
+/// The academy players promoted to the first team this season who then played for the club in at
+/// least [`BREAKTHROUGH_MIN_APPEARANCES`] matches; the one with the most matches, then the lower id.
+fn academy_breakthrough(
+    game: &Game,
+    club: &str,
+    season: u32,
+    ledger: Option<&ClubSeasonLedger>,
+) -> (Option<PlayerLine>, u32) {
+    let promoted: Vec<&str> = game
+        .career_memory
+        .milestones
+        .iter()
+        .filter(|m| {
+            m.season == season && m.kind == MilestoneKind::FirstTeamPromotion && m.club_id == club
+        })
+        .map(|m| m.subject_id.as_str())
+        .collect();
+    let best = ledger.and_then(|ledger| {
+        ledger
+            .players
+            .iter()
+            .filter(|l| promoted.contains(&l.player_id.as_str()))
+            .filter(|l| l.appearances >= BREAKTHROUGH_MIN_APPEARANCES)
+            .max_by(|a, b| {
+                a.appearances
+                    .cmp(&b.appearances)
+                    .then_with(|| b.player_id.cmp(&a.player_id))
+            })
+            .map(|l| PlayerLine {
+                player_id: l.player_id.clone(),
+                name: l.name.clone(),
+                value: f64::from(l.appearances),
+                appearances: l.appearances,
+            })
+    });
+    (best, promoted.len() as u32)
+}
+
+/// When the manager took charge, if that was after the season began.
+fn manager_from(game: &Game, club: &str, season_start: Option<&str>) -> Option<String> {
+    game.manager
+        .career_history
+        .iter()
+        .find(|e| e.team_id == club && e.end_date.is_none())
+        .map(|e| e.start_date.clone())
+        .filter(|from| season_start.is_some_and(|start| from.as_str() > start))
+}
+
+fn previous_season(game: &Game, club: &str, season: u32) -> Option<PreviousSeason> {
+    game.season_reviews.previous_of(club, season).and_then(|r| {
+        r.league.as_ref().map(|l| PreviousSeason {
+            season: r.season,
+            position: l.position,
+            points: l.points,
+            goals_for: l.goals_for,
+            goals_against: l.goals_against,
+        })
+    })
+}
+
+fn league_result(summary: &EndOfSeasonSummary, division_id: &str) -> LeagueResult {
+    LeagueResult {
+        competition_id: division_id.to_string(),
+        name: summary.league_name.clone(),
+        position: summary.user_position,
+        teams: summary.total_teams,
+        points: summary.user_points,
+        won: summary.user_won,
+        drawn: summary.user_drawn,
+        lost: summary.user_lost,
+        goals_for: summary.user_goals_for,
+        goals_against: summary.user_goals_against,
+        champion_id: summary.champion_id.clone(),
+        champion_name: summary.champion_name.clone(),
+    }
+}
+
 /// Step 1: the season as it stands when the table is final. Called once per rollover; a second
 /// call for the same club and season changes nothing.
+///
+/// Only the club the manager manages *now* is reviewed. A club he left part-way through the season
+/// is not: the game never saw its end, and a review of it would be a made-up one. His earlier
+/// reviews of it, and of every other club, stay.
 pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str) {
     let Some(club) = game.manager.team_id.clone() else {
         return;
@@ -292,85 +297,51 @@ pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str)
     if game.season_reviews.find(&club, season).is_some() {
         return;
     }
+    let ledger = game.season_reviews.take_ledger(&club, season);
     let season_start = game.season_context.season_start.clone();
-    let club_name = game
-        .teams
-        .iter()
-        .find(|t| t.id == club)
-        .map(|t| t.name.clone())
-        .unwrap_or_default();
+    let from = season_start.clone().unwrap_or_default();
+    let ended_on = game.clock.current_date.format("%Y-%m-%d").to_string();
     let mut unavailable: Vec<String> = Vec::new();
 
-    let manager_from = game
-        .manager
-        .career_history
-        .iter()
-        .find(|e| e.team_id == club && e.end_date.is_none())
-        .map(|e| e.start_date.clone())
-        .filter(|from| {
-            season_start
-                .as_deref()
-                .is_some_and(|start| from.as_str() > start)
-        });
-    let club_matches = summary.user_won + summary.user_drawn + summary.user_lost;
-    let from = season_start.clone().unwrap_or_default();
-
     let transfers = if season_start.is_some() {
-        Some(transfers(game, &club, &from))
+        Some(transfers::collect(game, &club, &from, &ended_on))
     } else {
         unavailable.push("transfers".into());
         None
     };
-    let arrived = transfers.as_ref().map_or(0, |t| t.arrivals.len() as u32);
-    let left = transfers.as_ref().map_or(0, |t| t.departures.len() as u32);
+    let arrived = transfers
+        .as_ref()
+        .map_or(0, |t| transfers::head_count(&t.arrivals));
+    let left = transfers
+        .as_ref()
+        .map_or(0, |t| transfers::head_count(&t.departures));
 
-    let promoted: Vec<&domain::career_memory::Milestone> = game
-        .career_memory
-        .milestones
-        .iter()
-        .filter(|m| {
-            m.season == season && m.kind == MilestoneKind::FirstTeamPromotion && m.club_id == club
-        })
-        .collect();
-    let breakthrough = promoted
-        .iter()
-        .filter_map(|m| game.players.iter().find(|p| p.id == m.subject_id))
-        .filter(|p| p.stats.appearances >= BREAKTHROUGH_MIN_APPEARANCES)
-        .max_by(|a, b| {
-            a.stats
-                .minutes_played
-                .cmp(&b.stats.minutes_played)
-                .then_with(|| b.id.cmp(&a.id))
-        })
-        .map(|p| PlayerLine {
-            player_id: p.id.clone(),
-            name: p.match_name.clone(),
-            value: f64::from(p.stats.appearances),
-            appearances: p.stats.appearances,
-        });
+    let (breakthrough, promoted) = academy_breakthrough(game, &club, season, ledger.as_ref());
     if !game.career_memory.is_tracking() {
         unavailable.push("academyBreakthrough".into());
     }
     if !game.development.is_tracking() {
         unavailable.push("mostImproved".into());
     }
-    let best = best_rated(game, &club, club_matches);
-    if best.is_none() {
+    let leaders = ledger.as_ref().map(leaders::from_ledger);
+    let league_matches = summary.user_won + summary.user_drawn + summary.user_lost;
+    match &ledger {
+        None => unavailable.push("leaders".into()),
+        // The ledger began after the season did (the manager took over, or the save was upgraded
+        // mid-season): the leaders are the ones of the matches it saw, and the review says so.
+        Some(l) if l.matches < league_matches => unavailable.push("leadersCoverage".into()),
+        Some(_) => {}
+    }
+    if leaders.as_ref().is_some_and(|l| l.best_rated.is_none()) {
         unavailable.push("bestRated".into());
     }
-
-    let previous = game
-        .season_reviews
-        .previous_of(&club, season)
-        .and_then(|r| {
-            r.league.as_ref().map(|l| PreviousSeason {
-                season: r.season,
-                position: l.position,
-                points: l.points,
-                goals_for: l.goals_for,
-                goals_against: l.goals_against,
-            })
-        });
+    let manager_from = manager_from(game, &club, season_start.as_deref());
+    let club_name = game
+        .teams
+        .iter()
+        .find(|t| t.id == club)
+        .map(|t| t.name.clone())
+        .unwrap_or_default();
 
     let review = SeasonReview {
         season,
@@ -380,20 +351,7 @@ pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str)
         manager_name: format!("{} {}", game.manager.first_name, game.manager.last_name),
         partial_tenure: manager_from.is_some(),
         manager_from,
-        league: Some(LeagueResult {
-            competition_id: division_id.to_string(),
-            name: summary.league_name.clone(),
-            position: summary.user_position,
-            teams: summary.total_teams,
-            points: summary.user_points,
-            won: summary.user_won,
-            drawn: summary.user_drawn,
-            lost: summary.user_lost,
-            goals_for: summary.user_goals_for,
-            goals_against: summary.user_goals_against,
-            champion_id: summary.champion_id.clone(),
-            champion_name: summary.champion_name.clone(),
-        }),
+        league: Some(league_result(summary, division_id)),
         objectives: game
             .board_objectives
             .iter()
@@ -403,48 +361,99 @@ pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str)
                 met: o.met,
             })
             .collect(),
-        top_scorer: leader(game, &club, |p| p.stats.goals, 1),
-        assist_leader: leader(game, &club, |p| p.stats.assists, 1),
-        best_rated: best,
+        leader_scope: LeaderScope::ClubCompetitive,
+        leader_matches: ledger.as_ref().map_or(0, |l| l.matches),
+        leader_from: ledger.as_ref().map(|l| l.from.clone()),
+        top_scorer: leaders.as_ref().and_then(|l| l.top_scorer.clone()),
+        assist_leader: leaders.as_ref().and_then(|l| l.assist_leader.clone()),
+        best_rated: leaders.as_ref().and_then(|l| l.best_rated.clone()),
         academy_breakthrough: breakthrough,
         most_improved: most_improved(game, &club, &from),
         largest_win: largest_win(game, &club),
         milestones: milestone_lines(game, &club, season),
         transfers,
+        started_on: from,
+        ended_on,
         squad: SquadChange {
             arrived,
             left,
-            promoted_from_academy: promoted.len() as u32,
+            promoted_from_academy: promoted,
         },
-        previous,
+        previous: previous_season(game, &club, season),
         unavailable,
         ..SeasonReview::default()
     };
     game.season_reviews.record(review);
 }
 
-/// Step 2: what the renewal decides. A sealed review is left as it is.
-pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
-    let Some(club) = game.manager.team_id.clone() else {
-        return;
+/// The last knockout round of the archived edition the club played, and whether that was the final
+/// it lost. Nothing is said for an edition archived without rounds.
+fn furthest_round(
+    edition: &domain::edition_archive::CompletedEdition,
+    club: &str,
+) -> (String, String, bool) {
+    let plays = |round: &domain::league::KnockoutRoundState| {
+        edition
+            .fixtures
+            .iter()
+            .filter(|f| round.fixture_ids.contains(&f.id))
+            .any(|f| f.home_team_id == club || f.away_team_id == club)
     };
-    let season = summary.season;
-    let mut competitions: Vec<CompetitionResult> = summary
-        .user_cup_results
-        .iter()
-        .map(|c| CompetitionResult {
-            competition_id: c.competition_id.clone(),
-            name: c.competition_name.clone(),
-            champion_id: c.champion_id.clone(),
-            champion_name: c.champion_name.clone(),
-            won: c.user_won,
-        })
-        .collect();
-    // The club's continental and international club competitions, from the immutable archive.
+    let last = edition.knockout_rounds.iter().rposition(plays);
+    match last {
+        Some(at) => {
+            let round = &edition.knockout_rounds[at];
+            let is_final = at + 1 == edition.knockout_rounds.len();
+            (
+                round.id.clone(),
+                round.name.clone(),
+                is_final && edition.champion_id != club,
+            )
+        }
+        None => (String::new(), String::new(), false),
+    }
+}
+
+/// The cups and continental competitions the club entered, as the immutable archive settled them.
+fn competition_results(
+    game: &Game,
+    summary: &EndOfSeasonSummary,
+    club: &str,
+) -> Vec<CompetitionResult> {
+    let name_of = |id: &str| {
+        game.teams
+            .iter()
+            .find(|t| t.id == id)
+            .map(|t| t.name.clone())
+            .unwrap_or_default()
+    };
+    let mut competitions: Vec<CompetitionResult> = Vec::new();
+    for cup in &summary.user_cup_results {
+        let mut result = CompetitionResult {
+            competition_id: cup.competition_id.clone(),
+            name: cup.competition_name.clone(),
+            champion_id: cup.champion_id.clone(),
+            champion_name: cup.champion_name.clone(),
+            won: cup.user_won,
+            ..CompetitionResult::default()
+        };
+        if let Some(edition) = game
+            .edition_archive
+            .iter()
+            .find(|e| e.is_edition_of(&cup.competition_id, summary.season))
+        {
+            (
+                result.furthest_round_id,
+                result.furthest_round_name,
+                result.runner_up,
+            ) = furthest_round(edition, club);
+        }
+        competitions.push(result);
+    }
     for edition in game
         .edition_archive
         .iter()
-        .filter(|e| e.season == season && e.participant_ids.contains(&club))
+        .filter(|e| e.season == summary.season && e.participant_ids.iter().any(|id| id == club))
     {
         let Some(competition) = game
             .competitions
@@ -463,46 +472,86 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
             competition_id: competition.id.clone(),
             name: competition.name.clone(),
             champion_id: edition.champion_id.clone(),
-            champion_name: game
-                .teams
-                .iter()
-                .find(|t| t.id == edition.champion_id)
-                .map(|t| t.name.clone())
-                .unwrap_or_default(),
+            champion_name: name_of(&edition.champion_id),
             won: edition.champion_id == club,
+            ..CompetitionResult::default()
         });
     }
     competitions.sort_by(|a, b| a.competition_id.cmp(&b.competition_id));
+    competitions
+}
+
+/// Step 2: what the renewal decides, and the money (the season's prize money is paid between the
+/// two steps). A sealed review is left as it is.
+pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
+    let Some(club) = game.manager.team_id.clone() else {
+        return;
+    };
+    let season = summary.season;
+    let competitions = competition_results(game, summary, &club);
     let division_move = match summary.user_division_move {
         UserDivisionMove::Stayed => DivisionMove::Stayed,
         UserDivisionMove::Promoted => DivisionMove::Promoted,
         UserDivisionMove::Relegated => DivisionMove::Relegated,
     };
+    let Some((started_on, ended_on)) = game
+        .season_reviews
+        .find(&club, season)
+        .filter(|r| !r.sealed)
+        .map(|r| (r.started_on.clone(), r.ended_on.clone()))
+    else {
+        return;
+    };
+    let finances = finances::season_finances(game, &club, &started_on, &ended_on);
     let Some(review) = game.season_reviews.find_mut(&club, season) else {
         return;
     };
-    if review.sealed {
-        return;
-    }
     review.competitions = competitions;
     review.division_move = division_move;
     review.next_division_id = summary.user_next_league_id.clone();
     review.next_division_name = summary.user_next_league_name.clone();
+    if finances.is_none() {
+        review.unavailable.push("finances".into());
+    }
+    review.finances = finances;
     review.sealed = true;
 }
 
-/// A club's list for the screen: every season the game holds a review of it for, newest first,
-/// with the club's name as it was.
-pub fn season_review_seasons(game: &Game, club_id: &str) -> Vec<(u32, String)> {
-    let mut list: Vec<(u32, String)> = game
+/// Every season the game holds a review for, newest first, with the club as it was named then.
+/// `club_id` limits the list to one club; `None` lists the whole career.
+pub fn season_review_seasons(game: &Game, club_id: Option<&str>) -> Vec<ReviewListing> {
+    let mut list: Vec<ReviewListing> = game
         .season_reviews
         .reviews
         .iter()
-        .filter(|r| r.club_id == club_id)
-        .map(|r| (r.season, r.club_name.clone()))
+        .filter(|r| club_id.is_none_or(|club| r.club_id == club))
+        .map(|r| ReviewListing {
+            season: r.season,
+            club_id: r.club_id.clone(),
+            club_name: r.club_name.clone(),
+            manager_name: r.manager_name.clone(),
+            partial_tenure: r.partial_tenure,
+            sealed: r.sealed,
+        })
         .collect();
-    list.sort_by_key(|listing| std::cmp::Reverse(listing.0));
+    list.sort_by(|a, b| {
+        b.season
+            .cmp(&a.season)
+            .then_with(|| a.club_id.cmp(&b.club_id))
+    });
     list
+}
+
+/// One retained review in the list a screen picks from. `(club_id, season)` is its identity.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewListing {
+    pub season: u32,
+    pub club_id: String,
+    pub club_name: String,
+    pub manager_name: String,
+    pub partial_tenure: bool,
+    pub sealed: bool,
 }
 
 #[cfg(test)]

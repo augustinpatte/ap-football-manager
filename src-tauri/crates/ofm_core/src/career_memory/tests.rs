@@ -18,9 +18,9 @@ use crate::clock::GameClock;
 use crate::game::Game;
 use crate::turn::apply_match_report;
 
-const TODAY: &str = "2026-08-15";
+pub(crate) const TODAY: &str = "2026-08-15";
 
-fn team(id: &str) -> Team {
+pub(crate) fn team(id: &str) -> Team {
     let mut team = Team::new(
         id.into(),
         format!("{id} FC"),
@@ -34,7 +34,7 @@ fn team(id: &str) -> Team {
     team
 }
 
-fn fixture(id: &str, date: &str, competition: FixtureCompetition) -> Fixture {
+pub(crate) fn fixture(id: &str, date: &str, competition: FixtureCompetition) -> Fixture {
     Fixture {
         id: id.into(),
         competition_id: "league".into(),
@@ -49,7 +49,7 @@ fn fixture(id: &str, date: &str, competition: FixtureCompetition) -> Fixture {
 }
 
 /// "mine" (the manager's club: m0..m13 seniors, "kid" in the academy) against "rival".
-fn career() -> Game {
+pub(crate) fn career() -> Game {
     let clock = GameClock::new(Utc.with_ymd_and_hms(2026, 8, 15, 12, 0, 0).unwrap());
     let mut manager = Manager::new(
         "boss".into(),
@@ -91,7 +91,7 @@ fn career() -> Game {
     game
 }
 
-fn stats(minutes: u8, goals: u8, rating: f32) -> PlayerMatchStats {
+pub(crate) fn stats(minutes: u8, goals: u8, rating: f32) -> PlayerMatchStats {
     PlayerMatchStats {
         minutes_played: minutes,
         goals,
@@ -100,7 +100,7 @@ fn stats(minutes: u8, goals: u8, rating: f32) -> PlayerMatchStats {
     }
 }
 
-fn report(home: u8, away: u8, lines: &[(&str, PlayerMatchStats)]) -> MatchReport {
+pub(crate) fn report(home: u8, away: u8, lines: &[(&str, PlayerMatchStats)]) -> MatchReport {
     MatchReport {
         home_goals: home,
         away_goals: away,
@@ -126,7 +126,7 @@ fn begin_tracking(game: &mut Game) {
 }
 
 /// Plays the next scheduled fixture of the league with `lines`, as the real finalisation does.
-fn play(game: &mut Game, fixture_id: &str, report: &MatchReport) {
+pub(crate) fn play(game: &mut Game, fixture_id: &str, report: &MatchReport) {
     let index = game
         .league
         .as_ref()
@@ -138,7 +138,7 @@ fn play(game: &mut Game, fixture_id: &str, report: &MatchReport) {
     apply_match_report(game, index, "mine", "rival", report);
 }
 
-fn add_fixture(game: &mut Game, id: &str, date: &str, competition: FixtureCompetition) {
+pub(crate) fn add_fixture(game: &mut Game, id: &str, date: &str, competition: FixtureCompetition) {
     game.league
         .as_mut()
         .unwrap()

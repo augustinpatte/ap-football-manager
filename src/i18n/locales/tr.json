@@ -6474,7 +6474,7 @@
     "loading": "Değerlendirme yükleniyor…",
     "failed": "Değerlendirme yüklenemedi.",
     "notRecorded": "Bu sezon değerlendirmeler tutulmadan önce oynandı, bu yüzden yok. Hiçbir şey sonradan oluşturulmaz.",
-    "partialTenure": "Göreve {{date}} tarihinde başladınız. Tablo ve liderler kulübün tüm sezonuna aittir; kendi kaydınız o gün başlar.",
+    "partialTenure": "Kulübün başına {{date}} tarihinde geçtiniz. Puan durumu ve mali tablo kulübün tüm sezonuna aittir; sizin kendi kaydınız o günden başlar.",
     "league": "{{league}} içinde {{teams}} takım arasında {{position}}.: {{points}} puan ({{won}} galibiyet, {{drawn}} beraberlik, {{lost}} mağlubiyet), goller {{gf}}–{{ga}}",
     "champions": "Şampiyon: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "transferler",
       "academyBreakthrough": "akademiden çıkış",
       "mostImproved": "en çok gelişen oyuncu",
-      "bestRated": "en yüksek puanlı oyuncu"
+      "bestRated": "en yüksek puanlı oyuncu",
+      "leaders": "liderler",
+      "leadersCoverage": "tüm sezonun liderleri (yalnızca bazı maçlar sayıldı)",
+      "finances": "finans",
+      "transferLines": "transfer listeleri",
+      "milestones": "dönüm noktaları"
     },
     "reopen": {
       "title": "Sezon değerlendirmeleri",
       "select": "Sezon",
       "choose": "Bir sezon seçin",
-      "empty": "Henüz hiçbir sezon değerlendirilmedi. Değerlendirme sezon bitince yazılır."
+      "empty": "Henüz hiçbir sezon değerlendirilmedi. Değerlendirme sezon bitince yazılır.",
+      "club": "Kulüp",
+      "allClubs": "Tüm kulüplerim",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (sezon ortasında göreve başladı)"
     },
-    "squadTitle": "Kadro"
+    "squadTitle": "Kadro",
+    "competitionRunnerUp": "{{competition}}: finalde {{champion}} karşısında kaybedildi",
+    "competitionReached": "{{competition}}: oynanan son tur {{round}}; şampiyon {{champion}}",
+    "leadersScope": "Liderler yalnızca bu kulübün resmî maçlarını sayar: {{date}} tarihinden itibaren {{matches}} maç.",
+    "leadersLegacy": "Kulüp kulüp sayımdan önce kaydedildi: bunlar oyuncuların sezon toplamlarıdır ve diğer kulüpler adına atılan golleri ve çıkılan maçları içerebilir.",
+    "boughtAfterLoan": "kiralık sonrası satın alındı",
+    "sinceRetired": "sonradan emekli oldu",
+    "loanFeesReceived": "Net kiralama bedelleri: {{amount}} alındı",
+    "loanFeesPaid": "Net kiralama bedelleri: {{amount}} ödendi",
+    "feesMissing": "Bedeli kaydedilmemiş kalıcı transferler: {{count}}. İki toplamın hiçbirinde yer almazlar.",
+    "compacted": "Eski değerlendirme: {{parts}} ayrıntısı, kariyer arşivi küçük kalsın diye sıkıştırıldı. Sayılar ve toplamlar korunur.",
+    "finances": {
+      "title": "Kulüp finansmanı",
+      "income": "Gelir: {{amount}}",
+      "expenses": "Gider: {{amount}}",
+      "wages": "Ödenen maaşlar: oyuncular {{players}}, personel {{staff}}",
+      "fees": "Transfer bedelleri: {{paid}} ödendi, {{received}} alındı",
+      "netUp": "Sezon boyunca nakit hareketi, transferler dahil: +{{amount}}",
+      "netDown": "Sezon boyunca nakit hareketi, transferler dahil: −{{amount}}",
+      "closing": "Sezon sonu nakit: {{amount}}",
+      "note": "Kulübün sezon günlerine ait kasa defterinden. Transfer ve kiralama bedelleri nakit hareketidir, gelir veya gider değildir; ödendikleri gibi sayılırlar ve yukarıda kararlaştırılan tutarlardan farklı olabilir."
+    }
   }
 }

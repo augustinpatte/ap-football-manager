@@ -58,42 +58,49 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
         .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
 }
 
-/// The seasons the club has a review of, newest first, with the club's name as it was.
+/// The reviews the career holds, newest first, with the club and manager as they were named then.
+/// `club_id` limits the list to one club; without it the list is the whole career, former clubs
+/// included, and works while the manager has no club.
 #[tauri::command]
 pub fn get_season_review_seasons(
     state: State<'_, Arc<StateManager>>,
-) -> Result<Vec<SeasonReviewListing>, String> {
+    club_id: Option<String>,
+) -> Result<Vec<ofm_core::season_review::ReviewListing>, String> {
+    season_review_seasons_internal(&state, club_id)
+}
+
+pub fn season_review_seasons_internal(
+    state: &StateManager,
+    club_id: Option<String>,
+) -> Result<Vec<ofm_core::season_review::ReviewListing>, String> {
     state
-        .get_game(|game| {
-            let club = game.manager.team_id.clone().unwrap_or_default();
-            ofm_core::season_review::season_review_seasons(game, &club)
-                .into_iter()
-                .map(|(season, club_name)| SeasonReviewListing { season, club_name })
-                .collect()
-        })
+        .get_game(|game| ofm_core::season_review::season_review_seasons(game, club_id.as_deref()))
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
 }
 
-/// One season's review of the manager's club, or `None` when the game holds none for it (a season
-/// played before reviews were kept is not made up afterwards).
+/// One review, by its identity `(club_id, season)`; the manager's current club when no club is
+/// named. `None` when the game holds none for it (a season played before reviews were kept, or at
+/// a club the manager had left before it ended, is not made up afterwards).
 #[tauri::command]
 pub fn get_season_review(
     state: State<'_, Arc<StateManager>>,
     season: u32,
+    club_id: Option<String>,
+) -> Result<Option<domain::season_review::SeasonReview>, String> {
+    season_review_internal(&state, season, club_id)
+}
+
+pub fn season_review_internal(
+    state: &StateManager,
+    season: u32,
+    club_id: Option<String>,
 ) -> Result<Option<domain::season_review::SeasonReview>, String> {
     state
         .get_game(|game| {
-            let club = game.manager.team_id.clone()?;
+            let club = club_id.or_else(|| game.manager.team_id.clone())?;
             game.season_reviews.find(&club, season).cloned()
         })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SeasonReviewListing {
-    pub season: u32,
-    pub club_name: String,
 }
 
 #[tauri::command]
@@ -117,7 +124,9 @@ pub fn get_season_awards(
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::advance_to_next_season_internal;
+    use super::{
+        advance_to_next_season_internal, season_review_internal, season_review_seasons_internal,
+    };
     use chrono::{TimeZone, Utc};
     use domain::league::{
         Fixture, FixtureCompetition, FixtureStatus, League, MatchResult, StandingEntry,
@@ -386,6 +395,84 @@ pub(crate) mod tests {
         assert!(
             command_result["game"] == tool_result["game"],
             "same checkpoint must produce an identical game"
+        );
+    }
+
+    /// Given a season rolled over through the shared command
+    /// When the review is listed and read, by default and by its identity
+    /// Then the club-season is there, and the rollover's answer carries no long memory.
+    #[test]
+    fn a_rolled_over_season_is_listed_and_readable_by_identity() {
+        let state = StateManager::new();
+        state.set_game(completed_checkpoint());
+        let response = advance_to_next_season_internal(&state).unwrap();
+        assert!(response["game"].get("season_reviews").is_none());
+
+        let listed = season_review_seasons_internal(&state, None).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(
+            (listed[0].club_id.as_str(), listed[0].season),
+            ("home", 2025)
+        );
+        assert!(season_review_seasons_internal(&state, Some("away".into()))
+            .unwrap()
+            .is_empty());
+        let by_default = season_review_internal(&state, 2025, None).unwrap().unwrap();
+        let by_identity = season_review_internal(&state, 2025, Some("home".into()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(by_default, by_identity);
+        assert!(season_review_internal(&state, 2025, Some("away".into()))
+            .unwrap()
+            .is_none());
+    }
+
+    /// Given a manager dismissed at the rollover, so with no club
+    /// When the reviews are asked for
+    /// Then the review of the club he left is still listed and readable by its identity, while "my
+    ///   club's" review has no club to mean and is none.
+    #[test]
+    fn a_dismissed_managers_reviews_stay_readable() {
+        let state = StateManager::new();
+        let mut game = completed_checkpoint();
+        game.manager.satisfaction = 20;
+        game.manager.warning_stage = 1;
+        game.board_objectives.push(BoardObjective {
+            id: "objective".into(),
+            objective_type: ObjectiveType::LeaguePosition,
+            description: "Win the league".into(),
+            target: 1,
+            met: false,
+        });
+        state.set_game(game);
+        let response = advance_to_next_season_internal(&state).unwrap();
+        assert_eq!(response["action"], "fired");
+
+        assert_eq!(
+            season_review_seasons_internal(&state, None).unwrap().len(),
+            1
+        );
+        assert!(season_review_internal(&state, 2025, None)
+            .unwrap()
+            .is_none());
+        let kept = season_review_internal(&state, 2025, Some("home".into()))
+            .unwrap()
+            .expect("the review of the club he left");
+        assert_eq!(kept.club_id, "home");
+        assert!(kept.sealed);
+    }
+
+    /// Given no game loaded, then both reads answer with the session key, not an empty list.
+    #[test]
+    fn reading_reviews_needs_a_session() {
+        let state = StateManager::new();
+        assert_eq!(
+            season_review_seasons_internal(&state, None).unwrap_err(),
+            "be.error.noActiveGameSession"
+        );
+        assert_eq!(
+            season_review_internal(&state, 2025, None).unwrap_err(),
+            "be.error.noActiveGameSession"
         );
     }
 }

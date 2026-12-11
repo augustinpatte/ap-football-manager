@@ -6474,7 +6474,7 @@
     "loading": "正在加载回顾…",
     "failed": "无法加载回顾。",
     "notRecorded": "本赛季在回顾功能出现之前进行，因此没有回顾。不会事后重建。",
-    "partialTenure": "你于 {{date}} 接手球队。积分榜和各项领先者属于俱乐部的整个赛季；你个人的战绩从那天开始。",
+    "partialTenure": "你于 {{date}} 接任球队。积分榜和财务数据涵盖球队的整个赛季;你个人的战绩从当天开始计算。",
     "league": "{{league}} {{teams}} 队中第 {{position}} 名：{{points}} 分（{{won}} 胜 {{drawn}} 平 {{lost}} 负），进球 {{gf}}–{{ga}}",
     "champions": "冠军：{{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "转会",
       "academyBreakthrough": "青训突破",
       "mostImproved": "进步最大的球员",
-      "bestRated": "评分最高的球员"
+      "bestRated": "评分最高的球员",
+      "leaders": "榜单",
+      "leadersCoverage": "全赛季榜单(仅统计了部分比赛)",
+      "finances": "财务",
+      "transferLines": "转会名单",
+      "milestones": "里程碑"
     },
     "reopen": {
       "title": "赛季回顾",
       "select": "赛季",
       "choose": "选择赛季",
-      "empty": "尚无赛季回顾。回顾会在赛季结束时生成。"
+      "empty": "尚无赛季回顾。回顾会在赛季结束时生成。",
+      "club": "俱乐部",
+      "allClubs": "我的所有俱乐部",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}}(赛季中途接任)"
     },
-    "squadTitle": "阵容"
+    "squadTitle": "阵容",
+    "competitionRunnerUp": "{{competition}}:决赛负于 {{champion}}",
+    "competitionReached": "{{competition}}:最后参加的轮次为{{round}};冠军为 {{champion}}",
+    "leadersScope": "榜单只统计本俱乐部的正式比赛:自 {{date}} 起共 {{matches}} 场。",
+    "leadersLegacy": "记录于按俱乐部分别统计之前:这些是球员的赛季总数,可能包含为其他俱乐部取得的进球和出场。",
+    "boughtAfterLoan": "租借后买断",
+    "sinceRetired": "此后已退役",
+    "loanFeesReceived": "租借费净额:收入 {{amount}}",
+    "loanFeesPaid": "租借费净额:支出 {{amount}}",
+    "feesMissing": "未记录转会费的永久转会:{{count}} 笔。它们不计入任何一项合计。",
+    "compacted": "较早的回顾:{{parts}}的明细已压缩,以保持生涯存档精简。数量和合计均已保留。",
+    "finances": {
+      "title": "俱乐部财务",
+      "income": "收入:{{amount}}",
+      "expenses": "支出:{{amount}}",
+      "wages": "已付工资:球员 {{players}},员工 {{staff}}",
+      "fees": "转会费:支付 {{paid}},收到 {{received}}",
+      "netUp": "本赛季现金变动(含转会):+{{amount}}",
+      "netDown": "本赛季现金变动(含转会):−{{amount}}",
+      "closing": "赛季末现金:{{amount}}",
+      "note": "来自俱乐部赛季期间的现金账簿。转会费和租借费属于现金变动,不是收入或支出;按实际支付计入,可能与上文约定的金额不同。"
+    }
   }
 }

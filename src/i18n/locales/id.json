@@ -6474,7 +6474,7 @@
     "loading": "Memuat tinjauan…",
     "failed": "Tinjauan tidak dapat dimuat.",
     "notRecorded": "Musim ini dimainkan sebelum tinjauan dicatat, jadi tidak ada. Tidak ada yang direkonstruksi.",
-    "partialTenure": "Anda mulai menangani klub pada {{date}}. Klasemen dan para pemimpin adalah milik seluruh musim klub; catatan Anda sendiri dimulai hari itu.",
+    "partialTenure": "Anda mengambil alih klub pada {{date}}. Klasemen dan keuangan mencakup seluruh musim klub; catatan pribadi Anda dimulai pada hari itu.",
     "league": "Peringkat {{position}} dari {{teams}} di {{league}}: {{points}} poin ({{won}} menang, {{drawn}} seri, {{lost}} kalah), gol {{gf}}–{{ga}}",
     "champions": "Juara: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "transfer",
       "academyBreakthrough": "terobosan akademi",
       "mostImproved": "pemain paling berkembang",
-      "bestRated": "pemain berating terbaik"
+      "bestRated": "pemain berating terbaik",
+      "leaders": "pemimpin",
+      "leadersCoverage": "pemimpin sepanjang musim (hanya sebagian pertandingan dihitung)",
+      "finances": "keuangan",
+      "transferLines": "daftar transfer",
+      "milestones": "tonggak"
     },
     "reopen": {
       "title": "Tinjauan musim",
       "select": "Musim",
       "choose": "Pilih musim",
-      "empty": "Belum ada musim yang ditinjau. Tinjauan dibuat saat musim berakhir."
+      "empty": "Belum ada musim yang ditinjau. Tinjauan dibuat saat musim berakhir.",
+      "club": "Klub",
+      "allClubs": "Semua klub saya",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (mengambil alih di tengah musim)"
     },
-    "squadTitle": "Skuad"
+    "squadTitle": "Skuad",
+    "competitionRunnerUp": "{{competition}}: kalah di final dari {{champion}}",
+    "competitionReached": "{{competition}}: babak terakhir yang dimainkan {{round}}; juara {{champion}}",
+    "leadersScope": "Pemimpin hanya menghitung pertandingan resmi klub ini: {{matches}} pertandingan sejak {{date}}.",
+    "leadersLegacy": "Dicatat sebelum penghitungan per klub: ini adalah total musim para pemain dan dapat mencakup gol serta penampilan untuk klub lain.",
+    "boughtAfterLoan": "dibeli setelah masa pinjaman",
+    "sinceRetired": "sejak itu pensiun",
+    "loanFeesReceived": "Biaya pinjaman bersih: {{amount}} diterima",
+    "loanFeesPaid": "Biaya pinjaman bersih: {{amount}} dibayar",
+    "feesMissing": "Transfer permanen tanpa biaya tercatat: {{count}}. Tidak termasuk dalam kedua total.",
+    "compacted": "Ulasan lama: rincian {{parts}} dipadatkan agar arsip karier tetap kecil. Jumlah dan totalnya tetap ada.",
+    "finances": {
+      "title": "Keuangan klub",
+      "income": "Pemasukan: {{amount}}",
+      "expenses": "Pengeluaran: {{amount}}",
+      "wages": "Gaji dibayar: pemain {{players}}, staf {{staff}}",
+      "fees": "Biaya transfer: {{paid}} dibayar, {{received}} diterima",
+      "netUp": "Pergerakan kas selama musim, termasuk transfer: +{{amount}}",
+      "netDown": "Pergerakan kas selama musim, termasuk transfer: −{{amount}}",
+      "closing": "Kas akhir musim: {{amount}}",
+      "note": "Dari buku kas klub untuk hari-hari dalam musim. Biaya transfer dan pinjaman adalah pergerakan kas, bukan pemasukan atau pengeluaran; dihitung sesuai yang dibayar, yang bisa berbeda dari jumlah yang disepakati di atas."
+    }
   }
 }

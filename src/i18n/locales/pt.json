@@ -6474,7 +6474,7 @@
     "loading": "A carregar o balanço…",
     "failed": "Não foi possível carregar o balanço.",
     "notRecorded": "Esta época foi jogada antes de se guardarem balanços, por isso não há nenhum. Nada é reconstruído.",
-    "partialTenure": "Assumiu o comando a {{date}}. A tabela e os líderes são de toda a época do clube; o seu próprio registo começa nesse dia.",
+    "partialTenure": "Assumiu o cargo a {{date}}. A classificação e as contas são as de toda a época do clube; o seu próprio registo começa nesse dia.",
     "league": "{{position}}.º de {{teams}} em {{league}}: {{points}} pontos ({{won}} vitórias, {{drawn}} empates, {{lost}} derrotas), golos {{gf}}–{{ga}}",
     "champions": "Campeão: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "transferências",
       "academyBreakthrough": "revelação da academia",
       "mostImproved": "maior evolução",
-      "bestRated": "jogador mais bem avaliado"
+      "bestRated": "jogador mais bem avaliado",
+      "leaders": "líderes",
+      "leadersCoverage": "líderes de toda a época (só alguns jogos foram contados)",
+      "finances": "finanças",
+      "transferLines": "listas de transferências",
+      "milestones": "marcos"
     },
     "reopen": {
       "title": "Balanços de época",
       "select": "Época",
       "choose": "Escolha uma época",
-      "empty": "Ainda nenhuma época foi revista. O balanço é escrito quando uma época termina."
+      "empty": "Ainda nenhuma época foi revista. O balanço é escrito quando uma época termina.",
+      "club": "Clube",
+      "allClubs": "Todos os meus clubes",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (chegada a meio da época)"
     },
-    "squadTitle": "Plantel"
+    "squadTitle": "Plantel",
+    "competitionRunnerUp": "{{competition}}: final perdida contra {{champion}}",
+    "competitionReached": "{{competition}}: última ronda disputada {{round}}; vencida por {{champion}}",
+    "leadersScope": "Os líderes contam apenas os jogos oficiais deste clube: {{matches}} jogos desde {{date}}.",
+    "leadersLegacy": "Registado antes da contagem clube a clube: são os totais da época dos jogadores e podem incluir golos e jogos por outros clubes.",
+    "boughtAfterLoan": "comprado após o empréstimo",
+    "sinceRetired": "entretanto retirado",
+    "loanFeesReceived": "Taxas de empréstimo líquidas: {{amount}} recebidas",
+    "loanFeesPaid": "Taxas de empréstimo líquidas: {{amount}} pagas",
+    "feesMissing": "Transferências definitivas sem valor registado: {{count}}. Não entram em nenhum dos totais.",
+    "compacted": "Balanço antigo: o detalhe de {{parts}} foi compactado para manter leve o arquivo da carreira. As contagens e os totais mantêm-se.",
+    "finances": {
+      "title": "Finanças do clube",
+      "income": "Receitas: {{amount}}",
+      "expenses": "Despesas: {{amount}}",
+      "wages": "Salários pagos: jogadores {{players}}, equipa técnica {{staff}}",
+      "fees": "Transferências: {{paid}} pagas, {{received}} recebidas",
+      "netUp": "Movimento de caixa na época, transferências incluídas: +{{amount}}",
+      "netDown": "Movimento de caixa na época, transferências incluídas: −{{amount}}",
+      "closing": "Caixa no fim da época: {{amount}}",
+      "note": "Do diário de caixa do clube para os dias da época. Transferências e empréstimos são movimentos de caixa, não receitas nem despesas; contam como pagos, o que pode diferir dos valores acordados acima."
+    }
   }
 }

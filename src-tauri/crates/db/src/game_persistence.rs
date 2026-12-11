@@ -1218,8 +1218,35 @@ mod tests {
                 }),
                 unavailable: vec!["transfers".into()],
                 sealed: true,
+                leader_scope: domain::season_review::LeaderScope::ClubCompetitive,
+                leader_matches: 38,
+                leader_from: Some("2031-12-03".into()),
+                started_on: "2031-08-01".into(),
+                ended_on: "2032-05-24".into(),
+                finances: Some(domain::season_review::SeasonFinances {
+                    income: 91_000_000,
+                    expenses: 83_500_000,
+                    net_cash_movement: -2_250_000,
+                    closing_cash: 12_340_000,
+                    opening_cash: Some(14_590_000),
+                    player_wages: 61_000_000,
+                    staff_wages: 4_100_000,
+                    lines: vec![domain::season_review::CashLine {
+                        kind: "transfer_fee_out".into(),
+                        amount: -9_750_000,
+                    }],
+                }),
+                compacted: vec!["milestones".into()],
                 ..Default::default()
             });
+        // A season in progress: its ledger is saved with the game, so a quit and reload mid-season
+        // does not lose the matches already counted.
+        {
+            let ledger = game.season_reviews.ledger_mut("club-9", 2032, "2032-08-14");
+            ledger.matches = 4;
+            ledger.counted = vec!["league:2032:fx1".into()];
+            ledger.line_mut("p1", "A. Player").goals = 3;
+        }
 
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
         let loaded = GamePersistenceReader::read_game(&db).unwrap();

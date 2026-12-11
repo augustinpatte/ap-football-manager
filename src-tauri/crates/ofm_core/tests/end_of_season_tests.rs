@@ -4378,6 +4378,20 @@ fn a_rollover_writes_one_review_of_the_season_that_just_ended() {
         objective_type: ObjectiveType::LeaguePosition,
         met: true,
     });
+    // The leaders are the club's own, counted match by match by the one result path: the counters
+    // on the player (30 appearances, 20 goals) are his season, not the club's, and are not read.
+    for (fixture, goals) in [("f1", 2), ("f2", 1)] {
+        let line = engine::PlayerMatchStats {
+            minutes_played: 90,
+            goals,
+            assists: 1,
+            rating: 7.5,
+            ..Default::default()
+        };
+        let mut report = engine::MatchReport::from_events(vec![], 1, 1, 90);
+        report.player_stats.insert("p1".into(), line);
+        ofm_core::career_memory::observe_match(&mut game, fixture, &report);
+    }
     advance_to_next_season(&mut game).expect("the season is complete");
     let review = game.season_reviews.find("team1", 1).expect("a review");
     assert!(review.sealed);
@@ -4388,9 +4402,11 @@ fn a_rollover_writes_one_review_of_the_season_that_just_ended() {
     assert_eq!((league.goals_for, league.goals_against), (3, 1));
     assert_eq!(league.champion_id, "team1");
     let scorer = review.top_scorer.as_ref().expect("a top scorer");
-    assert_eq!((scorer.player_id.as_str(), scorer.value as u32), ("p1", 20));
-    assert_eq!(review.assist_leader.as_ref().unwrap().value as u32, 10);
-    assert_eq!(review.best_rated.as_ref().unwrap().player_id, "p1");
+    assert_eq!((scorer.player_id.as_str(), scorer.value as u32), ("p1", 3));
+    assert_eq!(review.assist_leader.as_ref().unwrap().value as u32, 2);
+    assert_eq!(review.leader_matches, 2);
+    // Two rated matches are not a season of them.
+    assert!(review.best_rated.is_none());
     let win = review.largest_win.as_ref().expect("a biggest win");
     assert_eq!(
         (win.fixture_id.as_str(), win.goals_for, win.goals_against),
@@ -4461,7 +4477,12 @@ fn a_review_names_the_parts_it_could_not_establish() {
     let mut game = make_completed_season_game();
     advance_to_next_season(&mut game).unwrap();
     let review = game.season_reviews.find("team1", 1).unwrap();
-    for part in ["academyBreakthrough", "mostImproved", "transfers"] {
+    for part in [
+        "academyBreakthrough",
+        "mostImproved",
+        "transfers",
+        "leaders",
+    ] {
         assert!(
             review.unavailable.iter().any(|u| u == part),
             "{part}: {:?}",

@@ -3,33 +3,45 @@ import { getSeasonReview, type SeasonReview } from "../../services/seasonReviewS
 
 export type SeasonReviewStatus = "loading" | "ready" | "failed";
 
-/** One season's review, asked of the backend when the season changes. Never shows another season's. */
-export function useSeasonReview(season: number | null): {
+/** What a review is asked for by: the club (none is the manager's current one) and the season. */
+function reviewKey(season: number, clubId: string | null): string {
+  return `${clubId ?? ""}|${season}`;
+}
+
+/**
+ * One review, asked of the backend when the club or the season changes. An answer that arrives
+ * after the choice has changed is dropped, and a view never shows another club-season's review.
+ */
+export function useSeasonReview(
+  season: number | null,
+  clubId: string | null = null,
+): {
   review: SeasonReview | null;
   status: SeasonReviewStatus;
 } {
   const [fetched, setFetched] = useState<{
-    season: number;
+    key: string;
     review: SeasonReview | null;
     failed: boolean;
   } | null>(null);
 
   useEffect(() => {
     if (season === null) return;
+    const key = reviewKey(season, clubId);
     let cancelled = false;
-    getSeasonReview(season)
+    getSeasonReview(season, clubId)
       .then((review) => {
-        if (!cancelled) setFetched({ season, review, failed: false });
+        if (!cancelled) setFetched({ key, review, failed: false });
       })
       .catch(() => {
-        if (!cancelled) setFetched({ season, review: null, failed: true });
+        if (!cancelled) setFetched({ key, review: null, failed: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [season]);
+  }, [season, clubId]);
 
-  if (season === null || !fetched || fetched.season !== season) {
+  if (season === null || !fetched || fetched.key !== reviewKey(season, clubId)) {
     return { review: null, status: "loading" };
   }
   return { review: fetched.review, status: fetched.failed ? "failed" : "ready" };

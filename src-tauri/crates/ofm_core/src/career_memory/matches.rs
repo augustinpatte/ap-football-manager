@@ -97,6 +97,16 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
     let Some(played) = find_played(game, fixture_id) else {
         return;
     };
+    if played.competitive {
+        crate::season_review::record_club_match(
+            game,
+            &club,
+            fixture_id,
+            (&played.competition_id, played.season, &played.date),
+            (&played.home_team_id, &played.away_team_id),
+            report,
+        );
+    }
     let today = today_of(game);
     with_memory(game, |game, memory| {
         if ensure_baseline(game, memory, &today) {

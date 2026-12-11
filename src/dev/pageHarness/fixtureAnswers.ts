@@ -255,10 +255,14 @@ export function fixtureHandlers(
       };
     },
     get_season_review_seasons: () => [
-      { season: 2027, clubName: fixture.gameState.teams[0]?.name ?? "Club" },
-      { season: 2026, clubName: fixture.gameState.teams[0]?.name ?? "Club" },
+      harnessListing(2027, true),
+      harnessListing(2026, false),
+      harnessFormerClubListing(2025),
     ],
-    get_season_review: ({ season }) => (season === 2027 ? harnessSeasonReview(2027) : null),
+    get_season_review: ({ season, clubId }) =>
+      season === 2027 && (clubId === null || clubId === fixture.gameState.teams[0]?.id)
+        ? harnessSeasonReview(2027)
+        : null,
     get_training_outlook: () => fixture.trainingOutlook,
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,
@@ -417,6 +421,29 @@ function heldOutcome(kind: string, skipped: boolean): unknown {
   };
 }
 
+function harnessListing(season: number, partialTenure: boolean): unknown {
+  const club = fixture.gameState.teams[0];
+  return {
+    season,
+    clubId: club?.id ?? "",
+    clubName: club?.name ?? "Club",
+    managerName: "Alexandros Konstantinidis-Papadopoulos",
+    partialTenure,
+    sealed: true,
+  };
+}
+
+function harnessFormerClubListing(season: number): unknown {
+  return {
+    season,
+    clubId: "former-club",
+    clubName: "Borussia Mönchengladbach Fußball-Club 1900",
+    managerName: "Alexandros Konstantinidis-Papadopoulos",
+    partialTenure: false,
+    sealed: true,
+  };
+}
+
 function harnessSeasonReview(season: number): unknown {
   const club = fixture.gameState.teams[0];
   const other = fixture.gameState.teams[1]?.id ?? "";
@@ -428,6 +455,8 @@ function harnessSeasonReview(season: number): unknown {
     managerName: "Alexandros Konstantinidis-Papadopoulos",
     managerFrom: "2027-01-10",
     partialTenure: true,
+    startedOn: "2026-08-01",
+    endedOn: "2027-05-24",
     league: {
       competitionId: "",
       name: "Premier Division",
@@ -443,6 +472,23 @@ function harnessSeasonReview(season: number): unknown {
       championName: "Northern Athletic Football Club",
     },
     divisionMove: "stayed",
+    leaderScope: "clubCompetitive",
+    leaderMatches: 24,
+    leaderFrom: "2027-01-16",
+    finances: {
+      income: 91_000_000,
+      expenses: 83_500_000,
+      netCashMovement: -2_250_000,
+      closingCash: 12_340_000,
+      openingCash: 14_590_000,
+      playerWages: 61_000_000,
+      staffWages: 4_100_000,
+      lines: [
+        { kind: "transfer_fee_out", amount: -9_750_000 },
+        { kind: "transfer_fee_in", amount: 9_000_000 },
+      ],
+    },
+    compacted: [],
     nextDivisionId: "",
     nextDivisionName: "Premier Division",
     competitions: [
@@ -452,6 +498,9 @@ function harnessSeasonReview(season: number): unknown {
         championId: "",
         championName: "Northern Athletic Football Club",
         won: false,
+        furthestRoundId: "final",
+        furthestRoundName: "Final",
+        runnerUp: true,
       },
     ],
     objectives: [
@@ -505,6 +554,8 @@ function harnessSeasonReview(season: number): unknown {
           otherClubId: other,
           fee: 4_500_000,
           loan: false,
+          conversion: false,
+          retired: false,
         },
         {
           playerId: "b",
@@ -513,6 +564,8 @@ function harnessSeasonReview(season: number): unknown {
           otherClubId: other,
           fee: null,
           loan: true,
+          conversion: false,
+          retired: false,
         },
       ],
       departures: [
@@ -523,9 +576,13 @@ function harnessSeasonReview(season: number): unknown {
           otherClubId: other,
           fee: 9_000_000,
           loan: false,
+          conversion: false,
+          retired: true,
         },
       ],
       netFeesReceived: 4_500_000,
+      netLoanFeesReceived: 0,
+      permanentMovesWithoutFee: 0,
     },
     squad: { arrived: 2, left: 1, promotedFromAcademy: 0 },
     previous: { season: 2026, position: 4, points: 47, goalsFor: 44, goalsAgainst: 38 },

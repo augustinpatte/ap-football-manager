@@ -6474,7 +6474,7 @@
     "loading": "Načítám přehled…",
     "failed": "Přehled se nepodařilo načíst.",
     "notRecorded": "Tato sezóna se hrála dřív, než se přehledy vedly, proto žádný není. Nic se zpětně nedoplňuje.",
-    "partialTenure": "Klub jste převzali {{date}}. Tabulka a nejlepší hráči se týkají celé sezóny klubu; váš vlastní záznam začíná tímto dnem.",
+    "partialTenure": "Klub jste převzali {{date}}. Tabulka a finance se týkají celé sezony klubu; váš vlastní přehled začíná tímto dnem.",
     "league": "{{position}}. z {{teams}} v soutěži {{league}}: {{points}} bodů ({{won}} výher, {{drawn}} remíz, {{lost}} proher), skóre {{gf}}–{{ga}}",
     "champions": "Mistr: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "přestupy",
       "academyBreakthrough": "průlom z akademie",
       "mostImproved": "nejvíc zlepšený hráč",
-      "bestRated": "nejlépe hodnocený hráč"
+      "bestRated": "nejlépe hodnocený hráč",
+      "leaders": "žebříčky",
+      "leadersCoverage": "žebříčky celé sezony (započítána byla jen část zápasů)",
+      "finances": "finance",
+      "transferLines": "seznamy přestupů",
+      "milestones": "milníky"
     },
     "reopen": {
       "title": "Přehledy sezón",
       "select": "Sezóna",
       "choose": "Vyberte sezónu",
-      "empty": "Zatím nebyla přezkoumána žádná sezóna. Přehled vzniká na konci sezóny."
+      "empty": "Zatím nebyla přezkoumána žádná sezóna. Přehled vzniká na konci sezóny.",
+      "club": "Klub",
+      "allClubs": "Všechny mé kluby",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (převzetí během sezony)"
     },
-    "squadTitle": "Kádr"
+    "squadTitle": "Kádr",
+    "competitionRunnerUp": "{{competition}}: prohrané finále s týmem {{champion}}",
+    "competitionReached": "{{competition}}: poslední odehrané kolo {{round}}; vítěz {{champion}}",
+    "leadersScope": "Žebříčky počítají jen soutěžní zápasy tohoto klubu: {{matches}} zápasů od {{date}}.",
+    "leadersLegacy": "Zaznamenáno před počítáním po klubech: jde o sezonní součty hráčů, které mohou zahrnovat góly a zápasy za jiné kluby.",
+    "boughtAfterLoan": "vykoupen po hostování",
+    "sinceRetired": "od té doby ukončil kariéru",
+    "loanFeesReceived": "Čisté poplatky za hostování: přijato {{amount}}",
+    "loanFeesPaid": "Čisté poplatky za hostování: zaplaceno {{amount}}",
+    "feesMissing": "Trvalé přestupy bez zaznamenané částky: {{count}}. Nejsou v žádném ze součtů.",
+    "compacted": "Starší přehled: podrobnosti o položce {{parts}} byly zhuštěny, aby archiv kariéry zůstal malý. Počty a součty zůstávají.",
+    "finances": {
+      "title": "Finance klubu",
+      "income": "Příjmy: {{amount}}",
+      "expenses": "Výdaje: {{amount}}",
+      "wages": "Vyplacené platy: hráči {{players}}, personál {{staff}}",
+      "fees": "Přestupní částky: zaplaceno {{paid}}, přijato {{received}}",
+      "netUp": "Pohyb hotovosti za sezonu včetně přestupů: +{{amount}}",
+      "netDown": "Pohyb hotovosti za sezonu včetně přestupů: −{{amount}}",
+      "closing": "Hotovost na konci sezony: {{amount}}",
+      "note": "Z pokladního deníku klubu za dny sezony. Přestupy a hostování jsou pohyb hotovosti, ne příjmy ani výdaje; počítají se tak, jak byly zaplaceny, což se může lišit od výše dohodnutých částek."
+    }
   }
 }

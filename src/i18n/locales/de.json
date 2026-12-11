@@ -6474,7 +6474,7 @@
     "loading": "Rückblick wird geladen …",
     "failed": "Der Rückblick konnte nicht geladen werden.",
     "notRecorded": "Diese Saison wurde gespielt, bevor Rückblicke geführt wurden; es gibt keinen. Nichts wird nachträglich rekonstruiert.",
-    "partialTenure": "Du hast am {{date}} übernommen. Tabelle und Bestenlisten gelten für die ganze Saison des Vereins; Deine eigene Bilanz beginnt an diesem Tag.",
+    "partialTenure": "Du hast den Verein am {{date}} übernommen. Tabelle und Finanzen gelten für die ganze Saison des Vereins; deine eigene Bilanz beginnt an diesem Tag.",
     "league": "{{position}}. von {{teams}} in {{league}}: {{points}} Punkte ({{won}} Siege, {{drawn}} Remis, {{lost}} Niederlagen), Tore {{gf}}–{{ga}}",
     "champions": "Meister: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "Transfers",
       "academyBreakthrough": "Durchbruch aus der Akademie",
       "mostImproved": "größter Fortschritt",
-      "bestRated": "bestbewerteter Spieler"
+      "bestRated": "bestbewerteter Spieler",
+      "leaders": "Bestenlisten",
+      "leadersCoverage": "Bestenlisten der ganzen Saison (nur ein Teil der Spiele wurde gezählt)",
+      "finances": "Finanzen",
+      "transferLines": "Transferlisten",
+      "milestones": "Meilensteine"
     },
     "reopen": {
       "title": "Saisonrückblicke",
       "select": "Saison",
       "choose": "Saison wählen",
-      "empty": "Noch keine Saison wurde ausgewertet. Ein Rückblick entsteht am Ende einer Saison."
+      "empty": "Noch keine Saison wurde ausgewertet. Ein Rückblick entsteht am Ende einer Saison.",
+      "club": "Verein",
+      "allClubs": "Alle meine Vereine",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (Übernahme während der Saison)"
     },
-    "squadTitle": "Kader"
+    "squadTitle": "Kader",
+    "competitionRunnerUp": "{{competition}}: Finale gegen {{champion}} verloren",
+    "competitionReached": "{{competition}}: zuletzt gespielte Runde {{round}}; Sieger {{champion}}",
+    "leadersScope": "Die Bestenlisten zählen nur die Pflichtspiele dieses Vereins: {{matches}} Spiele ab dem {{date}}.",
+    "leadersLegacy": "Vor der vereinsweisen Zählung erfasst: Das sind die Saisonwerte der Spieler und können Tore und Einsätze für andere Vereine enthalten.",
+    "boughtAfterLoan": "nach der Leihe gekauft",
+    "sinceRetired": "inzwischen zurückgetreten",
+    "loanFeesReceived": "Leihgebühren netto: {{amount}} eingenommen",
+    "loanFeesPaid": "Leihgebühren netto: {{amount}} gezahlt",
+    "feesMissing": "Feste Wechsel ohne erfasste Ablöse: {{count}}. Sie sind in keiner der beiden Summen enthalten.",
+    "compacted": "Ältere Rückschau: Die Einzelheiten zu {{parts}} wurden verdichtet, damit das Karrierearchiv klein bleibt. Anzahlen und Summen bleiben erhalten.",
+    "finances": {
+      "title": "Vereinsfinanzen",
+      "income": "Einnahmen: {{amount}}",
+      "expenses": "Ausgaben: {{amount}}",
+      "wages": "Gezahlte Gehälter: Spieler {{players}}, Mitarbeiter {{staff}}",
+      "fees": "Ablösesummen: {{paid}} gezahlt, {{received}} erhalten",
+      "netUp": "Kassenbewegung über die Saison, Transfers eingeschlossen: +{{amount}}",
+      "netDown": "Kassenbewegung über die Saison, Transfers eingeschlossen: −{{amount}}",
+      "closing": "Kassenstand am Saisonende: {{amount}}",
+      "note": "Aus dem Kassenjournal des Vereins für die Tage der Saison. Ablösen und Leihgebühren sind Kassenbewegungen, keine Einnahmen oder Ausgaben; sie zählen, wie sie gezahlt wurden, was von den oben vereinbarten Beträgen abweichen kann."
+    }
   }
 }

@@ -6474,7 +6474,7 @@
     "loading": "Caricamento del resoconto…",
     "failed": "Non è stato possibile caricare il resoconto.",
     "notRecorded": "Questa stagione è stata giocata prima che si tenessero i resoconti, quindi non ce n'è uno. Nulla viene ricostruito.",
-    "partialTenure": "Hai preso il comando il {{date}}. La classifica e i leader riguardano tutta la stagione del club; il tuo bilancio personale inizia quel giorno.",
+    "partialTenure": "Hai preso il comando il {{date}}. La classifica e i conti sono quelli di tutta la stagione del club; il tuo bilancio personale inizia quel giorno.",
     "league": "{{position}}º su {{teams}} in {{league}}: {{points}} punti ({{won}} vinte, {{drawn}} pareggiate, {{lost}} perse), gol {{gf}}–{{ga}}",
     "champions": "Campione: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "trasferimenti",
       "academyBreakthrough": "rivelazione dell'accademia",
       "mostImproved": "maggior progresso",
-      "bestRated": "giocatore col voto migliore"
+      "bestRated": "giocatore col voto migliore",
+      "leaders": "migliori",
+      "leadersCoverage": "migliori dell'intera stagione (solo alcune partite sono state contate)",
+      "finances": "finanze",
+      "transferLines": "elenchi dei trasferimenti",
+      "milestones": "momenti chiave"
     },
     "reopen": {
       "title": "Resoconti di stagione",
       "select": "Stagione",
       "choose": "Scegli una stagione",
-      "empty": "Nessuna stagione è stata ancora riesaminata. Il resoconto si scrive a fine stagione."
+      "empty": "Nessuna stagione è stata ancora riesaminata. Il resoconto si scrive a fine stagione.",
+      "club": "Club",
+      "allClubs": "Tutti i miei club",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (subentro a stagione in corso)"
     },
-    "squadTitle": "Rosa"
+    "squadTitle": "Rosa",
+    "competitionRunnerUp": "{{competition}}: finale persa contro {{champion}}",
+    "competitionReached": "{{competition}}: ultimo turno giocato {{round}}; vinta da {{champion}}",
+    "leadersScope": "I migliori contano solo le partite ufficiali di questo club: {{matches}} partite dal {{date}}.",
+    "leadersLegacy": "Registrato prima del conteggio club per club: sono i totali stagionali dei giocatori e possono includere gol e presenze con altri club.",
+    "boughtAfterLoan": "acquistato dopo il prestito",
+    "sinceRetired": "poi ritirato",
+    "loanFeesReceived": "Costi di prestito netti: {{amount}} incassati",
+    "loanFeesPaid": "Costi di prestito netti: {{amount}} pagati",
+    "feesMissing": "Trasferimenti a titolo definitivo senza cifra registrata: {{count}}. Non rientrano in nessuno dei due totali.",
+    "compacted": "Resoconto datato: il dettaglio di {{parts}} è stato compattato per tenere leggero l'archivio della carriera. Conteggi e totali restano.",
+    "finances": {
+      "title": "Finanze del club",
+      "income": "Entrate: {{amount}}",
+      "expenses": "Uscite: {{amount}}",
+      "wages": "Stipendi pagati: giocatori {{players}}, staff {{staff}}",
+      "fees": "Trasferimenti: {{paid}} pagati, {{received}} incassati",
+      "netUp": "Movimento di cassa nella stagione, trasferimenti inclusi: +{{amount}}",
+      "netDown": "Movimento di cassa nella stagione, trasferimenti inclusi: −{{amount}}",
+      "closing": "Cassa a fine stagione: {{amount}}",
+      "note": "Dal libro cassa del club per i giorni della stagione. Trasferimenti e prestiti sono movimenti di cassa, non entrate o uscite; sono contati come pagati, il che può differire dalle cifre concordate sopra."
+    }
   }
 }

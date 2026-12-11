@@ -6474,7 +6474,7 @@
     "loading": "Chargement du bilan…",
     "failed": "Le bilan n'a pas pu être chargé.",
     "notRecorded": "Cette saison a été jouée avant que les bilans soient tenus ; il n'y en a donc pas. Rien n'est reconstitué.",
-    "partialTenure": "Vous avez pris les rênes le {{date}}. Le classement et les meilleurs sont ceux de toute la saison du club ; votre propre bilan commence ce jour-là.",
+    "partialTenure": "Vous avez pris la tête du club le {{date}}. Le classement et les finances sont ceux de toute la saison du club ; votre propre bilan commence ce jour-là.",
     "league": "{{position}}e sur {{teams}} en {{league}} : {{points}} points ({{won}} victoires, {{drawn}} nuls, {{lost}} défaites), buts {{gf}}–{{ga}}",
     "champions": "Champion : {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "transferts",
       "academyBreakthrough": "révélation de l'académie",
       "mostImproved": "plus forte progression",
-      "bestRated": "joueur le mieux noté"
+      "bestRated": "joueur le mieux noté",
+      "leaders": "meilleurs joueurs",
+      "leadersCoverage": "meilleurs joueurs de toute la saison (seuls certains matchs ont été comptés)",
+      "finances": "finances",
+      "transferLines": "listes de transferts",
+      "milestones": "moments marquants"
     },
     "reopen": {
       "title": "Bilans de saison",
       "select": "Saison",
       "choose": "Choisissez une saison",
-      "empty": "Aucune saison n'a encore été passée en revue. Un bilan s'écrit à la fin d'une saison."
+      "empty": "Aucune saison n'a encore été passée en revue. Un bilan s'écrit à la fin d'une saison.",
+      "club": "Club",
+      "allClubs": "Tous mes clubs",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (arrivée en cours de saison)"
     },
-    "squadTitle": "Effectif"
+    "squadTitle": "Effectif",
+    "competitionRunnerUp": "{{competition}} : finale perdue contre {{champion}}",
+    "competitionReached": "{{competition}} : dernier tour joué : {{round}} ; remportée par {{champion}}",
+    "leadersScope": "Les meilleurs joueurs ne comptent que les matchs officiels de ce club : {{matches}} matchs à partir du {{date}}.",
+    "leadersLegacy": "Enregistré avant le décompte club par club : ce sont les totaux de saison des joueurs, qui peuvent inclure des buts et des matchs joués pour d'autres clubs.",
+    "boughtAfterLoan": "acheté après le prêt",
+    "sinceRetired": "depuis retiré",
+    "loanFeesReceived": "Frais de prêt nets : {{amount}} perçus",
+    "loanFeesPaid": "Frais de prêt nets : {{amount}} payés",
+    "feesMissing": "Transferts définitifs sans indemnité enregistrée : {{count}}. Ils ne figurent dans aucun des deux totaux.",
+    "compacted": "Bilan ancien : le détail de {{parts}} a été compacté pour garder l'archive de carrière légère. Les nombres et totaux sont conservés.",
+    "finances": {
+      "title": "Finances du club",
+      "income": "Recettes : {{amount}}",
+      "expenses": "Dépenses : {{amount}}",
+      "wages": "Salaires versés : joueurs {{players}}, staff {{staff}}",
+      "fees": "Indemnités de transfert : {{paid}} payées, {{received}} perçues",
+      "netUp": "Mouvement de trésorerie sur la saison, transferts compris : +{{amount}}",
+      "netDown": "Mouvement de trésorerie sur la saison, transferts compris : −{{amount}}",
+      "closing": "Trésorerie en fin de saison : {{amount}}",
+      "note": "D'après le journal de caisse du club pour les jours de la saison. Les indemnités de transfert et de prêt sont des mouvements de trésorerie, pas des recettes ni des dépenses ; elles sont comptées telles que payées, ce qui peut différer des montants convenus plus haut."
+    }
   }
 }

@@ -6474,7 +6474,7 @@
     "loading": "Loading the review…",
     "failed": "The review could not be loaded.",
     "notRecorded": "This season was played before reviews were kept, so there is none. Nothing is reconstructed.",
-    "partialTenure": "You took charge on {{date}}. The table and the leaders are the club's whole season; your own record begins that day.",
+    "partialTenure": "You took charge on {{date}}. The table and the money are the club's whole season; your own record begins that day.",
     "league": "{{position}} of {{teams}} in {{league}}: {{points}} points ({{won}} won, {{drawn}} drawn, {{lost}} lost), goals {{gf}}–{{ga}}",
     "champions": "Champions: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "transfers",
       "academyBreakthrough": "academy breakthrough",
       "mostImproved": "most improved player",
-      "bestRated": "best rated player"
+      "bestRated": "best rated player",
+      "leaders": "leaders",
+      "leadersCoverage": "leaders for the whole season (only some matches were counted)",
+      "finances": "finances",
+      "transferLines": "transfer lists",
+      "milestones": "milestones"
     },
     "reopen": {
       "title": "Season reviews",
       "select": "Season",
       "choose": "Choose a season",
-      "empty": "No season has been reviewed yet. A review is written when a season ends."
+      "empty": "No season has been reviewed yet. A review is written when a season ends.",
+      "club": "Club",
+      "allClubs": "All my clubs",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (took over mid-season)"
     },
-    "squadTitle": "Squad"
+    "squadTitle": "Squad",
+    "competitionRunnerUp": "{{competition}}: lost the final to {{champion}}",
+    "competitionReached": "{{competition}}: last round played {{round}}; won by {{champion}}",
+    "leadersScope": "Leaders count this club's competitive matches only: {{matches}} matches from {{date}}.",
+    "leadersLegacy": "Recorded before club-by-club counting: these are the players' season totals and may include goals and appearances for other clubs.",
+    "boughtAfterLoan": "bought after the loan",
+    "sinceRetired": "since retired",
+    "loanFeesReceived": "Net loan fees: {{amount}} received",
+    "loanFeesPaid": "Net loan fees: {{amount}} paid",
+    "feesMissing": "Permanent moves with no fee recorded: {{count}}. They are in neither total.",
+    "compacted": "Older review: the detail of {{parts}} was compacted to keep the career archive small. The counts and totals are kept.",
+    "finances": {
+      "title": "Club finances",
+      "income": "Income: {{amount}}",
+      "expenses": "Expenses: {{amount}}",
+      "wages": "Wages paid: players {{players}}, staff {{staff}}",
+      "fees": "Transfer fees: {{paid}} paid, {{received}} received",
+      "netUp": "Cash movement over the season, transfers included: +{{amount}}",
+      "netDown": "Cash movement over the season, transfers included: −{{amount}}",
+      "closing": "Cash at the end of the season: {{amount}}",
+      "note": "From the club's cash journal for the days of the season. Transfer and loan fees are cash movement, not income or expenses; they are counted as paid, which may differ from the fees agreed above."
+    }
   }
 }

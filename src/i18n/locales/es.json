@@ -6474,7 +6474,7 @@
     "loading": "Cargando el balance…",
     "failed": "No se pudo cargar el balance.",
     "notRecorded": "Esta temporada se jugó antes de que se guardaran balances, así que no hay ninguno. No se reconstruye nada.",
-    "partialTenure": "Asumiste el cargo el {{date}}. La tabla y los líderes son de toda la temporada del club; tu propio registro empieza ese día.",
+    "partialTenure": "Asumiste el cargo el {{date}}. La clasificación y las cuentas son las de toda la temporada del club; tu propio balance empieza ese día.",
     "league": "{{position}}.º de {{teams}} en {{league}}: {{points}} puntos ({{won}} ganados, {{drawn}} empatados, {{lost}} perdidos), goles {{gf}}–{{ga}}",
     "champions": "Campeón: {{club}}",
     "move": {
@@ -6522,14 +6522,44 @@
       "transfers": "traspasos",
       "academyBreakthrough": "revelación de la cantera",
       "mostImproved": "mayor mejora",
-      "bestRated": "mejor valorado"
+      "bestRated": "mejor valorado",
+      "leaders": "líderes",
+      "leadersCoverage": "líderes de toda la temporada (solo se contaron algunos partidos)",
+      "finances": "finanzas",
+      "transferLines": "listas de traspasos",
+      "milestones": "hitos"
     },
     "reopen": {
       "title": "Balances de temporada",
       "select": "Temporada",
       "choose": "Elige una temporada",
-      "empty": "Aún no se ha revisado ninguna temporada. El balance se escribe al terminar cada temporada."
+      "empty": "Aún no se ha revisado ninguna temporada. El balance se escribe al terminar cada temporada.",
+      "club": "Club",
+      "allClubs": "Todos mis clubes",
+      "option": "{{season}} — {{club}}",
+      "optionPartial": "{{season}} — {{club}} (llegada a mitad de temporada)"
     },
-    "squadTitle": "Plantilla"
+    "squadTitle": "Plantilla",
+    "competitionRunnerUp": "{{competition}}: final perdida ante {{champion}}",
+    "competitionReached": "{{competition}}: última ronda jugada {{round}}; ganó {{champion}}",
+    "leadersScope": "Los líderes cuentan solo los partidos oficiales de este club: {{matches}} partidos desde el {{date}}.",
+    "leadersLegacy": "Registrado antes de contar club por club: son los totales de temporada de los jugadores y pueden incluir goles y partidos con otros clubes.",
+    "boughtAfterLoan": "comprado tras la cesión",
+    "sinceRetired": "retirado desde entonces",
+    "loanFeesReceived": "Tasas de cesión netas: {{amount}} recibidas",
+    "loanFeesPaid": "Tasas de cesión netas: {{amount}} pagadas",
+    "feesMissing": "Traspasos definitivos sin traspaso registrado: {{count}}. No figuran en ninguno de los dos totales.",
+    "compacted": "Balance antiguo: el detalle de {{parts}} se ha compactado para mantener ligero el archivo de la carrera. Se conservan los recuentos y totales.",
+    "finances": {
+      "title": "Finanzas del club",
+      "income": "Ingresos: {{amount}}",
+      "expenses": "Gastos: {{amount}}",
+      "wages": "Salarios pagados: jugadores {{players}}, personal {{staff}}",
+      "fees": "Traspasos: {{paid}} pagados, {{received}} recibidos",
+      "netUp": "Movimiento de caja en la temporada, traspasos incluidos: +{{amount}}",
+      "netDown": "Movimiento de caja en la temporada, traspasos incluidos: −{{amount}}",
+      "closing": "Caja al final de la temporada: {{amount}}",
+      "note": "Del libro de caja del club para los días de la temporada. Los traspasos y las cesiones son movimientos de caja, no ingresos ni gastos; se cuentan como se pagaron, lo que puede diferir de lo acordado más arriba."
+    }
   }
 }
