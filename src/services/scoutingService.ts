@@ -71,6 +71,8 @@ export interface ScoutReportView {
   weaknesses: string[];
   /** Scouts who read him this season differ by more than their own errors explain. */
   readings_disagree?: boolean;
+  /** The same for his ceiling: it can be contested when his ability is not. */
+  potential_readings_disagree?: boolean;
   /** A report from before estimates could miss: its range always held the true rating. */
   legacy?: boolean;
 }

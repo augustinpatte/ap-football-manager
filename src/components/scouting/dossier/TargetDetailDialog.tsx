@@ -103,6 +103,11 @@ export default function TargetDetailDialog({
                 {t("scouting.dossier.readingsDisagree")}
               </p>
             )}
+            {report.potential_readings_disagree && (
+              <p role="note" className="text-caption text-fg">
+                {t("scouting.dossier.potentialReadingsDisagree")}
+              </p>
+            )}
             {report.legacy && (
               <p role="note" className="text-caption text-fg-muted">
                 {t("scouting.dossier.legacyReport")}

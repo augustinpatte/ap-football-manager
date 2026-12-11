@@ -2513,7 +2513,8 @@
       "addShortlistFor": "Přidat hráče {{player}} na seznam",
       "removeShortlistFor": "Odebrat hráče {{player}} ze seznamu",
       "readingsDisagree": "Vaši skauti ho hodnotí odlišně víc, než vysvětlují jejich chyby, proto je rozsah širší.",
-      "legacyReport": "Starší zpráva: její rozsah vznikl dřívějším pravidlem, které vždy obsahovalo skutečnou hodnotu, takže může být užší než nový odhad. Pošlete skauta znovu pro aktuální."
+      "legacyReport": "Starší zpráva: její rozsah vznikl dřívějším pravidlem, které vždy obsahovalo skutečnou hodnotu, takže může být užší než nový odhad. Pošlete skauta znovu pro aktuální.",
+      "potentialReadingsDisagree": "Vaši skauti hodnotí jeho potenciál různě, více, než vysvětlují jejich vlastní chyby, proto je rozsah potenciálu širší."
     },
     "risk": {
       "contractExpiring": "Smlouva končí do roka",

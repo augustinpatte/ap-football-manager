@@ -20,7 +20,7 @@
 use crate::game::Game;
 use crate::rating_view::RatingView;
 use crate::scouting_dossier::{Confidence, Range};
-use crate::scouting_observation::{Combined, Z_PLAUSIBLE, age_factor, interval, normal};
+use crate::scouting_observation::{Combined, MIN_WIDTH, Z_PLAUSIBLE, age_factor, interval, normal};
 use crate::staff_system::profile::{StaffProfile, team_staff};
 use domain::player::Player;
 use domain::staff::StaffPost;
@@ -39,7 +39,7 @@ const AVERAGE_SIGMA: f64 = 5.0;
 const WEAK_SIGMA: f64 = 8.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Tier {
+pub(crate) enum Tier {
     Weak,
     Average,
     Strong,
@@ -102,6 +102,47 @@ pub struct YouthCoaching {
     pub progression_bonus_pct: u8,
 }
 
+/// What an assessment is a function of, besides the player's two ratings.
+pub(crate) struct Reading<'a> {
+    pub team_id: &'a str,
+    pub player_id: &'a str,
+    pub epoch: &'a str,
+    pub tier: Tier,
+    pub age: i32,
+}
+
+/// The academy's reading of a ceiling, as a pure function: the one the game runs and the
+/// calibration measures. Drawn once per player, club, tier and season: nothing in it moves with his
+/// rating or with the department's exact rating, so there is no second reading to solve against.
+pub(crate) fn assess_ceiling(reading: &Reading<'_>, ovr: u8, potential: u8) -> Range {
+    let sigma = reading.tier.sigma() * age_factor(reading.age);
+    let latent = f64::from(potential.max(ovr));
+    let error = normal(&format!(
+        "academy-reading/{}/{}/{}/{}",
+        reading.team_id,
+        reading.player_id,
+        reading.tier.name(),
+        reading.epoch
+    )) * sigma;
+    let centre = (latent + error).clamp(1.0, 99.0);
+    let range = interval(&Combined {
+        centre,
+        sigma,
+        disagree: false,
+    });
+    // A ceiling cannot be under what he already is. Lifting the low end to his ability must not
+    // collapse the range onto a point, which would read as a number and, for a player at his
+    // ceiling, would be exactly the true one: the model's minimum width holds here as everywhere,
+    // except at the top of the scale, where there is no room above.
+    let low = range.low.max(ovr.min(99));
+    let high = range
+        .high
+        .max(low.saturating_add(MIN_WIDTH as u8))
+        .min(99)
+        .max(low);
+    Range { low, high }
+}
+
 /// The assessment of the club's academy players, found once for a list: the department's rating
 /// is read from the staff a single time.
 pub(crate) struct AcademyLens<'a> {
@@ -146,29 +187,17 @@ impl<'a> AcademyLens<'a> {
             self.game.clock.current_date.date_naive(),
             &player.date_of_birth,
         );
-        let sigma = self.tier.sigma() * age_factor(age);
-        let latent = f64::from(player.potential.max(player.ovr));
-        // Drawn once per player, club, tier and season: nothing in it moves with his rating or with
-        // the department's exact rating, so there is no second reading to solve against.
-        let error = normal(&format!(
-            "academy-reading/{}/{}/{}/{}",
-            self.team_id,
-            player.id,
-            self.tier.name(),
-            self.epoch
-        )) * sigma;
-        let centre = (latent + error).clamp(1.0, 99.0);
-        let range = interval(&Combined {
-            centre,
-            sigma,
-            disagree: false,
-        });
-        // A ceiling cannot be under what he already is.
-        let low = range.low.max(player.ovr.min(99));
-        Range {
-            low,
-            high: range.high.max(low),
-        }
+        assess_ceiling(
+            &Reading {
+                team_id: &self.team_id,
+                player_id: &player.id,
+                epoch: &self.epoch,
+                tier: self.tier,
+                age,
+            },
+            player.ovr,
+            player.potential,
+        )
     }
 
     /// The ceiling as the screens read it, in the shape the rating projection uses for an estimate.

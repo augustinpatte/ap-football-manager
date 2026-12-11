@@ -90,4 +90,12 @@ describe("TargetDetailDialog", () => {
     render_(target({ legacy: true }));
     expect(screen.getByText("scouting.dossier.legacyReport")).toBeInTheDocument();
   });
+
+  /** Given scouts who agree on his ability but disagree on his potential, then the dialog says so for
+   *  the potential only; it does not claim the ability is contested, and the potential is not shown as consensus. */
+  it("says when only the potential is contested", () => {
+    render_(target({ potential_readings_disagree: true, reports: 2 }));
+    expect(screen.getByText("scouting.dossier.potentialReadingsDisagree")).toBeInTheDocument();
+    expect(screen.queryByText("scouting.dossier.readingsDisagree")).not.toBeInTheDocument();
+  });
 });

@@ -207,3 +207,131 @@ fn the_range_never_starts_below_the_players_own_rating() {
         .unwrap();
     assert!(range.low >= 70 && range.high >= range.low);
 }
+
+// ---------------------------------------------------------------------------
+// Calibration of the academy's ceiling assessment (ANALYTICS26 §A3), apart from a scout's
+// ---------------------------------------------------------------------------
+//
+// Frozen criteria, written before the final namespace was read. The development namespace is
+// `a3-acad-dev`; the final one is generated once, recorded in the report, and discarded if this
+// evaluation fails (see `tests/scouting_displayed_ranges.rs` for the rule).
+//
+// | #  | Claim | Criterion |
+// |----|-------|-----------|
+// | C1a| Where his ability cannot cut the range (gap 25) the range is an 80 % statement | coverage of the latent ceiling in [0.75, 0.90] for every tier (weak, average, strong), age 16/19/22/26, ceiling 60/75/88 |
+// | C1b| Where it can (gap 0 and 10) the range is never less sure than nominal | coverage in [0.75, 1.0]: a ceiling cannot be under his ability, which the manager knows exactly, so cutting there only adds coverage |
+// | C2 | No systematic bias in the middle of the scale | for ceilings 60 and 75: mean signed error of the reading within 0.10 sigma |
+// | C3 | A better department is narrower | mean width strong < average < weak |
+// | C4 | The range never starts below his ability | in every sample low >= ovr and high >= low |
+// | C5 | The reading is a function of its key | the same inputs give the identical range |
+// | C6 | A range is never a point | width >= 2 in every sample unless his ability is 98 or more (no room above) |
+//
+// Trial log. Trial 1 (development namespace only): the first table asked 80 % coverage in every
+// cell and the run showed ranges collapsed onto his ability, width 0, coverage 1.0 for a player at
+// his ceiling. The behaviour was fixed (C6) and C1 split into C1a/C1b because the first table
+// ignored that the floor at his ability adds coverage by construction. The final namespace had not
+// been read.
+
+const ACADEMY_FINAL_NAMESPACE: &str = "a3-acad-final-cb9887bb2668";
+
+fn academy_check(prefix: &str, n: usize) -> Vec<String> {
+    let mut failures = Vec::new();
+    let mut widths = [
+        (Tier::Weak, 0.0, 0usize),
+        (Tier::Average, 0.0, 0),
+        (Tier::Strong, 0.0, 0),
+    ];
+    for (slot, tier) in [Tier::Weak, Tier::Average, Tier::Strong]
+        .into_iter()
+        .enumerate()
+    {
+        for age in [16, 19, 22, 26] {
+            for potential in [60u8, 75, 88] {
+                for gap in [0u8, 10, 25] {
+                    let ovr = potential - gap;
+                    let (mut covered, mut error_sum, mut bad_floor, mut points) =
+                        (0usize, 0.0, 0usize, 0usize);
+                    for i in 0..n {
+                        let id = format!("{prefix}-{}-{age}-{potential}-{gap}-p{i}", tier.name());
+                        let reading = Reading {
+                            team_id: "club",
+                            player_id: &id,
+                            epoch: "2026-08-01",
+                            tier,
+                            age,
+                        };
+                        let range = assess_ceiling(&reading, ovr, potential);
+                        let again = assess_ceiling(&reading, ovr, potential);
+                        if range != again {
+                            failures.push(format!("C5 {id}: not a function of its key"));
+                        }
+                        covered += usize::from(range.low <= potential && potential <= range.high);
+                        bad_floor += usize::from(range.low < ovr || range.high < range.low);
+                        points += usize::from(range.high - range.low < 2 && range.low < 98);
+                        error_sum += (f64::from(range.low) + f64::from(range.high)) / 2.0
+                            - f64::from(potential);
+                        widths[slot].1 += f64::from(range.high - range.low);
+                        widths[slot].2 += 1;
+                    }
+                    let share = covered as f64 / n as f64;
+                    let upper = if gap == 25 { 0.90 } else { 1.0 };
+                    if !(0.75..=upper).contains(&share) {
+                        failures.push(format!(
+                            "C1 {} age {age} ceiling {potential} gap {gap}: coverage {share:.4}",
+                            tier.name()
+                        ));
+                    }
+                    if points > 0 {
+                        failures.push(format!(
+                            "C6 {} age {age} ceiling {potential} gap {gap}: {points} ranges narrower than 2",
+                            tier.name()
+                        ));
+                    }
+                    if bad_floor > 0 {
+                        failures.push(format!("C4 {} age {age} ceiling {potential} gap {gap}: {bad_floor} below his ability", tier.name()));
+                    }
+                    // The mid of the shown range is the reading's centre up to whole-point rounding;
+                    // the floor at his ability cannot bite with a gap of 25, so the bias is read there,
+                    // and not at 88, where the scale's end clips the reading.
+                    if gap == 25 && potential != 88 {
+                        let sigma = tier.sigma() * age_factor(age);
+                        let bias = error_sum / n as f64;
+                        if bias.abs() > 0.10 * sigma {
+                            failures.push(format!(
+                                "C2 {} age {age} ceiling {potential}: bias {bias:.3} (sigma {sigma:.2})",
+                                tier.name()
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mean = |slot: usize| widths[slot].1 / widths[slot].2 as f64;
+    if !(mean(2) < mean(1) && mean(1) < mean(0)) {
+        failures.push(format!(
+            "C3 widths weak {:.2}, average {:.2}, strong {:.2}",
+            mean(0),
+            mean(1),
+            mean(2)
+        ));
+    }
+    failures
+}
+
+/// Given the frozen academy criteria and the development namespace
+/// When the assessment is evaluated across the grid
+/// Then every criterion holds.
+#[test]
+fn the_academy_development_namespace_meets_every_criterion() {
+    let failures = academy_check("a3-acad-dev", 3_000);
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// The held-out academy evaluation, once, after the model is frozen.
+#[test]
+#[ignore = "held-out evaluation: run once per namespace, after the model is frozen"]
+fn the_academy_final_namespace_meets_every_criterion() {
+    let failures = academy_check(ACADEMY_FINAL_NAMESPACE, 15_000);
+    assert!(failures.is_empty(), "{failures:#?}");
+}

@@ -2513,7 +2513,8 @@
       "addShortlistFor": "将 {{player}} 加入名单",
       "removeShortlistFor": "将 {{player}} 移出名单",
       "readingsDisagree": "你的球探对他的判断差异超出了各自误差能解释的范围，因此范围更宽。",
-      "legacyReport": "旧报告：其范围按照以前总会包含真实数值的规则划定，因此可能比新的估计更窄。再派球探以获得最新的估计。"
+      "legacyReport": "旧报告：其范围按照以前总会包含真实数值的规则划定，因此可能比新的估计更窄。再派球探以获得最新的估计。",
+      "potentialReadingsDisagree": "你的球探对他潜力的判断分歧,超出了各自误差所能解释的范围,因此潜力范围更宽。"
     },
     "risk": {
       "contractExpiring": "合同一年内到期",

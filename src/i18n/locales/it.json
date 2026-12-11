@@ -2539,7 +2539,8 @@
       "addShortlistFor": "Aggiungi {{player}} alla lista",
       "removeShortlistFor": "Rimuovi {{player}} dalla lista",
       "readingsDisagree": "I tuoi osservatori lo valutano in modo diverso più di quanto spieghino i loro errori, perciò l'intervallo è più ampio.",
-      "legacyReport": "Un rapporto più vecchio: il suo intervallo seguiva una regola precedente che conteneva sempre il valore vero, quindi può essere più stretto di una stima nuova. Manda di nuovo un osservatore per una stima aggiornata."
+      "legacyReport": "Un rapporto più vecchio: il suo intervallo seguiva una regola precedente che conteneva sempre il valore vero, quindi può essere più stretto di una stima nuova. Manda di nuovo un osservatore per una stima aggiornata.",
+      "potentialReadingsDisagree": "I tuoi osservatori leggono il suo potenziale in modo diverso più di quanto spieghino i loro stessi errori, quindi la fascia del potenziale è più ampia."
     },
     "risk": {
       "contractExpiring": "Contratto in scadenza entro un anno",

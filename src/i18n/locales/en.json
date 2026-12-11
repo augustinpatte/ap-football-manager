@@ -2513,7 +2513,8 @@
       "addShortlistFor": "Add {{player}} to your shortlist",
       "removeShortlistFor": "Remove {{player}} from your shortlist",
       "readingsDisagree": "Your scouts read him differently by more than their own errors explain, so the range is wider.",
-      "legacyReport": "An older report: its range was drawn by an earlier rule that always held the true value, so it may be tighter than a new estimate would be. Scout him again for a current one."
+      "legacyReport": "An older report: its range was drawn by an earlier rule that always held the true value, so it may be tighter than a new estimate would be. Scout him again for a current one.",
+      "potentialReadingsDisagree": "Your scouts read his potential differently by more than their own errors explain, so the potential range is wider."
     },
     "risk": {
       "contractExpiring": "Contract ends within a year",

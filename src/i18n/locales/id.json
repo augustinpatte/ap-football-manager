@@ -2513,7 +2513,8 @@
       "addShortlistFor": "Tambahkan {{player}} ke daftar pantauan",
       "removeShortlistFor": "Hapus {{player}} dari daftar pantauan",
       "readingsDisagree": "Para pemandu bakat Anda menilainya berbeda lebih dari yang dijelaskan kesalahan mereka sendiri, jadi rentangnya lebih lebar.",
-      "legacyReport": "Laporan lama: rentangnya dibuat dengan aturan sebelumnya yang selalu memuat nilai sebenarnya, jadi bisa lebih sempit daripada perkiraan baru. Kirim pemandu lagi untuk yang terbaru."
+      "legacyReport": "Laporan lama: rentangnya dibuat dengan aturan sebelumnya yang selalu memuat nilai sebenarnya, jadi bisa lebih sempit daripada perkiraan baru. Kirim pemandu lagi untuk yang terbaru.",
+      "potentialReadingsDisagree": "Pemandu bakat Anda membaca potensinya berbeda lebih jauh daripada yang dijelaskan kesalahan mereka sendiri, sehingga rentang potensinya lebih lebar."
     },
     "risk": {
       "contractExpiring": "Kontrak berakhir dalam setahun",

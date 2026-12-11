@@ -80,6 +80,10 @@ pub struct ReportView {
     /// wider for it. Only a report of the noisy model can say so.
     #[serde(default)]
     pub readings_disagree: bool,
+    /// The same, for his ceiling. A ceiling can be contested when the ability is not, and then the
+    /// ceiling range is wider; it is never presented as consensus.
+    #[serde(default)]
+    pub potential_readings_disagree: bool,
     /// Written before estimates could miss the truth: its range always held it, so it may be
     /// tighter than a new estimate of the same scout would be.
     #[serde(default)]
@@ -280,7 +284,8 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
             confidence: r.confidence(),
             strengths: r.strengths.clone(),
             weaknesses: r.weaknesses.clone(),
-            readings_disagree: game.scouting_dossier.readings_disagree(&player.id),
+            readings_disagree: game.scouting_dossier.readings_disagree(&player.id).0,
+            potential_readings_disagree: game.scouting_dossier.readings_disagree(&player.id).1,
             legacy: game.scouting_dossier.model_of(r)
                 == crate::scouting_observation::ObservationModel::Legacy,
         }),

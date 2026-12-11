@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 
 use ofm_core::scouting_observation::{
-    Observation, ranges_of, read, sigma_ability, sigma_potential,
+    DisplayedRanges, Observation, ranges_of, read, sigma_ability, sigma_potential,
 };
 use season_harness::fm24::{build_fm24_world, world_path_from_env};
 
@@ -138,7 +138,10 @@ fn main() {
                         }
                     })
                     .collect();
-                let Some((ability, potential, _)) = ranges_of(&readings) else {
+                let Some(DisplayedRanges {
+                    ability, potential, ..
+                }) = ranges_of(&readings)
+                else {
                     continue;
                 };
                 let combined_sigma = |q: fn(&Observation) -> Option<(f64, f64)>| {

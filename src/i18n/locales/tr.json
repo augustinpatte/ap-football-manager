@@ -2513,7 +2513,8 @@
       "addShortlistFor": "{{player}} oyuncusunu kısa listeye ekle",
       "removeShortlistFor": "{{player}} oyuncusunu kısa listeden çıkar",
       "readingsDisagree": "İzcileriniz onu kendi hatalarının açıklayabileceğinden fazla farklı okuyor; bu yüzden aralık daha geniş.",
-      "legacyReport": "Eski bir rapor: aralığı gerçek değeri hep içeren eski bir kuralla çizilmişti; yeni bir tahminden daha dar olabilir. Güncel olması için izciyi yeniden gönderin."
+      "legacyReport": "Eski bir rapor: aralığı gerçek değeri hep içeren eski bir kuralla çizilmişti; yeni bir tahminden daha dar olabilir. Güncel olması için izciyi yeniden gönderin.",
+      "potentialReadingsDisagree": "Gözlemcileriniz potansiyelini kendi hatalarının açıklayabileceğinden daha farklı okudu, bu yüzden potansiyel aralığı daha geniş."
     },
     "risk": {
       "contractExpiring": "Sözleşme bir yıl içinde bitiyor",

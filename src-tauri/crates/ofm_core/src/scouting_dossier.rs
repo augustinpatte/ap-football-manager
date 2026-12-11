@@ -19,8 +19,8 @@
 
 use crate::game::{Game, ScoutedPlayer};
 use crate::scouting_observation::{
-    OBSERVATIONS_KEPT, Observation, ObservationModel, combine, ranges_of, read, sigma_ability,
-    sigma_potential,
+    DisplayedRanges, OBSERVATIONS_KEPT, Observation, ObservationModel, ranges_of, read,
+    sigma_ability, sigma_potential,
 };
 use domain::player::{Player, PlayerAttributes};
 use rand::RngExt;
@@ -166,28 +166,17 @@ impl ScoutingDossier {
         }
     }
 
-    /// Whether the scouts who reported on a player read him too differently for their own errors
-    /// to explain. Only a report of the noisy model can say so.
-    pub fn readings_disagree(&self, player_id: &str) -> bool {
-        let Some(set) = self
-            .observations
+    /// Whether the scouts who reported on a player read his ability, and his ceiling, too
+    /// differently for their own errors to explain: `(ability, potential)`. Only a report of the
+    /// noisy model can say so; the readings are the same fresh ones the shown ranges are made of.
+    pub fn readings_disagree(&self, player_id: &str) -> (bool, bool) {
+        self.observations
             .iter()
             .find(|set| set.player_id == player_id)
-        else {
-            return false;
-        };
-        let readings: Vec<(&str, f64, f64)> = set
-            .observations
-            .iter()
-            .map(|o| {
-                (
-                    o.scout_id.as_str(),
-                    f64::from(o.ability),
-                    f64::from(o.ability_sigma),
-                )
+            .and_then(|set| ranges_of(&set.observations))
+            .map_or((false, false), |ranges| {
+                (ranges.ability_disagree, ranges.potential_disagree)
             })
-            .collect();
-        combine(&readings).is_some_and(|c| c.disagree)
     }
 
     pub fn is_shortlisted(&self, player_id: &str) -> bool {
@@ -383,7 +372,9 @@ pub(crate) fn record_report(
     if readings.len() > OBSERVATIONS_KEPT {
         readings.remove(0);
     }
-    let (ability, potential, _) = ranges_of(&readings)?;
+    let DisplayedRanges {
+        ability, potential, ..
+    } = ranges_of(&readings)?;
     let read = read_attrs;
     let report = ScoutReport {
         player_id: player_id.to_string(),

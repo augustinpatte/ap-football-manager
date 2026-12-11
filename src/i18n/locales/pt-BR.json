@@ -3435,7 +3435,8 @@
       "addShortlistFor": "Adicionar {{player}} à sua lista",
       "removeShortlistFor": "Remover {{player}} da sua lista",
       "readingsDisagree": "Seus olheiros o avaliam de forma diferente, mais do que os erros deles explicam, por isso o intervalo é mais largo.",
-      "legacyReport": "Um relatório antigo: o intervalo seguiu uma regra anterior que sempre continha o valor real, por isso pode ser mais estreito que uma estimativa nova. Envie um olheiro de novo para ter uma atual."
+      "legacyReport": "Um relatório antigo: o intervalo seguiu uma regra anterior que sempre continha o valor real, por isso pode ser mais estreito que uma estimativa nova. Envie um olheiro de novo para ter uma atual.",
+      "potentialReadingsDisagree": "Seus olheiros leem o potencial dele de forma diferente, além do que seus próprios erros explicam, por isso a faixa de potencial é mais larga."
     },
     "risk": {
       "contractExpiring": "O contrato termina em menos de um ano",

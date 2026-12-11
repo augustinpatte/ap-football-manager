@@ -37,6 +37,13 @@ pub const BIAS_SHARE: f64 = 0.5;
 pub const MIN_WIDTH: f64 = 2.0;
 /// Observations kept per player: the latest.
 pub const OBSERVATIONS_KEPT: usize = 8;
+/// Readings more than this many days older than the newest of a player do not narrow the range.
+/// A young player's ability moves by several points within a season, so a reading from months ago
+/// describes a player who is gone; combining it as if it were fresh narrows the range around a
+/// number that is no longer his. The old readings are kept and shown as reports, they are only not
+/// counted as fresh evidence. Chosen before the final evaluation from the model's own timescale
+/// (monthly development steps, a season of about ten months), not fitted to it.
+pub const FRESH_DAYS: i64 = 120;
 /// Past this (Q over its degrees of freedom), observations are said to disagree: the 95 % point of
 /// a chi-square with one degree of freedom.
 const DISAGREEMENT_RATIO: f64 = 3.84;
@@ -196,11 +203,50 @@ pub fn interval(combined: &Combined) -> Range {
     }
 }
 
+/// What a report shows for a set of readings of one player.
+///
+/// **Contract.** Each range is its own 80 % statement about its own quantity; no joint probability
+/// is claimed, and they may overlap (a player at or near his ceiling). Two relations hold by
+/// construction because they hold of the thing measured: the ceiling's centre is never below the
+/// ability's, and its low end is never below the ability range's low end, because a ceiling is not
+/// under what a player already is. Clamping can only cost the ceiling range a little coverage, and
+/// the calibration reports how much.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisplayedRanges {
+    pub ability: Range,
+    pub potential: Option<Range>,
+    /// The scouts read his *ability* differently by more than their own errors explain.
+    pub ability_disagree: bool,
+    /// The scouts read his *ceiling* differently by more than their own errors explain. Reported on
+    /// its own: a ceiling can be contested when the ability is not.
+    pub potential_disagree: bool,
+}
+
+impl DisplayedRanges {
+    pub fn any_disagreement(&self) -> bool {
+        self.ability_disagree || self.potential_disagree
+    }
+}
+
+/// The readings that still count as fresh: those within [`FRESH_DAYS`] of the newest. A date that
+/// does not read as one is kept (a legacy or hand-made reading is not dropped on a guess).
+fn fresh(readings: &[Observation]) -> Vec<&Observation> {
+    let date = |o: &Observation| chrono::NaiveDate::parse_from_str(&o.scouted_on, "%Y-%m-%d").ok();
+    let newest = readings.iter().filter_map(date).max();
+    readings
+        .iter()
+        .filter(|o| match (date(o), newest) {
+            (Some(day), Some(newest)) => (newest - day).num_days() <= FRESH_DAYS,
+            _ => true,
+        })
+        .collect()
+}
+
 /// The ranges a report shows for a set of readings of one player, and whether his scouts disagree
-/// about his ability: what `record_report` writes and what the calibration studies measure, one
-/// function, so a study cannot pass on code the game does not run. A ceiling is never shown below
-/// the ability read of the same player.
-pub fn ranges_of(readings: &[Observation]) -> Option<(Range, Option<Range>, bool)> {
+/// about each: what `record_report` writes and what the calibration studies measure, one
+/// function, so a study cannot pass on code the game does not run.
+pub fn ranges_of(readings: &[Observation]) -> Option<DisplayedRanges> {
+    let readings = fresh(readings);
     let ability: Vec<(&str, f64, f64)> = readings
         .iter()
         .map(|o| {
@@ -212,6 +258,7 @@ pub fn ranges_of(readings: &[Observation]) -> Option<(Range, Option<Range>, bool
         })
         .collect();
     let ability = combine(&ability)?;
+    let ability_range = interval(&ability);
     let potential: Vec<(&str, f64, f64)> = readings
         .iter()
         .filter_map(|o| {
@@ -222,11 +269,23 @@ pub fn ranges_of(readings: &[Observation]) -> Option<(Range, Option<Range>, bool
             ))
         })
         .collect();
-    let potential = combine(&potential).map(|mut c| {
+    let potential = combine(&potential);
+    let potential_disagree = potential.is_some_and(|c| c.disagree);
+    let potential_range = potential.map(|mut c| {
         c.centre = c.centre.max(ability.centre);
-        interval(&c)
+        let range = interval(&c);
+        let low = range.low.max(ability_range.low);
+        Range {
+            low,
+            high: range.high.max(low),
+        }
     });
-    Some((interval(&ability), potential, ability.disagree))
+    Some(DisplayedRanges {
+        ability: ability_range,
+        potential: potential_range,
+        ability_disagree: ability.disagree,
+        potential_disagree,
+    })
 }
 
 #[cfg(test)]
@@ -359,6 +418,73 @@ mod tests {
             });
             assert!((1..=99).contains(&range.low) && (1..=99).contains(&range.high));
             assert!(range.low <= range.high);
+        }
+    }
+
+    fn seen(scout: &str, on: &str, ability: f32, potential: Option<f32>) -> Observation {
+        Observation {
+            scout_id: scout.into(),
+            scouted_on: on.into(),
+            ability,
+            ability_sigma: 3.0,
+            potential,
+            potential_sigma: potential.map(|_| 5.0),
+        }
+    }
+
+    /// Given two scouts who agree on his ability and are far apart on his ceiling
+    /// Then the ceiling's disagreement is reported on its own and is not hidden behind an ability
+    ///   that is not contested; the ceiling range is the wider for it.
+    #[test]
+    fn a_contested_ceiling_is_not_shown_as_consensus() {
+        let contested = ranges_of(&[
+            seen("a", "2026-08-01", 70.0, Some(72.0)),
+            seen("b", "2026-08-01", 71.0, Some(92.0)),
+        ])
+        .unwrap();
+        assert!(!contested.ability_disagree && contested.potential_disagree);
+        assert!(contested.any_disagreement());
+        let agreed = ranges_of(&[
+            seen("a", "2026-08-01", 70.0, Some(80.0)),
+            seen("b", "2026-08-01", 71.0, Some(81.0)),
+        ])
+        .unwrap();
+        assert!(!agreed.any_disagreement());
+        let wide = contested.potential.unwrap();
+        let calm = agreed.potential.unwrap();
+        assert!(wide.width() > calm.width(), "{wide:?} vs {calm:?}");
+    }
+
+    /// Given a reading from months ago and one from today of a player who has improved
+    /// Then the old one does not narrow the range around a player who is gone: the range is the
+    ///   fresh reading's alone. Inside the window the old one still counts.
+    #[test]
+    fn a_stale_reading_does_not_narrow_the_range() {
+        let today = seen("a", "2027-02-01", 70.0, None);
+        let months_ago = seen("b", "2026-08-01", 60.0, None);
+        let alone = ranges_of(std::slice::from_ref(&today)).unwrap().ability;
+        let with_stale = ranges_of(&[months_ago.clone(), today.clone()])
+            .unwrap()
+            .ability;
+        assert_eq!(with_stale, alone);
+        let recent = seen("b", "2027-01-05", 60.0, None);
+        let with_recent = ranges_of(&[recent, today]).unwrap().ability;
+        assert_ne!(with_recent, alone);
+    }
+
+    /// Given a ceiling reading near the ability reading
+    /// Then the shown ceiling never starts below the ability range, and is never a point.
+    #[test]
+    fn the_ceiling_range_is_coherent_with_the_ability_range() {
+        for potential in [40.0_f32, 60.0, 70.0, 71.0, 90.0] {
+            let shown = ranges_of(&[seen("a", "2026-08-01", 70.0, Some(potential))]).unwrap();
+            let ceiling = shown.potential.unwrap();
+            assert!(
+                ceiling.low >= shown.ability.low,
+                "{ceiling:?} vs {:?}",
+                shown.ability
+            );
+            assert!(ceiling.high >= ceiling.low);
         }
     }
 }

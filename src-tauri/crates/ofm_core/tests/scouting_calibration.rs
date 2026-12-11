@@ -18,8 +18,11 @@
 //! | 7 | A range can miss | the miss rate is at least 0.10 in every cell away from the ends |
 //! | 8 | No club or nationality is favoured | two groups of ids that differ only in their names differ in coverage by less than 0.02 |
 //!
-//! Two seed sets are named by their key prefix: `dev` (used while building) and `holdout`
-//! (evaluated once, after the criteria and the model were frozen).
+//! Two seed sets are named by their key prefix: `dev` (used while building) and the final
+//! namespace below (evaluated once, after the criteria and the model were frozen). The earlier
+//! `holdout` prefix was read by a probe and a study during IMMERSION25 and is retired: it is never
+//! called independent. The final namespace was generated once for ANALYTICS26 and is shared with
+//! `scouting_displayed_ranges.rs` under a sub-prefix, so no draw is shared between the two files.
 
 use ofm_core::scouting_observation::{
     Observation, combine, interval, ranges_of, read, sigma_ability, sigma_potential,
@@ -229,12 +232,16 @@ fn the_development_seeds_meet_every_frozen_criterion() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// The held-out seeds, evaluated once after the criteria and the model were frozen. Run on
-/// request: `cargo test -p ofm_core --test scouting_calibration -- --ignored holdout`.
+/// The final namespace: generated once (`openssl rand -hex 6`) and recorded before this file could
+/// read it. Evaluated once per namespace, after the model is frozen; if it fails, the namespace is
+/// discarded and a new one chosen.
+const FINAL_NAMESPACE: &str = "a3-final-cf84f51d2975-orig";
+
+/// Run on request: `cargo test -p ofm_core --test scouting_calibration -- --ignored final`.
 #[test]
-#[ignore = "held-out evaluation: run once, on request, after the model is frozen"]
-fn the_holdout_seeds_meet_every_frozen_criterion() {
-    let failures = check_cells("holdout", 20_000);
+#[ignore = "held-out evaluation: run once per namespace, after the model is frozen"]
+fn the_final_namespace_meets_every_frozen_criterion() {
+    let failures = check_cells(FINAL_NAMESPACE, 20_000);
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
@@ -251,11 +258,11 @@ fn disagreeing_scouts_widen_the_range_instead_of_collapsing_it() {
         potential: None,
         potential_sigma: None,
     };
-    let (range, _, disagree) =
-        ranges_of(&[obs("a", 50.0), obs("b", 66.0), obs("c", 82.0)]).unwrap();
+    let shown = ranges_of(&[obs("a", 50.0), obs("b", 66.0), obs("c", 82.0)]).unwrap();
+    let (range, disagree) = (shown.ability, shown.ability_disagree);
     assert!(disagree);
     assert!(range.high - range.low >= 3, "{range:?}");
-    let (single, _, _) = ranges_of(&[obs("a", 50.0)]).unwrap();
+    let single = ranges_of(&[obs("a", 50.0)]).unwrap().ability;
     assert!(range.mid() > single.mid());
     // Wider than every scout's own range, not merely flagged: three readings that cannot all be
     // right are less certain than any one of them claims to be.
@@ -263,7 +270,7 @@ fn disagreeing_scouts_widen_the_range_instead_of_collapsing_it() {
         .iter()
         .zip([50.0, 66.0, 82.0])
         .map(|(scout, value)| {
-            let (alone, _, _) = ranges_of(&[obs(scout, value)]).unwrap();
+            let alone = ranges_of(&[obs(scout, value)]).unwrap().ability;
             alone.high - alone.low
         })
         .max()
@@ -286,6 +293,6 @@ fn a_ceiling_is_never_shown_below_the_ability_read() {
         potential: Some(70.0),
         potential_sigma: Some(5.0),
     };
-    let (ability, potential, _) = ranges_of(&[obs]).unwrap();
-    assert!(potential.unwrap().mid() >= ability.mid());
+    let shown = ranges_of(&[obs]).unwrap();
+    assert!(shown.potential.unwrap().mid() >= shown.ability.mid());
 }
