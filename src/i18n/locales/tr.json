@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Daha iyi bir oyuncu arandı: bilinen kimse takımı belirgin biçimde güçlendirmezdi.",
       "noSuitableCandidate": "Arandı: yardımcı olacak oyuncular fiyat, maaş veya rıza bakımından ulaşılamaz.",
       "searching": "Oyuncu aranıyor."
-    }
+    },
+    "openApprovals": "Bekleyen önerilere yanıt ver"
   },
   "interaction": {
     "title": {

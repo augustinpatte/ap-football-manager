@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "已寻找更强的球员：已知球员中没有人能明显提升球队。",
       "noSuitableCandidate": "已搜索：能帮助球队的球员在价格、工资或意愿上都够不到。",
       "searching": "正在寻找球员。"
-    }
+    },
+    "openApprovals": "处理待办提议"
   },
   "interaction": {
     "title": {

@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Hledal se lepší hráč: nikdo známý by tým jasně nezlepšil.",
       "noSuitableCandidate": "Hledáno: hráči, kteří by pomohli, jsou mimo dosah cenou, platem nebo souhlasem.",
       "searching": "Hledání hráčů."
-    }
+    },
+    "openApprovals": "Odpovědět na čekající návrhy"
   },
   "interaction": {
     "title": {

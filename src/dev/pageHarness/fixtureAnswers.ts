@@ -243,6 +243,22 @@ export function fixtureHandlers(
             })),
           }
         : UNANSWERED,
+    // The manager's words: one offer per occasion, in the states a screen must show (a topic to
+    // choose, one topic, a refusal with its reason, an occasion already held).
+    get_interaction_offer: ({ kind }) => interactionOffer(String(kind)),
+    commit_interaction: ({ kind, skip }) => {
+      if (kind === "halfTimeTalk") throw new Error("be.error.interaction.notHalfTime");
+      return {
+        outcome: heldOutcome(String(kind), skip === true),
+        changed: true,
+        game: fixture.gameState,
+      };
+    },
+    get_season_review_seasons: () => [
+      { season: 2027, clubName: fixture.gameState.teams[0]?.name ?? "Club" },
+      { season: 2026, clubName: fixture.gameState.teams[0]?.name ?? "Club" },
+    ],
+    get_season_review: ({ season }) => (season === 2027 ? harnessSeasonReview(2027) : null),
     get_training_outlook: () => fixture.trainingOutlook,
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,
@@ -271,5 +287,248 @@ export function fixtureHandlers(
       marketNegotiation(String(playerId), request as ExternalNegotiationRequest) ?? UNANSWERED,
     finalize_external_transfer: ({ playerId, request }) =>
       marketFinalize(String(playerId), request as ExternalNegotiationRequest) ?? UNANSWERED,
+  };
+}
+
+const NAMES = ["Marek Kovačević", "Jean-Baptiste Lefèvre-Dumont", "Oluwaseun Adeyemi-Williams"];
+
+/** What each occasion offers in the harness: one in each of the states the dialog must show. */
+function interactionOffer(kind: string): unknown {
+  const base = {
+    kind,
+    key: `${kind}:harness`,
+    held: null,
+    opponentName: "Eintracht Frankfurt",
+    score: [0, 1],
+    audience: 18,
+  };
+  switch (kind) {
+    case "teamMeeting":
+      return {
+        ...base,
+        available: true,
+        unavailable: null,
+        topics: [
+          {
+            id: "poorRun",
+            variant: "",
+            params: { losses: "3", played: "5" },
+            options: ["believe", "demand", "calm"],
+            targetPlayerId: null,
+          },
+          {
+            id: "focus",
+            variant: "",
+            params: {},
+            options: ["encourage", "standards", "steadyHands"],
+            targetPlayerId: null,
+          },
+        ],
+      };
+    case "preMatchTalk":
+      return {
+        ...base,
+        available: true,
+        unavailable: null,
+        topics: [
+          {
+            id: "favourite",
+            variant: "",
+            params: { opponent: "Eintracht Frankfurt" },
+            options: ["earnIt", "trust", "expectWin"],
+            targetPlayerId: null,
+          },
+        ],
+      };
+    case "halfTimeTalk":
+      return {
+        ...base,
+        available: true,
+        unavailable: null,
+        topics: [
+          {
+            id: "behind",
+            variant: "",
+            params: { goalsFor: "0", goalsAgainst: "1", opponent: "Eintracht Frankfurt" },
+            options: ["patient", "demandMore", "blame"],
+            targetPlayerId: null,
+          },
+        ],
+      };
+    case "postMatchTalk":
+      return { ...base, available: false, unavailable: { key: "cooldown", days: 4 }, topics: [] };
+    case "preMatchPress":
+      return {
+        ...base,
+        available: true,
+        unavailable: null,
+        topics: [
+          {
+            id: "expectation",
+            variant: "favourite",
+            params: {},
+            options: ["respect", "quality", "performance"],
+            targetPlayerId: null,
+          },
+          {
+            id: "opponent",
+            variant: "",
+            params: {},
+            options: ["credit", "dismiss", "ownFocus"],
+            targetPlayerId: null,
+          },
+          {
+            id: "confidence",
+            variant: "poor",
+            params: {},
+            options: ["positive", "cautious", "demanding"],
+            targetPlayerId: null,
+          },
+        ],
+      };
+    default:
+      return {
+        ...base,
+        available: true,
+        held: heldOutcome(kind, false),
+        unavailable: { key: "alreadyHeld", days: null },
+        topics: [],
+      };
+  }
+}
+
+function heldOutcome(kind: string, skipped: boolean): unknown {
+  const reactions = NAMES.map((player_name, index) => ({
+    player_id: `p${index}`,
+    player_name,
+    band: (["positive", "neutral", "negative"] as const)[index % 3],
+  }));
+  return {
+    key: `${kind}:harness`,
+    kind,
+    skipped,
+    alreadyHeld: false,
+    positive: 1,
+    neutral: 1,
+    negative: 1,
+    mood: "steady",
+    choices: [],
+    reactions: skipped ? [] : reactions,
+  };
+}
+
+function harnessSeasonReview(season: number): unknown {
+  const club = fixture.gameState.teams[0];
+  return {
+    season,
+    clubId: club?.id ?? "",
+    clubName: club?.name ?? "Club",
+    managerId: "m",
+    managerName: "Alexandros Konstantinidis-Papadopoulos",
+    managerFrom: "2027-01-10",
+    partialTenure: true,
+    league: {
+      competitionId: "",
+      name: "Premier Division",
+      position: 2,
+      teams: 8,
+      points: 52,
+      won: 15,
+      drawn: 7,
+      lost: 6,
+      goalsFor: 54,
+      goalsAgainst: 31,
+      championId: "",
+      championName: "Northern Athletic Football Club",
+    },
+    divisionMove: "stayed",
+    nextDivisionId: "",
+    nextDivisionName: "Premier Division",
+    competitions: [
+      {
+        competitionId: "cup",
+        name: "National Cup",
+        championId: "",
+        championName: "Northern Athletic Football Club",
+        won: false,
+      },
+    ],
+    objectives: [
+      { objectiveType: "leaguePosition", target: 3, met: true },
+      { objectiveType: "wins", target: 18, met: false },
+    ],
+    topScorer: { playerId: "p1", name: "Jean-Baptiste Lefèvre-Dumont", value: 21, appearances: 33 },
+    assistLeader: { playerId: "p2", name: "Marek Kovačević", value: 12, appearances: 31 },
+    bestRated: { playerId: "p3", name: "Oluwaseun Adeyemi-Williams", value: 7.41, appearances: 30 },
+    academyBreakthrough: null,
+    mostImproved: null,
+    largestWin: {
+      fixtureId: "f",
+      competitionId: "",
+      date: "2027-03-02",
+      opponentId: "",
+      goalsFor: 5,
+      goalsAgainst: 0,
+      home: true,
+    },
+    milestones: [
+      {
+        key: "k1",
+        kind: "firstGoal",
+        subject: "player",
+        subjectId: "p1",
+        subjectName: "Jean-Baptiste Lefèvre-Dumont",
+        date: "2026-09-12",
+        competitionId: "",
+        value: 1,
+        detail: "",
+      },
+      {
+        key: "k2",
+        kind: "managerFirstWin",
+        subject: "manager",
+        subjectId: "m",
+        subjectName: "Alexandros Konstantinidis-Papadopoulos",
+        date: "2027-01-16",
+        competitionId: "",
+        value: 1,
+        detail: "",
+      },
+    ],
+    transfers: {
+      arrivals: [
+        {
+          playerId: "a",
+          name: "Marek Kovačević",
+          date: "2026-08-20",
+          otherClubId: "",
+          fee: 4_500_000,
+          loan: false,
+        },
+        {
+          playerId: "b",
+          name: "Oluwaseun Adeyemi-Williams",
+          date: "2026-08-28",
+          otherClubId: "",
+          fee: null,
+          loan: true,
+        },
+      ],
+      departures: [
+        {
+          playerId: "c",
+          name: "Jean-Baptiste Lefèvre-Dumont",
+          date: "2027-01-20",
+          otherClubId: "",
+          fee: 9_000_000,
+          loan: false,
+        },
+      ],
+      netFeesReceived: 4_500_000,
+    },
+    squad: { arrived: 2, left: 1, promotedFromAcademy: 0 },
+    previous: { season: 2026, position: 4, points: 47, goalsFor: 44, goalsAgainst: 38 },
+    unavailable: ["academyBreakthrough", "mostImproved"],
+    sealed: true,
   };
 }

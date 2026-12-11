@@ -117,6 +117,7 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
         onSelectPlayer={onSelectPlayer}
         onSelectTeam={onSelectTeam}
         onGameUpdate={onGameUpdate}
+        onNavigate={onNavigate}
       />
     );
   } else if (activeTab === "TransferCentre") {

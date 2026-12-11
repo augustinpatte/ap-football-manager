@@ -12,6 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { GameStateData } from "../../store/gameStore";
 import { matchRoute, matchSnapshot } from "./fixture.commands.generated";
 import { ReplayHarness } from "./ReplayHarness";
+import { InteractionsHarness } from "./InteractionsHarness";
 
 /** Shown when the page navigates away, which a failed load does, so a capture can't pass blank. */
 function LeftTheDashboard() {
@@ -50,6 +51,7 @@ export function PageHarness({ page, managerName }: { page: HarnessPage; managerN
           <Route path="/settings" element={<Settings />} />
           <Route path="/" element={<MainMenu />} />
           <Route path="/live-match" element={<ReplayHarness />} />
+          <Route path="/interactions" element={<InteractionsHarness />} />
           <Route path="*" element={<LeftTheDashboard />} />
         </Routes>
       </MemoryRouter>

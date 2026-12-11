@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Searched for a better player: nobody known would clearly improve the side.",
       "noSuitableCandidate": "Searched: the players who would help are out of reach on price, wage or consent.",
       "searching": "Looking for players."
-    }
+    },
+    "openApprovals": "Answer the waiting proposals"
   },
   "interaction": {
     "title": {

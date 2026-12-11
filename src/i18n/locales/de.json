@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Nach einem besseren Spieler gesucht: niemand Bekanntes würde die Mannschaft klar verbessern.",
       "noSuitableCandidate": "Gesucht: Die Spieler, die helfen würden, sind bei Preis, Gehalt oder Zustimmung außer Reichweite.",
       "searching": "Suche nach Spielern."
-    }
+    },
+    "openApprovals": "Wartende Vorschläge beantworten"
   },
   "interaction": {
     "title": {

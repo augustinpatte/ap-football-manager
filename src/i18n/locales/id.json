@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Mencari pemain yang lebih baik: tidak ada yang dikenal yang jelas memperkuat tim.",
       "noSuitableCandidate": "Dicari: pemain yang akan membantu berada di luar jangkauan karena harga, gaji, atau persetujuan.",
       "searching": "Mencari pemain."
-    }
+    },
+    "openApprovals": "Jawab usulan yang menunggu"
   },
   "interaction": {
     "title": {

@@ -346,6 +346,20 @@ describe("HomeTab", (): void => {
     expect(screen.getAllByText("Standings headline").length).toBeGreaterThan(0);
   });
 
+  /**
+   * Given the club's home page
+   * When it renders
+   * Then it offers the team meeting through the same launcher as the Squad screen, optional and
+   * on the page without a second implementation.
+   */
+  it("offers the team meeting through the shared launcher", (): void => {
+    render(<HomeTab gameState={createGameState({})} visitedOnboardingTabs={new Set<string>()} />);
+
+    expect(
+      screen.getByRole("button", { name: /interaction\.open\.teamMeeting|Hold a team meeting/i }),
+    ).toBeInTheDocument();
+  });
+
   it("renders widget empty states when opponent and digest data are unavailable", (): void => {
     render(
       <HomeTab

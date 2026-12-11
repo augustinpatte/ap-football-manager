@@ -17,6 +17,12 @@ interface RecruitmentStatusCardProps {
   /** Whether the groups, priorities and talks show from the start; the progress and what stands
    *  in the way always do. */
   startsOpen?: boolean;
+  /**
+   * Where the waiting proposals are answered (the Staff screen), for a card shown elsewhere. It is
+   * only offered when something is waiting for the manager: authority and ceilings are never
+   * changed from here.
+   */
+  onOpenApprovals?: () => void;
 }
 
 /**
@@ -27,6 +33,7 @@ export default function RecruitmentStatusCard({
   refreshKey,
   className = "",
   startsOpen = true,
+  onOpenApprovals,
 }: RecruitmentStatusCardProps) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<RecruitmentStatus | null>(null);
@@ -99,12 +106,19 @@ export default function RecruitmentStatusCard({
           {t(`recruitment.phase.${status.phase}`)}
         </p>
         {status.approvalsWaiting > 0 || status.offersWaiting > 0 ? (
-          <p className="text-body text-fg">
-            {t("recruitment.approvals", {
-              count: status.approvalsWaiting,
-              offers: status.offersWaiting,
-            })}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-body text-fg">
+              {t("recruitment.approvals", {
+                count: status.approvalsWaiting,
+                offers: status.offersWaiting,
+              })}
+            </p>
+            {onOpenApprovals && status.approvalsWaiting > 0 ? (
+              <Button size="sm" variant="outline" onClick={onOpenApprovals}>
+                {t("recruitment.openApprovals")}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
         <div>
           <p className="text-body text-fg">

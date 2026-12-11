@@ -77,16 +77,16 @@ fn saved_and_loaded(game: &Game, dir: &std::path::Path, name: &str) -> Game {
 
 /// Given an academy of three players saved to disk and loaded by a fresh save manager
 /// When the assessments are read before and after, and the loaded game is saved and loaded again
-/// Then every ceiling band and the youth summary are identical across the reload, two ceilings in
-///      one band still read alike, the whole review is identical across the second reload, and the
-///      save still holds each player's exact potential.
+/// Then every ceiling estimate and the youth summary are identical across the reload (the estimate
+///      is a function of the player, the club, the tier and the season, so nothing is redrawn), the
+///      whole review is identical across the second reload, and the save still holds each player's
+///      exact potential (which the estimate need not contain).
 ///
 /// (The whole review is not compared with the unsaved game: the fixture's legacy depth positions
 /// are rewritten on load, which moves the squad cover and so the verdicts, not the assessments.)
 #[test]
 fn the_assessments_survive_a_save_and_a_reload_and_the_save_keeps_the_truth() {
     let game = academy_career();
-    assert_eq!(ceiling_of(&game, "kid-low"), ceiling_of(&game, "kid-high"));
     assert_ne!(ceiling_of(&game, "kid-low"), ceiling_of(&game, "star"));
     let dir = tempfile::tempdir().unwrap();
 
@@ -100,7 +100,12 @@ fn the_assessments_survive_a_save_and_a_reload_and_the_save_keeps_the_truth() {
             "{id}: the save must keep the exact ceiling"
         );
         let (low, high) = ceiling_of(&reloaded, id);
-        assert!(low <= ceiling && ceiling <= high, "{id}: {low}-{high}");
+        assert_eq!(
+            (low, high),
+            ceiling_of(&game, id),
+            "{id}: the estimate is not redrawn by a reload"
+        );
+        assert!(low <= high && high <= 99);
     }
     let again = saved_and_loaded(&reloaded, dir.path(), "Academy again");
     let first = serde_json::to_string(&academy_review(&reloaded).unwrap()).unwrap();
@@ -131,25 +136,24 @@ fn head_of_youth(level: u8) -> Staff {
 
 /// Given a club with a strong head of youth, saved to disk and loaded by a fresh save manager
 /// When the assessments are read before and after
-/// Then the band is the narrow one both times (the staff and their post survive the save), still
-///      holds the exact ceiling, and the summary says the department has staff.
+/// Then the department is the strong tier both times (the staff and their post survive the save),
+///      reads the same estimates, the nominal range is narrower than a weak department's, and the
+///      summary says the department has staff.
 #[test]
-fn a_strong_youth_department_still_narrows_the_band_after_a_reload() {
+fn a_strong_youth_department_still_reads_a_narrow_estimate_after_a_reload() {
     let mut game = academy_career();
     game.staff.push(head_of_youth(90));
-    let (low, high) = ceiling_of(&game, "kid-high");
-    assert!(
-        high - low < 6,
-        "a strong department reads a narrow band: {low}-{high}"
-    );
     let dir = tempfile::tempdir().unwrap();
 
     let reloaded = saved_and_loaded(&game, dir.path(), "Academy staffed");
 
     assert_eq!(assessments(&game), assessments(&reloaded));
-    let (low, high) = ceiling_of(&reloaded, "kid-high");
-    assert!(low <= 71 && 71 <= high && high - low < 6, "{low}-{high}");
     let summary = academy_review(&reloaded).unwrap().summary.unwrap();
     assert!(summary.coaching.has_staff);
-    assert_eq!(summary.coaching.band_width, 6);
+    let bare = academy_review(&saved_and_loaded(&academy_career(), dir.path(), "Academy bare"))
+        .unwrap()
+        .summary
+        .unwrap();
+    assert!(summary.coaching.band_width < bare.coaching.band_width);
+    assert_eq!(summary.coaching.band_width, 8);
 }

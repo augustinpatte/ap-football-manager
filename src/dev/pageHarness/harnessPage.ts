@@ -31,6 +31,8 @@ export const ROUTE_PAGES = {
   liveMatch: "/live-match",
   matchPrep: "/match",
   teamSelection: "/team-selection",
+  // The six occasions on which the manager speaks, each through its real launcher and dialog.
+  interactions: "/interactions",
 } as const;
 export type HarnessPage = keyof typeof HARNESS_PAGES | keyof typeof ROUTE_PAGES;
 

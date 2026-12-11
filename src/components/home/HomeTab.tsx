@@ -45,6 +45,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import InteractionLauncher from "../interactions/InteractionLauncher";
 import HomeOnboardingChecklistCard from "./HomeOnboardingChecklistCard";
 import JobOpportunitiesCard from "./JobOpportunitiesCard";
 
@@ -206,6 +207,12 @@ export default function HomeTab({
       {refresh.failed ? (
         <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
       ) : null}
+      {myTeam && (
+        // The same launcher the Squad screen uses: optional, and it says why when it is refused.
+        <div className="flex flex-wrap items-start gap-3">
+          <InteractionLauncher target={{ kind: "teamMeeting" }} onGameUpdate={onGameUpdate} />
+        </div>
+      )}
       {myTeam && isPreseason && (
         <HomeSeasonStatusCard
           phase={seasonContext.phase}

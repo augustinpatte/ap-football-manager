@@ -6243,7 +6243,8 @@
       "noBetterPlayer": "Recherche d'un meilleur joueur : aucun joueur connu n'améliorerait nettement l'équipe.",
       "noSuitableCandidate": "Recherche effectuée : les joueurs utiles sont hors de portée en prix, salaire ou accord.",
       "searching": "Recherche de joueurs."
-    }
+    },
+    "openApprovals": "Répondre aux propositions en attente"
   },
   "interaction": {
     "title": {

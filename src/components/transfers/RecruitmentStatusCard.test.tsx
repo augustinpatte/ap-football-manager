@@ -115,6 +115,28 @@ describe("RecruitmentStatusCard", () => {
     expect(screen.getByText("recruitment.approvals 2 1")).toBeInTheDocument();
   });
 
+  /**
+   * Given a signing waiting for the manager's yes and a card shown away from the proposals
+   * When the manager presses the route
+   * Then he is taken to where they are answered; with nothing waiting there is no route, and the
+   * card never changes authority or ceilings itself.
+   */
+  it("offers a way to the waiting proposals only when some wait", async () => {
+    const open = vi.fn();
+    vi.mocked(invoke).mockResolvedValue(status({ phase: "awaitingApproval", approvalsWaiting: 1 }));
+    const { unmount } = render(<RecruitmentStatusCard refreshKey={0} onOpenApprovals={open} />);
+    fireEvent.click(await screen.findByRole("button", { name: "recruitment.openApprovals" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    unmount();
+
+    vi.mocked(invoke).mockResolvedValue(status({ approvalsWaiting: 0, offersWaiting: 0 }));
+    render(<RecruitmentStatusCard refreshKey={1} onOpenApprovals={open} />);
+    await screen.findByText(/recruitment\.progress/);
+    expect(
+      screen.queryByRole("button", { name: "recruitment.openApprovals" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("says the squad wants nothing when there is no priority", async () => {
     vi.mocked(invoke).mockResolvedValue(
       status({ priorities: [], talks: [], blockers: [], lastSearch: null }),
