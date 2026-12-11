@@ -6083,7 +6083,7 @@
     "releaseFor": "Rescindir a {{player}}",
     "coaching": "Entrenamiento de cantera",
     "coachingSummary": "Valorado con {{rating}}: una estimación del techo abarca unos {{width}} puntos ({{confidence}}) y aun así puede ser errónea.",
-    "coachingNoStaff": "Sin entrenador de cantera ni director de cantera: los techos solo se leen con un margen de {{width}} puntos. Un entrenador de cantera también acelera tu academia.",
+    "coachingNoStaff": "Sin entrenador juvenil ni director de cantera: una estimación del techo abarca unos {{width}} puntos y se equivoca con facilidad. Un entrenador juvenil además acelera tu cantera.",
     "coachingBonus": "Tus entrenadores de cantera aceleran la progresión de la academia un {{percent}} %.",
     "decisions": "Decisiones",
     "advice": {

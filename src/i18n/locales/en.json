@@ -6083,7 +6083,7 @@
     "releaseFor": "Release {{player}}",
     "coaching": "Youth coaching",
     "coachingSummary": "Rated {{rating}}: an estimate of a ceiling is about {{width}} points wide ({{confidence}}) and can still be wrong.",
-    "coachingNoStaff": "No youth coach or head of youth: ceilings are only read to within {{width}} points. A youth coach also speeds up your academy.",
+    "coachingNoStaff": "No youth coach or head of youth: an estimate of a ceiling is about {{width}} points wide and can easily be wrong. A youth coach also speeds up your academy.",
     "coachingBonus": "Your youth coaches speed up academy progression by {{percent}}%.",
     "decisions": "Decisions",
     "advice": {

@@ -6083,7 +6083,7 @@
     "releaseFor": "Libertar {{player}}",
     "coaching": "Treino de jovens",
     "coachingSummary": "Avaliado em {{rating}}: uma estimativa de teto tem cerca de {{width}} pontos de largura ({{confidence}}) e ainda pode estar errada.",
-    "coachingNoStaff": "Sem treinador de jovens nem diretor da formação: os tetos só são lidos com uma margem de {{width}} pontos. Um treinador de jovens também acelera a tua academia.",
+    "coachingNoStaff": "Sem treinador de jovens nem diretor de formação: uma estimativa de teto tem cerca de {{width}} pontos de largura e engana-se com facilidade. Um treinador de jovens também acelera a sua academia.",
     "coachingBonus": "Os teus treinadores de jovens aceleram a progressão da academia em {{percent}} %.",
     "decisions": "Decisões",
     "advice": {

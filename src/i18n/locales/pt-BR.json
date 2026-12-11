@@ -6083,7 +6083,7 @@
     "releaseFor": "Dispensar {{player}}",
     "coaching": "Treino da base",
     "coachingSummary": "Avaliado em {{rating}}: uma estimativa de teto tem cerca de {{width}} pontos de largura ({{confidence}}) e ainda pode estar errada.",
-    "coachingNoStaff": "Sem treinador da base nem coordenador da base: os tetos só são lidos com uma margem de {{width}} pontos. Um treinador da base também acelera sua academia.",
+    "coachingNoStaff": "Sem treinador de base nem chefe das categorias de base: uma estimativa de teto tem cerca de {{width}} pontos de largura e erra com facilidade. Um treinador de base também acelera a sua academia.",
     "coachingBonus": "Seus treinadores da base aceleram a progressão da academia em {{percent}}%.",
     "decisions": "Decisões",
     "advice": {

@@ -6083,7 +6083,7 @@
     "releaseFor": "解约 {{player}}",
     "coaching": "青训教练组",
     "coachingSummary": "评分 {{rating}}：对上限的估计跨度约 {{width}} 点（{{confidence}}），仍可能有误。",
-    "coachingNoStaff": "没有青训教练或青训主管:上限的判断误差只有 {{width}} 点。青训教练还能加快你的青训营发展。",
+    "coachingNoStaff": "没有青训教练或青训主管：上限估计的跨度约为 {{width}} 点，很容易出错。青训教练还能加速你的青训营。",
     "coachingBonus": "你的青训教练让青训营的成长速度提高 {{percent}}%。",
     "decisions": "决策",
     "advice": {

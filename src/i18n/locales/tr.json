@@ -6083,7 +6083,7 @@
     "releaseFor": "{{player}} oyuncusunu serbest bırak",
     "coaching": "Gençlik antrenmanı",
     "coachingSummary": "Puan {{rating}}: bir tavan tahmini yaklaşık {{width}} puan genişliğindedir ({{confidence}}) ve yine de yanlış olabilir.",
-    "coachingNoStaff": "Altyapı antrenörü ya da altyapı sorumlusu yok: tavanlar yalnızca {{width}} puan hassasiyetle okunur. Altyapı antrenörü akademinizi de hızlandırır.",
+    "coachingNoStaff": "Gençlik antrenörü ya da akademi sorumlusu yok: tavan tahmini yaklaşık {{width}} puan genişliğinde ve kolayca yanılabilir. Gençlik antrenörü akademinizi ayrıca hızlandırır.",
     "coachingBonus": "Altyapı antrenörleriniz akademideki gelişimi %{{percent}} hızlandırıyor.",
     "decisions": "Kararlar",
     "advice": {

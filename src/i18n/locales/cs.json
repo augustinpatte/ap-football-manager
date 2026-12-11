@@ -6083,7 +6083,7 @@
     "releaseFor": "Propustit hráče {{player}}",
     "coaching": "Trénink mládeže",
     "coachingSummary": "Hodnocení {{rating}}: odhad stropu je široký asi {{width}} bodů ({{confidence}}) a stále se může mýlit.",
-    "coachingNoStaff": "Žádný trenér mládeže ani vedoucí mládeže: stropy se čtou jen s přesností {{width}} bodů. Trenér mládeže také zrychluje vaši akademii.",
+    "coachingNoStaff": "Žádný trenér mládeže ani vedoucí mládeže: odhad stropu je široký asi {{width}} bodů a snadno se může mýlit. Trenér mládeže také urychlí vaši akademii.",
     "coachingBonus": "Vaši trenéři mládeže zrychlují vývoj v akademii o {{percent}} %.",
     "decisions": "Rozhodnutí",
     "advice": {

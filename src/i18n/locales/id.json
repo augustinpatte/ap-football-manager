@@ -6083,7 +6083,7 @@
     "releaseFor": "Lepaskan {{player}}",
     "coaching": "Pelatihan akademi",
     "coachingSummary": "Nilai {{rating}}: perkiraan batas kemampuan selebar sekitar {{width}} poin ({{confidence}}) dan tetap bisa keliru.",
-    "coachingNoStaff": "Tidak ada pelatih akademi atau kepala akademi: batas atas hanya dibaca dengan selisih {{width}} poin. Pelatih akademi juga mempercepat akademi Anda.",
+    "coachingNoStaff": "Tidak ada pelatih muda atau kepala akademi: perkiraan batas kemampuan selebar sekitar {{width}} poin dan mudah keliru. Pelatih muda juga mempercepat akademi Anda.",
     "coachingBonus": "Pelatih akademi Anda mempercepat perkembangan akademi sebesar {{percent}}%.",
     "decisions": "Keputusan",
     "advice": {

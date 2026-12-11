@@ -6083,7 +6083,7 @@
     "releaseFor": "Libérer {{player}}",
     "coaching": "Encadrement des jeunes",
     "coachingSummary": "Noté {{rating}} : une estimation du plafond couvre environ {{width}} points ({{confidence}}) et peut encore être fausse.",
-    "coachingNoStaff": "Ni entraîneur des jeunes ni responsable de la formation : les plafonds ne sont lus qu'à {{width}} points près. Un entraîneur des jeunes accélère aussi votre académie.",
+    "coachingNoStaff": "Ni entraîneur des jeunes ni responsable de la formation : l'estimation d'un plafond couvre environ {{width}} points et se trompe facilement. Un entraîneur des jeunes accélère aussi votre académie.",
     "coachingBonus": "Vos entraîneurs des jeunes accélèrent la progression de l'académie de {{percent}} %.",
     "decisions": "Décisions",
     "advice": {

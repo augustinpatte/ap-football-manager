@@ -6083,7 +6083,7 @@
     "releaseFor": "{{player}} freigeben",
     "coaching": "Jugendtraining",
     "coachingSummary": "Bewertet mit {{rating}}: Die Einschätzung eines Potenzials ist etwa {{width}} Punkte breit ({{confidence}}) und kann dennoch falsch sein.",
-    "coachingNoStaff": "Kein Jugendtrainer oder Leiter Nachwuchs: Obergrenzen werden nur auf {{width}} Punkte genau gelesen. Ein Jugendtrainer beschleunigt außerdem deine Akademie.",
+    "coachingNoStaff": "Kein Jugendtrainer oder Leiter Nachwuchs: Die Einschätzung eines Potenzials ist etwa {{width}} Punkte breit und kann leicht danebenliegen. Ein Jugendtrainer beschleunigt außerdem deine Akademie.",
     "coachingBonus": "Deine Jugendtrainer beschleunigen die Entwicklung in der Akademie um {{percent}} %.",
     "decisions": "Entscheidungen",
     "advice": {

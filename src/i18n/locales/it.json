@@ -6083,7 +6083,7 @@
     "releaseFor": "Svincola {{player}}",
     "coaching": "Allenamento giovanile",
     "coachingSummary": "Valutato {{rating}}: la stima di un limite è larga circa {{width}} punti ({{confidence}}) e può comunque essere sbagliata.",
-    "coachingNoStaff": "Nessun allenatore giovanile né responsabile del settore giovanile: i tetti sono letti solo con un margine di {{width}} punti. Un allenatore giovanile accelera anche la tua academy.",
+    "coachingNoStaff": "Nessun allenatore dei giovani né responsabile del settore giovanile: la stima di un limite è larga circa {{width}} punti e sbaglia facilmente. Un allenatore dei giovani accelera anche la tua accademia.",
     "coachingBonus": "I tuoi allenatori giovanili accelerano la crescita dell'academy del {{percent}}%.",
     "decisions": "Decisioni",
     "advice": {
