@@ -154,7 +154,9 @@
     "tournaments.competitions.conferenceLeague",
     "fastForward.report.tab.transfers",
     "fastForward.report.tab.delegation",
-    "fastForward.report.source.transfer"
+    "fastForward.report.source.transfer",
+    "analysis.venue.homeShort",
+    "analysis.venue.awayShort"
   ],
   "fr": [
     "recruitment.urgent",
@@ -293,7 +295,15 @@
     "fastForward.report.netColumn",
     "fastForward.report.source.match",
     "seasonReview.reopen.club",
-    "seasonReview.part.finances"
+    "seasonReview.part.finances",
+    "analysis.competition.continental",
+    "analysis.detail.possession",
+    "analysis.standing.metric.possession",
+    "analysis.trend.date",
+    "analysis.matches.date",
+    "analysis.matches.possession",
+    "analysis.kind.ContinentalClub",
+    "analysis.kind.InternationalNation"
   ],
   "it": [
     "globalMarket.club",
@@ -438,7 +448,9 @@
     "staff.delegation.mode.full",
     "tournaments.leaguePhase.stages.final",
     "match.formationPanel.detail.natural",
-    "seasonReview.reopen.club"
+    "seasonReview.reopen.club",
+    "analysis.competition.continental",
+    "analysis.kind.ContinentalClub"
   ],
   "pt-BR": [
     "nations.pt",
@@ -487,7 +499,9 @@
     "staff.delegation.mode.manual",
     "staff.delegation.mode.full",
     "tournaments.leaguePhase.stages.final",
-    "match.formationPanel.detail.natural"
+    "match.formationPanel.detail.natural",
+    "analysis.competition.continental",
+    "analysis.kind.ContinentalClub"
   ],
   "pt": [
     "nations.pt",
@@ -534,7 +548,9 @@
     "staff.delegation.mode.manual",
     "staff.delegation.mode.full",
     "tournaments.leaguePhase.stages.final",
-    "match.formationPanel.detail.natural"
+    "match.formationPanel.detail.natural",
+    "analysis.competition.continental",
+    "analysis.kind.ContinentalClub"
   ],
   "ru": ["dashboard.recapTransferLine"],
   "zh-CN": ["be.news.roundup.resultLine", "be.news.preseasonDigest.resultLine"],

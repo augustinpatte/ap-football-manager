@@ -241,6 +241,8 @@ describe("SeasonReviewView", () => {
       openingCash: 14_590_000,
       playerWages: 61_000_000,
       staffWages: 4_100_000,
+      transferFeesPaid: 9_750_000,
+      transferFeesReceived: 0,
       lines: [{ kind: "transfer_fee_out", amount: -9_750_000 }],
     };
     const { unmount } = view({ ...base, finances });

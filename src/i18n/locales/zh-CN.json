@@ -188,7 +188,8 @@
     "digestEventUserNews": "关于您俱乐部或球员的新闻",
     "digestEventTransferWindow": "转会窗口开启或截止日",
     "digestContinue": "继续推进",
-    "digestError": "模拟出错"
+    "digestError": "模拟出错",
+    "analysis": "分析"
   },
   "continueMenu": {
     "goToField": "进入球场",
@@ -2245,7 +2246,8 @@
       "onLoan": "租借至 {{club}}",
       "tableSummary": "记录表",
       "tableCaption": "所选数值的每月记录，最新在前",
-      "date": "日期"
+      "date": "日期",
+      "arrivalMarker": "加入俱乐部"
     }
   },
   "teamProfile": {
@@ -6539,7 +6541,8 @@
       "club": "俱乐部",
       "allClubs": "我的所有俱乐部",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}}(赛季中途接任)"
+      "optionPartial": "{{season}} — {{club}}(赛季中途接任)",
+      "opened": "正在显示 {{club}} {{season}} 赛季的回顾。"
     },
     "squadTitle": "阵容",
     "competitionRunnerUp": "{{competition}}:决赛负于 {{champion}}",
@@ -6562,6 +6565,123 @@
       "netDown": "本赛季现金变动(含转会):−{{amount}}",
       "closing": "赛季末现金:{{amount}}",
       "note": "来自俱乐部赛季期间的现金账簿。转会费和租借费属于现金变动,不是收入或支出;按实际支付计入,可能与上文约定的金额不同。"
+    },
+    "moreMoves": "另有 {{count}} 人"
+  },
+  "analysis": {
+    "title": "分析",
+    "subtitle": "根据游戏记录的比赛看球队的表现。比赛引擎没有测量的数据会标明,绝不显示为零。",
+    "loading": "正在加载分析…",
+    "failed": "无法加载分析。",
+    "empty": "这家俱乐部还没有记录任何比赛。",
+    "nothingSelected": "此选择中没有比赛。",
+    "notMeasured": "未测量",
+    "notApplicable": "非联赛比赛",
+    "competition": {
+      "label": "赛事",
+      "competitive": "所有正式比赛",
+      "league": "联赛",
+      "cup": "杯赛",
+      "continental": "洲际"
+    },
+    "venue": {
+      "label": "场地",
+      "any": "主场和客场",
+      "home": "主场",
+      "away": "客场",
+      "homeShort": "主",
+      "awayShort": "客"
+    },
+    "window": {
+      "label": "比赛",
+      "all": "整个赛季",
+      "5": "最近 5 场",
+      "10": "最近 10 场"
+    },
+    "season": {
+      "label": "赛季"
+    },
+    "results": {
+      "title": "战绩",
+      "record": "{{played}} 场 {{wins}} 胜 {{draws}} 平 {{losses}} 负",
+      "goals": "进球 {{goalsFor}}–{{goalsAgainst}}(场均进 {{forPer}}、失 {{againstPer}})",
+      "cleanSheets": "零封场次:{{count}}",
+      "leaguePoints": "{{played}} 场联赛共 {{points}} 分(场均 {{perMatch}} 分)。杯赛结果不计积分。",
+      "noLeaguePoints": "此选择中没有联赛比赛,因此没有积分。"
+    },
+    "detail": {
+      "title": "已测量的表现",
+      "none": "此选择中没有任何一场比赛做过详细测量。",
+      "coverage": "{{played}} 场中有 {{measured}} 场做过测量。其余比赛没有详细测量,不计入这些数字,也不当作零。",
+      "shotsPerMatch": "场均射门",
+      "conversion": "每次射门的进球数",
+      "accuracy": "每次射门的射正率",
+      "possession": "控球率",
+      "passAccuracy": "传球成功率"
+    },
+    "split": {
+      "title": "主场和客场",
+      "played": "场次",
+      "record": "胜-平-负",
+      "goals": "进球"
+    },
+    "standing": {
+      "title": "在各俱乐部中的位置",
+      "figure": "指标",
+      "value": "数值",
+      "rank": "名次",
+      "of": "第 {{rank}} 名,共 {{of}} 支",
+      "cohort": "与在此赛事和赛季中至少踢了 {{min}} 场的俱乐部比较。按主场、客场或最近几场的选择不排名。",
+      "metric": {
+        "goalsForPerMatch": "场均进球",
+        "goalsAgainstPerMatch": "场均失球(越低越好)",
+        "pointsPerLeagueMatch": "联赛场均积分",
+        "shotsPerMatch": "场均射门",
+        "possession": "控球率",
+        "passAccuracy": "传球成功率"
+      },
+      "no": {
+        "scopeMixed": "所有赛事合在一起不排名:请选择一项赛事。",
+        "windowIsPartial": "只看最近几场不排名:各俱乐部按整个赛季比较。",
+        "venueSplit": "只看主场或客场不排名:各俱乐部按全部比赛比较。",
+        "tooFewMatches": "此赛事的比赛还不够排名(至少 {{min}} 场)。"
+      }
+    },
+    "trend": {
+      "title": "近期状态",
+      "empty": "走势至少需要此选择中的 5 场比赛。",
+      "tableSummary": "以表格显示数值",
+      "chartDescription": "最近 5 场比赛的平均进球和失球,从第一组完整的五场到最新一组。下方的表格列出每个数值。",
+      "date": "日期",
+      "goalsFor": "进球",
+      "goalsAgainst": "失球",
+      "points": "场均积分",
+      "shots": "场均射门"
+    },
+    "matches": {
+      "title": "比赛",
+      "date": "日期",
+      "opponent": "对手",
+      "venue": "场地",
+      "result": "结果",
+      "competition": "赛事",
+      "shots": "射门",
+      "possession": "控球率"
+    },
+    "outcome": {
+      "win": "胜",
+      "draw": "平",
+      "loss": "负"
+    },
+    "kind": {
+      "League": "联赛",
+      "Cup": "杯赛",
+      "ContinentalClub": "洲际",
+      "InternationalClub": "国际俱乐部赛事",
+      "InternationalNation": "国际(国家队)",
+      "Friendly": "友谊赛",
+      "FriendlyCup": "友谊杯",
+      "PreseasonTournament": "季前赛"
     }
   }
 }

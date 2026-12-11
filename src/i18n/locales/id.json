@@ -188,7 +188,8 @@
     "digestEventUserNews": "Berita tentang klub atau para pemain",
     "digestEventTransferWindow": "Pembukaan jendela transfer atau hari batas akhir",
     "digestContinue": "Lanjutkan",
-    "digestError": "Kesalahan simulasi"
+    "digestError": "Kesalahan simulasi",
+    "analysis": "Analisis"
   },
   "continueMenu": {
     "goToField": "Ke Lapangan",
@@ -2245,7 +2246,8 @@
       "onLoan": "Dipinjamkan ke {{club}}",
       "tableSummary": "Tabel catatan",
       "tableCaption": "Catatan bulanan untuk nilai terpilih, terbaru dulu",
-      "date": "Tanggal"
+      "date": "Tanggal",
+      "arrivalMarker": "bergabung dengan klub"
     }
   },
   "teamProfile": {
@@ -6525,8 +6527,8 @@
       "academyBreakthrough": "terobosan akademi",
       "mostImproved": "pemain paling berkembang",
       "bestRated": "pemain berating terbaik",
-      "leaders": "pemimpin",
-      "leadersCoverage": "pemimpin sepanjang musim (hanya sebagian pertandingan dihitung)",
+      "leaders": "peringkat pemain",
+      "leadersCoverage": "peringkat pemain sepanjang musim (hanya sebagian pertandingan dihitung)",
       "finances": "keuangan",
       "transferLines": "daftar transfer",
       "milestones": "tonggak"
@@ -6539,12 +6541,13 @@
       "club": "Klub",
       "allClubs": "Semua klub saya",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}} (mengambil alih di tengah musim)"
+      "optionPartial": "{{season}} — {{club}} (mengambil alih di tengah musim)",
+      "opened": "Menampilkan ulasan {{club}}, musim {{season}}."
     },
     "squadTitle": "Skuad",
     "competitionRunnerUp": "{{competition}}: kalah di final dari {{champion}}",
     "competitionReached": "{{competition}}: babak terakhir yang dimainkan {{round}}; juara {{champion}}",
-    "leadersScope": "Pemimpin hanya menghitung pertandingan resmi klub ini: {{matches}} pertandingan sejak {{date}}.",
+    "leadersScope": "Peringkat pemain hanya menghitung pertandingan resmi klub ini: {{matches}} pertandingan sejak {{date}}.",
     "leadersLegacy": "Dicatat sebelum penghitungan per klub: ini adalah total musim para pemain dan dapat mencakup gol serta penampilan untuk klub lain.",
     "boughtAfterLoan": "dibeli setelah masa pinjaman",
     "sinceRetired": "sejak itu pensiun",
@@ -6562,6 +6565,123 @@
       "netDown": "Pergerakan kas selama musim, termasuk transfer: −{{amount}}",
       "closing": "Kas akhir musim: {{amount}}",
       "note": "Dari buku kas klub untuk hari-hari dalam musim. Biaya transfer dan pinjaman adalah pergerakan kas, bukan pemasukan atau pengeluaran; dihitung sesuai yang dibayar, yang bisa berbeda dari jumlah yang disepakati di atas."
+    },
+    "moreMoves": "dan {{count}} lainnya"
+  },
+  "analysis": {
+    "title": "Analisis",
+    "subtitle": "Bagaimana kondisi klub, berdasarkan pertandingan yang dicatat game. Yang tidak diukur mesin pertandingan ditandai demikian dan tidak pernah ditampilkan sebagai nol.",
+    "loading": "Memuat analisis…",
+    "failed": "Analisis tidak dapat dimuat.",
+    "empty": "Belum ada pertandingan yang tercatat untuk klub ini.",
+    "nothingSelected": "Tidak ada pertandingan dalam pilihan ini.",
+    "notMeasured": "tidak diukur",
+    "notApplicable": "bukan pertandingan liga",
+    "competition": {
+      "label": "Kompetisi",
+      "competitive": "Semua pertandingan resmi",
+      "league": "Liga",
+      "cup": "Piala",
+      "continental": "Kontinental"
+    },
+    "venue": {
+      "label": "Tempat",
+      "any": "Kandang dan tandang",
+      "home": "Kandang",
+      "away": "Tandang",
+      "homeShort": "K",
+      "awayShort": "T"
+    },
+    "window": {
+      "label": "Pertandingan",
+      "all": "Seluruh musim",
+      "5": "5 terakhir",
+      "10": "10 terakhir"
+    },
+    "season": {
+      "label": "Musim"
+    },
+    "results": {
+      "title": "Hasil",
+      "record": "{{wins}} menang, {{draws}} seri, {{losses}} kalah dari {{played}}",
+      "goals": "Gol {{goalsFor}}–{{goalsAgainst}} ({{forPer}} dicetak dan {{againstPer}} kebobolan per pertandingan)",
+      "cleanSheets": "Clean sheet: {{count}}",
+      "leaguePoints": "{{points}} poin dari {{played}} pertandingan liga ({{perMatch}} per pertandingan). Hasil piala tidak memberi poin.",
+      "noLeaguePoints": "Tidak ada pertandingan liga dalam pilihan ini, jadi tidak ada poin."
+    },
+    "detail": {
+      "title": "Performa terukur",
+      "none": "Tidak ada pertandingan dalam pilihan ini yang diukur secara rinci.",
+      "coverage": "Diukur dalam {{measured}} dari {{played}} pertandingan. Sisanya tidak diukur secara rinci dan tidak dimasukkan ke angka ini; tidak dihitung sebagai nol.",
+      "shotsPerMatch": "Tembakan per pertandingan",
+      "conversion": "Gol per tembakan",
+      "accuracy": "Tembakan tepat sasaran per tembakan",
+      "possession": "Penguasaan bola",
+      "passAccuracy": "Akurasi umpan"
+    },
+    "split": {
+      "title": "Kandang dan tandang",
+      "played": "Dimainkan",
+      "record": "Menang-seri-kalah",
+      "goals": "Gol"
+    },
+    "standing": {
+      "title": "Posisi di antara klub",
+      "figure": "Angka",
+      "value": "Nilai",
+      "rank": "Peringkat",
+      "of": "{{rank}} dari {{of}}",
+      "cohort": "Dibandingkan dengan klub yang punya setidaknya {{min}} pertandingan di kompetisi dan musim ini. Pilihan kandang, tandang, atau pertandingan terakhir tidak diberi peringkat.",
+      "metric": {
+        "goalsForPerMatch": "Gol dicetak per pertandingan",
+        "goalsAgainstPerMatch": "Gol kebobolan per pertandingan (lebih rendah lebih baik)",
+        "pointsPerLeagueMatch": "Poin per pertandingan liga",
+        "shotsPerMatch": "Tembakan per pertandingan",
+        "possession": "Penguasaan bola",
+        "passAccuracy": "Akurasi umpan"
+      },
+      "no": {
+        "scopeMixed": "Tidak ada peringkat untuk semua kompetisi sekaligus: pilih satu kompetisi.",
+        "windowIsPartial": "Tidak ada peringkat hanya untuk pertandingan terakhir: klub dibandingkan sepanjang musim.",
+        "venueSplit": "Tidak ada peringkat hanya untuk kandang atau tandang: klub dibandingkan di semua pertandingan.",
+        "tooFewMatches": "Belum cukup pertandingan di kompetisi ini untuk peringkat (minimal {{min}})."
+      }
+    },
+    "trend": {
+      "title": "Performa terkini",
+      "empty": "Tren memerlukan minimal 5 pertandingan dalam pilihan ini.",
+      "tableSummary": "Tampilkan nilai sebagai tabel",
+      "chartDescription": "Rata-rata gol dicetak dan kebobolan dalam 5 pertandingan terakhir, dari rangkaian lima penuh pertama hingga yang terbaru. Tabel di bawah memuat setiap nilai.",
+      "date": "Tanggal",
+      "goalsFor": "Gol dicetak",
+      "goalsAgainst": "Gol kebobolan",
+      "points": "Poin per pertandingan",
+      "shots": "Tembakan per pertandingan"
+    },
+    "matches": {
+      "title": "Pertandingan",
+      "date": "Tanggal",
+      "opponent": "Lawan",
+      "venue": "Tempat",
+      "result": "Hasil",
+      "competition": "Kompetisi",
+      "shots": "Tembakan",
+      "possession": "Penguasaan bola"
+    },
+    "outcome": {
+      "win": "Menang",
+      "draw": "Seri",
+      "loss": "Kalah"
+    },
+    "kind": {
+      "League": "Liga",
+      "Cup": "Piala",
+      "ContinentalClub": "Kontinental",
+      "InternationalClub": "Klub internasional",
+      "InternationalNation": "Internasional (negara)",
+      "Friendly": "Persahabatan",
+      "FriendlyCup": "Piala persahabatan",
+      "PreseasonTournament": "Turnamen pramusim"
     }
   }
 }

@@ -867,6 +867,78 @@ fn a_fixture_id_reused_by_another_competition_is_another_match() {
     assert_eq!(game.career_memory.tallies["m4|mine"].goals, 6);
 }
 
+/// Given a player who retired and then came back (he is in the retired archive and on the books)
+/// Then his timeline is that of an active player: not retired, with his moves read from the ledger
+///   he is playing under now.
+#[test]
+fn a_player_who_came_back_from_retirement_is_not_shown_as_retired() {
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let mut game = career();
+    begin_tracking(&mut game);
+    let player = game.players.iter_mut().find(|p| p.id == "m3").unwrap();
+    player
+        .record_movement(PlayerMovementEntry {
+            from_team_id: Some("mine".into()),
+            to_team_id: Some("rival".into()),
+            ..PlayerMovementEntry::new("2026-09-01", PlayerMovementKind::PermanentTransfer)
+        })
+        .expect("recorded");
+    let twin = player.clone();
+    game.retired_players
+        .push(domain::retired_player::RetiredPlayer::from_player(
+            &twin,
+            "2026-06-30",
+            2025,
+        ));
+
+    let timeline = query_player_timeline(&game, "m3").unwrap();
+    assert!(!timeline.retired);
+    assert!(timeline.movements_known);
+    assert!(timeline.entries.iter().any(|e| e.kind == "transfer"));
+}
+
+/// Given a player who arrived before the season began, with 9 appearances and 5 goals this season
+/// Then those are the club's: an arrival before the season's start is all his season here.
+#[test]
+fn counters_of_a_player_who_arrived_before_the_season_are_the_clubs() {
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let mut game = career();
+    game.season_context.season_start = Some("2026-08-01".into());
+    let player = game.players.iter_mut().find(|p| p.id == "m8").unwrap();
+    player.stats.goals = 5;
+    player.stats.appearances = 9;
+    player
+        .record_movement(PlayerMovementEntry {
+            from_team_id: Some("rival".into()),
+            to_team_id: Some("mine".into()),
+            ..PlayerMovementEntry::new("2026-07-10", PlayerMovementKind::PermanentTransfer)
+        })
+        .expect("recorded");
+    begin_tracking(&mut game);
+    let tally = &game.career_memory.tallies["m8|mine"];
+    assert_eq!((tally.appearances, tally.goals), (9, 5));
+}
+
+/// Given a match between two other clubs in which nobody the memory follows played
+/// Then it leaves no trace: the set of observed matches does not grow with the world's fixtures.
+#[test]
+fn a_match_nobody_followed_played_in_is_not_remembered() {
+    let mut game = career();
+    begin_tracking(&mut game);
+    let mut other = game.league.take().unwrap();
+    other.fixtures = vec![fixture("far", "2026-09-02", FixtureCompetition::League)];
+    other.fixtures[0].home_team_id = "away1".into();
+    other.fixtures[0].away_team_id = "away2".into();
+    game.league = Some(other);
+    let before = game.career_memory.clone();
+    crate::career_memory::observe_match(
+        &mut game,
+        "far",
+        &report(1, 0, &[("r1", stats(90, 1, 7.0))]),
+    );
+    assert_eq!(game.career_memory, before);
+}
+
 /// Given a player the memory does not follow
 /// Then his timeline says so and invents nothing; an unknown id has none.
 #[test]

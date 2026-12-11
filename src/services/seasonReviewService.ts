@@ -100,6 +100,9 @@ export interface SeasonFinances {
   openingCash: number | null;
   playerWages: number;
   staffWages: number;
+  /** Transfer fees paid out and taken in as the cash moved (installments as paid), both positive. */
+  transferFeesPaid: number;
+  transferFeesReceived: number;
   lines: CashLine[];
 }
 

@@ -77,6 +77,7 @@ const CLUB_TABS = new Set([
   "Youth",
   "Finances",
   "Transfers",
+  "Analysis",
 ]);
 
 const TAB_TRANSLATION_KEYS: Record<string, string> = {
@@ -89,6 +90,7 @@ const TAB_TRANSLATION_KEYS: Record<string, string> = {
   Staff: "dashboard.staff",
   Finances: "dashboard.finances",
   Transfers: "dashboard.transfers",
+  Analysis: "dashboard.analysis",
   TransferCentre: "transfers.centre",
   GlobalMarket: "globalMarket.title",
   Players: "dashboard.players",

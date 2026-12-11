@@ -93,6 +93,9 @@ fn this_season_at(player: &Player, club_id: &str, season_start: Option<&str>) ->
             goals: 0,
         };
     }
+    // Not `Player::joined_current_club_on`: that counts the opening contract of a career as an
+    // arrival, and a player who was at the club when the career opened has played here all along
+    // (the opening contract's date is the career's, not his arrival's).
     let arrived_on = player
         .movement_history
         .iter()

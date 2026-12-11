@@ -197,6 +197,10 @@ pub struct SeasonFinances {
     pub opening_cash: Option<i64>,
     pub player_wages: i64,
     pub staff_wages: i64,
+    /// Transfer fees paid out and taken in over the window (installments as they were paid), both
+    /// as positive amounts. Cash movement, not income or expenses, and not the fees *agreed*.
+    pub transfer_fees_paid: i64,
+    pub transfer_fees_received: i64,
     pub lines: Vec<CashLine>,
 }
 
@@ -302,15 +306,19 @@ pub struct ClubSeasonLedger {
 
 impl ClubSeasonLedger {
     pub fn line_mut(&mut self, player_id: &str, name: &str) -> &mut LedgerLine {
-        if let Some(at) = self.players.iter().position(|l| l.player_id == player_id) {
-            return &mut self.players[at];
-        }
-        self.players.push(LedgerLine {
-            player_id: player_id.to_string(),
-            name: name.to_string(),
-            ..LedgerLine::default()
-        });
-        self.players.last_mut().expect("just pushed")
+        let at = self
+            .players
+            .iter()
+            .position(|l| l.player_id == player_id)
+            .unwrap_or_else(|| {
+                self.players.push(LedgerLine {
+                    player_id: player_id.to_string(),
+                    name: name.to_string(),
+                    ..LedgerLine::default()
+                });
+                self.players.len() - 1
+            });
+        &mut self.players[at]
     }
 }
 
@@ -361,20 +369,20 @@ impl SeasonReviews {
 
     /// The ledger of a club's season, started on `date` when there is none.
     pub fn ledger_mut(&mut self, club_id: &str, season: u32, date: &str) -> &mut ClubSeasonLedger {
-        if let Some(at) = self
+        let at = self
             .ledgers
             .iter()
             .position(|l| l.club_id == club_id && l.season == season)
-        {
-            return &mut self.ledgers[at];
-        }
-        self.ledgers.push(ClubSeasonLedger {
-            club_id: club_id.to_string(),
-            season,
-            from: date.to_string(),
-            ..ClubSeasonLedger::default()
-        });
-        self.ledgers.last_mut().expect("just pushed")
+            .unwrap_or_else(|| {
+                self.ledgers.push(ClubSeasonLedger {
+                    club_id: club_id.to_string(),
+                    season,
+                    from: date.to_string(),
+                    ..ClubSeasonLedger::default()
+                });
+                self.ledgers.len() - 1
+            });
+        &mut self.ledgers[at]
     }
 
     /// Takes the ledger of a club's season out, and drops every ledger of that season or an earlier

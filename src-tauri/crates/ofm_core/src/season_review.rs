@@ -153,14 +153,8 @@ fn milestone_lines(game: &Game, club: &str, season: u32) -> Vec<MilestoneLine> {
         .take(MILESTONES_KEPT)
         .map(|m| MilestoneLine {
             key: m.key.clone(),
-            kind: serde_json::to_value(m.kind)
-                .ok()
-                .and_then(|v| v.as_str().map(str::to_string))
-                .unwrap_or_default(),
-            subject: serde_json::to_value(m.subject)
-                .ok()
-                .and_then(|v| v.as_str().map(str::to_string))
-                .unwrap_or_default(),
+            kind: crate::serde_name::serde_name(&m.kind),
+            subject: crate::serde_name::serde_name(&m.subject),
             subject_id: m.subject_id.clone(),
             subject_name: name_of(m),
             date: m.date.clone(),

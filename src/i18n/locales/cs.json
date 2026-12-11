@@ -188,7 +188,8 @@
     "digestEventUserNews": "Novinky o vašem klubu nebo hráčích",
     "digestEventTransferWindow": "Otevření nebo uzávěrka přestupového okna",
     "digestContinue": "Pokračovat v postupu",
-    "digestError": "Chyba simulace"
+    "digestError": "Chyba simulace",
+    "analysis": "Analýza"
   },
   "continueMenu": {
     "goToField": "Vstoupit na hřiště",
@@ -2245,7 +2246,8 @@
       "onLoan": "Na hostování v {{club}}",
       "tableSummary": "Tabulka měření",
       "tableCaption": "Měsíční měření vybraných hodnot, nejnovější první",
-      "date": "Datum"
+      "date": "Datum",
+      "arrivalMarker": "přišel do klubu"
     }
   },
   "teamProfile": {
@@ -6539,7 +6541,8 @@
       "club": "Klub",
       "allClubs": "Všechny mé kluby",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}} (převzetí během sezony)"
+      "optionPartial": "{{season}} — {{club}} (převzetí během sezony)",
+      "opened": "Zobrazen přehled klubu {{club}}, sezona {{season}}."
     },
     "squadTitle": "Kádr",
     "competitionRunnerUp": "{{competition}}: prohrané finále s týmem {{champion}}",
@@ -6551,7 +6554,7 @@
     "loanFeesReceived": "Čisté poplatky za hostování: přijato {{amount}}",
     "loanFeesPaid": "Čisté poplatky za hostování: zaplaceno {{amount}}",
     "feesMissing": "Trvalé přestupy bez zaznamenané částky: {{count}}. Nejsou v žádném ze součtů.",
-    "compacted": "Starší přehled: podrobnosti o položce {{parts}} byly zhuštěny, aby archiv kariéry zůstal malý. Počty a součty zůstávají.",
+    "compacted": "Starší přehled: podrobnosti ({{parts}}) byly zhuštěny, aby archiv kariéry zůstal malý. Počty a součty zůstávají.",
     "finances": {
       "title": "Finance klubu",
       "income": "Příjmy: {{amount}}",
@@ -6562,6 +6565,123 @@
       "netDown": "Pohyb hotovosti za sezonu včetně přestupů: −{{amount}}",
       "closing": "Hotovost na konci sezony: {{amount}}",
       "note": "Z pokladního deníku klubu za dny sezony. Přestupy a hostování jsou pohyb hotovosti, ne příjmy ani výdaje; počítají se tak, jak byly zaplaceny, což se může lišit od výše dohodnutých částek."
+    },
+    "moreMoves": "a dalších {{count}}"
+  },
+  "analysis": {
+    "title": "Analýza",
+    "subtitle": "Jak se klubu daří, podle zápasů, které hra zaznamenala. Co herní engine neměřil, je tak označeno a nikdy se neukazuje jako nula.",
+    "loading": "Načítání analýzy…",
+    "failed": "Analýzu se nepodařilo načíst.",
+    "empty": "Pro tento klub zatím není zaznamenán žádný zápas.",
+    "nothingSelected": "V tomto výběru není žádný zápas.",
+    "notMeasured": "neměřeno",
+    "notApplicable": "není ligový zápas",
+    "competition": {
+      "label": "Soutěž",
+      "competitive": "Všechny soutěžní zápasy",
+      "league": "Liga",
+      "cup": "Pohár",
+      "continental": "Kontinentální"
+    },
+    "venue": {
+      "label": "Místo",
+      "any": "Doma i venku",
+      "home": "Doma",
+      "away": "Venku",
+      "homeShort": "D",
+      "awayShort": "V"
+    },
+    "window": {
+      "label": "Zápasy",
+      "all": "Celá sezona",
+      "5": "Posledních 5",
+      "10": "Posledních 10"
+    },
+    "season": {
+      "label": "Sezona"
+    },
+    "results": {
+      "title": "Výsledky",
+      "record": "{{wins}} výher, {{draws}} remíz, {{losses}} proher v {{played}} zápasech",
+      "goals": "Góly {{goalsFor}}–{{goalsAgainst}} ({{forPer}} vstřelených a {{againstPer}} obdržených na zápas)",
+      "cleanSheets": "Čistá konta: {{count}}",
+      "leaguePoints": "{{points}} bodů z {{played}} ligových zápasů ({{perMatch}} na zápas). Pohárový výsledek body nepřináší.",
+      "noLeaguePoints": "V tomto výběru není žádný ligový zápas, takže nejsou ani body."
+    },
+    "detail": {
+      "title": "Naměřený výkon",
+      "none": "Žádný zápas z tohoto výběru nebyl měřen podrobně.",
+      "coverage": "Měřeno v {{measured}} z {{played}} zápasů. Ostatní nebyly měřeny podrobně a v těchto číslech chybí; nepočítají se jako nula.",
+      "shotsPerMatch": "Střely na zápas",
+      "conversion": "Góly na střelu",
+      "accuracy": "Střely na bránu na střelu",
+      "possession": "Držení míče",
+      "passAccuracy": "Přesnost přihrávek"
+    },
+    "split": {
+      "title": "Doma i venku",
+      "played": "Odehráno",
+      "record": "Výhry-remízy-prohry",
+      "goals": "Góly"
+    },
+    "standing": {
+      "title": "Pořadí mezi kluby",
+      "figure": "Ukazatel",
+      "value": "Hodnota",
+      "rank": "Pořadí",
+      "of": "{{rank}}. z {{of}}",
+      "cohort": "Porovnáno s kluby, které mají v této soutěži a sezoně alespoň {{min}} zápasů. Výběry doma, venku nebo posledních zápasů se neřadí.",
+      "metric": {
+        "goalsForPerMatch": "Vstřelené góly na zápas",
+        "goalsAgainstPerMatch": "Obdržené góly na zápas (méně je lépe)",
+        "pointsPerLeagueMatch": "Body na ligový zápas",
+        "shotsPerMatch": "Střely na zápas",
+        "possession": "Držení míče",
+        "passAccuracy": "Přesnost přihrávek"
+      },
+      "no": {
+        "scopeMixed": "Žádné pořadí pro všechny soutěže dohromady: vyberte jednu soutěž.",
+        "windowIsPartial": "Žádné pořadí jen za poslední zápasy: kluby se porovnávají za celou sezonu.",
+        "venueSplit": "Žádné pořadí jen za zápasy doma nebo venku: kluby se porovnávají ve všech zápasech.",
+        "tooFewMatches": "V této soutěži zatím není dost zápasů pro pořadí (alespoň {{min}})."
+      }
+    },
+    "trend": {
+      "title": "Poslední forma",
+      "empty": "Trend potřebuje alespoň 5 zápasů v tomto výběru.",
+      "tableSummary": "Zobrazit hodnoty jako tabulku",
+      "chartDescription": "Průměr vstřelených a obdržených gólů za posledních 5 zápasů, od první úplné pětice po nejnovější. Tabulka níže obsahuje každou hodnotu.",
+      "date": "Datum",
+      "goalsFor": "Vstřelené góly",
+      "goalsAgainst": "Obdržené góly",
+      "points": "Body na zápas",
+      "shots": "Střely na zápas"
+    },
+    "matches": {
+      "title": "Zápasy",
+      "date": "Datum",
+      "opponent": "Soupeř",
+      "venue": "Místo",
+      "result": "Výsledek",
+      "competition": "Soutěž",
+      "shots": "Střely",
+      "possession": "Držení míče"
+    },
+    "outcome": {
+      "win": "Výhra",
+      "draw": "Remíza",
+      "loss": "Prohra"
+    },
+    "kind": {
+      "League": "Liga",
+      "Cup": "Pohár",
+      "ContinentalClub": "Kontinentální",
+      "InternationalClub": "Mezinárodní klub",
+      "InternationalNation": "Mezinárodní (reprezentace)",
+      "Friendly": "Přátelský zápas",
+      "FriendlyCup": "Přátelský pohár",
+      "PreseasonTournament": "Přípravný turnaj"
     }
   }
 }

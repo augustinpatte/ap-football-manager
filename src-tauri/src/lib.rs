@@ -417,6 +417,7 @@ pub fn run() {
             get_player_match_history,
             get_player_stats_overview,
             get_team_match_history,
+            get_team_analysis,
             get_team_stats_overview,
             step_live_match,
             apply_match_command,

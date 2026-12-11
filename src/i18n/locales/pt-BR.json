@@ -188,7 +188,8 @@
     "digestEventUserNews": "Notícias sobre seu clube ou jogadores",
     "digestEventTransferWindow": "Abertura ou fechamento da janela de transferências",
     "digestContinue": "Continuar avançando",
-    "digestError": "Erro de simulação"
+    "digestError": "Erro de simulação",
+    "analysis": "Análise"
   },
   "continueMenu": {
     "goToField": "Ir para o Campo",
@@ -2245,7 +2246,8 @@
       "onLoan": "Emprestado a {{club}}",
       "tableSummary": "Tabela de leituras",
       "tableCaption": "Leituras mensais dos valores escolhidos, da mais recente",
-      "date": "Data"
+      "date": "Data",
+      "arrivalMarker": "chegou ao clube"
     }
   },
   "teamProfile": {
@@ -6539,7 +6541,8 @@
       "club": "Clube",
       "allClubs": "Todos os meus clubes",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}} (assumiu no meio da temporada)"
+      "optionPartial": "{{season}} — {{club}} (assumiu no meio da temporada)",
+      "opened": "Mostrando o balanço de {{club}}, temporada {{season}}."
     },
     "squadTitle": "Elenco",
     "competitionRunnerUp": "{{competition}}: final perdida para {{champion}}",
@@ -6562,6 +6565,123 @@
       "netDown": "Movimento de caixa na temporada, transferências incluídas: −{{amount}}",
       "closing": "Caixa no fim da temporada: {{amount}}",
       "note": "Do livro-caixa do clube para os dias da temporada. Transferências e empréstimos são movimentos de caixa, não receitas nem despesas; contam como pagos, o que pode diferir dos valores acordados acima."
+    },
+    "moreMoves": "e mais {{count}}"
+  },
+  "analysis": {
+    "title": "Análise",
+    "subtitle": "Como vai o clube, segundo as partidas que o jogo registrou. O que um motor de partida não mediu é marcado como tal e nunca mostrado como zero.",
+    "loading": "Carregando a análise…",
+    "failed": "Não foi possível carregar a análise.",
+    "empty": "Ainda não há nenhuma partida registrada para este clube.",
+    "nothingSelected": "Nenhuma partida nesta seleção.",
+    "notMeasured": "não medido",
+    "notApplicable": "não é partida de liga",
+    "competition": {
+      "label": "Competição",
+      "competitive": "Todas as partidas oficiais",
+      "league": "Liga",
+      "cup": "Copa",
+      "continental": "Continental"
+    },
+    "venue": {
+      "label": "Local",
+      "any": "Casa e fora",
+      "home": "Casa",
+      "away": "Fora",
+      "homeShort": "C",
+      "awayShort": "F"
+    },
+    "window": {
+      "label": "Partidas",
+      "all": "Temporada inteira",
+      "5": "Últimas 5",
+      "10": "Últimas 10"
+    },
+    "season": {
+      "label": "Temporada"
+    },
+    "results": {
+      "title": "Resultados",
+      "record": "{{wins}} vitórias, {{draws}} empates, {{losses}} derrotas em {{played}}",
+      "goals": "Gols {{goalsFor}}–{{goalsAgainst}} ({{forPer}} marcados e {{againstPer}} sofridos por partida)",
+      "cleanSheets": "Jogos sem sofrer gols: {{count}}",
+      "leaguePoints": "{{points}} pontos em {{played}} partidas de liga ({{perMatch}} por partida). Um resultado de copa não dá pontos.",
+      "noLeaguePoints": "Nenhuma partida de liga nesta seleção, então não há pontos."
+    },
+    "detail": {
+      "title": "Desempenho medido",
+      "none": "Nenhuma partida desta seleção foi medida em detalhe.",
+      "coverage": "Medido em {{measured}} de {{played}} partidas. As outras não foram medidas em detalhe e ficam fora destes números; não contam como zero.",
+      "shotsPerMatch": "Chutes por partida",
+      "conversion": "Gols por chute",
+      "accuracy": "Chutes no gol por chute",
+      "possession": "Posse de bola",
+      "passAccuracy": "Precisão de passe"
+    },
+    "split": {
+      "title": "Casa e fora",
+      "played": "Jogadas",
+      "record": "Vitórias-empates-derrotas",
+      "goals": "Gols"
+    },
+    "standing": {
+      "title": "Posição entre os clubes",
+      "figure": "Indicador",
+      "value": "Valor",
+      "rank": "Posição",
+      "of": "{{rank}} de {{of}}",
+      "cohort": "Comparado com os clubes que têm pelo menos {{min}} partidas nesta competição e temporada. As seleções de casa, fora ou últimas partidas não são classificadas.",
+      "metric": {
+        "goalsForPerMatch": "Gols marcados por partida",
+        "goalsAgainstPerMatch": "Gols sofridos por partida (menos é melhor)",
+        "pointsPerLeagueMatch": "Pontos por partida de liga",
+        "shotsPerMatch": "Chutes por partida",
+        "possession": "Posse de bola",
+        "passAccuracy": "Precisão de passe"
+      },
+      "no": {
+        "scopeMixed": "Sem classificação para todas as competições juntas: escolha uma competição.",
+        "windowIsPartial": "Sem classificação só das últimas partidas: os clubes são comparados na temporada inteira.",
+        "venueSplit": "Sem classificação só de casa ou fora: os clubes são comparados em todas as suas partidas.",
+        "tooFewMatches": "Ainda não há partidas suficientes nesta competição para uma classificação (pelo menos {{min}})."
+      }
+    },
+    "trend": {
+      "title": "Forma recente",
+      "empty": "Uma tendência precisa de pelo menos 5 partidas nesta seleção.",
+      "tableSummary": "Mostrar os valores em tabela",
+      "chartDescription": "Média de gols marcados e sofridos nas últimas 5 partidas, da primeira sequência completa de cinco até a última. A tabela abaixo tem cada valor.",
+      "date": "Data",
+      "goalsFor": "Gols marcados",
+      "goalsAgainst": "Gols sofridos",
+      "points": "Pontos por partida",
+      "shots": "Chutes por partida"
+    },
+    "matches": {
+      "title": "Partidas",
+      "date": "Data",
+      "opponent": "Adversário",
+      "venue": "Local",
+      "result": "Resultado",
+      "competition": "Competição",
+      "shots": "Chutes",
+      "possession": "Posse de bola"
+    },
+    "outcome": {
+      "win": "Vitória",
+      "draw": "Empate",
+      "loss": "Derrota"
+    },
+    "kind": {
+      "League": "Liga",
+      "Cup": "Copa",
+      "ContinentalClub": "Continental",
+      "InternationalClub": "Clube internacional",
+      "InternationalNation": "Internacional (seleções)",
+      "Friendly": "Amistoso",
+      "FriendlyCup": "Copa amistosa",
+      "PreseasonTournament": "Torneio de pré-temporada"
     }
   }
 }

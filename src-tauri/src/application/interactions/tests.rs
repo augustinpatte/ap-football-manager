@@ -1623,7 +1623,7 @@ mod live_reading {
         resumer.join().expect("the resumer finished");
         let result = committer.join().expect("the commit finished");
 
-        assert!(result.is_err(), "accepted after play resumed: {result:?}");
+        assert_eq!(result.unwrap_err(), "be.error.interaction.notHalfTime");
         assert_eq!(first_player_of_team1(&state), before);
         assert!(state
             .get_game(|g| g.interactions.records.is_empty())
@@ -1647,7 +1647,7 @@ mod live_reading {
             state.set_game(other);
         });
 
-        assert!(result.is_err(), "{result:?}");
+        assert_eq!(result.unwrap_err(), "be.error.interaction.notHalfTime");
         assert!(state
             .get_game(|g| g.interactions.records.is_empty())
             .unwrap());

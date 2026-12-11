@@ -21,12 +21,6 @@ pub(crate) struct LedgerMatch<'a> {
     pub away_team_id: &'a str,
 }
 
-/// The identity a match is counted under: a fixture id alone is not unique across competitions and
-/// editions.
-fn match_key(on: &LedgerMatch<'_>) -> String {
-    format!("{}:{}:{}", on.competition_id, on.season, on.fixture_id)
-}
-
 /// Adds a finished competitive match of `club` to its season's ledger. A match the club did not
 /// play, or one already counted, changes nothing. Returns whether it was counted.
 pub(crate) fn record_match(
@@ -38,7 +32,7 @@ pub(crate) fn record_match(
     if on.home_team_id != club && on.away_team_id != club {
         return false;
     }
-    let key = match_key(on);
+    let key = domain::career_memory::match_key(on.season, on.competition_id, on.fixture_id);
     let mut lines: Vec<(&String, &engine::PlayerMatchStats, String)> = report
         .player_stats
         .iter()

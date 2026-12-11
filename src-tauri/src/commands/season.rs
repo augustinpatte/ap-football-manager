@@ -69,7 +69,7 @@ pub fn get_season_review_seasons(
     season_review_seasons_internal(&state, club_id)
 }
 
-pub fn season_review_seasons_internal(
+pub(crate) fn season_review_seasons_internal(
     state: &StateManager,
     club_id: Option<String>,
 ) -> Result<Vec<ofm_core::season_review::ReviewListing>, String> {
@@ -90,7 +90,7 @@ pub fn get_season_review(
     season_review_internal(&state, season, club_id)
 }
 
-pub fn season_review_internal(
+pub(crate) fn season_review_internal(
     state: &StateManager,
     season: u32,
     club_id: Option<String>,

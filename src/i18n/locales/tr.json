@@ -188,7 +188,8 @@
     "digestEventUserNews": "Kulübünüz veya oyuncularınız hakkında haberler",
     "digestEventTransferWindow": "Transfer penceresinin açılışı veya kapanışı",
     "digestContinue": "İlerlemeye devam et",
-    "digestError": "Simülasyon hatası"
+    "digestError": "Simülasyon hatası",
+    "analysis": "Analiz"
   },
   "continueMenu": {
     "goToField": "Sahaya Çık",
@@ -2245,7 +2246,8 @@
       "onLoan": "{{club}} kulübüne kiralık",
       "tableSummary": "Ölçüm tablosu",
       "tableCaption": "Seçilen değerlerin aylık ölçümleri, en yeni önce",
-      "date": "Tarih"
+      "date": "Tarih",
+      "arrivalMarker": "kulübe katıldı"
     }
   },
   "teamProfile": {
@@ -6539,7 +6541,8 @@
       "club": "Kulüp",
       "allClubs": "Tüm kulüplerim",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}} (sezon ortasında göreve başladı)"
+      "optionPartial": "{{season}} — {{club}} (sezon ortasında göreve başladı)",
+      "opened": "{{club}} kulübünün {{season}} sezonu değerlendirmesi gösteriliyor."
     },
     "squadTitle": "Kadro",
     "competitionRunnerUp": "{{competition}}: finalde {{champion}} karşısında kaybedildi",
@@ -6553,7 +6556,7 @@
     "feesMissing": "Bedeli kaydedilmemiş kalıcı transferler: {{count}}. İki toplamın hiçbirinde yer almazlar.",
     "compacted": "Eski değerlendirme: {{parts}} ayrıntısı, kariyer arşivi küçük kalsın diye sıkıştırıldı. Sayılar ve toplamlar korunur.",
     "finances": {
-      "title": "Kulüp finansmanı",
+      "title": "Kulübün mali durumu",
       "income": "Gelir: {{amount}}",
       "expenses": "Gider: {{amount}}",
       "wages": "Ödenen maaşlar: oyuncular {{players}}, personel {{staff}}",
@@ -6562,6 +6565,123 @@
       "netDown": "Sezon boyunca nakit hareketi, transferler dahil: −{{amount}}",
       "closing": "Sezon sonu nakit: {{amount}}",
       "note": "Kulübün sezon günlerine ait kasa defterinden. Transfer ve kiralama bedelleri nakit hareketidir, gelir veya gider değildir; ödendikleri gibi sayılırlar ve yukarıda kararlaştırılan tutarlardan farklı olabilir."
+    },
+    "moreMoves": "ve {{count}} tane daha"
+  },
+  "analysis": {
+    "title": "Analiz",
+    "subtitle": "Oyunun kaydettiği maçlara göre kulübün durumu. Maç motorunun ölçmediği değerler öyle işaretlenir, asla sıfır olarak gösterilmez.",
+    "loading": "Analiz yükleniyor…",
+    "failed": "Analiz yüklenemedi.",
+    "empty": "Bu kulüp için henüz kayıtlı maç yok.",
+    "nothingSelected": "Bu seçimde maç yok.",
+    "notMeasured": "ölçülmedi",
+    "notApplicable": "lig maçı değil",
+    "competition": {
+      "label": "Müsabaka",
+      "competitive": "Tüm resmî maçlar",
+      "league": "Lig",
+      "cup": "Kupa",
+      "continental": "Kıtasal"
+    },
+    "venue": {
+      "label": "Saha",
+      "any": "İç saha ve deplasman",
+      "home": "İç saha",
+      "away": "Deplasman",
+      "homeShort": "İ",
+      "awayShort": "D"
+    },
+    "window": {
+      "label": "Maçlar",
+      "all": "Tüm sezon",
+      "5": "Son 5",
+      "10": "Son 10"
+    },
+    "season": {
+      "label": "Sezon"
+    },
+    "results": {
+      "title": "Sonuçlar",
+      "record": "{{played}} maçta {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet",
+      "goals": "Goller {{goalsFor}}–{{goalsAgainst}} (maç başına {{forPer}} atılan, {{againstPer}} yenen)",
+      "cleanSheets": "Gol yemeden biten maçlar: {{count}}",
+      "leaguePoints": "{{played}} lig maçında {{points}} puan (maç başına {{perMatch}}). Kupa sonucu puan getirmez.",
+      "noLeaguePoints": "Bu seçimde lig maçı yok, dolayısıyla puan da yok."
+    },
+    "detail": {
+      "title": "Ölçülen performans",
+      "none": "Bu seçimdeki hiçbir maç ayrıntılı ölçülmedi.",
+      "coverage": "{{played}} maçın {{measured}} tanesinde ölçüldü. Diğerleri ayrıntılı ölçülmedi ve bu rakamların dışında kaldı; sıfır sayılmaz.",
+      "shotsPerMatch": "Maç başına şut",
+      "conversion": "Şut başına gol",
+      "accuracy": "Şut başına isabetli şut",
+      "possession": "Topa sahip olma",
+      "passAccuracy": "Pas isabeti"
+    },
+    "split": {
+      "title": "İç saha ve deplasman",
+      "played": "Oynanan",
+      "record": "Galibiyet-beraberlik-mağlubiyet",
+      "goals": "Goller"
+    },
+    "standing": {
+      "title": "Kulüpler arasındaki yeri",
+      "figure": "Gösterge",
+      "value": "Değer",
+      "rank": "Sıra",
+      "of": "{{rank}}. / {{of}}",
+      "cohort": "Bu müsabaka ve sezonda en az {{min}} maçı olan kulüplerle karşılaştırıldı. İç saha, deplasman veya son maç seçimleri sıralanmaz.",
+      "metric": {
+        "goalsForPerMatch": "Maç başına atılan gol",
+        "goalsAgainstPerMatch": "Maç başına yenen gol (az olan iyidir)",
+        "pointsPerLeagueMatch": "Lig maçı başına puan",
+        "shotsPerMatch": "Maç başına şut",
+        "possession": "Topa sahip olma",
+        "passAccuracy": "Pas isabeti"
+      },
+      "no": {
+        "scopeMixed": "Tüm müsabakalar birlikte sıralanmaz: bir müsabaka seçin.",
+        "windowIsPartial": "Yalnızca son maçlar için sıralama yok: kulüpler tüm sezon üzerinden karşılaştırılır.",
+        "venueSplit": "Yalnızca iç saha veya deplasman için sıralama yok: kulüpler tüm maçları üzerinden karşılaştırılır.",
+        "tooFewMatches": "Bu müsabakada henüz sıralama için yeterli maç yok (en az {{min}})."
+      }
+    },
+    "trend": {
+      "title": "Son form",
+      "empty": "Bir eğilim için bu seçimde en az 5 maç gerekir.",
+      "tableSummary": "Değerleri tablo olarak göster",
+      "chartDescription": "Son 5 maçtaki ortalama atılan ve yenen goller; ilk tam beşliden en sonuncuya. Aşağıdaki tabloda her değer var.",
+      "date": "Tarih",
+      "goalsFor": "Atılan goller",
+      "goalsAgainst": "Yenen goller",
+      "points": "Maç başına puan",
+      "shots": "Maç başına şut"
+    },
+    "matches": {
+      "title": "Maçlar",
+      "date": "Tarih",
+      "opponent": "Rakip",
+      "venue": "Saha",
+      "result": "Sonuç",
+      "competition": "Müsabaka",
+      "shots": "Şut",
+      "possession": "Topa sahip olma"
+    },
+    "outcome": {
+      "win": "Galibiyet",
+      "draw": "Beraberlik",
+      "loss": "Mağlubiyet"
+    },
+    "kind": {
+      "League": "Lig",
+      "Cup": "Kupa",
+      "ContinentalClub": "Kıtasal",
+      "InternationalClub": "Uluslararası kulüp",
+      "InternationalNation": "Uluslararası (milli takımlar)",
+      "Friendly": "Hazırlık maçı",
+      "FriendlyCup": "Hazırlık kupası",
+      "PreseasonTournament": "Sezon öncesi turnuva"
     }
   }
 }

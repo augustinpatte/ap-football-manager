@@ -225,6 +225,17 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
     }
     let today = today_of(game);
     with_memory(game, |game, memory| {
+        // A match nobody followed played in leaves no trace: the set of observed matches would
+        // otherwise hold every fixture of the world, in every save.
+        let concerns_memory = played.home_team_id == club
+            || played.away_team_id == club
+            || report
+                .player_stats
+                .iter()
+                .any(|(id, ps)| ps.minutes_played > 0 && memory.tracked_players.contains(id));
+        if !concerns_memory {
+            return;
+        }
         // A match is remembered once, whichever path delivers it and however often.
         if !memory.observe_match_once(played.season, &played.competition_id, fixture_id) {
             return;
@@ -235,8 +246,7 @@ pub fn observe_match(game: &mut Game, fixture_id: &str, report: &engine::MatchRe
             take_match_out_of_baseline(game, memory, report);
         }
         let match_ref =
-            domain::career_memory::match_key(played.season, &played.competition_id, fixture_id)
-                .replace('|', ":");
+            domain::career_memory::match_key(played.season, &played.competition_id, fixture_id);
         // Sorted, so the order of milestones never depends on a hash map's.
         let mut lines: Vec<_> = report
             .player_stats

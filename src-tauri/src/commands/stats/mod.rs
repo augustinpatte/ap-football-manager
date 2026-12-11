@@ -1,4 +1,5 @@
 use std::sync::Arc;
+mod analysis;
 mod dto;
 mod player;
 mod shared;
@@ -10,6 +11,7 @@ mod tests;
 use ofm_core::state::StateManager;
 use tauri::State;
 
+pub use self::analysis::get_team_analysis_internal;
 use self::dto::{
     PlayerMatchHistoryEntryDto, PlayerStatsOverviewDto, TeamMatchHistoryEntryDto,
     TeamStatsOverviewDto,
@@ -49,4 +51,14 @@ pub fn get_team_match_history(
     limit: Option<usize>,
 ) -> Result<Vec<TeamMatchHistoryEntryDto>, String> {
     get_team_match_history_internal(&state, &team_id, limit)
+}
+
+/// One team's results, scoring, measured detail, trend and standing for a season and a scope. The
+/// answer is bounded (the newest matches only) and says what it covers.
+#[tauri::command]
+pub fn get_team_analysis(
+    state: State<'_, Arc<StateManager>>,
+    query: ofm_core::team_analysis::AnalysisQuery,
+) -> Result<Option<ofm_core::team_analysis::TeamAnalysis>, String> {
+    get_team_analysis_internal(&state, &query)
 }

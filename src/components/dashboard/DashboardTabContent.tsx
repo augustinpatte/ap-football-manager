@@ -16,6 +16,7 @@ const PlayersListTab = lazy(() => import("../players/PlayersListTab"));
 const ManagersWorldTab = lazy(() => import("../manager/ManagersWorldTab"));
 const TeamsListTab = lazy(() => import("../teams/TeamsListTab"));
 const TournamentsTab = lazy(() => import("../tournaments/TournamentsTab"));
+const AnalysisTab = lazy(() => import("../analysis/AnalysisTab"));
 const ScoutingTab = lazy(() => import("../scouting/ScoutingTab"));
 const YouthAcademyTab = lazy(() => import("../youthAcademy/YouthAcademyTab"));
 const StaffTab = lazy(() => import("../staff/StaffTab"));
@@ -159,6 +160,8 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
         onSelectTeam={onSelectTeam}
       />
     );
+  } else if (activeTab === "Analysis") {
+    content = <AnalysisTab gameState={gameState} onSelectTeam={onSelectTeam} />;
   } else if (activeTab === "Staff") {
     content = <StaffTab gameState={gameState} onGameUpdate={onGameUpdate} />;
   } else if (activeTab === "Scouting") {

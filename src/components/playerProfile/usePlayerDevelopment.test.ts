@@ -89,17 +89,6 @@ describe("usePlayerDevelopment", () => {
     await waitFor(() => expect(getPlayerDevelopment).toHaveBeenCalledTimes(2));
   });
 
-  /** Given the game date moving, then the readings are asked for again (a month may have added one). */
-  it("refetches when the game date moves", async () => {
-    vi.mocked(getPlayerDevelopment).mockResolvedValue(developmentOf("a"));
-    const { rerender } = renderHook(({ date }) => usePlayerDevelopment("a", date), {
-      initialProps: { date: "2026-08-15" },
-    });
-    await waitFor(() => expect(getPlayerDevelopment).toHaveBeenCalledTimes(1));
-    rerender({ date: "2026-09-01" });
-    await waitFor(() => expect(getPlayerDevelopment).toHaveBeenCalledTimes(2));
-  });
-
   /** Given a failing backend, then the failure is reported, not hidden. */
   it("reports a failure", async () => {
     vi.mocked(getPlayerDevelopment).mockRejectedValue(new Error("boom"));

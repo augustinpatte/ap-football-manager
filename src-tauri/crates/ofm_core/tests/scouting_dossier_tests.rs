@@ -504,6 +504,11 @@ fn only_a_player_with_a_club_has_a_fee() {
 }
 
 /// Scouts every target once with `scout_id`, one after another.
+fn scout_one(game: &mut Game, scout_id: &str, player_id: &str) {
+    send_scout(game, scout_id, player_id).unwrap();
+    finish(game);
+}
+
 fn scout_everyone(game: &mut Game, scout_id: &str, targets: usize) {
     for n in 0..targets {
         send_scout(game, scout_id, &format!("t{n}")).unwrap();
@@ -521,16 +526,22 @@ fn scout_everyone(game: &mut Game, scout_id: &str, targets: usize) {
 fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
     let targets = 80;
     let mut game = game_with(vec![scout("s1", 55, 55), scout("s2", 55, 55)], targets);
-    scout_everyone(&mut game, "s1", targets);
-    let first: Vec<(i32, i32)> = (0..targets)
-        .map(|n| {
-            let r = game.scouting_dossier.report_on(&format!("t{n}")).unwrap();
-            (
-                i32::from(r.ability.mid()),
-                i32::from(r.potential.unwrap().mid()),
-            )
-        })
-        .collect();
+    // Each player is read by the first scout and then, straight after, by the second: a second look
+    // at the same player, not one a year later (a job takes 12 days, so two rounds of 80 would be
+    // years apart, far outside the window in which readings are combined as fresh).
+    let mut first: Vec<(i32, i32)> = Vec::new();
+    let mut first_ranges = std::collections::BTreeSet::new();
+    for n in 0..targets {
+        let id = format!("t{n}");
+        scout_one(&mut game, "s1", &id);
+        let r = game.scouting_dossier.report_on(&id).unwrap();
+        first.push((
+            i32::from(r.ability.mid()),
+            i32::from(r.potential.unwrap().mid()),
+        ));
+        first_ranges.insert((r.ability.low, r.ability.high));
+        scout_one(&mut game, "s2", &id);
+    }
     let underrated = first.iter().filter(|(a, _)| *a <= 62 - 3).count();
     let overrated = first.iter().filter(|(a, _)| *a >= 62 + 3).count();
     assert!(
@@ -544,18 +555,12 @@ fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
     );
 
     // The same player, read differently by the club: the screens' ratings are not one range.
-    let ids: Vec<String> = (0..targets).map(|n| format!("t{n}")).collect();
-    let ranges: std::collections::BTreeSet<(u8, u8)> = targets_view(&game, &ids)
-        .into_iter()
-        .filter_map(|t| t.report.map(|r| (r.ability.low, r.ability.high)))
-        .collect();
     assert!(
-        ranges.len() >= 8,
+        first_ranges.len() >= 8,
         "{} distinct ranges for one player",
-        ranges.len()
+        first_ranges.len()
     );
 
-    scout_everyone(&mut game, "s2", targets);
     let mean_error = |read: &dyn Fn(usize) -> i32| -> f64 {
         (0..targets)
             .map(|n| f64::from((read(n) - 62).abs()))
@@ -587,6 +592,62 @@ fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
         "no one is ever still wrong after two scouts"
     );
     assert!(game.scouting_dossier.reports.iter().all(|r| r.reports == 2));
+}
+
+/// Given a player read by one scout and then, more than the freshness window later, by another
+/// When the second report is written
+/// Then the shown range is the second reading's alone: the old reading is kept as a reading but does
+///      not narrow the range around a player who has had months to change.
+#[test]
+fn a_report_months_after_the_first_is_not_narrowed_by_it() {
+    use ofm_core::scouting_observation::{FRESH_DAYS, ranges_of};
+    let mut game = game_with(vec![scout("s1", 55, 55), scout("s2", 55, 55)], 1);
+    scout_one(&mut game, "s1", "t0");
+    game.clock.advance_days(FRESH_DAYS + 30);
+    scout_one(&mut game, "s2", "t0");
+
+    let readings = game
+        .scouting_dossier
+        .observations
+        .iter()
+        .find(|set| set.player_id == "t0")
+        .unwrap()
+        .observations
+        .clone();
+    assert_eq!(readings.len(), 2, "the old reading is kept");
+    let latest_alone = ranges_of(&readings[1..]).unwrap();
+    let shown = game.scouting_dossier.report_on("t0").unwrap();
+    assert_eq!(shown.ability, latest_alone.ability);
+    assert_eq!(
+        shown.reports, 2,
+        "the count of reports still says two looks were made"
+    );
+}
+
+/// Given two scouts who agree on a player's ability and are far apart on his ceiling
+/// When the manager's screen is built
+/// Then the ceiling flag is raised and the ability flag is not, each from its own half of the
+///      dossier's answer: a ceiling in dispute is never shown as agreed, and the ability is not
+///      called disputed because of it.
+#[test]
+fn the_screen_carries_each_disagreement_flag_from_its_own_quantity() {
+    let mut game = game_with(vec![scout("s1", 55, 55), scout("s2", 55, 55)], 1);
+    scout_one(&mut game, "s1", "t0");
+    scout_one(&mut game, "s2", "t0");
+    {
+        let set = &mut game.scouting_dossier.observations[0];
+        for (reading, ceiling) in set.observations.iter_mut().zip([60.0_f32, 98.0]) {
+            reading.ability = 62.0;
+            reading.potential = Some(ceiling);
+            reading.potential_sigma = Some(4.0);
+        }
+    }
+    assert_eq!(game.scouting_dossier.readings_disagree("t0"), (false, true));
+
+    let view = targets_view(&game, &["t0".to_string()]);
+    let report = view[0].report.as_ref().expect("a report");
+    assert!(!report.readings_disagree, "the ability was not disputed");
+    assert!(report.potential_readings_disagree, "the ceiling was");
 }
 
 /// Given a scout's estimate that is wrong

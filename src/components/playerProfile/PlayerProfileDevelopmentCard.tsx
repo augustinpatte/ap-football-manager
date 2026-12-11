@@ -333,12 +333,18 @@ export default function PlayerProfileDevelopmentCard({
                       </thead>
                       <tbody className="divide-y divide-line">
                         {[...samples].reverse().map((sample) => (
-                          <tr key={sample.date}>
+                          <tr key={`${sample.date}-${sample.kind}`}>
                             <th
                               scope="row"
                               className="py-1 pr-4 text-left font-normal text-fg-muted"
                             >
                               {formatDate(sample.date)}
+                              {/* A new stint with the club: the chart breaks here, so the table says it too. */}
+                              {sample.kind === "arrival" && (
+                                <span className="ml-2 font-semibold text-fg">
+                                  {t("playerProfile.development.arrivalMarker")}
+                                </span>
+                              )}
                             </th>
                             {keys.map((key) => (
                               <td key={key} className="py-1 pr-4 text-right tabular-nums text-fg">

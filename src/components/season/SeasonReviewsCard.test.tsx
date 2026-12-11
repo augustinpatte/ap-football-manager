@@ -91,6 +91,9 @@ describe("SeasonReviewsCard", () => {
     ]);
     render(<SeasonReviewsCard gameState={stateOf("lin")} />);
     fireEvent.click(await label("seasonReview.reopen.select"));
+    expect(
+      await screen.findByRole("option", { name: "seasonReview.reopen.option|2028|Lincoln" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Bayern/ })).not.toBeInTheDocument();
     fireEvent.mouseDown(document.body);
 

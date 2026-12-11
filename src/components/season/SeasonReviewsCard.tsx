@@ -121,6 +121,15 @@ export default function SeasonReviewsCard({ gameState }: { gameState: GameStateD
                 ))}
               </Select>
             </div>
+            {/* Announces the choice (the panel's own text is too long to be a live region). */}
+            <p role="status" className="sr-only">
+              {selected
+                ? t("seasonReview.reopen.opened", {
+                    club: selected.clubName,
+                    season: selected.season,
+                  })
+                : ""}
+            </p>
             {selected && (
               <SeasonReviewPanel
                 season={selected.season}

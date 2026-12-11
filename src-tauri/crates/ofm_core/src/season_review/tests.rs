@@ -7,7 +7,6 @@ use domain::league::FixtureCompetition;
 use domain::player::{PlayerMovementEntry, PlayerMovementKind};
 use domain::retired_player::RetiredPlayer;
 use domain::season_review::{DivisionMove, LeaderScope};
-use engine::PlayerMatchStats;
 
 use super::{capture, seal};
 use crate::career_memory::tests::{add_fixture, career, play, report, stats};
@@ -38,10 +37,6 @@ fn season_of(n: usize) -> Game {
         );
     }
     game
-}
-
-fn scored(minutes: u8, goals: u8, rating: f32) -> PlayerMatchStats {
-    stats(minutes, goals, rating)
 }
 
 fn move_of(
@@ -93,14 +88,14 @@ fn a_departed_scorer_leads_and_an_arrivals_old_goals_are_not_ours() {
         &report(
             4,
             0,
-            &[("m2", scored(90, 3, 8.0)), ("m1", scored(90, 1, 7.0))],
+            &[("m2", stats(90, 3, 8.0)), ("m1", stats(90, 1, 7.0))],
         ),
     );
     player_mut(&mut game, "m2").team_id = Some("rival".into());
     play(
         &mut game,
         "fx2",
-        &report(1, 0, &[("m1", scored(90, 1, 7.0))]),
+        &report(1, 0, &[("m1", stats(90, 1, 7.0))]),
     );
 
     capture(&mut game, &summary(), "league");
@@ -122,7 +117,7 @@ fn a_retired_scorer_is_still_the_leader_of_his_season() {
     play(
         &mut game,
         "fx1",
-        &report(2, 0, &[("m3", scored(90, 2, 7.5))]),
+        &report(2, 0, &[("m3", stats(90, 2, 7.5))]),
     );
     let at = game.players.iter().position(|p| p.id == "m3").unwrap();
     let gone = game.players.remove(at);
@@ -157,7 +152,7 @@ fn a_loan_spell_counts_for_the_club_played_for() {
         &report(
             1,
             3,
-            &[("m6", scored(90, 3, 9.0)), ("r5", scored(90, 1, 7.0))],
+            &[("m6", stats(90, 3, 9.0)), ("r5", stats(90, 1, 7.0))],
         ),
     );
 
@@ -167,22 +162,35 @@ fn a_loan_spell_counts_for_the_club_played_for() {
     assert_eq!(review.top_scorer.as_ref().unwrap().player_id, "r5");
 }
 
-/// Given a match finalised twice and a friendly
-/// Then neither adds to the ledger: a match counts once, and only a competitive one counts.
+/// Given a match the result path finalised, and then delivered to the observer twice more by other
+///   paths (the finalisation guard does not stand in front of those)
+/// Then the ledger counted it once: the matches and the scorer's goals are those of one match.
 #[test]
-fn a_match_counts_once_and_a_friendly_not_at_all() {
-    let mut game = season_of(2);
-    add_fixture(&mut game, "fr", "2026-08-10", FixtureCompetition::Friendly);
-    let goal = report(1, 0, &[("m4", scored(90, 1, 7.0))]);
+fn a_match_delivered_again_to_the_observer_counts_once_in_the_ledger() {
+    let mut game = season_of(1);
+    let goal = report(1, 0, &[("m4", stats(90, 1, 7.0))]);
     play(&mut game, "fx1", &goal);
-    play(&mut game, "fx1", &goal);
-    play(&mut game, "fr", &goal);
+    crate::career_memory::observe_match(&mut game, "fx1", &goal);
+    crate::career_memory::observe_match(&mut game, "fx1", &goal);
 
+    assert_eq!(game.season_reviews.ledgers[0].matches, 1);
     capture(&mut game, &summary(), "league");
-
     let review = game.season_reviews.find("mine", SEASON).unwrap();
     assert_eq!(review.top_scorer.as_ref().unwrap().value as u32, 1);
     assert_eq!(review.leader_matches, 1);
+}
+
+/// Given a friendly played by the club
+/// Then it is not in the ledger: only a competitive match is the season's.
+#[test]
+fn a_friendly_is_not_in_the_ledger() {
+    let mut game = season_of(1);
+    add_fixture(&mut game, "fr", "2026-08-10", FixtureCompetition::Friendly);
+    play(&mut game, "fr", &report(1, 0, &[("m4", stats(90, 1, 7.0))]));
+    assert!(game.season_reviews.ledgers.is_empty());
+    capture(&mut game, &summary(), "league");
+    let review = game.season_reviews.find("mine", SEASON).unwrap();
+    assert!(review.top_scorer.is_none() && review.leader_matches == 0);
 }
 
 /// Given the same finished match offered to the ledger twice, and then a different competition's
@@ -191,7 +199,7 @@ fn a_match_counts_once_and_a_friendly_not_at_all() {
 #[test]
 fn a_match_is_counted_by_competition_season_and_fixture() {
     let mut game = season_of(1);
-    let goal = report(1, 0, &[("m4", scored(90, 1, 7.0))]);
+    let goal = report(1, 0, &[("m4", stats(90, 1, 7.0))]);
     let feed = |game: &mut Game, competition: &str| {
         super::record_club_match(
             game,
@@ -235,7 +243,7 @@ fn a_ledger_that_saw_part_of_the_season_says_so() {
     play(
         &mut game,
         "fx1",
-        &report(1, 0, &[("m4", scored(90, 1, 7.0))]),
+        &report(1, 0, &[("m4", stats(90, 1, 7.0))]),
     );
     let mut table = summary();
     table.user_won = 10;
@@ -253,9 +261,9 @@ fn a_ledger_that_saw_part_of_the_season_says_so() {
 fn best_rated_needs_a_season_of_rated_matches() {
     let mut game = season_of(5);
     for i in 1..=5 {
-        let mut lines = vec![("m5", scored(90, 0, 6.6))];
+        let mut lines = vec![("m5", stats(90, 0, 6.6))];
         if i <= 2 {
-            lines.push(("m4", scored(90, 0, 9.5)));
+            lines.push(("m4", stats(90, 0, 9.5)));
         }
         play(&mut game, &format!("fx{i}"), &report(0, 0, &lines));
     }
@@ -440,6 +448,10 @@ fn the_season_s_money_reconciles_with_the_journal() {
         .find(|l| l.kind == "transfer_fee_out")
         .unwrap();
     assert_eq!(fee.amount, -3_000_000);
+    assert_eq!(
+        (finances.transfer_fees_paid, finances.transfer_fees_received),
+        (3_000_000, 0)
+    );
 }
 
 /// Given a club whose journal opened part-way through the season
@@ -536,4 +548,103 @@ fn former_clubs_keep_their_reviews_and_an_unfinished_stint_gets_none() {
 
     game.manager.team_id = None;
     assert_eq!(super::season_review_seasons(&game, None).len(), 2);
+}
+
+/// Given a ledger that saw every league match of the season
+/// Then the review does not claim its leaders cover only part of it (the control for the case above).
+#[test]
+fn a_ledger_that_saw_the_whole_season_claims_no_partial_coverage() {
+    let mut game = season_of(2);
+    for id in ["fx1", "fx2"] {
+        play(&mut game, id, &report(1, 0, &[("m4", stats(90, 1, 7.0))]));
+    }
+    let mut table = summary();
+    table.user_won = 2;
+    capture(&mut game, &table, "league");
+    let review = game.season_reviews.find("mine", SEASON).unwrap();
+    assert!(!review.unavailable.iter().any(|u| u == "leadersCoverage"));
+    assert_eq!(review.leader_matches, 2);
+}
+
+/// Given a season of twenty matches, and one player rated in only eight of them (above the floor of
+///   five rated matches, below the club's 40 % share, which is eight... plus one) and another in all
+/// Then the share of the club's matches is a floor of its own: the player of eight is not "best rated"
+///   however high his average.
+#[test]
+fn best_rated_needs_a_share_of_the_clubs_matches_not_only_five() {
+    let mut game = season_of(20);
+    for i in 1..=20 {
+        let mut lines = vec![("m5", stats(90, 0, 6.6))];
+        if i <= 7 {
+            lines.push(("m4", stats(90, 0, 9.5)));
+        }
+        play(&mut game, &format!("fx{i}"), &report(0, 0, &lines));
+    }
+    capture(&mut game, &summary(), "league");
+    let best = game
+        .season_reviews
+        .find("mine", SEASON)
+        .unwrap()
+        .best_rated
+        .clone()
+        .expect("a best rated");
+    // Seven rated matches clear the floor of five but not 40 % of twenty (eight).
+    assert_eq!(best.player_id, "m5");
+}
+
+/// Given one player who appears both among the active players and in the retired archive (he came
+///   back), and a free-agent signing with no fee
+/// Then his move is one line, and a free signing is not counted as a fee that is missing.
+#[test]
+fn a_move_found_in_both_lists_is_one_line_and_a_free_signing_is_not_a_missing_fee() {
+    let mut game = season_of(1);
+    move_of(
+        player_mut(&mut game, "r1"),
+        "2026-08-05",
+        PlayerMovementKind::PermanentTransfer,
+        ("rival", "mine"),
+        Some(2_000_000),
+    );
+    move_of(
+        player_mut(&mut game, "r2"),
+        "2026-08-06",
+        PlayerMovementKind::FreeAgentSigning,
+        ("rival", "mine"),
+        None,
+    );
+    let twin = game.players.iter().find(|p| p.id == "r1").unwrap().clone();
+    game.retired_players
+        .push(RetiredPlayer::from_player(&twin, "2026-08-10", SEASON));
+
+    capture(&mut game, &summary(), "league");
+
+    let t = game
+        .season_reviews
+        .find("mine", SEASON)
+        .unwrap()
+        .transfers
+        .clone()
+        .unwrap();
+    let ids: Vec<&str> = t.arrivals.iter().map(|l| l.player_id.as_str()).collect();
+    assert_eq!(ids, ["r1", "r2"]);
+    assert_eq!(t.permanent_moves_without_fee, 0);
+    assert_eq!(t.net_fees_received, -2_000_000);
+}
+
+/// Given a journal whose month holding the season's days was folded into one post
+/// Then the money of the season cannot be told from it, and the review says so instead of giving
+///   figures from a month's lump.
+#[test]
+fn a_journal_folded_into_the_season_gives_no_finances() {
+    let mut game = season_of(1);
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    post(&mut game, 500_000, CashKind::Matchday, "2026-08-10");
+    let mut journal = game.cash_journal.clone();
+    journal.fold_before("2026-08-31");
+    game.cash_journal = journal;
+    capture(&mut game, &summary(), "league");
+    seal(&mut game, &summary());
+    let review = game.season_reviews.find("mine", SEASON).unwrap();
+    assert!(review.finances.is_none());
+    assert!(review.unavailable.iter().any(|u| u == "finances"));
 }

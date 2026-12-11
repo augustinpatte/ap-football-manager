@@ -26,9 +26,9 @@ const LISTED_MOVES = 5;
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-3">
-      <h3 className="mb-1 text-caption font-heading font-bold uppercase tracking-label text-fg-muted">
+      <h4 className="mb-1 text-caption font-heading font-bold uppercase tracking-label text-fg-muted">
         {title}
-      </h3>
+      </h4>
       {children}
     </section>
   );
@@ -192,11 +192,18 @@ function MoveList({
       <p className="text-body font-semibold text-fg">{title}</p>
       <ul className="space-y-0.5">
         {moves.slice(0, LISTED_MOVES).map((move) => (
-          <Line key={`${move.playerId}-${move.date}-${move.conversion ? "c" : "m"}`}>
+          <Line
+            key={`${move.playerId}-${move.date}-${move.conversion ? "c" : move.loan ? "l" : "m"}`}
+          >
             {moveLine(ctx, move, lineKey)}
           </Line>
         ))}
       </ul>
+      {moves.length > LISTED_MOVES && (
+        <p className="text-caption text-fg-muted">
+          {ctx.t("seasonReview.moreMoves", { count: moves.length - LISTED_MOVES })}
+        </p>
+      )}
     </div>
   );
 }
@@ -261,9 +268,8 @@ export function TransfersSection({ ctx }: { ctx: ReviewContext }) {
 
 function FinanceRows({ ctx, finances }: { ctx: ReviewContext; finances: SeasonFinances }) {
   const { formatMoney, t } = ctx;
-  const fee = (kind: string) => finances.lines.find((l) => l.kind === kind)?.amount ?? 0;
-  const feesPaid = -fee("transfer_fee_out");
-  const feesReceived = fee("transfer_fee_in");
+  const feesPaid = finances.transferFeesPaid;
+  const feesReceived = finances.transferFeesReceived;
   return (
     <ul className="space-y-0.5">
       <Line>{t("seasonReview.finances.income", { amount: formatMoney(finances.income) })}</Line>

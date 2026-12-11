@@ -54,16 +54,10 @@ fn entry_of(m: &Milestone) -> TimelineEntry {
     TimelineEntry {
         key: m.key.clone(),
         source: TimelineSource::Milestone,
-        kind: serde_json::to_value(m.kind)
-            .ok()
-            .and_then(|v| v.as_str().map(str::to_string))
-            .unwrap_or_default(),
+        kind: crate::serde_name::serde_name(&m.kind),
         date: m.date.clone(),
         season: m.season,
-        precision: serde_json::to_value(m.precision)
-            .ok()
-            .and_then(|v| v.as_str().map(str::to_string))
-            .unwrap_or_default(),
+        precision: crate::serde_name::serde_name(&m.precision),
         club_id: m.club_id.clone(),
         competition_id: m.competition_id.clone(),
         fixture_id: m.fixture_id.clone(),

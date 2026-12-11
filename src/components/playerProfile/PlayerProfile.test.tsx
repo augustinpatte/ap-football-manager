@@ -849,13 +849,11 @@ describe("PlayerProfile contract surfaces", () => {
   });
 
   /**
-   * Given a profile whose history the backend answers with a recorded past ending two seasons
-   * before the career began
-   * When the profile opens
-   * Then the past is listed on it and the gap before this career is said.
+   * Given the backend knows this player's development readings and timeline
+   * When the real profile opens
+   * Then it asks for both by this player's id and mounts both cards with what they were told (the
+   *      cards are tested alone; this is the wiring, so a card nobody renders cannot pass).
    */
-  // The cards are tested alone; this is the wiring: the real profile mounts them, asks the backend
-  // for this player by his id, and shows what came back, so a card nobody renders cannot pass.
   it("mounts the development and timeline cards for this player and shows what they were told", async () => {
     const player = createPlayer();
     vi.mocked(invoke).mockImplementation(async (command: string, args?: InvokeArgs) => {
@@ -899,8 +897,17 @@ describe("PlayerProfile contract surfaces", () => {
     expect(vi.mocked(invoke)).toHaveBeenCalledWith("get_player_timeline", { playerId: player.id });
     expect(await screen.findByText("playerProfile.timeline.title")).toBeInTheDocument();
     expect(await screen.findByText("playerProfile.timeline.coverage")).toBeInTheDocument();
+    // The development card is mounted too, and shows what it was told (the club's readings began).
+    expect(await screen.findByText("playerProfile.development.title")).toBeInTheDocument();
+    expect(await screen.findByText("playerProfile.development.coverage")).toBeInTheDocument();
   });
 
+  /**
+   * Given a profile whose history the backend answers with a recorded past ending two seasons
+   * before the career began
+   * When the profile opens
+   * Then the past is listed on it and the gap before this career is said.
+   */
   it("shows the recorded past the backend answers with, and where it stops", async () => {
     const player = createPlayer({ provenance: { earlier_career: "unavailable" } });
     const gameState = createGameState(player);

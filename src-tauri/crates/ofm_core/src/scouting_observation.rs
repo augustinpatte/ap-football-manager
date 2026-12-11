@@ -271,6 +271,11 @@ pub fn ranges_of(readings: &[Observation]) -> Option<DisplayedRanges> {
         .collect();
     let potential = combine(&potential);
     let potential_disagree = potential.is_some_and(|c| c.disagree);
+    // A scout's ceiling is read against his ability *reading*, which `ranges_of` shows beside it, so
+    // a floor at the ability range's low end is all that is applied here; the academy, which knows
+    // the player's rating exactly, floors at that and also keeps the minimum width
+    // (`academy_assessment::assess_ceiling`). The two differ on purpose, and the displayed-range
+    // calibration (D11) holds that this one never shows a point.
     let potential_range = potential.map(|mut c| {
         c.centre = c.centre.max(ability.centre);
         let range = interval(&c);

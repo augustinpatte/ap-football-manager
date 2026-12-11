@@ -9,13 +9,6 @@ use domain::season_review::{CashLine, SeasonFinances};
 
 use crate::game::Game;
 
-fn kind_name(kind: CashKind) -> String {
-    serde_json::to_value(kind)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_string))
-        .unwrap_or_default()
-}
-
 /// The club's journal covers the whole window: it opened on or before its first day, and no post
 /// of the window has been folded into a month's total that began earlier.
 fn covers_window(posts: &[&CashPost], from: &str) -> bool {
@@ -62,7 +55,7 @@ pub(super) fn season_finances(
         |kind: CashKind| -> i64 { window().filter(|p| p.kind == kind).map(|p| -p.amount).sum() };
     let mut lines: Vec<CashLine> = Vec::new();
     for post in window() {
-        let kind = kind_name(post.kind);
+        let kind = crate::serde_name::serde_name(&post.kind);
         match lines.iter_mut().find(|l| l.kind == kind) {
             Some(line) => line.amount += post.amount,
             None => lines.push(CashLine {
@@ -81,6 +74,8 @@ pub(super) fn season_finances(
         opening_cash: Some(opening_cash),
         player_wages: paid(CashKind::PlayerWages),
         staff_wages: paid(CashKind::StaffWages),
+        transfer_fees_paid: paid(CashKind::TransferFeeOut),
+        transfer_fees_received: -paid(CashKind::TransferFeeIn),
         lines,
     })
 }

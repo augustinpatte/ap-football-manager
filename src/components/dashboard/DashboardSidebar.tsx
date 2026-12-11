@@ -9,6 +9,7 @@ import {
   Medal,
   Trophy,
   TrendingUp,
+  BarChart3,
   Globe,
   Crosshair,
   Dumbbell,
@@ -132,6 +133,7 @@ export default function DashboardSidebar({
     },
     { icon: <DollarSign />, label: t("dashboard.finances"), tab: "Finances" },
     { icon: <TrendingUp />, label: t("dashboard.transfers"), tab: "Transfers" },
+    { icon: <BarChart3 />, label: t("dashboard.analysis"), tab: "Analysis" },
   ];
   const worldItems: Array<{ icon: JSX.Element; label: string; tab: string }> = [
     { icon: <Globe />, label: t("transfers.centre"), tab: "TransferCentre" },

@@ -483,6 +483,8 @@ function harnessSeasonReview(season: number): unknown {
       openingCash: 14_590_000,
       playerWages: 61_000_000,
       staffWages: 4_100_000,
+      transferFeesPaid: 9_750_000,
+      transferFeesReceived: 9_000_000,
       lines: [
         { kind: "transfer_fee_out", amount: -9_750_000 },
         { kind: "transfer_fee_in", amount: 9_000_000 },

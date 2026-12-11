@@ -188,7 +188,8 @@
     "digestEventUserNews": "News about your club or players",
     "digestEventTransferWindow": "Transfer window opening or deadline day",
     "digestContinue": "Keep Going",
-    "digestError": "Simulation error"
+    "digestError": "Simulation error",
+    "analysis": "Analysis"
   },
   "continueMenu": {
     "goToField": "Go to the Field",
@@ -2245,7 +2246,8 @@
       "onLoan": "On loan at {{club}}",
       "tableSummary": "Readings table",
       "tableCaption": "Monthly readings of the selected values, newest first",
-      "date": "Reading date"
+      "date": "Reading date",
+      "arrivalMarker": "joined the club"
     }
   },
   "teamProfile": {
@@ -6539,7 +6541,8 @@
       "club": "Club",
       "allClubs": "All my clubs",
       "option": "{{season}} — {{club}}",
-      "optionPartial": "{{season}} — {{club}} (took over mid-season)"
+      "optionPartial": "{{season}} — {{club}} (took over mid-season)",
+      "opened": "Showing the review of {{club}}, season {{season}}."
     },
     "squadTitle": "Squad",
     "competitionRunnerUp": "{{competition}}: lost the final to {{champion}}",
@@ -6562,6 +6565,123 @@
       "netDown": "Cash movement over the season, transfers included: −{{amount}}",
       "closing": "Cash at the end of the season: {{amount}}",
       "note": "From the club's cash journal for the days of the season. Transfer and loan fees are cash movement, not income or expenses; they are counted as paid, which may differ from the fees agreed above."
+    },
+    "moreMoves": "and {{count}} more"
+  },
+  "analysis": {
+    "title": "Analysis",
+    "subtitle": "How the club is doing, from the matches this game recorded. Figures a match engine did not measure are marked as such, never shown as zero.",
+    "loading": "Loading the analysis…",
+    "failed": "The analysis could not be loaded.",
+    "empty": "No match has been recorded for this club yet.",
+    "nothingSelected": "No match in this selection.",
+    "notMeasured": "not measured",
+    "notApplicable": "not a league match",
+    "competition": {
+      "label": "Competition",
+      "competitive": "All competitive matches",
+      "league": "League",
+      "cup": "Cup",
+      "continental": "Continental"
+    },
+    "venue": {
+      "label": "Venue",
+      "any": "Home and away",
+      "home": "Home",
+      "away": "Away",
+      "homeShort": "H",
+      "awayShort": "A"
+    },
+    "window": {
+      "label": "Matches",
+      "all": "Whole season",
+      "5": "Last 5",
+      "10": "Last 10"
+    },
+    "season": {
+      "label": "Season"
+    },
+    "results": {
+      "title": "Results",
+      "record": "{{wins}} won, {{draws}} drawn, {{losses}} lost in {{played}}",
+      "goals": "Goals {{goalsFor}}–{{goalsAgainst}} ({{forPer}} scored and {{againstPer}} conceded a match)",
+      "cleanSheets": "Clean sheets: {{count}}",
+      "leaguePoints": "{{points}} points from {{played}} league matches ({{perMatch}} a match). A cup result earns no points.",
+      "noLeaguePoints": "No league match in this selection, so no points."
+    },
+    "detail": {
+      "title": "Measured performance",
+      "none": "No match in this selection was measured in detail.",
+      "coverage": "Measured in {{measured}} of {{played}} matches. The others were not measured in detail and are left out of these figures, not counted as zero.",
+      "shotsPerMatch": "Shots a match",
+      "conversion": "Goals per shot",
+      "accuracy": "Shots on target per shot",
+      "possession": "Possession",
+      "passAccuracy": "Pass accuracy"
+    },
+    "split": {
+      "title": "Home and away",
+      "played": "Played",
+      "record": "Won-drawn-lost",
+      "goals": "Goals"
+    },
+    "standing": {
+      "title": "Standing among clubs",
+      "figure": "Figure",
+      "value": "Value",
+      "rank": "Rank",
+      "of": "{{rank}} of {{of}}",
+      "cohort": "Compared with the clubs that have at least {{min}} matches in this competition and season. Home, away and recent-match selections are not ranked.",
+      "metric": {
+        "goalsForPerMatch": "Goals scored a match",
+        "goalsAgainstPerMatch": "Goals conceded a match (lower is better)",
+        "pointsPerLeagueMatch": "Points a league match",
+        "shotsPerMatch": "Shots a match",
+        "possession": "Possession",
+        "passAccuracy": "Pass accuracy"
+      },
+      "no": {
+        "scopeMixed": "No standing for all competitions together: choose one competition.",
+        "windowIsPartial": "No standing for the latest matches only: clubs are compared over the whole season.",
+        "venueSplit": "No standing for home or away alone: clubs are compared over all their matches.",
+        "tooFewMatches": "Not enough matches in this competition yet for a standing (at least {{min}})."
+      }
+    },
+    "trend": {
+      "title": "Recent form",
+      "empty": "A trend needs at least 5 matches in this selection.",
+      "tableSummary": "Show the values as a table",
+      "chartDescription": "Average goals scored and conceded over the last 5 matches, from the first full run of five to the latest. The table below has every value.",
+      "date": "Date",
+      "goalsFor": "Goals scored",
+      "goalsAgainst": "Goals conceded",
+      "points": "Points a match",
+      "shots": "Shots a match"
+    },
+    "matches": {
+      "title": "Matches",
+      "date": "Date",
+      "opponent": "Opponent",
+      "venue": "Venue",
+      "result": "Result",
+      "competition": "Competition",
+      "shots": "Shots",
+      "possession": "Possession"
+    },
+    "outcome": {
+      "win": "Win",
+      "draw": "Draw",
+      "loss": "Loss"
+    },
+    "kind": {
+      "League": "League",
+      "Cup": "Cup",
+      "ContinentalClub": "Continental",
+      "InternationalClub": "International club",
+      "InternationalNation": "International (nations)",
+      "Friendly": "Friendly",
+      "FriendlyCup": "Friendly cup",
+      "PreseasonTournament": "Preseason tournament"
     }
   }
 }

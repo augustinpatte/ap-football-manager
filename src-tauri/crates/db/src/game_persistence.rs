@@ -1233,6 +1233,8 @@ mod tests {
                     opening_cash: Some(14_590_000),
                     player_wages: 61_000_000,
                     staff_wages: 4_100_000,
+                    transfer_fees_paid: 9_750_000,
+                    transfer_fees_received: 3_200_000,
                     lines: vec![domain::season_review::CashLine {
                         kind: "transfer_fee_out".into(),
                         amount: -9_750_000,

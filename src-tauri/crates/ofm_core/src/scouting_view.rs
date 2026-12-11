@@ -275,19 +275,22 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
             .any(|a| a.player_id == player.id),
         outlook: outlook_of(report, age),
         squad_impact: squad_impact(lens, player, report, &rating),
-        report: report.map(|r| ReportView {
-            scouted_on: r.scouted_on.clone(),
-            scout_name: r.scout_name.clone(),
-            reports: r.reports,
-            ability: r.ability,
-            potential: r.potential,
-            confidence: r.confidence(),
-            strengths: r.strengths.clone(),
-            weaknesses: r.weaknesses.clone(),
-            readings_disagree: game.scouting_dossier.readings_disagree(&player.id).0,
-            potential_readings_disagree: game.scouting_dossier.readings_disagree(&player.id).1,
-            legacy: game.scouting_dossier.model_of(r)
-                == crate::scouting_observation::ObservationModel::Legacy,
+        report: report.map(|r| {
+            let disagreement = game.scouting_dossier.readings_disagree(&player.id);
+            ReportView {
+                scouted_on: r.scouted_on.clone(),
+                scout_name: r.scout_name.clone(),
+                reports: r.reports,
+                ability: r.ability,
+                potential: r.potential,
+                confidence: r.confidence(),
+                strengths: r.strengths.clone(),
+                weaknesses: r.weaknesses.clone(),
+                readings_disagree: disagreement.0,
+                potential_readings_disagree: disagreement.1,
+                legacy: game.scouting_dossier.model_of(r)
+                    == crate::scouting_observation::ObservationModel::Legacy,
+            }
         }),
         fee_affordable,
         wage_permitted,
