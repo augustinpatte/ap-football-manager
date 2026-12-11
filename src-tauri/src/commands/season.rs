@@ -76,7 +76,7 @@ pub fn get_season_review_seasons(
                     club_name: r.club_name.clone(),
                 })
                 .collect();
-            list.sort_by(|a, b| b.season.cmp(&a.season));
+            list.sort_by_key(|listing| std::cmp::Reverse(listing.season));
             list
         })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())

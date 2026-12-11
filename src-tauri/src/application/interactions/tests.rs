@@ -1576,7 +1576,7 @@ mod through_the_save_and_the_rollover {
     fn trust_and_morale(game: &Game) -> Vec<(String, u8, u8)> {
         game.players
             .iter()
-            .map(|p| (p.id.clone(), p.morale, p.manager_trust))
+            .map(|p| (p.id.clone(), p.morale, p.morale_core.manager_trust))
             .collect()
     }
 

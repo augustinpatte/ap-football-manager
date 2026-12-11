@@ -444,7 +444,7 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
     for edition in game
         .edition_archive
         .iter()
-        .filter(|e| e.season == season && e.participant_ids.iter().any(|id| *id == club))
+        .filter(|e| e.season == season && e.participant_ids.contains(&club))
     {
         let Some(competition) = game
             .competitions
@@ -499,7 +499,7 @@ pub fn season_review_seasons(game: &Game) -> Vec<(u32, String)> {
         .iter()
         .map(|r| (r.season, r.club_name.clone()))
         .collect();
-    list.sort_by(|a, b| b.0.cmp(&a.0));
+    list.sort_by_key(|listing| std::cmp::Reverse(listing.0));
     list
 }
 
