@@ -269,7 +269,7 @@ fn rewrite_file_as(saves: &std::path::Path, id: &str, build: WrittenBy) -> std::
     let drop_table = "DROP TABLE transfer_obligations;";
     // Added after every build this helper imitates (v064 the checkpoint table, v065 the suspension
     // column, v066 the compact match history in place of v015's tables, v067 the archive's deflated
-    // column, v068 the retiree archives' deflated column, v069 the job-offer clock, v070 the scouting dossier, v071 the player provenance column, v072 the value basis and the career's value scale, v073 the league-phase state of a competition, v074 the transfer calendar anchor, v075 the player background, v076 the ledger of what the manager has said): such a file does not have them, and has the v015 tables instead.
+    // column, v068 the retiree archives' deflated column, v069 the job-offer clock, v070 the scouting dossier, v071 the player provenance column, v072 the value basis and the career's value scale, v073 the league-phase state of a competition, v074 the transfer calendar anchor, v075 the player background, v076 the ledger of what the manager has said, v077 the career memory): such a file does not have them, and has the v015 tables instead.
     let drop_checkpoint = format!(
         "DROP TABLE interactive_match_checkpoint;\
          ALTER TABLE players DROP COLUMN suspended_matches;\
@@ -288,7 +288,8 @@ fn rewrite_file_as(saves: &std::path::Path, id: &str, build: WrittenBy) -> std::
          ALTER TABLE competitions DROP COLUMN league_phase_json;\
          ALTER TABLE game_meta DROP COLUMN transfer_calendar_anchor;\
          ALTER TABLE players DROP COLUMN background;\
-         DROP TABLE manager_interactions;{}",
+         DROP TABLE manager_interactions;\
+         DROP TABLE career_memory_parts;{}",
         include_str!("../src/sql/v015_match_stats_history.sql")
     );
     let (sql, version) = match build {

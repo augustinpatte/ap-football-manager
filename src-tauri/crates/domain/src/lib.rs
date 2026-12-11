@@ -1,5 +1,6 @@
 pub mod age;
 pub mod career_background;
+pub mod career_memory;
 pub mod competition_calendar;
 pub mod competition_rules;
 pub mod contract_ledger;

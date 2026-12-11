@@ -21,6 +21,7 @@ pub(crate) mod calendar_notice;
 pub mod calendar_reconcile;
 pub mod calendar_repair;
 pub mod career;
+pub mod career_memory;
 pub mod career_stage;
 pub mod catchup;
 pub mod clock;

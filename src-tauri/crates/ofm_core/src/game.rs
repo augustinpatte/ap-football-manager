@@ -144,6 +144,10 @@ pub struct Game {
     /// What the manager has said to his players and the press, so that no occasion pays twice.
     #[serde(default)]
     pub interactions: domain::interactions::InteractionLedger,
+    /// The milestones of the people and clubs the manager follows. Kept out of the copy that goes
+    /// to the screens (`into_ui`): a profile asks for one subject's timeline when it opens.
+    #[serde(default)]
+    pub career_memory: domain::career_memory::CareerMemory,
     #[serde(default)]
     pub vacant_team_days: HashMap<String, u32>,
     #[serde(default)]
@@ -285,6 +289,7 @@ impl Game {
 
     /// [`Game::ui_clone`] for a game that is already a copy.
     pub fn into_ui(mut self) -> Game {
+        self.career_memory = domain::career_memory::CareerMemory::default();
         for player in &mut self.players {
             player.elide_history_for_wire();
         }
@@ -335,6 +340,7 @@ impl Game {
             available_staff_market_last_activity_date: None,
             delegation: domain::delegation::DelegationState::default(),
             interactions: domain::interactions::InteractionLedger::default(),
+            career_memory: domain::career_memory::CareerMemory::default(),
             vacant_team_days: HashMap::new(),
             world_history: WorldHistoryArchive::default(),
             edition_archive: Vec::new(),

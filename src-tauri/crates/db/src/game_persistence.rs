@@ -11,11 +11,11 @@ use ofm_core::game::{
 
 use crate::game_database::GameDatabase;
 use crate::repositories::{
-    archived_message_repo, competition_repo, custom_tactic_repo, delegation_repo,
-    edition_archive_repo, interaction_repo, journal_repo, league_repo, manager_repo, message_repo,
-    meta_repo, national_team_repo, news_repo, objective_repo, player_repo, retired_manager_repo,
-    retired_player_repo, scouting_repo, staff_repo, stats_repo, team_repo,
-    transfer_obligation_repo,
+    archived_message_repo, career_memory_repo, competition_repo, custom_tactic_repo,
+    delegation_repo, edition_archive_repo, interaction_repo, journal_repo, league_repo,
+    manager_repo, message_repo, meta_repo, national_team_repo, news_repo, objective_repo,
+    player_repo, retired_manager_repo, retired_player_repo, scouting_repo, staff_repo, stats_repo,
+    team_repo, transfer_obligation_repo,
 };
 
 pub struct GamePersistenceWriter;
@@ -202,6 +202,7 @@ fn write_game_to_connection(
     custom_tactic_repo::replace_custom_tactics(conn, &game.custom_tactics)?;
     delegation_repo::replace_delegation(conn, &game.delegation)?;
     interaction_repo::replace_interactions(conn, &game.interactions)?;
+    career_memory_repo::replace_part(conn, career_memory_repo::MILESTONES, &game.career_memory)?;
     transfer_obligation_repo::replace_transfer_obligations(conn, &game.transfer_obligations)?;
     retired_player_repo::archive_retired_players(conn, &game.retired_players)?;
     retired_manager_repo::archive_retired_managers(conn, &game.retired_managers)?;
@@ -337,6 +338,7 @@ impl GamePersistenceReader {
         let custom_tactics = custom_tactic_repo::load_custom_tactics(conn)?;
         let delegation = delegation_repo::load_delegation(conn)?;
         let interactions = interaction_repo::load_interactions(conn)?;
+        let career_memory = career_memory_repo::load_part(conn, career_memory_repo::MILESTONES)?;
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -441,6 +443,7 @@ impl GamePersistenceReader {
             custom_tactics,
             delegation,
             interactions,
+            career_memory,
             retired_players,
             calendar_fingerprint: None,
             calendar_repair_pending: false,
@@ -1114,6 +1117,55 @@ mod tests {
         let loaded = GamePersistenceReader::read_game(&db).unwrap();
 
         assert_eq!(loaded.interactions, game.interactions);
+    }
+
+    /// Given a game whose career memory follows a player, with a tally, an open injury and a
+    /// milestone at non-default values
+    /// When the game is written and read back through the production persistence path
+    /// Then the memory is the same, and the copy that goes to the screens still carries none.
+    #[test]
+    fn the_career_memory_survives_the_production_save_and_load() {
+        use domain::career_memory::{
+            ClubTally, DatePrecision, Milestone, MilestoneKind, SubjectKind,
+        };
+
+        let db = GameDatabase::open_in_memory().unwrap();
+        let mut game = sample_game_with_clock(2032, 18);
+        let memory = &mut game.career_memory;
+        memory.tracking_since = "2032-07-01".into();
+        memory.manager_club = "club-9".into();
+        memory.tracked_players.insert("p1".into());
+        memory.tallies.insert(
+            "p1|club-9".into(),
+            ClubTally {
+                appearances: 49,
+                goals: 7,
+            },
+        );
+        memory
+            .open_injuries
+            .insert("p1".into(), "player:p1:injury:2032-07-10".into());
+        memory.editions_read.insert("league1".into(), 2031);
+        memory.record(Milestone {
+            key: "player:p1:firstGoal:club-9".into(),
+            subject: SubjectKind::Player,
+            subject_id: "p1".into(),
+            kind: MilestoneKind::FirstGoal,
+            season: 2032,
+            date: "2032-07-18".into(),
+            precision: DatePrecision::Day,
+            club_id: "club-9".into(),
+            competition_id: "league1".into(),
+            fixture_id: "fx-3".into(),
+            value: 1,
+            detail: String::new(),
+        });
+
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(loaded.career_memory, game.career_memory);
+        assert!(loaded.ui_clone().career_memory.milestones.is_empty());
     }
 
     fn sample_message(id: &str) -> domain::message::InboxMessage {

@@ -56,6 +56,7 @@ fn archive_retirees_dated_by(
                 &retired_on,
                 retired_season,
             ));
+            crate::career_memory::observe_retirement(game, &player, &retired_on, retired_season);
         }
     }
     moved

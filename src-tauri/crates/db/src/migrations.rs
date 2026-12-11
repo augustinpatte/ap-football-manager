@@ -15,7 +15,7 @@ pub const MIGRATION_COUNT: usize = MIGRATIONS.len();
 /// **Lowering this is almost always wrong.** A save written by a release with N migrations
 /// reports `user_version = N` and expects every column those migrations added; a build with
 /// fewer can neither open it nor recreate it.
-const EXPECTED_MIGRATION_COUNT: usize = 76;
+const EXPECTED_MIGRATION_COUNT: usize = 77;
 
 // Compile-time rather than a test: adding or removing a migration should fail the build, not
 // merely turn a suite red.
@@ -212,6 +212,8 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "v076_manager_interactions.sql",
         include_str!("sql/v076_manager_interactions.sql"),
     ),
+    // V77: Milestones, development history and season reviews, one JSON row per part
+    ("v077_career_memory.sql", include_str!("sql/v077_career_memory.sql")),
 ];
 
 /// All migrations for a per-save game database.
@@ -1123,6 +1125,7 @@ mod tests {
     ("v074_transfer_calendar_anchor.sql", 0xc3b65076057e3044),
     ("v075_player_background.sql", 0xc42bbdaae8acbed7),
     ("v076_manager_interactions.sql", 0x2286b159e04a3c65),
+    ("v077_career_memory.sql", 0xa1eba713985d19ad),
     ];
 
     /// Given the two feature branches that both first called their migration `v062`

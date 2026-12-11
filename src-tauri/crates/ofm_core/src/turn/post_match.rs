@@ -394,6 +394,8 @@ pub(super) fn apply_player_consequences(
     // The engine's injury events become real injuries, and the user's physio reports theirs.
     super::match_injuries::apply_match_injuries(game, fixture_id, report);
     crate::suspension::settle(game, played.both_clubs, report);
+    // Last, and read-only: what the followed club's people did is remembered once per fixture.
+    crate::career_memory::observe_match(game, fixture_id, report);
 }
 
 /// Two ascending position lists as one ascending list, each position once.
