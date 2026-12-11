@@ -6465,5 +6465,67 @@
         "demanding": "Я хочу от них большего. Уверенность зарабатывается каждый день."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Итоги сезона",
+    "subtitle": "{{club}} · сезон {{season}}",
+    "loading": "Загрузка итогов…",
+    "failed": "Не удалось загрузить итоги.",
+    "notRecorded": "Этот сезон сыграт до того, как стали вести итоги, поэтому их нет. Ничего не восстанавливается задним числом.",
+    "partialTenure": "Вы возглавили клуб {{date}}. Таблица и лидеры относятся ко всему сезону клуба; ваш личный счёт начинается с этого дня.",
+    "league": "{{position}}-е место из {{teams}} в {{league}}: {{points}} очков ({{won}} побед, {{drawn}} ничьих, {{lost}} поражений), голы {{gf}}–{{ga}}",
+    "champions": "Чемпион: {{club}}",
+    "move": {
+      "promoted": "Повышение: в следующем сезоне в {{league}}",
+      "relegated": "Вылет: в следующем сезоне в {{league}}",
+      "stayed": "Остаётся в {{league}} на следующий сезон"
+    },
+    "objectives": "Цели руководства",
+    "objectiveMet": "Выполнено",
+    "objectiveMissed": "Не выполнено",
+    "competitions": "Кубки и континентальные турниры",
+    "competitionWon": "Выиграна {{competition}}",
+    "competitionLost": "{{competition}}: победил {{champion}}",
+    "people": "Герои сезона",
+    "topScorer": "Лучший бомбардир: {{name}}, {{value}} голов",
+    "assistLeader": "Больше всех передач: {{name}}, {{value}}",
+    "bestRated": "Лучшая средняя оценка: {{name}}, {{value}} за {{apps}} оценённых матчей",
+    "breakthrough": "Прорыв из академии: {{name}}, {{apps}} матчей",
+    "mostImproved": "Наибольший прогресс: {{name}}, +{{value}} пункт. рейтинга",
+    "largestWin": "Крупнейшая победа: {{score}} над {{opponent}}, {{date}}",
+    "milestones": "Вехи сезона",
+    "milestone": {
+      "clubTitle": "{{club}} выиграл {{competition}}",
+      "promotion": "{{club}} вышел в более высокий дивизион",
+      "relegation": "{{club}} вылетел в низший дивизион",
+      "managerFirstMatch": "Ваш первый матч во главе {{club}}",
+      "managerFirstWin": "Ваша первая победа во главе {{club}}",
+      "managerMatchLandmark": "{{value}} матчей во главе {{club}}",
+      "managerWinLandmark": "{{value}} побед с {{club}}",
+      "clubChange": "Вы возглавили {{club}}"
+    },
+    "transfers": "Трансферы",
+    "arrivals": "Приходы ({{count}})",
+    "departures": "Уходы ({{count}})",
+    "arrivalLine": "{{name}} из клуба {{club}}",
+    "departureLine": "{{name}} в клуб {{club}}",
+    "onLoan": "аренда",
+    "netReceived": "Баланс постоянных трансферов: получено {{amount}}",
+    "netPaid": "Баланс постоянных трансферов: потрачено {{amount}}",
+    "transfersNote": "Суммы — те, что оговорены при каждом оформленном переходе; аренды не входят ни в один итог. Что и когда было оплачено, смотрите в финансах клуба.",
+    "squad": "Состав: пришло {{arrived}}, ушло {{left}}, переведено из академии {{promoted}}",
+    "previous": "По сравнению с сезоном {{season}}: место {{from}} → {{to}}, очки {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Недоступно для этого сезона: {{parts}}.",
+    "part": {
+      "transfers": "трансферы",
+      "academyBreakthrough": "прорыв из академии",
+      "mostImproved": "наибольший прогресс",
+      "bestRated": "лучший по оценкам игрок"
+    },
+    "reopen": {
+      "title": "Итоги сезонов",
+      "select": "Сезон",
+      "empty": "Ни один сезон ещё не подведён. Итоги пишутся по окончании сезона."
+    }
   }
 }

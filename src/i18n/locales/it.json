@@ -6465,5 +6465,67 @@
         "demanding": "Voglio di più da loro. La fiducia va guadagnata ogni giorno."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Resoconto della stagione",
+    "subtitle": "{{club}} · stagione {{season}}",
+    "loading": "Caricamento del resoconto…",
+    "failed": "Non è stato possibile caricare il resoconto.",
+    "notRecorded": "Questa stagione è stata giocata prima che si tenessero i resoconti, quindi non ce n'è uno. Nulla viene ricostruito.",
+    "partialTenure": "Hai preso il comando il {{date}}. La classifica e i leader riguardano tutta la stagione del club; il tuo bilancio personale inizia quel giorno.",
+    "league": "{{position}}º su {{teams}} in {{league}}: {{points}} punti ({{won}} vinte, {{drawn}} pareggiate, {{lost}} perse), gol {{gf}}–{{ga}}",
+    "champions": "Campione: {{club}}",
+    "move": {
+      "promoted": "Promozione: la prossima stagione in {{league}}",
+      "relegated": "Retrocessione: la prossima stagione in {{league}}",
+      "stayed": "Resta in {{league}} la prossima stagione"
+    },
+    "objectives": "Obiettivi della dirigenza",
+    "objectiveMet": "Raggiunto",
+    "objectiveMissed": "Non raggiunto",
+    "competitions": "Coppe e competizioni continentali",
+    "competitionWon": "Ha vinto {{competition}}",
+    "competitionLost": "{{competition}}: vinta da {{champion}}",
+    "people": "Protagonisti della stagione",
+    "topScorer": "Capocannoniere: {{name}}, {{value}} gol",
+    "assistLeader": "Più assist: {{name}}, {{value}}",
+    "bestRated": "Miglior voto medio: {{name}}, {{value}} in {{apps}} partite valutate",
+    "breakthrough": "Rivelazione dell'accademia: {{name}}, {{apps}} partite",
+    "mostImproved": "Maggior progresso: {{name}}, +{{value}} punti di valutazione",
+    "largestWin": "Vittoria più larga: {{score}} contro {{opponent}} il {{date}}",
+    "milestones": "Momenti chiave della stagione",
+    "milestone": {
+      "clubTitle": "{{club}} ha vinto {{competition}}",
+      "promotion": "{{club}} è stato promosso",
+      "relegation": "{{club}} è retrocesso",
+      "managerFirstMatch": "La tua prima partita alla guida del {{club}}",
+      "managerFirstWin": "La tua prima vittoria alla guida del {{club}}",
+      "managerMatchLandmark": "{{value}} partite con il {{club}}",
+      "managerWinLandmark": "{{value}} vittorie con il {{club}}",
+      "clubChange": "Hai preso il comando del {{club}}"
+    },
+    "transfers": "Trasferimenti",
+    "arrivals": "Arrivi ({{count}})",
+    "departures": "Partenze ({{count}})",
+    "arrivalLine": "{{name}} dal {{club}}",
+    "departureLine": "{{name}} al {{club}}",
+    "onLoan": "prestito",
+    "netReceived": "Saldo dei trasferimenti definitivi: {{amount}} incassati",
+    "netPaid": "Saldo dei trasferimenti definitivi: {{amount}} spesi",
+    "transfersNote": "Le cifre sono quelle concordate per ogni movimento registrato; i prestiti non rientrano in nessun totale. Cosa è stato pagato, e quando, è nelle finanze del club.",
+    "squad": "Rosa: {{arrived}} arrivi, {{left}} partenze, {{promoted}} promossi dall'accademia",
+    "previous": "Rispetto alla stagione {{season}}: posizione {{from}} → {{to}}, punti {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Non disponibile per questa stagione: {{parts}}.",
+    "part": {
+      "transfers": "trasferimenti",
+      "academyBreakthrough": "rivelazione dell'accademia",
+      "mostImproved": "maggior progresso",
+      "bestRated": "giocatore col voto migliore"
+    },
+    "reopen": {
+      "title": "Resoconti di stagione",
+      "select": "Stagione",
+      "empty": "Nessuna stagione è stata ancora riesaminata. Il resoconto si scrive a fine stagione."
+    }
   }
 }

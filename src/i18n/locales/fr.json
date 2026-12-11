@@ -6465,5 +6465,67 @@
         "demanding": "J'en veux plus de leur part. La confiance se mérite chaque jour."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Bilan de la saison",
+    "subtitle": "{{club}} · saison {{season}}",
+    "loading": "Chargement du bilan…",
+    "failed": "Le bilan n'a pas pu être chargé.",
+    "notRecorded": "Cette saison a été jouée avant que les bilans soient tenus ; il n'y en a donc pas. Rien n'est reconstitué.",
+    "partialTenure": "Vous avez pris les rênes le {{date}}. Le classement et les meilleurs sont ceux de toute la saison du club ; votre propre bilan commence ce jour-là.",
+    "league": "{{position}}e sur {{teams}} en {{league}} : {{points}} points ({{won}} victoires, {{drawn}} nuls, {{lost}} défaites), buts {{gf}}–{{ga}}",
+    "champions": "Champion : {{club}}",
+    "move": {
+      "promoted": "Promotion : la saison prochaine en {{league}}",
+      "relegated": "Relégation : la saison prochaine en {{league}}",
+      "stayed": "Reste en {{league}} la saison prochaine"
+    },
+    "objectives": "Objectifs du conseil",
+    "objectiveMet": "Atteint",
+    "objectiveMissed": "Non atteint",
+    "competitions": "Coupes et compétitions continentales",
+    "competitionWon": "A remporté {{competition}}",
+    "competitionLost": "{{competition}} : remportée par {{champion}}",
+    "people": "Les acteurs de la saison",
+    "topScorer": "Meilleur buteur : {{name}}, {{value}} buts",
+    "assistLeader": "Meilleur passeur : {{name}}, {{value}}",
+    "bestRated": "Meilleure note moyenne : {{name}}, {{value}} sur {{apps}} matchs notés",
+    "breakthrough": "Révélation de l'académie : {{name}}, {{apps}} matchs",
+    "mostImproved": "Plus forte progression : {{name}}, +{{value}} points de note",
+    "largestWin": "Plus large victoire : {{score}} contre {{opponent}} le {{date}}",
+    "milestones": "Faits marquants de la saison",
+    "milestone": {
+      "clubTitle": "{{club}} a remporté {{competition}}",
+      "promotion": "{{club}} est monté",
+      "relegation": "{{club}} est relégué",
+      "managerFirstMatch": "Votre premier match à la tête de {{club}}",
+      "managerFirstWin": "Votre première victoire à la tête de {{club}}",
+      "managerMatchLandmark": "{{value}} matchs à la tête de {{club}}",
+      "managerWinLandmark": "{{value}} victoires avec {{club}}",
+      "clubChange": "Vous avez pris {{club}} en main"
+    },
+    "transfers": "Transferts",
+    "arrivals": "Arrivées ({{count}})",
+    "departures": "Départs ({{count}})",
+    "arrivalLine": "{{name}} depuis {{club}}",
+    "departureLine": "{{name}} vers {{club}}",
+    "onLoan": "prêt",
+    "netReceived": "Net des transferts définitifs : {{amount}} encaissés",
+    "netPaid": "Net des transferts définitifs : {{amount}} dépensés",
+    "transfersNote": "Les montants sont ceux convenus pour chaque mouvement enregistré ; les prêts ne comptent dans aucun total. Ce qui a été payé, et quand, se trouve dans les finances du club.",
+    "squad": "Effectif : {{arrived}} arrivées, {{left}} départs, {{promoted}} promus de l'académie",
+    "previous": "Par rapport à la saison {{season}} : place {{from}} → {{to}}, points {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Indisponible pour cette saison : {{parts}}.",
+    "part": {
+      "transfers": "transferts",
+      "academyBreakthrough": "révélation de l'académie",
+      "mostImproved": "plus forte progression",
+      "bestRated": "joueur le mieux noté"
+    },
+    "reopen": {
+      "title": "Bilans de saison",
+      "select": "Saison",
+      "empty": "Aucune saison n'a encore été passée en revue. Un bilan s'écrit à la fin d'une saison."
+    }
   }
 }

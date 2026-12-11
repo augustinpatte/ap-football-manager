@@ -6465,5 +6465,67 @@
         "demanding": "Ich will mehr von ihnen. Selbstvertrauen muss jeden Tag verdient werden."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Saisonrückblick",
+    "subtitle": "{{club}} · Saison {{season}}",
+    "loading": "Rückblick wird geladen …",
+    "failed": "Der Rückblick konnte nicht geladen werden.",
+    "notRecorded": "Diese Saison wurde gespielt, bevor Rückblicke geführt wurden; es gibt keinen. Nichts wird nachträglich rekonstruiert.",
+    "partialTenure": "Sie haben am {{date}} übernommen. Tabelle und Bestenlisten gelten für die ganze Saison des Vereins; Ihre eigene Bilanz beginnt an diesem Tag.",
+    "league": "{{position}}. von {{teams}} in {{league}}: {{points}} Punkte ({{won}} Siege, {{drawn}} Remis, {{lost}} Niederlagen), Tore {{gf}}–{{ga}}",
+    "champions": "Meister: {{club}}",
+    "move": {
+      "promoted": "Aufgestiegen: nächste Saison in {{league}}",
+      "relegated": "Abgestiegen: nächste Saison in {{league}}",
+      "stayed": "Bleibt nächste Saison in {{league}}"
+    },
+    "objectives": "Ziele des Vorstands",
+    "objectiveMet": "Erreicht",
+    "objectiveMissed": "Verfehlt",
+    "competitions": "Pokale und internationale Wettbewerbe",
+    "competitionWon": "{{competition}} gewonnen",
+    "competitionLost": "{{competition}}: gewonnen von {{champion}}",
+    "people": "Die Köpfe der Saison",
+    "topScorer": "Torschütze: {{name}}, {{value}} Tore",
+    "assistLeader": "Meiste Vorlagen: {{name}}, {{value}}",
+    "bestRated": "Beste Durchschnittsnote: {{name}}, {{value}} in {{apps}} bewerteten Spielen",
+    "breakthrough": "Durchbruch aus der Akademie: {{name}}, {{apps}} Spiele",
+    "mostImproved": "Größter Fortschritt: {{name}}, +{{value}} Wertungspunkte",
+    "largestWin": "Höchster Sieg: {{score}} gegen {{opponent}} am {{date}}",
+    "milestones": "Meilensteine der Saison",
+    "milestone": {
+      "clubTitle": "{{club}} gewann {{competition}}",
+      "promotion": "{{club}} ist aufgestiegen",
+      "relegation": "{{club}} ist abgestiegen",
+      "managerFirstMatch": "Ihr erstes Spiel als Trainer von {{club}}",
+      "managerFirstWin": "Ihr erster Sieg als Trainer von {{club}}",
+      "managerMatchLandmark": "{{value}} Spiele bei {{club}}",
+      "managerWinLandmark": "{{value}} Siege mit {{club}}",
+      "clubChange": "Sie haben {{club}} übernommen"
+    },
+    "transfers": "Transfergeschäft",
+    "arrivals": "Zugänge ({{count}})",
+    "departures": "Abgänge ({{count}})",
+    "arrivalLine": "{{name}} von {{club}}",
+    "departureLine": "{{name}} zu {{club}}",
+    "onLoan": "Leihe",
+    "netReceived": "Netto-Ablösen bei festen Wechseln: {{amount}} eingenommen",
+    "netPaid": "Netto-Ablösen bei festen Wechseln: {{amount}} bezahlt",
+    "transfersNote": "Die Ablösen sind die bei jedem registrierten Wechsel vereinbarten; Leihen zählen in keiner Summe. Was wann bezahlt wurde, steht in den Finanzen des Vereins.",
+    "squad": "Kader: {{arrived}} Zugänge, {{left}} Abgänge, {{promoted}} aus der Akademie befördert",
+    "previous": "Gegenüber Saison {{season}}: Platz {{from}} → {{to}}, Punkte {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Für diese Saison nicht verfügbar: {{parts}}.",
+    "part": {
+      "transfers": "Transfers",
+      "academyBreakthrough": "Durchbruch aus der Akademie",
+      "mostImproved": "größter Fortschritt",
+      "bestRated": "bestbewerteter Spieler"
+    },
+    "reopen": {
+      "title": "Saisonrückblicke",
+      "select": "Saison",
+      "empty": "Noch keine Saison wurde ausgewertet. Ein Rückblick entsteht am Ende einer Saison."
+    }
   }
 }

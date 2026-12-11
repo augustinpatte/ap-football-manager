@@ -8,6 +8,7 @@ import { Card, CardBody } from "./ui";
 import { competitionDisplayName } from "../lib/competitionName";
 import { orderStandings } from "../lib/standings";
 import AwardsCeremonyScreen from "./season/AwardsCeremonyScreen";
+import SeasonReviewPanel from "./season/SeasonReviewPanel";
 import { Trophy, Star, ArrowRight, Crown } from "lucide-react";
 
 interface UserCupResult {
@@ -295,6 +296,9 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
             {t("endOfSeason.newScheduleReleased")}
           </p>
           <SeasonMilestones summary={summary} gameState={gameState} />
+          <div className="mx-auto mb-8 max-w-3xl text-left">
+            <SeasonReviewPanel season={summary.season} gameState={gameState} />
+          </div>
 
           <button
             type="button"

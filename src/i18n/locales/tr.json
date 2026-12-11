@@ -6465,5 +6465,67 @@
         "demanding": "Onlardan daha fazlasını istiyorum. Özgüven her gün kazanılmalı."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Sezon değerlendirmesi",
+    "subtitle": "{{club}} · sezon {{season}}",
+    "loading": "Değerlendirme yükleniyor…",
+    "failed": "Değerlendirme yüklenemedi.",
+    "notRecorded": "Bu sezon değerlendirmeler tutulmadan önce oynandı, bu yüzden yok. Hiçbir şey sonradan oluşturulmaz.",
+    "partialTenure": "Göreve {{date}} tarihinde başladınız. Tablo ve liderler kulübün tüm sezonuna aittir; kendi kaydınız o gün başlar.",
+    "league": "{{league}} içinde {{teams}} takım arasında {{position}}.: {{points}} puan ({{won}} galibiyet, {{drawn}} beraberlik, {{lost}} mağlubiyet), goller {{gf}}–{{ga}}",
+    "champions": "Şampiyon: {{club}}",
+    "move": {
+      "promoted": "Yükseldi: gelecek sezon {{league}}",
+      "relegated": "Düştü: gelecek sezon {{league}}",
+      "stayed": "Gelecek sezon da {{league}} içinde"
+    },
+    "objectives": "Yönetim hedefleri",
+    "objectiveMet": "Başarıldı",
+    "objectiveMissed": "Başarılamadı",
+    "competitions": "Kupalar ve kıta turnuvaları",
+    "competitionWon": "{{competition}} kazanıldı",
+    "competitionLost": "{{competition}}: {{champion}} kazandı",
+    "people": "Sezonun isimleri",
+    "topScorer": "Gol kralı: {{name}}, {{value}} gol",
+    "assistLeader": "En çok asist: {{name}}, {{value}}",
+    "bestRated": "En iyi ortalama puan: {{name}}, {{apps}} puanlanan maçta {{value}}",
+    "breakthrough": "Akademiden çıkış: {{name}}, {{apps}} maç",
+    "mostImproved": "En çok gelişen: {{name}}, +{{value}} puan",
+    "largestWin": "En büyük galibiyet: {{opponent}} karşısında {{score}}, {{date}}",
+    "milestones": "Sezonun dönüm noktaları",
+    "milestone": {
+      "clubTitle": "{{club}} {{competition}} kazandı",
+      "promotion": "{{club}} yükseldi",
+      "relegation": "{{club}} düştü",
+      "managerFirstMatch": "{{club}} başında ilk maçınız",
+      "managerFirstWin": "{{club}} başında ilk galibiyetiniz",
+      "managerMatchLandmark": "{{club}} ile {{value}} maç",
+      "managerWinLandmark": "{{club}} ile {{value}} galibiyet",
+      "clubChange": "{{club}} kulübünün başına geçtiniz"
+    },
+    "transfers": "Transferler",
+    "arrivals": "Gelenler ({{count}})",
+    "departures": "Ayrılanlar ({{count}})",
+    "arrivalLine": "{{name}}, {{club}} kulübünden",
+    "departureLine": "{{name}}, {{club}} kulübüne",
+    "onLoan": "kiralık",
+    "netReceived": "Kalıcı transferlerde net: {{amount}} gelir",
+    "netPaid": "Kalıcı transferlerde net: {{amount}} gider",
+    "transfersNote": "Tutarlar, tescil edilen her hareketle kararlaştırılanlardır; kiralamalar hiçbir toplama girmez. Neyin ne zaman ödendiği kulübün finanslarındadır.",
+    "squad": "Kadro: {{arrived}} geldi, {{left}} ayrıldı, akademiden {{promoted}} yükseldi",
+    "previous": "{{season}} sezonuna göre: sıra {{from}} → {{to}}, puan {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Bu sezon için mevcut değil: {{parts}}.",
+    "part": {
+      "transfers": "transferler",
+      "academyBreakthrough": "akademiden çıkış",
+      "mostImproved": "en çok gelişen oyuncu",
+      "bestRated": "en yüksek puanlı oyuncu"
+    },
+    "reopen": {
+      "title": "Sezon değerlendirmeleri",
+      "select": "Sezon",
+      "empty": "Henüz hiçbir sezon değerlendirilmedi. Değerlendirme sezon bitince yazılır."
+    }
   }
 }

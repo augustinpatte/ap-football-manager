@@ -6465,5 +6465,67 @@
         "demanding": "Quero mais deles. A confiança se conquista todo dia."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Balanço da temporada",
+    "subtitle": "{{club}} · temporada {{season}}",
+    "loading": "Carregando o balanço…",
+    "failed": "Não foi possível carregar o balanço.",
+    "notRecorded": "Esta temporada foi jogada antes de se guardarem balanços, então não há nenhum. Nada é reconstruído.",
+    "partialTenure": "Você assumiu em {{date}}. A tabela e os destaques são de toda a temporada do clube; o seu próprio histórico começa nesse dia.",
+    "league": "{{position}}º de {{teams}} em {{league}}: {{points}} pontos ({{won}} vitórias, {{drawn}} empates, {{lost}} derrotas), gols {{gf}}–{{ga}}",
+    "champions": "Campeão: {{club}}",
+    "move": {
+      "promoted": "Promoção: na próxima temporada em {{league}}",
+      "relegated": "Rebaixamento: na próxima temporada em {{league}}",
+      "stayed": "Continua em {{league}} na próxima temporada"
+    },
+    "objectives": "Objetivos da diretoria",
+    "objectiveMet": "Cumprido",
+    "objectiveMissed": "Não cumprido",
+    "competitions": "Copas e competições continentais",
+    "competitionWon": "Venceu {{competition}}",
+    "competitionLost": "{{competition}}: venceu o {{champion}}",
+    "people": "Protagonistas da temporada",
+    "topScorer": "Artilheiro: {{name}}, {{value}} gols",
+    "assistLeader": "Mais assistências: {{name}}, {{value}}",
+    "bestRated": "Melhor nota média: {{name}}, {{value}} em {{apps}} jogos avaliados",
+    "breakthrough": "Revelação da base: {{name}}, {{apps}} jogos",
+    "mostImproved": "Maior evolução: {{name}}, +{{value}} pontos de avaliação",
+    "largestWin": "Maior vitória: {{score}} contra {{opponent}} em {{date}}",
+    "milestones": "Marcos da temporada",
+    "milestone": {
+      "clubTitle": "{{club}} venceu {{competition}}",
+      "promotion": "{{club}} subiu de divisão",
+      "relegation": "{{club}} foi rebaixado",
+      "managerFirstMatch": "Sua primeira partida no comando do {{club}}",
+      "managerFirstWin": "Sua primeira vitória no comando do {{club}}",
+      "managerMatchLandmark": "{{value}} jogos pelo {{club}}",
+      "managerWinLandmark": "{{value}} vitórias pelo {{club}}",
+      "clubChange": "Você assumiu o comando do {{club}}"
+    },
+    "transfers": "Transferências",
+    "arrivals": "Chegadas ({{count}})",
+    "departures": "Saídas ({{count}})",
+    "arrivalLine": "{{name}} do {{club}}",
+    "departureLine": "{{name}} para o {{club}}",
+    "onLoan": "empréstimo",
+    "netReceived": "Saldo das transferências definitivas: {{amount}} recebidos",
+    "netPaid": "Saldo das transferências definitivas: {{amount}} pagos",
+    "transfersNote": "Os valores são os acordados em cada movimento registrado; os empréstimos não entram em nenhum total. O que foi pago, e quando, está nas finanças do clube.",
+    "squad": "Elenco: {{arrived}} chegadas, {{left}} saídas, {{promoted}} promovidos da base",
+    "previous": "Em relação à temporada {{season}}: posição {{from}} → {{to}}, pontos {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Não disponível para esta temporada: {{parts}}.",
+    "part": {
+      "transfers": "transferências",
+      "academyBreakthrough": "revelação da base",
+      "mostImproved": "maior evolução",
+      "bestRated": "jogador mais bem avaliado"
+    },
+    "reopen": {
+      "title": "Balanços de temporada",
+      "select": "Temporada",
+      "empty": "Nenhuma temporada foi revista ainda. O balanço é escrito quando uma temporada termina."
+    }
   }
 }

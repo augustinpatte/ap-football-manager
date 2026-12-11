@@ -6465,5 +6465,67 @@
         "demanding": "我希望他们做得更多。信心需要每天去赢得。"
       }
     }
+  },
+  "seasonReview": {
+    "title": "赛季回顾",
+    "subtitle": "{{club}} · {{season}} 赛季",
+    "loading": "正在加载回顾…",
+    "failed": "无法加载回顾。",
+    "notRecorded": "本赛季在回顾功能出现之前进行，因此没有回顾。不会事后重建。",
+    "partialTenure": "你于 {{date}} 接手球队。积分榜和各项领先者属于俱乐部的整个赛季；你个人的战绩从那天开始。",
+    "league": "{{league}} {{teams}} 队中第 {{position}} 名：{{points}} 分（{{won}} 胜 {{drawn}} 平 {{lost}} 负），进球 {{gf}}–{{ga}}",
+    "champions": "冠军：{{club}}",
+    "move": {
+      "promoted": "升级：下赛季在 {{league}}",
+      "relegated": "降级：下赛季在 {{league}}",
+      "stayed": "下赛季仍在 {{league}}"
+    },
+    "objectives": "董事会目标",
+    "objectiveMet": "已达成",
+    "objectiveMissed": "未达成",
+    "competitions": "杯赛与洲际赛事",
+    "competitionWon": "赢得 {{competition}}",
+    "competitionLost": "{{competition}}：{{champion}} 夺冠",
+    "people": "赛季人物",
+    "topScorer": "最佳射手：{{name}}，{{value}} 球",
+    "assistLeader": "助攻最多：{{name}}，{{value}}",
+    "bestRated": "最佳平均评分：{{name}}，{{apps}} 场评分比赛均分 {{value}}",
+    "breakthrough": "青训突破：{{name}}，{{apps}} 场比赛",
+    "mostImproved": "进步最大：{{name}}，评分 +{{value}}",
+    "largestWin": "最大胜利：{{date}} {{score}} 战胜 {{opponent}}",
+    "milestones": "赛季里程碑",
+    "milestone": {
+      "clubTitle": "{{club}} 赢得 {{competition}}",
+      "promotion": "{{club}} 成功升级",
+      "relegation": "{{club}} 降级",
+      "managerFirstMatch": "你执教 {{club}} 的第一场比赛",
+      "managerFirstWin": "你执教 {{club}} 的第一场胜利",
+      "managerMatchLandmark": "执教 {{club}} {{value}} 场",
+      "managerWinLandmark": "执教 {{club}} {{value}} 胜",
+      "clubChange": "你接手了 {{club}}"
+    },
+    "transfers": "转会",
+    "arrivals": "加盟（{{count}}）",
+    "departures": "离队（{{count}}）",
+    "arrivalLine": "{{name}} 来自 {{club}}",
+    "departureLine": "{{name}} 去往 {{club}}",
+    "onLoan": "租借",
+    "netReceived": "永久转会净额：收入 {{amount}}",
+    "netPaid": "永久转会净额：支出 {{amount}}",
+    "transfersNote": "费用为每笔已登记转会所约定的金额；租借不计入任何合计。实际支付的金额与时间见俱乐部财务。",
+    "squad": "阵容：{{arrived}} 人加盟，{{left}} 人离队，{{promoted}} 人从青训升入一线队",
+    "previous": "与 {{season}} 赛季相比：名次 {{from}} → {{to}}，积分 {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "本赛季不可用：{{parts}}。",
+    "part": {
+      "transfers": "转会",
+      "academyBreakthrough": "青训突破",
+      "mostImproved": "进步最大的球员",
+      "bestRated": "评分最高的球员"
+    },
+    "reopen": {
+      "title": "赛季回顾",
+      "select": "赛季",
+      "empty": "尚无赛季回顾。回顾会在赛季结束时生成。"
+    }
   }
 }

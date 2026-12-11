@@ -6465,5 +6465,67 @@
         "demanding": "I want more from them. Confidence has to be earned every day."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Season review",
+    "subtitle": "{{club}} · season {{season}}",
+    "loading": "Loading the review…",
+    "failed": "The review could not be loaded.",
+    "notRecorded": "This season was played before reviews were kept, so there is none. Nothing is reconstructed.",
+    "partialTenure": "You took charge on {{date}}. The table and the leaders are the club's whole season; your own record begins that day.",
+    "league": "{{position}} of {{teams}} in {{league}}: {{points}} points ({{won}} won, {{drawn}} drawn, {{lost}} lost), goals {{gf}}–{{ga}}",
+    "champions": "Champions: {{club}}",
+    "move": {
+      "promoted": "Promoted: next season in {{league}}",
+      "relegated": "Relegated: next season in {{league}}",
+      "stayed": "Stays in {{league}} next season"
+    },
+    "objectives": "Board objectives",
+    "objectiveMet": "Met",
+    "objectiveMissed": "Not met",
+    "competitions": "Cups and continental competitions",
+    "competitionWon": "Won {{competition}}",
+    "competitionLost": "{{competition}}: won by {{champion}}",
+    "people": "People of the season",
+    "topScorer": "Top scorer: {{name}}, {{value}} goals",
+    "assistLeader": "Most assists: {{name}}, {{value}}",
+    "bestRated": "Best average rating: {{name}}, {{value}} over {{apps}} rated matches",
+    "breakthrough": "Academy breakthrough: {{name}}, {{apps}} matches",
+    "mostImproved": "Most improved: {{name}}, +{{value}} rating points",
+    "largestWin": "Biggest win: {{score}} against {{opponent}} on {{date}}",
+    "milestones": "Milestones of the season",
+    "milestone": {
+      "clubTitle": "{{club}} won {{competition}}",
+      "promotion": "{{club}} won promotion",
+      "relegation": "{{club}} was relegated",
+      "managerFirstMatch": "Your first match in charge of {{club}}",
+      "managerFirstWin": "Your first win in charge of {{club}}",
+      "managerMatchLandmark": "{{value}} matches in charge of {{club}}",
+      "managerWinLandmark": "{{value}} wins in charge of {{club}}",
+      "clubChange": "You took charge of {{club}}"
+    },
+    "transfers": "Transfers",
+    "arrivals": "Arrivals ({{count}})",
+    "departures": "Departures ({{count}})",
+    "arrivalLine": "{{name}} from {{club}}",
+    "departureLine": "{{name}} to {{club}}",
+    "onLoan": "on loan",
+    "netReceived": "Net fees on permanent moves: {{amount}} received",
+    "netPaid": "Net fees on permanent moves: {{amount}} paid",
+    "transfersNote": "Fees are the ones agreed with each registered move; loans are in neither total. What was paid, and when, is in the club's finances.",
+    "squad": "Squad: {{arrived}} arrived, {{left}} left, {{promoted}} promoted from the academy",
+    "previous": "Compared with season {{season}}: position {{from}} → {{to}}, points {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Not available for this season: {{parts}}.",
+    "part": {
+      "transfers": "transfers",
+      "academyBreakthrough": "academy breakthrough",
+      "mostImproved": "most improved player",
+      "bestRated": "best rated player"
+    },
+    "reopen": {
+      "title": "Season reviews",
+      "select": "Season",
+      "empty": "No season has been reviewed yet. A review is written when a season ends."
+    }
   }
 }

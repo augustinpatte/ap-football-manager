@@ -21,6 +21,7 @@ const YouthAcademyTab = lazy(() => import("../youthAcademy/YouthAcademyTab"));
 const StaffTab = lazy(() => import("../staff/StaffTab"));
 const InboxTab = lazy(() => import("../inbox/InboxTab"));
 const ManagerTab = lazy(() => import("../manager/ManagerTab"));
+const SeasonReviewsCard = lazy(() => import("../season/SeasonReviewsCard"));
 const NewsTab = lazy(() => import("../news/NewsTab"));
 
 interface DashboardTabContentProps {
@@ -186,7 +187,12 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
       />
     );
   } else if (activeTab === "Manager") {
-    content = <ManagerTab gameState={gameState} onSelectTeam={onSelectTeam} />;
+    content = (
+      <div className="flex flex-col gap-5">
+        <ManagerTab gameState={gameState} onSelectTeam={onSelectTeam} />
+        <SeasonReviewsCard gameState={gameState} />
+      </div>
+    );
   } else if (activeTab === "News") {
     content = <NewsTab gameState={gameState} onSelectTeam={onSelectTeam} />;
   } else {

@@ -6465,5 +6465,67 @@
         "demanding": "Chci od nich víc. Sebevědomí se musí získávat každý den."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Přehled sezóny",
+    "subtitle": "{{club}} · sezóna {{season}}",
+    "loading": "Načítám přehled…",
+    "failed": "Přehled se nepodařilo načíst.",
+    "notRecorded": "Tato sezóna se hrála dřív, než se přehledy vedly, proto žádný není. Nic se zpětně nedoplňuje.",
+    "partialTenure": "Klub jste převzali {{date}}. Tabulka a nejlepší hráči se týkají celé sezóny klubu; váš vlastní záznam začíná tímto dnem.",
+    "league": "{{position}}. z {{teams}} v soutěži {{league}}: {{points}} bodů ({{won}} výher, {{drawn}} remíz, {{lost}} proher), skóre {{gf}}–{{ga}}",
+    "champions": "Mistr: {{club}}",
+    "move": {
+      "promoted": "Postup: příští sezónu v soutěži {{league}}",
+      "relegated": "Sestup: příští sezónu v soutěži {{league}}",
+      "stayed": "Zůstává v soutěži {{league}}"
+    },
+    "objectives": "Cíle vedení",
+    "objectiveMet": "Splněno",
+    "objectiveMissed": "Nesplněno",
+    "competitions": "Poháry a evropské soutěže",
+    "competitionWon": "Vítěz soutěže {{competition}}",
+    "competitionLost": "{{competition}}: vyhrál {{champion}}",
+    "people": "Lidé sezóny",
+    "topScorer": "Střelec č. 1: {{name}}, {{value}} gólů",
+    "assistLeader": "Nejvíc asistencí: {{name}}, {{value}}",
+    "bestRated": "Nejlepší průměrné hodnocení: {{name}}, {{value}} za {{apps}} hodnocených zápasů",
+    "breakthrough": "Průlom z akademie: {{name}}, {{apps}} zápasů",
+    "mostImproved": "Největší zlepšení: {{name}}, +{{value}} bodů hodnocení",
+    "largestWin": "Nejvyšší výhra: {{score}} proti {{opponent}} dne {{date}}",
+    "milestones": "Milníky sezóny",
+    "milestone": {
+      "clubTitle": "{{club}} vyhrál soutěž {{competition}}",
+      "promotion": "{{club}} postoupil",
+      "relegation": "{{club}} sestoupil",
+      "managerFirstMatch": "Váš první zápas u {{club}}",
+      "managerFirstWin": "Vaše první výhra u {{club}}",
+      "managerMatchLandmark": "{{value}} zápasů u {{club}}",
+      "managerWinLandmark": "{{value}} výher u {{club}}",
+      "clubChange": "Převzali jste klub {{club}}"
+    },
+    "transfers": "Přestupy",
+    "arrivals": "Příchody ({{count}})",
+    "departures": "Odchody ({{count}})",
+    "arrivalLine": "{{name}} z klubu {{club}}",
+    "departureLine": "{{name}} do klubu {{club}}",
+    "onLoan": "hostování",
+    "netReceived": "Čisté poplatky za trvalé přestupy: {{amount}} přijato",
+    "netPaid": "Čisté poplatky za trvalé přestupy: {{amount}} zaplaceno",
+    "transfersNote": "Poplatky jsou ty dohodnuté u každého zapsaného přesunu; hostování se do součtu nepočítá. Co a kdy se zaplatilo, je ve financích klubu.",
+    "squad": "Kádr: {{arrived}} příchodů, {{left}} odchodů, {{promoted}} povýšeno z akademie",
+    "previous": "Oproti sezóně {{season}}: pozice {{from}} → {{to}}, body {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Pro tuto sezónu není k dispozici: {{parts}}.",
+    "part": {
+      "transfers": "přestupy",
+      "academyBreakthrough": "průlom z akademie",
+      "mostImproved": "nejvíc zlepšený hráč",
+      "bestRated": "nejlépe hodnocený hráč"
+    },
+    "reopen": {
+      "title": "Přehledy sezón",
+      "select": "Sezóna",
+      "empty": "Zatím nebyla přezkoumána žádná sezóna. Přehled vzniká na konci sezóny."
+    }
   }
 }

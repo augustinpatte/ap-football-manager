@@ -6465,5 +6465,67 @@
         "demanding": "Saya ingin lebih dari mereka. Kepercayaan diri harus diraih setiap hari."
       }
     }
+  },
+  "seasonReview": {
+    "title": "Tinjauan musim",
+    "subtitle": "{{club}} · musim {{season}}",
+    "loading": "Memuat tinjauan…",
+    "failed": "Tinjauan tidak dapat dimuat.",
+    "notRecorded": "Musim ini dimainkan sebelum tinjauan dicatat, jadi tidak ada. Tidak ada yang direkonstruksi.",
+    "partialTenure": "Anda mulai menangani klub pada {{date}}. Klasemen dan para pemimpin adalah milik seluruh musim klub; catatan Anda sendiri dimulai hari itu.",
+    "league": "Peringkat {{position}} dari {{teams}} di {{league}}: {{points}} poin ({{won}} menang, {{drawn}} seri, {{lost}} kalah), gol {{gf}}–{{ga}}",
+    "champions": "Juara: {{club}}",
+    "move": {
+      "promoted": "Promosi: musim depan di {{league}}",
+      "relegated": "Degradasi: musim depan di {{league}}",
+      "stayed": "Tetap di {{league}} musim depan"
+    },
+    "objectives": "Target dewan",
+    "objectiveMet": "Tercapai",
+    "objectiveMissed": "Tidak tercapai",
+    "competitions": "Piala dan kompetisi benua",
+    "competitionWon": "Juara {{competition}}",
+    "competitionLost": "{{competition}}: dimenangkan {{champion}}",
+    "people": "Tokoh musim ini",
+    "topScorer": "Pencetak gol terbanyak: {{name}}, {{value}} gol",
+    "assistLeader": "Assist terbanyak: {{name}}, {{value}}",
+    "bestRated": "Rating rata-rata terbaik: {{name}}, {{value}} dari {{apps}} laga yang dinilai",
+    "breakthrough": "Terobosan akademi: {{name}}, {{apps}} laga",
+    "mostImproved": "Paling berkembang: {{name}}, +{{value}} poin rating",
+    "largestWin": "Kemenangan terbesar: {{score}} melawan {{opponent}} pada {{date}}",
+    "milestones": "Tonggak musim ini",
+    "milestone": {
+      "clubTitle": "{{club}} juara {{competition}}",
+      "promotion": "{{club}} promosi",
+      "relegation": "{{club}} terdegradasi",
+      "managerFirstMatch": "Laga pertama Anda bersama {{club}}",
+      "managerFirstWin": "Kemenangan pertama Anda bersama {{club}}",
+      "managerMatchLandmark": "{{value}} laga bersama {{club}}",
+      "managerWinLandmark": "{{value}} kemenangan bersama {{club}}",
+      "clubChange": "Anda mulai menangani {{club}}"
+    },
+    "transfers": "Transfer",
+    "arrivals": "Pemain datang ({{count}})",
+    "departures": "Pemain pergi ({{count}})",
+    "arrivalLine": "{{name}} dari {{club}}",
+    "departureLine": "{{name}} ke {{club}}",
+    "onLoan": "pinjaman",
+    "netReceived": "Bersih biaya perpindahan permanen: {{amount}} diterima",
+    "netPaid": "Bersih biaya perpindahan permanen: {{amount}} dibayar",
+    "transfersNote": "Biaya adalah yang disepakati pada tiap perpindahan terdaftar; pinjaman tidak masuk total mana pun. Apa yang dibayar dan kapan ada di keuangan klub.",
+    "squad": "Skuad: {{arrived}} datang, {{left}} pergi, {{promoted}} naik dari akademi",
+    "previous": "Dibanding musim {{season}}: peringkat {{from}} → {{to}}, poin {{pointsFrom}} → {{pointsTo}}",
+    "unavailable": "Tidak tersedia untuk musim ini: {{parts}}.",
+    "part": {
+      "transfers": "transfer",
+      "academyBreakthrough": "terobosan akademi",
+      "mostImproved": "pemain paling berkembang",
+      "bestRated": "pemain berating terbaik"
+    },
+    "reopen": {
+      "title": "Tinjauan musim",
+      "select": "Musim",
+      "empty": "Belum ada musim yang ditinjau. Tinjauan dibuat saat musim berakhir."
+    }
   }
 }

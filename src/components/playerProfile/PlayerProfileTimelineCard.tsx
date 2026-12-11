@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
-import type { PlayerTimeline, TimelineEntry } from "../../services/playerTimelineService";
+import { milestoneSentence } from "../../lib/milestoneSentence";
+import type { PlayerTimeline } from "../../services/playerTimelineService";
 import { Badge, Button, Card, CardBody, CardHeader, SegmentedControl } from "../ui";
 import type { TimelineStatus } from "./usePlayerTimeline";
 import {
@@ -15,20 +16,6 @@ import {
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
-/** A match mark is stored in tenths (92 is a 9.2). */
-function ratingOf(value: number): string {
-  return (value / 10).toFixed(1);
-}
-
-/** The labels the awards screens already carry, so an honour reads the same everywhere. */
-const AWARD_LABEL_KEYS: Record<string, string> = {
-  goldenBoot: "awardsCeremony.goldenBoot",
-  playerOfYear: "awardsCeremony.playerOfYear",
-  assistKing: "tournaments.awards.assistKingTitle",
-  cleanSheetKing: "tournaments.awards.goldenGloveTitle",
-  youngPlayer: "tournaments.awards.youngPlayerTitle",
-};
-
 interface PlayerProfileTimelineCardProps {
   timeline: PlayerTimeline | null;
   status: TimelineStatus;
@@ -37,23 +24,6 @@ interface PlayerProfileTimelineCardProps {
   formatDate: (date: string) => string;
   onSelectClub?: (clubId: string) => void;
   t: TranslateFn;
-}
-
-function sentenceOf(
-  entry: TimelineEntry,
-  names: { club: string; competition: string },
-  t: TranslateFn,
-): string {
-  const award = AWARD_LABEL_KEYS[entry.detail];
-  return t(`playerProfile.timeline.kind.${entry.kind}`, {
-    club: names.club,
-    competition: names.competition,
-    value: entry.value,
-    injury: t(entry.detail, { defaultValue: entry.detail }),
-    rating: ratingOf(entry.value),
-    award: award ? t(award) : entry.detail,
-    from: entry.detail,
-  });
 }
 
 export default function PlayerProfileTimelineCard({
@@ -155,7 +125,7 @@ export default function PlayerProfileTimelineCard({
                       </time>
                       <Badge>{t(`playerProfile.timeline.filter.${categoryOf(entry.kind)}`)}</Badge>
                       <span className="min-w-0 flex-1 text-body text-fg">
-                        {sentenceOf(entry, { club, competition }, t)}
+                        {milestoneSentence(entry, { club, competition }, t)}
                       </span>
                       {onSelectClub && entry.clubId && club && (
                         <Button
