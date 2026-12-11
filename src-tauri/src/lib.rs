@@ -407,6 +407,8 @@ pub fn run() {
             reassign_youth_scouting,
             check_season_complete,
             advance_to_next_season,
+            get_season_review_seasons,
+            get_season_review,
             get_season_awards,
             get_hall_of_fame_legends,
             get_retired_player,

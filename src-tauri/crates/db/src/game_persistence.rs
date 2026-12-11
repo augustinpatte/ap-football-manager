@@ -204,6 +204,11 @@ fn write_game_to_connection(
     interaction_repo::replace_interactions(conn, &game.interactions)?;
     career_memory_repo::replace_part(conn, career_memory_repo::MILESTONES, &game.career_memory)?;
     career_memory_repo::replace_part(conn, career_memory_repo::DEVELOPMENT, &game.development)?;
+    career_memory_repo::replace_part(
+        conn,
+        career_memory_repo::SEASON_REVIEWS,
+        &game.season_reviews,
+    )?;
     transfer_obligation_repo::replace_transfer_obligations(conn, &game.transfer_obligations)?;
     retired_player_repo::archive_retired_players(conn, &game.retired_players)?;
     retired_manager_repo::archive_retired_managers(conn, &game.retired_managers)?;
@@ -341,6 +346,8 @@ impl GamePersistenceReader {
         let interactions = interaction_repo::load_interactions(conn)?;
         let career_memory = career_memory_repo::load_part(conn, career_memory_repo::MILESTONES)?;
         let development = career_memory_repo::load_part(conn, career_memory_repo::DEVELOPMENT)?;
+        let season_reviews =
+            career_memory_repo::load_part(conn, career_memory_repo::SEASON_REVIEWS)?;
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -447,6 +454,7 @@ impl GamePersistenceReader {
             interactions,
             career_memory,
             development,
+            season_reviews,
             retired_players,
             calendar_fingerprint: None,
             calendar_repair_pending: false,
@@ -1188,9 +1196,36 @@ mod tests {
             },
         );
 
+        game.season_reviews
+            .record(domain::season_review::SeasonReview {
+                season: 2031,
+                club_id: "club-9".into(),
+                club_name: "Club Nine".into(),
+                partial_tenure: true,
+                manager_from: Some("2031-12-01".into()),
+                league: Some(domain::season_review::LeagueResult {
+                    position: 3,
+                    teams: 18,
+                    points: 61,
+                    ..Default::default()
+                }),
+                division_move: domain::season_review::DivisionMove::Promoted,
+                top_scorer: Some(domain::season_review::PlayerLine {
+                    player_id: "p1".into(),
+                    name: "A. Player".into(),
+                    value: 17.0,
+                    appearances: 31,
+                }),
+                unavailable: vec!["transfers".into()],
+                sealed: true,
+                ..Default::default()
+            });
+
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
         let loaded = GamePersistenceReader::read_game(&db).unwrap();
 
+        assert_eq!(loaded.season_reviews, game.season_reviews);
+        assert!(loaded.ui_clone().season_reviews.reviews.is_empty());
         assert_eq!(loaded.development, game.development);
         assert_eq!(loaded.career_memory, game.career_memory);
         assert!(loaded.ui_clone().career_memory.milestones.is_empty());

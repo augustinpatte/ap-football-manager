@@ -151,6 +151,9 @@ pub struct Game {
     /// The club's monthly readings of its own players. Out of the screens' copy as well.
     #[serde(default)]
     pub development: domain::development_history::DevelopmentHistory,
+    /// The reviews of finished seasons, one per club and season, written once at the rollover.
+    #[serde(default)]
+    pub season_reviews: domain::season_review::SeasonReviews,
     #[serde(default)]
     pub vacant_team_days: HashMap<String, u32>,
     #[serde(default)]
@@ -294,6 +297,7 @@ impl Game {
     pub fn into_ui(mut self) -> Game {
         self.career_memory = domain::career_memory::CareerMemory::default();
         self.development = domain::development_history::DevelopmentHistory::default();
+        self.season_reviews = domain::season_review::SeasonReviews::default();
         for player in &mut self.players {
             player.elide_history_for_wire();
         }
@@ -346,6 +350,7 @@ impl Game {
             interactions: domain::interactions::InteractionLedger::default(),
             career_memory: domain::career_memory::CareerMemory::default(),
             development: domain::development_history::DevelopmentHistory::default(),
+            season_reviews: domain::season_review::SeasonReviews::default(),
             vacant_team_days: HashMap::new(),
             world_history: WorldHistoryArchive::default(),
             edition_archive: Vec::new(),

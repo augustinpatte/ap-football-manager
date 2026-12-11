@@ -525,14 +525,23 @@ fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
     let first: Vec<(i32, i32)> = (0..targets)
         .map(|n| {
             let r = game.scouting_dossier.report_on(&format!("t{n}")).unwrap();
-            (i32::from(r.ability.mid()), i32::from(r.potential.unwrap().mid()))
+            (
+                i32::from(r.ability.mid()),
+                i32::from(r.potential.unwrap().mid()),
+            )
         })
         .collect();
     let underrated = first.iter().filter(|(a, _)| *a <= 62 - 3).count();
     let overrated = first.iter().filter(|(a, _)| *a >= 62 + 3).count();
-    assert!(underrated >= 3 && overrated >= 3, "{underrated} under, {overrated} over");
+    assert!(
+        underrated >= 3 && overrated >= 3,
+        "{underrated} under, {overrated} over"
+    );
     let ceilings_off = first.iter().filter(|(_, p)| (p - 78).abs() >= 5).count();
-    assert!(ceilings_off >= 5, "ceilings are read with error too: {ceilings_off}");
+    assert!(
+        ceilings_off >= 5,
+        "ceilings are read with error too: {ceilings_off}"
+    );
 
     // The same player, read differently by the club: the screens' ratings are not one range.
     let ids: Vec<String> = (0..targets).map(|n| format!("t{n}")).collect();
@@ -540,24 +549,43 @@ fn estimates_produce_surprises_and_a_second_look_helps_on_average() {
         .into_iter()
         .filter_map(|t| t.report.map(|r| (r.ability.low, r.ability.high)))
         .collect();
-    assert!(ranges.len() >= 8, "{} distinct ranges for one player", ranges.len());
+    assert!(
+        ranges.len() >= 8,
+        "{} distinct ranges for one player",
+        ranges.len()
+    );
 
     scout_everyone(&mut game, "s2", targets);
     let mean_error = |read: &dyn Fn(usize) -> i32| -> f64 {
-        (0..targets).map(|n| f64::from((read(n) - 62).abs())).sum::<f64>() / targets as f64
+        (0..targets)
+            .map(|n| f64::from((read(n) - 62).abs()))
+            .sum::<f64>()
+            / targets as f64
     };
     let before = mean_error(&|n| first[n].0);
     let after = mean_error(&|n| {
-        i32::from(game.scouting_dossier.report_on(&format!("t{n}")).unwrap().ability.mid())
+        i32::from(
+            game.scouting_dossier
+                .report_on(&format!("t{n}"))
+                .unwrap()
+                .ability
+                .mid(),
+        )
     });
-    assert!(after < before, "a second scout did not help on average: {before} -> {after}");
+    assert!(
+        after < before,
+        "a second scout did not help on average: {before} -> {after}"
+    );
     let still_wrong = (0..targets)
         .filter(|n| {
             let r = game.scouting_dossier.report_on(&format!("t{n}")).unwrap();
             !r.ability.contains(62)
         })
         .count();
-    assert!(still_wrong > 0, "no one is ever still wrong after two scouts");
+    assert!(
+        still_wrong > 0,
+        "no one is ever still wrong after two scouts"
+    );
     assert!(game.scouting_dossier.reports.iter().all(|r| r.reports == 2));
 }
 

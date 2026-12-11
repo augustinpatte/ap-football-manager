@@ -1160,6 +1160,9 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
 
     crate::career_memory::observe_awards(game, &awards, season, &division_id, &last_fixture_date);
 
+    // The season as it stands: before the statistics reset and before any new-season transaction.
+    crate::season_review::capture(game, &summary, &division_id);
+
     // 4. Record team season history, pay prize money, and update reputation for
     //    every league division — not just the user's competition — so the whole
     //    pyramid crowns champions and keeps records.
@@ -1313,6 +1316,7 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
     notify_user_division_change(game, division_change.as_ref(), &last_fixture_date);
 
     describe_the_renewed_world(&mut summary, game, division_change.as_ref(), &user_team_id);
+    crate::season_review::seal(game, &summary);
 
     let preview_date = game.clock.current_date.to_rfc3339();
     let team_names: Vec<String> = game.teams.iter().map(|team| team.name.clone()).collect();

@@ -99,6 +99,7 @@ pub mod scouting_observation;
 pub mod scouting_view;
 pub mod season_awards;
 pub mod season_context;
+pub mod season_review;
 pub mod seed;
 pub mod simulation_report;
 pub mod slices;

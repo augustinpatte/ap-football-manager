@@ -28,15 +28,26 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
             |game| {
                 let summary = ofm_core::end_of_season::advance_to_next_season(game)?;
 
+                // The career's long memories stay out of the answer: a screen asks for them by
+                // season (`get_season_review`) when it needs them.
+                let wire = || {
+                    let mut value = serde_json::to_value(&*game).unwrap_or_default();
+                    if let Some(object) = value.as_object_mut() {
+                        for key in ["career_memory", "development", "season_reviews"] {
+                            object.remove(key);
+                        }
+                    }
+                    value
+                };
                 if game.manager.team_id.is_none() {
                     Ok(serde_json::json!({
                         "action": "fired",
-                        "game": game,
+                        "game": wire(),
                         "summary": summary,
                     }))
                 } else {
                     Ok(serde_json::json!({
-                        "game": game,
+                        "game": wire(),
                         "summary": summary,
                     }))
                 }
@@ -45,6 +56,52 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
             |answer: &Result<serde_json::Value, String>| answer.is_ok(),
         )
         .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+}
+
+/// The seasons the club has a review of, newest first, with the club's name as it was.
+#[tauri::command]
+pub fn get_season_review_seasons(
+    state: State<'_, Arc<StateManager>>,
+) -> Result<Vec<SeasonReviewListing>, String> {
+    state
+        .get_game(|game| {
+            let club = game.manager.team_id.clone().unwrap_or_default();
+            let mut list: Vec<SeasonReviewListing> = game
+                .season_reviews
+                .reviews
+                .iter()
+                .filter(|r| r.club_id == club)
+                .map(|r| SeasonReviewListing {
+                    season: r.season,
+                    club_name: r.club_name.clone(),
+                })
+                .collect();
+            list.sort_by(|a, b| b.season.cmp(&a.season));
+            list
+        })
+        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+}
+
+/// One season's review of the manager's club, or `None` when the game holds none for it (a season
+/// played before reviews were kept is not made up afterwards).
+#[tauri::command]
+pub fn get_season_review(
+    state: State<'_, Arc<StateManager>>,
+    season: u32,
+) -> Result<Option<domain::season_review::SeasonReview>, String> {
+    state
+        .get_game(|game| {
+            let club = game.manager.team_id.clone()?;
+            game.season_reviews.find(&club, season).cloned()
+        })
+        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeasonReviewListing {
+    pub season: u32,
+    pub club_name: String,
 }
 
 #[tauri::command]

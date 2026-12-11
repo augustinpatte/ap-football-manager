@@ -4358,3 +4358,232 @@ fn advancing_runs_the_firing_check_after_the_rollover() {
         "a manager the rollover pushes past the threshold is sacked by it, not a day later"
     );
 }
+
+// ---------------------------------------------------------------------------
+// The season review
+// ---------------------------------------------------------------------------
+
+/// Given a completed season
+/// When the season is rolled over
+/// Then one review exists for the club and season, with the table, the club's leaders read before the
+///      statistics were reset, the biggest win, and it is sealed; and a second rollover attempt (the
+///      season is no longer complete) changes nothing.
+#[test]
+fn a_rollover_writes_one_review_of_the_season_that_just_ended() {
+    let mut game = make_completed_season_game();
+    advance_to_next_season(&mut game).expect("the season is complete");
+    let review = game.season_reviews.find("team1", 1).expect("a review");
+    assert!(review.sealed);
+    let league = review.league.as_ref().expect("the league line");
+    assert_eq!((league.position, league.points, league.won), (1, 6, 2));
+    assert_eq!((league.goals_for, league.goals_against), (3, 1));
+    assert_eq!(league.champion_id, "team1");
+    let scorer = review.top_scorer.as_ref().expect("a top scorer");
+    assert_eq!((scorer.player_id.as_str(), scorer.value as u32), ("p1", 20));
+    assert_eq!(review.assist_leader.as_ref().unwrap().value as u32, 10);
+    assert_eq!(review.best_rated.as_ref().unwrap().player_id, "p1");
+    let win = review.largest_win.as_ref().expect("a biggest win");
+    assert_eq!(
+        (win.fixture_id.as_str(), win.goals_for, win.goals_against),
+        ("f1", 2, 1)
+    );
+    // His statistics were reset by the rollover; the review kept the season's own.
+    assert_eq!(game.players[0].stats.goals, 0);
+    let again = advance_to_next_season(&mut game);
+    assert!(again.is_err());
+    assert_eq!(game.season_reviews.reviews.len(), 1);
+}
+
+/// Given a completed season
+/// When the review is captured (and nothing else happens)
+/// Then nothing in the game but the reviews changed: the review is observation, not a side effect on
+///      prizes, finances, rosters or results.
+#[test]
+fn capturing_a_review_changes_nothing_but_the_reviews() {
+    let game = make_completed_season_game();
+    let mut with = game.clone();
+    let summary = ofm_core::end_of_season::EndOfSeasonSummary {
+        season: 1,
+        user_position: 1,
+        total_teams: 2,
+        ..Default::default()
+    };
+    ofm_core::season_review::capture(&mut with, &summary, "league1");
+    assert_eq!(with.season_reviews.reviews.len(), 1);
+    let mut stripped = with.clone();
+    stripped.season_reviews = Default::default();
+    assert_eq!(
+        serde_json::to_string(&stripped).unwrap(),
+        serde_json::to_string(&game).unwrap()
+    );
+}
+
+/// Given a manager who took charge of the club part-way through the season
+/// Then the review says the tenure is partial and from when, so the club's season is never
+///      presented as all his.
+#[test]
+fn a_manager_who_joined_mid_season_gets_a_scoped_review() {
+    let mut game = make_completed_season_game();
+    game.season_context.season_start = Some("2025-08-01".into());
+    game.manager
+        .career_history
+        .push(domain::manager::ManagerCareerEntry {
+            origin: domain::record_origin::RecordOrigin::Recorded,
+            team_id: "team1".into(),
+            team_name: "Test FC".into(),
+            start_date: "2026-01-10".into(),
+            end_date: None,
+            matches: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            best_league_position: None,
+        });
+    advance_to_next_season(&mut game).unwrap();
+    let review = game.season_reviews.find("team1", 1).unwrap();
+    assert!(review.partial_tenure);
+    assert_eq!(review.manager_from.as_deref(), Some("2026-01-10"));
+}
+
+/// Given a game that never kept a career memory or development readings
+/// Then the review names what it could not establish instead of inventing it.
+#[test]
+fn a_review_names_the_parts_it_could_not_establish() {
+    let mut game = make_completed_season_game();
+    advance_to_next_season(&mut game).unwrap();
+    let review = game.season_reviews.find("team1", 1).unwrap();
+    for part in ["academyBreakthrough", "mostImproved", "transfers"] {
+        assert!(
+            review.unavailable.iter().any(|u| u == part),
+            "{part}: {:?}",
+            review.unavailable
+        );
+    }
+    assert!(review.academy_breakthrough.is_none() && review.most_improved.is_none());
+    assert!(review.transfers.is_none());
+}
+
+/// Given a club that has been reviewed before
+/// Then the new review carries the previous season's position and points for comparison.
+#[test]
+fn a_review_is_compared_with_the_previous_one_of_the_same_club() {
+    let mut game = make_completed_season_game();
+    game.season_reviews
+        .record(domain::season_review::SeasonReview {
+            season: 0,
+            club_id: "team1".into(),
+            league: Some(domain::season_review::LeagueResult {
+                position: 4,
+                points: 51,
+                goals_for: 40,
+                goals_against: 38,
+                ..Default::default()
+            }),
+            ..Default::default()
+        });
+    advance_to_next_season(&mut game).unwrap();
+    let previous = game
+        .season_reviews
+        .find("team1", 1)
+        .unwrap()
+        .previous
+        .clone()
+        .unwrap();
+    assert_eq!(
+        (previous.season, previous.position, previous.points),
+        (0, 4, 51)
+    );
+}
+
+/// Given a club whose game kept a career memory, development readings and the players' movement
+///       ledgers through the season
+/// When the season is rolled over
+/// Then the review carries the season's milestones with the people's names, the academy
+///      breakthrough, the most improved player from the club's own readings, and the registered moves
+///      in and out with their fees, and nets only the permanent ones.
+#[test]
+fn a_review_gathers_what_the_game_kept_through_the_season() {
+    use domain::career_memory::{DatePrecision, Milestone, MilestoneKind, SubjectKind};
+    use domain::development_history::{DevelopmentSample, SampleKind};
+    use domain::player::{PlayerMovementEntry, PlayerMovementKind};
+    let sample = |date: &str, ovr: u8| DevelopmentSample {
+        date: date.into(),
+        kind: SampleKind::Monthly,
+        club_id: "team1".into(),
+        on_loan: false,
+        youth: true,
+        ovr,
+        technical: ovr,
+        mental: ovr,
+        physical: ovr,
+        attributes: vec![ovr; 19],
+        season_minutes: 0,
+        season_appearances: 0,
+        season_injured_days: 0,
+        market_value: 1,
+        assessed_ceiling: None,
+    };
+    let mut game = make_completed_season_game();
+    game.season_context.season_start = Some("2025-08-01".into());
+    game.career_memory.tracking_since = "2025-08-01".into();
+    game.career_memory.record(Milestone {
+        key: "player:p1:promoted:team1".into(),
+        subject: SubjectKind::Player,
+        subject_id: "p1".into(),
+        kind: MilestoneKind::FirstTeamPromotion,
+        season: 1,
+        date: "2025-09-02".into(),
+        precision: DatePrecision::Observed,
+        club_id: "team1".into(),
+        competition_id: String::new(),
+        fixture_id: String::new(),
+        value: 0,
+        detail: String::new(),
+        announced: true,
+    });
+    game.development.tracking_since = "2025-08-01".into();
+    game.development.record("p1", sample("2025-09-01", 55));
+    game.development.record("p1", sample("2026-05-01", 63));
+    {
+        let p1 = game.players.iter_mut().find(|p| p.id == "p1").unwrap();
+        p1.record_movement(PlayerMovementEntry {
+            from_team_id: Some("team2".into()),
+            to_team_id: Some("team1".into()),
+            fee: Some(4_000_000),
+            ..PlayerMovementEntry::new("2025-09-02", PlayerMovementKind::PermanentTransfer)
+        })
+        .unwrap();
+    }
+    {
+        let p2 = game.players.iter_mut().find(|p| p.id == "p2").unwrap();
+        p2.record_movement(PlayerMovementEntry {
+            from_team_id: Some("team1".into()),
+            to_team_id: Some("team2".into()),
+            fee: Some(9_000_000),
+            ..PlayerMovementEntry::new("2026-01-15", PlayerMovementKind::PermanentTransfer)
+        })
+        .unwrap();
+    }
+    advance_to_next_season(&mut game).unwrap();
+    let review = game.season_reviews.find("team1", 1).unwrap();
+    let line = review
+        .milestones
+        .first()
+        .expect("a milestone of the season");
+    assert_eq!(
+        (line.kind.as_str(), line.subject_name.as_str()),
+        ("firstTeamPromotion", "Star")
+    );
+    assert_eq!(review.squad.promoted_from_academy, 1);
+    assert!(
+        review.unavailable.is_empty() || !review.unavailable.iter().any(|u| u == "mostImproved")
+    );
+    let improved = review.most_improved.as_ref().expect("most improved");
+    assert_eq!(
+        (improved.player_id.as_str(), improved.value as i32),
+        ("p1", 8)
+    );
+    let moves = review.transfers.as_ref().expect("transfers");
+    assert_eq!((moves.arrivals.len(), moves.departures.len()), (1, 1));
+    assert_eq!(moves.net_fees_received, 9_000_000 - 4_000_000);
+}

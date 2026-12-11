@@ -24,6 +24,7 @@ pub mod player;
 pub mod record_origin;
 pub mod retired_player;
 pub mod season;
+pub mod season_review;
 pub mod staff;
 pub mod stats;
 pub mod table_order;
