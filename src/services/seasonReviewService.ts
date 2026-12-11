@@ -24,7 +24,7 @@ export interface CompetitionResult {
 }
 
 export interface ObjectiveResult {
-  /** `leaguePosition`, `wins`, `goalsScored` or `financialStability`. */
+  /** `LeaguePosition`, `Wins`, `GoalsScored` or `FinancialStability`, the objectives screen's own names. */
   objectiveType: string;
   target: number;
   met: boolean;

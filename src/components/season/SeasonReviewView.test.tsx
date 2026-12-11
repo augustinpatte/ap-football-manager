@@ -37,7 +37,7 @@ const base: SeasonReview = {
   nextDivisionId: "bl",
   nextDivisionName: "Bundesliga",
   competitions: [],
-  objectives: [{ objectiveType: "leaguePosition", target: 3, met: true }],
+  objectives: [{ objectiveType: "LeaguePosition", target: 3, met: true }],
   topScorer: { playerId: "p1", name: "Ada", value: 24, appearances: 30 },
   assistLeader: null,
   bestRated: { playerId: "p2", name: "Bo", value: 7.456, appearances: 28 },
@@ -74,7 +74,7 @@ describe("SeasonReviewView", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/boardObjectives\.objective\.leaguePosition\|target=3/),
+      screen.getByText(/boardObjectives\.objective\.LeaguePosition\|target=3/),
     ).toBeInTheDocument();
     expect(screen.getByText("seasonReview.objectiveMet")).toBeInTheDocument();
   });

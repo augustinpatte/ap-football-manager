@@ -6527,6 +6527,7 @@
       "title": "Sezon değerlendirmeleri",
       "select": "Sezon",
       "empty": "Henüz hiçbir sezon değerlendirilmedi. Değerlendirme sezon bitince yazılır."
-    }
+    },
+    "squadTitle": "Kadro"
   }
 }

@@ -6527,6 +6527,7 @@
       "title": "Resoconti di stagione",
       "select": "Stagione",
       "empty": "Nessuna stagione è stata ancora riesaminata. Il resoconto si scrive a fine stagione."
-    }
+    },
+    "squadTitle": "Rosa"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "saves": [
+    {
+      "id": "37c6724b-f0b3-42fc-999a-08414ef81725",
+      "name": "bayern_delegated",
+      "manager_name": "Scenario Manager",
+      "team_name": "FC Bayern München",
+      "db_filename": "37c6724b-f0b3-42fc-999a-08414ef81725.db",
+      "checksum": "6fcd9729a4a3da323117b3548864adab1658216651e42949b7473da33be93d47",
+      "created_at": "2026-12-11T02:14:58.144111+00:00",
+      "last_played_at": "2026-12-11T02:14:58.144111+00:00"
+    }
+  ]
+}

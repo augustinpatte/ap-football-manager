@@ -243,10 +243,11 @@ function Results({
         {outcome.reactions.map((reaction) => (
           <li
             key={reaction.player_id}
-            className="flex items-center justify-between gap-2 rounded-md bg-sunken px-3 py-1.5 text-body text-fg"
+            className="flex items-start justify-between gap-2 rounded-md bg-sunken px-3 py-1.5 text-body text-fg"
           >
-            <span className="truncate">{reaction.player_name}</span>
-            <span className="whitespace-nowrap text-fg-muted">
+            {/* A name is wrapped, never cut: a clipped surname is a different player to the reader. */}
+            <span className="min-w-0 break-words">{reaction.player_name}</span>
+            <span className="shrink-0 text-right text-fg-muted">
               <span aria-hidden="true">{BAND_MARK[reaction.band]} </span>
               {t(`interaction.results.band.${reaction.band}`)}
             </span>

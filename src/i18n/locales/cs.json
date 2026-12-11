@@ -6527,6 +6527,7 @@
       "title": "Přehledy sezón",
       "select": "Sezóna",
       "empty": "Zatím nebyla přezkoumána žádná sezóna. Přehled vzniká na konci sezóny."
-    }
+    },
+    "squadTitle": "Kádr"
   }
 }

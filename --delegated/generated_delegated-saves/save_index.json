@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "saves": [
+    {
+      "id": "0ece79f6-38b1-4a32-90b5-6f826cca9852",
+      "name": "generated_delegated",
+      "manager_name": "Season Harness",
+      "team_name": "London FC",
+      "db_filename": "0ece79f6-38b1-4a32-90b5-6f826cca9852.db",
+      "checksum": "288a1b35a70843a74d329e7199743d300c98e5d77fbbe125a19b65d2cb406322",
+      "created_at": "2026-12-11T02:14:50.878246+00:00",
+      "last_played_at": "2026-12-11T02:14:50.878246+00:00"
+    }
+  ]
+}

@@ -272,13 +272,15 @@ fn milestone_lines(game: &Game, club: &str, season: u32) -> Vec<MilestoneLine> {
         .collect()
 }
 
+/// The objective's own name, as the objectives screen words it (`boardObjectives.objective.<name>`).
 fn objective_name(kind: &ObjectiveType) -> &'static str {
     match kind {
-        ObjectiveType::LeaguePosition => "leaguePosition",
-        ObjectiveType::Wins => "wins",
-        ObjectiveType::GoalsScored => "goalsScored",
-        ObjectiveType::FinancialStability => "financialStability",
+        ObjectiveType::LeaguePosition => "LeaguePosition",
+        ObjectiveType::Wins => "Wins",
+        ObjectiveType::GoalsScored => "GoalsScored",
+        ObjectiveType::FinancialStability => "FinancialStability",
     }
+}
 }
 
 /// Step 1: the season as it stands when the table is final. Called once per rollover; a second

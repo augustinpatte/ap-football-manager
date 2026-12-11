@@ -6527,6 +6527,7 @@
       "title": "Season reviews",
       "select": "Season",
       "empty": "No season has been reviewed yet. A review is written when a season ends."
-    }
+    },
+    "squadTitle": "Squad"
   }
 }

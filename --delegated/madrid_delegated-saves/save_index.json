@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "saves": [
+    {
+      "id": "97eca42d-912d-4819-897c-bc2ed904908c",
+      "name": "madrid_delegated",
+      "manager_name": "Scenario Manager",
+      "team_name": "Real Madrid C.F.",
+      "db_filename": "97eca42d-912d-4819-897c-bc2ed904908c.db",
+      "checksum": "6c0c4e52e2e77467d484c4c02dae7c4005101eba6277b7b53a92076179529ae8",
+      "created_at": "2026-12-11T02:14:58.061195+00:00",
+      "last_played_at": "2026-12-11T02:14:58.061195+00:00"
+    }
+  ]
+}

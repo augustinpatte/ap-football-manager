@@ -4371,9 +4371,18 @@ fn advancing_runs_the_firing_check_after_the_rollover() {
 #[test]
 fn a_rollover_writes_one_review_of_the_season_that_just_ended() {
     let mut game = make_completed_season_game();
+    game.board_objectives.push(BoardObjective {
+        id: "obj1".into(),
+        description: String::new(),
+        target: 3,
+        objective_type: ObjectiveType::LeaguePosition,
+        met: true,
+    });
     advance_to_next_season(&mut game).expect("the season is complete");
     let review = game.season_reviews.find("team1", 1).expect("a review");
     assert!(review.sealed);
+    // Named as the objectives screen names it, so one translation key words it everywhere.
+    assert_eq!(review.objectives[0].objective_type, "LeaguePosition");
     let league = review.league.as_ref().expect("the league line");
     assert_eq!((league.position, league.points, league.won), (1, 6, 2));
     assert_eq!((league.goals_for, league.goals_against), (3, 1));

@@ -6527,6 +6527,7 @@
       "title": "Tinjauan musim",
       "select": "Musim",
       "empty": "Belum ada musim yang ditinjau. Tinjauan dibuat saat musim berakhir."
-    }
+    },
+    "squadTitle": "Skuad"
   }
 }

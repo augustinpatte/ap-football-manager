@@ -150,10 +150,14 @@ fn a_strong_youth_department_still_reads_a_narrow_estimate_after_a_reload() {
     assert_eq!(assessments(&game), assessments(&reloaded));
     let summary = academy_review(&reloaded).unwrap().summary.unwrap();
     assert!(summary.coaching.has_staff);
-    let bare = academy_review(&saved_and_loaded(&academy_career(), dir.path(), "Academy bare"))
-        .unwrap()
-        .summary
-        .unwrap();
+    let bare = academy_review(&saved_and_loaded(
+        &academy_career(),
+        dir.path(),
+        "Academy bare",
+    ))
+    .unwrap()
+    .summary
+    .unwrap();
     assert!(summary.coaching.band_width < bare.coaching.band_width);
     assert_eq!(summary.coaching.band_width, 8);
 }

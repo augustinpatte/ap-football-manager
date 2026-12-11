@@ -6527,6 +6527,7 @@
       "title": "Balanços de época",
       "select": "Época",
       "empty": "Ainda nenhuma época foi revista. O balanço é escrito quando uma época termina."
-    }
+    },
+    "squadTitle": "Plantel"
   }
 }

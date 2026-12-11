@@ -6527,6 +6527,7 @@
       "title": "Balances de temporada",
       "select": "Temporada",
       "empty": "Aún no se ha revisado ninguna temporada. El balance se escribe al terminar cada temporada."
-    }
+    },
+    "squadTitle": "Plantilla"
   }
 }

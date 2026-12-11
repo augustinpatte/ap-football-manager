@@ -292,6 +292,26 @@ describe("InteractionDialog", () => {
   });
 
   /**
+   * Given a squad member with a long double-barrelled name in the result
+   * Then the name is wrapped, never cut with an ellipsis: a clipped surname reads as someone else.
+   */
+  it("wraps a long name in the result instead of clipping it", async () => {
+    const name = "Jean-Baptiste Lefèvre-Dumont";
+    service.getInteractionOffer.mockResolvedValue(
+      offer({
+        available: false,
+        held: noOutcome({ reactions: [{ player_id: "p9", player_name: name, band: "neutral" }] }),
+        topics: [],
+      }),
+    );
+    render(<InteractionDialog target={{ kind: "teamMeeting" }} onClose={vi.fn()} />);
+
+    const shown = await screen.findByText(name);
+    expect(shown.className).toContain("break-words");
+    expect(shown.className).not.toContain("truncate");
+  });
+
+  /**
    * Given a post-match press conference with two questions
    * When only the first is answered
    * Then a partial set of answers is sent, using the questions' own identifiers, and the texts are

@@ -1228,6 +1228,7 @@ fn main() {
             season,
             &format!("save_file_mb={:.2}", size as f64 / 1048576.0),
         );
+        log_career_memory(&log, &game, season, size);
         let _ = end_of_season::is_season_complete(&game);
         flush_economic_health(&log, &mut health, season);
     }
@@ -1244,6 +1245,58 @@ fn main() {
     if economy_failed {
         std::process::exit(3);
     }
+}
+
+/// What the career's long memories weigh and how fast they answer: the milestones, the development
+/// readings and the season reviews (JSON as they are saved), the broad payload the screens receive,
+/// and the time of the three queries a profile makes.
+fn log_career_memory(log: &Log, game: &Game, season: u32, save_bytes: u64) {
+    let json_len = |text: Result<String, serde_json::Error>| text.map_or(0, |t| t.len());
+    let memory_bytes = json_len(serde_json::to_string(&game.career_memory));
+    let development_bytes = json_len(serde_json::to_string(&game.development));
+    let reviews_bytes = json_len(serde_json::to_string(&game.season_reviews));
+    let wire_bytes = serde_json::to_vec(&game.ui_clone()).map_or(0, |v| v.len());
+    let player = game
+        .manager
+        .team_id
+        .as_deref()
+        .and_then(|club| {
+            game.players
+                .iter()
+                .find(|p| p.team_id.as_deref() == Some(club))
+        })
+        .map(|p| p.id.clone());
+    let time = |f: &dyn Fn()| {
+        let started = Instant::now();
+        f();
+        started.elapsed().as_secs_f64() * 1000.0
+    };
+    let (timeline_ms, development_ms) = player.as_ref().map_or((0.0, 0.0), |id| {
+        (
+            time(&|| {
+                let _ = ofm_core::career_memory::query_player_timeline(game, id);
+            }),
+            time(&|| {
+                let _ = ofm_core::development_history::query_player_development(game, id);
+            }),
+        )
+    });
+    log.line(
+        "memory",
+        season,
+        &format!(
+            "milestones={} tracked={} milestones_kb={:.1} development_samples={} development_kb={:.1} reviews={} reviews_kb={:.1} memory_share_of_save={:.3} ui_clone_mb={:.2} timeline_ms={timeline_ms:.2} development_ms={development_ms:.2}",
+            game.career_memory.milestones.len(),
+            game.career_memory.tracked_players.len(),
+            memory_bytes as f64 / 1024.0,
+            game.development.total(),
+            development_bytes as f64 / 1024.0,
+            game.season_reviews.reviews.len(),
+            reviews_bytes as f64 / 1024.0,
+            (memory_bytes + development_bytes + reviews_bytes) as f64 / save_bytes.max(1) as f64,
+            wire_bytes as f64 / 1048576.0,
+        ),
+    );
 }
 
 /// Save to the real SQLite file, discard every in-memory structure of the game and load the file:

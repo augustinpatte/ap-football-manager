@@ -245,7 +245,7 @@ export default function SeasonReviewView({
             </Section>
           )}
 
-          <Section title={t("seasonReview.title")}>
+          <Section title={t("seasonReview.squadTitle")}>
             <p className="text-body text-fg">
               {t("seasonReview.squad", {
                 arrived: review.squad.arrived,

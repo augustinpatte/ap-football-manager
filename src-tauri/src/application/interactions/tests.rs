@@ -1522,3 +1522,134 @@ mod live_reading {
         assert!(facts.before_kickoff && facts.half_time.is_none());
     }
 }
+
+mod through_the_save_and_the_rollover {
+    //! The ledger and what the words did to the squad, taken through the production save path, a
+    //! retry after reload, and a season rollover: each occasion takes effect once.
+
+    use db::save_manager::SaveManager;
+    use ofm_core::end_of_season::advance_to_next_season;
+
+    use super::*;
+
+    /// "team1" has finished its season: two fixtures played, the second yesterday.
+    fn finished_season() -> Game {
+        let mut game = career(&[("2025-06-14", 2, 1)]);
+        game.clock = GameClock::new(Utc.with_ymd_and_hms(2025, 6, 15, 12, 0, 0).unwrap());
+        let league = game.competitions.first_mut().expect("a league");
+        for fixture in &mut league.fixtures {
+            fixture.status = FixtureStatus::Completed;
+            if fixture.result.is_none() {
+                fixture.date = "2025-06-15".into();
+                fixture.result = Some(MatchResult {
+                    home_goals: 0,
+                    away_goals: 1,
+                    ..Default::default()
+                });
+            }
+        }
+        league.fixtures[1].home_team_id = "team2".into();
+        league.fixtures[1].away_team_id = "team1".into();
+        league.standings = vec![
+            {
+                let mut s = StandingEntry::new("team1".into());
+                s.played = 2;
+                s.won = 2;
+                s.goals_for = 3;
+                s.goals_against = 1;
+                s.points = 6;
+                s
+            },
+            {
+                let mut s = StandingEntry::new("team2".into());
+                s.played = 2;
+                s.lost = 2;
+                s.goals_for = 1;
+                s.goals_against = 3;
+                s
+            },
+        ];
+        game.league = Some(league.clone());
+        game
+    }
+
+    fn trust_and_morale(game: &Game) -> Vec<(String, u8, u8)> {
+        game.players
+            .iter()
+            .map(|p| (p.id.clone(), p.morale, p.manager_trust))
+            .collect()
+    }
+
+    /// Given a meeting held, a post-match talk held and a pre-match talk declined, then the career is
+    /// saved, quit and reloaded by a fresh save manager
+    /// When every occasion is asked for again (a retry), and then the season is rolled over
+    /// Then the ledger is the same records, morale and trust moved exactly once and never again, and
+    /// the meeting cooldown still stands after the rollover.
+    #[test]
+    fn each_occasion_takes_effect_once_through_save_reload_retry_and_rollover() {
+        let mut game = finished_season();
+        let meeting = request(InteractionKind::TeamMeeting);
+        let after = fixture_request(InteractionKind::PostMatchTalk, "today");
+        commit_in(
+            &mut game,
+            None,
+            &meeting,
+            &pick("focus", "encourage"),
+            false,
+        )
+        .expect("meeting");
+        let (talk, changed) = commit_in(
+            &mut game,
+            None,
+            &after,
+            &pick("winExpected", "praise"),
+            false,
+        )
+        .expect("talk");
+        assert!(changed && !talk.already_held);
+        let held = game.interactions.clone();
+        let moved = trust_and_morale(&game);
+        assert_eq!(held.records.len(), 2);
+
+        let dir = tempfile::tempdir().unwrap();
+        let saves = dir.path().join("saves");
+        let id = SaveManager::init(&saves)
+            .unwrap()
+            .create_save(&game, "Words")
+            .unwrap();
+        let mut reloaded = SaveManager::init(&saves).unwrap().load_game(&id).unwrap();
+
+        assert_eq!(reloaded.interactions, held, "the ledger survives the save");
+        assert_eq!(
+            trust_and_morale(&reloaded),
+            moved,
+            "so does what the words did"
+        );
+
+        for (request, choice) in [
+            (&meeting, pick("focus", "encourage")),
+            (&after, pick("winExpected", "praise")),
+        ] {
+            let (outcome, changed) =
+                commit_in(&mut reloaded, None, request, &choice, false).expect("a retry");
+            assert!(
+                !changed && outcome.already_held,
+                "a retry after reload changes nothing"
+            );
+        }
+        assert_eq!(reloaded.interactions, held);
+        assert_eq!(trust_and_morale(&reloaded), moved);
+
+        advance_to_next_season(&mut reloaded).expect("the season is complete");
+        assert_eq!(
+            reloaded.interactions.records.len(),
+            2,
+            "a rollover neither duplicates nor drops them"
+        );
+        let after_rollover = offer_in(&reloaded, None, &request(InteractionKind::TeamMeeting));
+        assert!(
+            !after_rollover.available || after_rollover.held.is_some(),
+            "the last meeting is remembered across the rollover: {after_rollover:?}"
+        );
+    }
+}

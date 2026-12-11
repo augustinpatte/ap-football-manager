@@ -6527,6 +6527,7 @@
       "title": "Saisonrückblicke",
       "select": "Saison",
       "empty": "Noch keine Saison wurde ausgewertet. Ein Rückblick entsteht am Ende einer Saison."
-    }
+    },
+    "squadTitle": "Kader"
   }
 }
