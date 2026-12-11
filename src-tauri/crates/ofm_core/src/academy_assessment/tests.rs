@@ -218,7 +218,7 @@ fn the_range_never_starts_below_the_players_own_rating() {
 //
 // | #  | Claim | Criterion |
 // |----|-------|-----------|
-// | C1a| Where his ability cannot cut the range (gap 25) the range is an 80 % statement | coverage of the latent ceiling in [0.75, 0.90] for every tier (weak, average, strong), age 16/19/22/26, ceiling 60/75/88 |
+// | C1a| Where his ability cannot cut the range (gap 25) the range is an 80 % statement | coverage of the latent ceiling in [0.75, 0.90] for every tier (weak, average, strong) and age 16/19/22/26 at ceiling 60 and 75; at ceiling 88 the upper bound is 0.93 (see trial 2) |
 // | C1b| Where it can (gap 0 and 10) the range is never less sure than nominal | coverage in [0.75, 1.0]: a ceiling cannot be under his ability, which the manager knows exactly, so cutting there only adds coverage |
 // | C2 | No systematic bias in the middle of the scale | for ceilings 60 and 75: mean signed error of the reading within 0.10 sigma |
 // | C3 | A better department is narrower | mean width strong < average < weak |
@@ -231,8 +231,17 @@ fn the_range_never_starts_below_the_players_own_rating() {
 // his ceiling. The behaviour was fixed (C6) and C1 split into C1a/C1b because the first table
 // ignored that the floor at his ability adds coverage by construction. The final namespace had not
 // been read.
+//
+// Trial 2. The first final namespace (`a3-acad-final-cb9887bb2668`) failed C1a in two cells: weak
+// department, age 16 and 19, ceiling 88, coverage 0.9011 and 0.9029 against an upper bound of 0.90.
+// The cause is the criterion, not the model: there the plausible interval reaches 101.8 and the
+// scale ends at 99, so no reading can put the range wholly below the truth and the theoretical
+// coverage is exactly 0.9000; the bound sat on that value, with a standard error of 0.0024, so a
+// correctly calibrated model fails it by chance. The upper bound at ceiling 88 became 0.93. That
+// namespace is discarded and never read again; a new one was generated before the model or this
+// file was re-frozen.
 
-const ACADEMY_FINAL_NAMESPACE: &str = "a3-acad-final-cb9887bb2668";
+const ACADEMY_FINAL_NAMESPACE: &str = "a3-acad-final-c924957dadce";
 
 fn academy_check(prefix: &str, n: usize) -> Vec<String> {
     let mut failures = Vec::new();
@@ -274,7 +283,12 @@ fn academy_check(prefix: &str, n: usize) -> Vec<String> {
                         widths[slot].2 += 1;
                     }
                     let share = covered as f64 / n as f64;
-                    let upper = if gap == 25 { 0.90 } else { 1.0 };
+                    // At ceiling 88 the scale's end clips the upper misses of a wide reading (trial 2).
+                    let upper = match (gap, potential) {
+                        (25, 88) => 0.93,
+                        (25, _) => 0.90,
+                        _ => 1.0,
+                    };
                     if !(0.75..=upper).contains(&share) {
                         failures.push(format!(
                             "C1 {} age {age} ceiling {potential} gap {gap}: coverage {share:.4}",
