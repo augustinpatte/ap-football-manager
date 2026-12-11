@@ -2207,6 +2207,43 @@
         "loan": "Loaned to {{club}}",
         "loanEnd": "Loan at {{club}} ended"
       }
+    },
+    "development": {
+      "title": "Development",
+      "loading": "Loading the readings…",
+      "failed": "The readings could not be loaded.",
+      "coverage": "One reading a month since {{date}}. Nothing earlier is shown, and gaps are never filled in.",
+      "coverageNone": "Readings have not started yet.",
+      "noReadings": "No reading yet for this player; the first comes with the next month.",
+      "notOwned": "The club keeps development readings only for the players it owns, so there are none for this player.",
+      "period": "Period",
+      "window": {
+        "all": "All readings",
+        "year": "Last 12 months"
+      },
+      "series": "Show on the chart",
+      "addAttribute": "Add one attribute to the chart",
+      "noAttribute": "No single attribute",
+      "changes": "Change over the period",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}) since {{date}}",
+      "trend": {
+        "up": "up",
+        "down": "down",
+        "flat": "unchanged"
+      },
+      "chartDescription": "Development chart by month: {{labels}}. The readings table below has every value.",
+      "gapNote": "Months with no reading are left blank, not filled in.",
+      "oneReading": "Only one reading so far; a trend needs at least two.",
+      "seasonMinutes": "Minutes this season",
+      "minutesIn": "{{minutes}} in {{apps}} games (counted from the start of each season)",
+      "injuredDays": "Days injured this season",
+      "ceilingEstimate": "Staff estimate of his ceiling",
+      "ceilingBand": "{{low}}–{{high}}, an estimate read on {{date}} that may be wrong",
+      "academy": "Academy",
+      "onLoan": "On loan at {{club}}",
+      "tableSummary": "Readings table",
+      "tableCaption": "Monthly readings of the selected values, newest first",
+      "date": "Reading date"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Individual training",
     "trainingFocusFor": "Individual training focus for {{player}}",
     "renew": "Renew contract",
-    "renewFor": "Renew the contract of {{player}}"
+    "renewFor": "Renew the contract of {{player}}",
+    "development": "Development",
+    "developmentFor": "Open the development of {{player}}"
   },
   "playerRating": {
     "unavailable": "Rating unavailable",

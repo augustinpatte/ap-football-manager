@@ -12,7 +12,7 @@ import TransferBidModal from "../transfers/TransferBidModal";
 import { useFreeAgentContractFlow } from "../transfers/useFreeAgentContractFlow";
 import { useTransferBidFlow } from "../transfers/useTransferBidFlow";
 import PlayerProfileActionsMenu from "./PlayerProfileActionsMenu";
-import { getPlayerTeamName } from "./PlayerProfile.helpers";
+import { formatPlayerMarketValue, getPlayerTeamName } from "./PlayerProfile.helpers";
 import { buildPlayerProfileRelationship } from "./PlayerProfile.viewModel";
 import PlayerProfileAdvancedStatsCard from "./PlayerProfileAdvancedStatsCard";
 import { buildPlayerAttributeGroups, isGoalkeeper } from "./PlayerProfile.attributes";
@@ -27,7 +27,9 @@ import PlayerProfileInjuryBanner from "./PlayerProfileInjuryBanner";
 import PlayerProfileLoanStatusBanner from "./PlayerProfileLoanStatusBanner";
 import PlayerProfileOutsideOwnerBanner from "./PlayerProfileOutsideOwnerBanner";
 import PlayerProfileMovementHistoryCard from "./PlayerProfileMovementHistoryCard";
+import PlayerProfileDevelopmentCard from "./PlayerProfileDevelopmentCard";
 import PlayerProfileTimelineCard from "./PlayerProfileTimelineCard";
+import { usePlayerDevelopment } from "./usePlayerDevelopment";
 import { usePlayerTimeline } from "./usePlayerTimeline";
 import PlayerProfileRecentMatchesCard from "./PlayerProfileRecentMatchesCard";
 import PlayerProfileRenewalModal from "./PlayerProfileRenewalModal";
@@ -180,6 +182,10 @@ export default function PlayerProfile({
     gameState.clock.current_date,
   );
   const history = usePlayerHistory(player, gameState.clock.current_date);
+  const { development, status: developmentStatus } = usePlayerDevelopment(
+    player.id,
+    gameState.clock.current_date,
+  );
   const { timeline, status: timelineStatus } = usePlayerTimeline(
     player.id,
     gameState.clock.current_date,
@@ -389,6 +395,22 @@ export default function PlayerProfile({
           earlierCareer={player.provenance?.earlier_career}
           background={history.background}
           careerStartYear={new Date(gameState.clock.start_date).getUTCFullYear()}
+          t={t}
+        />
+
+        <PlayerProfileDevelopmentCard
+          development={development}
+          status={developmentStatus}
+          clubName={(clubId) => gameState.teams.find((team) => team.id === clubId)?.name ?? ""}
+          formatDate={(date) => formatDate(date, i18n.language)}
+          formatMonth={(time) =>
+            new Date(time).toLocaleDateString(i18n.language, {
+              month: "short",
+              year: "2-digit",
+              timeZone: "UTC",
+            })
+          }
+          formatValue={formatPlayerMarketValue}
           t={t}
         />
 

@@ -302,6 +302,7 @@ pub fn run() {
             get_scouted_report,
             get_player_history,
             get_player_timeline,
+            get_player_development,
             get_player_knowledge,
             get_player_ratings,
             get_youth_prospect_readings,

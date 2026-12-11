@@ -243,6 +243,7 @@ fn process_day_common(game: &mut Game, today: &str) {
     crate::staff_system::delegation::run_after_day(game);
     // After everything that can move a player or end an edition, so the day is seen whole.
     crate::career_memory::observe_day(game, today);
+    crate::development_history::observe_day(game, today);
 }
 
 /// Marks the start of a day, before any match of it is played: notes which knockout fixtures the

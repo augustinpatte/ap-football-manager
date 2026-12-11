@@ -210,6 +210,39 @@ export function fixtureHandlers(
             ],
           }
         : UNANSWERED,
+    // The club's readings of one of its own players: nine months of a rising youngster.
+    get_player_development: ({ playerId }) =>
+      typeof playerId === "string"
+        ? {
+            playerId,
+            trackingSince: "2026-07-01",
+            ownedNow: true,
+            retired: false,
+            samples: Array.from({ length: 9 }, (_, month) => ({
+              date: `2026-${String(((month + 6) % 12) + 1).padStart(2, "0")}-01`.replace(
+                /^2026-0([1-3])/,
+                "2027-0$1",
+              ),
+              kind: month === 0 ? "baseline" : "monthly",
+              clubId: "",
+              onLoan: false,
+              youth: true,
+              ovr: 55 + month,
+              technical: 56 + month,
+              mental: 50 + Math.floor(month / 2),
+              physical: 58 + month,
+              attributes: Array.from(
+                { length: 19 },
+                (_, index) => 45 + index + Math.floor(month / 2),
+              ),
+              seasonMinutes: month * 120,
+              seasonAppearances: month * 2,
+              seasonInjuredDays: 0,
+              marketValue: 800_000 + month * 150_000,
+              assessedCeiling: [70, 82],
+            })),
+          }
+        : UNANSWERED,
     get_training_outlook: () => fixture.trainingOutlook,
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,

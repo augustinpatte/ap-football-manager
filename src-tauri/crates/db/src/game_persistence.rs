@@ -203,6 +203,7 @@ fn write_game_to_connection(
     delegation_repo::replace_delegation(conn, &game.delegation)?;
     interaction_repo::replace_interactions(conn, &game.interactions)?;
     career_memory_repo::replace_part(conn, career_memory_repo::MILESTONES, &game.career_memory)?;
+    career_memory_repo::replace_part(conn, career_memory_repo::DEVELOPMENT, &game.development)?;
     transfer_obligation_repo::replace_transfer_obligations(conn, &game.transfer_obligations)?;
     retired_player_repo::archive_retired_players(conn, &game.retired_players)?;
     retired_manager_repo::archive_retired_managers(conn, &game.retired_managers)?;
@@ -339,6 +340,7 @@ impl GamePersistenceReader {
         let delegation = delegation_repo::load_delegation(conn)?;
         let interactions = interaction_repo::load_interactions(conn)?;
         let career_memory = career_memory_repo::load_part(conn, career_memory_repo::MILESTONES)?;
+        let development = career_memory_repo::load_part(conn, career_memory_repo::DEVELOPMENT)?;
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -444,6 +446,7 @@ impl GamePersistenceReader {
             delegation,
             interactions,
             career_memory,
+            development,
             retired_players,
             calendar_fingerprint: None,
             calendar_repair_pending: false,
@@ -1163,9 +1166,32 @@ mod tests {
         });
         game.career_memory.announced_on = vec!["2032-07-18".into()];
 
+        game.development.tracking_since = "2032-07-01".into();
+        game.development.record(
+            "p1",
+            domain::development_history::DevelopmentSample {
+                date: "2032-07-18".into(),
+                kind: domain::development_history::SampleKind::Arrival,
+                club_id: "club-9".into(),
+                on_loan: true,
+                youth: true,
+                ovr: 58,
+                technical: 61,
+                mental: 52,
+                physical: 64,
+                attributes: (40..59).collect(),
+                season_minutes: 1_234,
+                season_appearances: 17,
+                season_injured_days: 9,
+                market_value: 2_500_000,
+                assessed_ceiling: Some((70, 82)),
+            },
+        );
+
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
         let loaded = GamePersistenceReader::read_game(&db).unwrap();
 
+        assert_eq!(loaded.development, game.development);
         assert_eq!(loaded.career_memory, game.career_memory);
         assert!(loaded.ui_clone().career_memory.milestones.is_empty());
     }

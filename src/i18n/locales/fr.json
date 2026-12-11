@@ -2207,6 +2207,43 @@
         "loan": "Prêté à {{club}}",
         "loanEnd": "Fin du prêt à {{club}}"
       }
+    },
+    "development": {
+      "title": "Progression",
+      "loading": "Chargement des relevés…",
+      "failed": "Les relevés n'ont pas pu être chargés.",
+      "coverage": "Un relevé par mois depuis le {{date}}. Rien d'antérieur n'est affiché et les trous ne sont jamais comblés.",
+      "coverageNone": "Les relevés n'ont pas encore commencé.",
+      "noReadings": "Pas encore de relevé pour ce joueur ; le premier arrive le mois prochain.",
+      "notOwned": "Le club ne relève la progression que des joueurs qui lui appartiennent ; il n'y en a donc pas pour ce joueur.",
+      "period": "Période",
+      "window": {
+        "all": "Tous les relevés",
+        "year": "12 derniers mois"
+      },
+      "series": "Afficher sur le graphique",
+      "addAttribute": "Ajouter un attribut au graphique",
+      "noAttribute": "Aucun attribut en particulier",
+      "changes": "Évolution sur la période",
+      "change": "{{label}} : {{first}} → {{latest}} ({{delta}}, {{trend}}) depuis le {{date}}",
+      "trend": {
+        "up": "en hausse",
+        "down": "en baisse",
+        "flat": "inchangé"
+      },
+      "chartDescription": "Graphique de progression par mois : {{labels}}. Le tableau des relevés ci-dessous donne toutes les valeurs.",
+      "gapNote": "Les mois sans relevé restent vides, ils ne sont pas comblés.",
+      "oneReading": "Un seul relevé pour l'instant ; une tendance en demande au moins deux.",
+      "seasonMinutes": "Minutes cette saison",
+      "minutesIn": "{{minutes}} sur {{apps}} matchs (comptées depuis le début de chaque saison)",
+      "injuredDays": "Jours de blessure cette saison",
+      "ceilingEstimate": "Estimation du staff sur son plafond",
+      "ceilingBand": "{{low}}–{{high}}, estimation du {{date}} qui peut être fausse",
+      "academy": "Académie",
+      "onLoan": "Prêté à {{club}}",
+      "tableSummary": "Tableau des relevés",
+      "tableCaption": "Relevés mensuels des valeurs choisies, du plus récent au plus ancien",
+      "date": "Date du relevé"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Entraînement individuel",
     "trainingFocusFor": "Axe d'entraînement individuel de {{player}}",
     "renew": "Prolonger le contrat",
-    "renewFor": "Prolonger le contrat de {{player}}"
+    "renewFor": "Prolonger le contrat de {{player}}",
+    "development": "Progression",
+    "developmentFor": "Ouvrir la progression de {{player}}"
   },
   "playerRating": {
     "unavailable": "Note indisponible",

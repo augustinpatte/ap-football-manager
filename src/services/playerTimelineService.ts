@@ -31,6 +31,14 @@ export interface PlayerTimeline {
   entries: TimelineEntry[];
 }
 
+/** An answer that is not the shape the backend sends is no answer, rather than a crash. */
+function isTimeline(value: unknown): value is PlayerTimeline {
+  return (
+    typeof value === "object" && value !== null && Array.isArray((value as PlayerTimeline).entries)
+  );
+}
+
 export async function getPlayerTimeline(playerId: string): Promise<PlayerTimeline | null> {
-  return invoke<PlayerTimeline | null>("get_player_timeline", { playerId });
+  const answer = await invoke<unknown>("get_player_timeline", { playerId });
+  return isTimeline(answer) ? answer : null;
 }

@@ -2207,6 +2207,43 @@
         "loan": "An {{club}} ausgeliehen",
         "loanEnd": "Leihe bei {{club}} beendet"
       }
+    },
+    "development": {
+      "title": "Entwicklung",
+      "loading": "Messwerte werden geladen …",
+      "failed": "Die Messwerte konnten nicht geladen werden.",
+      "coverage": "Eine Messung pro Monat seit {{date}}. Früheres wird nicht gezeigt, Lücken werden nie aufgefüllt.",
+      "coverageNone": "Die Messungen haben noch nicht begonnen.",
+      "noReadings": "Noch keine Messung für diesen Spieler; die erste folgt im nächsten Monat.",
+      "notOwned": "Der Verein führt Entwicklungsmessungen nur für Spieler, die ihm gehören; für diesen Spieler gibt es keine.",
+      "period": "Zeitraum",
+      "window": {
+        "all": "Alle Messungen",
+        "year": "Letzte 12 Monate"
+      },
+      "series": "Im Diagramm zeigen",
+      "addAttribute": "Ein Attribut zum Diagramm hinzufügen",
+      "noAttribute": "Kein einzelnes Attribut",
+      "changes": "Veränderung im Zeitraum",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}) seit {{date}}",
+      "trend": {
+        "up": "gestiegen",
+        "down": "gesunken",
+        "flat": "unverändert"
+      },
+      "chartDescription": "Entwicklungsdiagramm nach Monat: {{labels}}. Die Messwerttabelle unten enthält alle Werte.",
+      "gapNote": "Monate ohne Messung bleiben leer und werden nicht aufgefüllt.",
+      "oneReading": "Bisher nur eine Messung; für einen Verlauf braucht es mindestens zwei.",
+      "seasonMinutes": "Minuten in dieser Saison",
+      "minutesIn": "{{minutes}} in {{apps}} Spielen (ab Saisonbeginn gezählt)",
+      "injuredDays": "Verletzungstage in dieser Saison",
+      "ceilingEstimate": "Einschätzung des Stabs zu seinem Potenzial",
+      "ceilingBand": "{{low}}–{{high}}, eine Einschätzung vom {{date}}, die falsch sein kann",
+      "academy": "Akademie",
+      "onLoan": "Ausgeliehen an {{club}}",
+      "tableSummary": "Messwerttabelle",
+      "tableCaption": "Monatliche Messwerte der gewählten Größen, neueste zuerst",
+      "date": "Datum"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Einzeltraining",
     "trainingFocusFor": "Einzeltrainingsschwerpunkt für {{player}}",
     "renew": "Vertrag verlängern",
-    "renewFor": "Vertrag von {{player}} verlängern"
+    "renewFor": "Vertrag von {{player}} verlängern",
+    "development": "Entwicklung",
+    "developmentFor": "Entwicklung von {{player}} öffnen"
   },
   "playerRating": {
     "unavailable": "Wertung nicht verfügbar",

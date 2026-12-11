@@ -2207,6 +2207,43 @@
         "loan": "Dipinjamkan ke {{club}}",
         "loanEnd": "Masa pinjaman di {{club}} berakhir"
       }
+    },
+    "development": {
+      "title": "Perkembangan",
+      "loading": "Memuat catatan…",
+      "failed": "Catatan tidak dapat dimuat.",
+      "coverage": "Satu catatan per bulan sejak {{date}}. Data sebelumnya tidak ditampilkan dan celah tidak pernah diisi.",
+      "coverageNone": "Pencatatan belum dimulai.",
+      "noReadings": "Belum ada catatan untuk pemain ini; yang pertama datang bulan depan.",
+      "notOwned": "Klub hanya mencatat perkembangan pemain miliknya, jadi tidak ada catatan untuk pemain ini.",
+      "period": "Periode",
+      "window": {
+        "all": "Semua catatan",
+        "year": "12 bulan terakhir"
+      },
+      "series": "Tampilkan di grafik",
+      "addAttribute": "Tambahkan satu atribut ke grafik",
+      "noAttribute": "Tanpa atribut tunggal",
+      "changes": "Perubahan dalam periode",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}) sejak {{date}}",
+      "trend": {
+        "up": "naik",
+        "down": "turun",
+        "flat": "tidak berubah"
+      },
+      "chartDescription": "Grafik perkembangan per bulan: {{labels}}. Tabel catatan di bawah memuat semua nilai.",
+      "gapNote": "Bulan tanpa catatan dibiarkan kosong, tidak diisi.",
+      "oneReading": "Baru satu catatan; tren butuh minimal dua.",
+      "seasonMinutes": "Menit musim ini",
+      "minutesIn": "{{minutes}} dalam {{apps}} laga (dihitung dari awal tiap musim)",
+      "injuredDays": "Hari cedera musim ini",
+      "ceilingEstimate": "Perkiraan staf atas batas kemampuannya",
+      "ceilingBand": "{{low}}–{{high}}, perkiraan per {{date}} yang bisa saja keliru",
+      "academy": "Akademi",
+      "onLoan": "Dipinjamkan ke {{club}}",
+      "tableSummary": "Tabel catatan",
+      "tableCaption": "Catatan bulanan untuk nilai terpilih, terbaru dulu",
+      "date": "Tanggal"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Latihan individu",
     "trainingFocusFor": "Fokus latihan individu untuk {{player}}",
     "renew": "Perpanjang kontrak",
-    "renewFor": "Perpanjang kontrak {{player}}"
+    "renewFor": "Perpanjang kontrak {{player}}",
+    "development": "Perkembangan",
+    "developmentFor": "Buka perkembangan {{player}}"
   },
   "playerRating": {
     "unavailable": "Rating tidak tersedia",

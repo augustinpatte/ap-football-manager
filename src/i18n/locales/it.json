@@ -2233,6 +2233,43 @@
         "loan": "In prestito al {{club}}",
         "loanEnd": "Prestito al {{club}} concluso"
       }
+    },
+    "development": {
+      "title": "Sviluppo",
+      "loading": "Caricamento delle letture…",
+      "failed": "Non è stato possibile caricare le letture.",
+      "coverage": "Una lettura al mese dal {{date}}. Nulla di precedente viene mostrato e le lacune non vengono mai riempite.",
+      "coverageNone": "Le letture non sono ancora iniziate.",
+      "noReadings": "Nessuna lettura per questo giocatore; la prima arriva il mese prossimo.",
+      "notOwned": "Il club registra lo sviluppo solo dei giocatori di sua proprietà, quindi per questo giocatore non ce ne sono.",
+      "period": "Periodo",
+      "window": {
+        "all": "Tutte le letture",
+        "year": "Ultimi 12 mesi"
+      },
+      "series": "Mostra nel grafico",
+      "addAttribute": "Aggiungi un attributo al grafico",
+      "noAttribute": "Nessun attributo singolo",
+      "changes": "Variazione nel periodo",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}) dal {{date}}",
+      "trend": {
+        "up": "in crescita",
+        "down": "in calo",
+        "flat": "invariato"
+      },
+      "chartDescription": "Grafico dello sviluppo per mese: {{labels}}. La tabella delle letture qui sotto riporta tutti i valori.",
+      "gapNote": "I mesi senza lettura restano vuoti, non vengono riempiti.",
+      "oneReading": "Per ora una sola lettura; per una tendenza ne servono almeno due.",
+      "seasonMinutes": "Minuti in questa stagione",
+      "minutesIn": "{{minutes}} in {{apps}} partite (contati dall'inizio di ogni stagione)",
+      "injuredDays": "Giorni di infortunio in questa stagione",
+      "ceilingEstimate": "Stima dello staff sul suo limite",
+      "ceilingBand": "{{low}}–{{high}}, una stima del {{date}} che può essere sbagliata",
+      "academy": "Accademia",
+      "onLoan": "In prestito al {{club}}",
+      "tableSummary": "Tabella delle letture",
+      "tableCaption": "Letture mensili dei valori scelti, dalla più recente",
+      "date": "Data"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Allenamento individuale",
     "trainingFocusFor": "Focus di allenamento individuale per {{player}}",
     "renew": "Rinnova il contratto",
-    "renewFor": "Rinnova il contratto di {{player}}"
+    "renewFor": "Rinnova il contratto di {{player}}",
+    "development": "Sviluppo",
+    "developmentFor": "Apri lo sviluppo di {{player}}"
   },
   "playerRating": {
     "unavailable": "Valutazione non disponibile",

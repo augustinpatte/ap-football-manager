@@ -5,6 +5,7 @@ use tauri::State;
 
 use domain::message::InboxMessage;
 use ofm_core::career_memory::{query_player_timeline, PlayerTimeline};
+use ofm_core::development_history::{query_player_development, PlayerDevelopment};
 use ofm_core::player_knowledge::{players_knowledge, PlayerKnowledge};
 use ofm_core::rating_view::{ratings_view, youth_prospect_readings, ProspectReading, RatingView};
 use ofm_core::slices::competitions::{query_competitions, CompetitionsQuery, CompetitionsView};
@@ -150,6 +151,18 @@ pub async fn get_player_timeline(
 ) -> Result<Option<PlayerTimeline>, String> {
     state
         .get_game(|game| query_player_timeline(game, &player_id))
+        .ok_or_else(|| NO_ACTIVE_GAME.to_string())
+}
+
+/// The club's monthly readings of one of its own players' development; loaded when a profile
+/// opens and never part of the game state.
+#[tauri::command]
+pub async fn get_player_development(
+    state: State<'_, Arc<StateManager>>,
+    player_id: String,
+) -> Result<Option<PlayerDevelopment>, String> {
+    state
+        .get_game(|game| query_player_development(game, &player_id))
         .ok_or_else(|| NO_ACTIVE_GAME.to_string())
 }
 

@@ -2207,6 +2207,43 @@
         "loan": "{{club}} kulübüne kiralandı",
         "loanEnd": "{{club}} kiralığı sona erdi"
       }
+    },
+    "development": {
+      "title": "Gelişim",
+      "loading": "Ölçümler yükleniyor…",
+      "failed": "Ölçümler yüklenemedi.",
+      "coverage": "{{date}} tarihinden beri ayda bir ölçüm. Öncesi gösterilmez ve boşluklar asla doldurulmaz.",
+      "coverageNone": "Ölçümler henüz başlamadı.",
+      "noReadings": "Bu oyuncu için henüz ölçüm yok; ilki gelecek ay gelecek.",
+      "notOwned": "Kulüp yalnızca sahip olduğu oyuncuların gelişimini kaydeder; bu oyuncu için kayıt yok.",
+      "period": "Dönem",
+      "window": {
+        "all": "Tüm ölçümler",
+        "year": "Son 12 ay"
+      },
+      "series": "Grafikte göster",
+      "addAttribute": "Grafiğe bir özellik ekle",
+      "noAttribute": "Tek özellik yok",
+      "changes": "Dönemdeki değişim",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}), {{date}} tarihinden beri",
+      "trend": {
+        "up": "yükseliş",
+        "down": "düşüş",
+        "flat": "değişmedi"
+      },
+      "chartDescription": "Aylık gelişim grafiği: {{labels}}. Aşağıdaki ölçüm tablosunda tüm değerler var.",
+      "gapNote": "Ölçümsüz aylar boş bırakılır, doldurulmaz.",
+      "oneReading": "Şimdilik tek ölçüm var; bir eğilim için en az iki gerekir.",
+      "seasonMinutes": "Bu sezon dakika",
+      "minutesIn": "{{apps}} maçta {{minutes}} (her sezon başından itibaren sayılır)",
+      "injuredDays": "Bu sezon sakat gün",
+      "ceilingEstimate": "Ekibin tavan tahmini",
+      "ceilingBand": "{{low}}–{{high}}, {{date}} tarihli, yanılmış olabilecek bir tahmin",
+      "academy": "Akademi",
+      "onLoan": "{{club}} kulübüne kiralık",
+      "tableSummary": "Ölçüm tablosu",
+      "tableCaption": "Seçilen değerlerin aylık ölçümleri, en yeni önce",
+      "date": "Tarih"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Bireysel antrenman",
     "trainingFocusFor": "{{player}} için bireysel antrenman odağı",
     "renew": "Sözleşmeyi yenile",
-    "renewFor": "{{player}} oyuncusunun sözleşmesini yenile"
+    "renewFor": "{{player}} oyuncusunun sözleşmesini yenile",
+    "development": "Gelişim",
+    "developmentFor": "{{player}} oyuncusunun gelişimini aç"
   },
   "playerRating": {
     "unavailable": "Reytingi yok",

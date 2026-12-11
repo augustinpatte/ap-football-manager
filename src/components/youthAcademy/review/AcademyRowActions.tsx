@@ -56,6 +56,16 @@ export default function AcademyRowActions({
       >
         {row.loan_listed ? t("academy.unlistLoan") : t("academy.listLoan")}
       </Button>
+      {onSelectPlayer && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={t("academy.developmentFor", { player: row.full_name })}
+          onClick={() => onSelectPlayer(row.player_id)}
+        >
+          {t("academy.development")}
+        </Button>
+      )}
       {row.advice.renew && onSelectPlayer && (
         <Button
           size="sm"

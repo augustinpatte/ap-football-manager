@@ -2207,6 +2207,43 @@
         "loan": "Hostuje v klubu {{club}}",
         "loanEnd": "Hostování v klubu {{club}} skončilo"
       }
+    },
+    "development": {
+      "title": "Vývoj",
+      "loading": "Načítám měření…",
+      "failed": "Měření se nepodařilo načíst.",
+      "coverage": "Jedno měření měsíčně od {{date}}. Dřívější údaje se nezobrazují a mezery se nikdy nedoplňují.",
+      "coverageNone": "Měření ještě nezačala.",
+      "noReadings": "Zatím žádné měření; první přijde příští měsíc.",
+      "notOwned": "Klub vede měření vývoje jen u hráčů, které vlastní, takže u tohoto hráče žádná nejsou.",
+      "period": "Období",
+      "window": {
+        "all": "Všechna měření",
+        "year": "Posledních 12 měsíců"
+      },
+      "series": "Zobrazit v grafu",
+      "addAttribute": "Přidat do grafu jednu vlastnost",
+      "noAttribute": "Žádná jednotlivá vlastnost",
+      "changes": "Změna za období",
+      "change": "{{label}}: {{first}} → {{latest}} ({{delta}}, {{trend}}) od {{date}}",
+      "trend": {
+        "up": "nahoru",
+        "down": "dolů",
+        "flat": "beze změny"
+      },
+      "chartDescription": "Graf vývoje po měsících: {{labels}}. Všechny hodnoty jsou v tabulce měření níže.",
+      "gapNote": "Měsíce bez měření zůstávají prázdné, nejsou dopočítány.",
+      "oneReading": "Zatím jen jedno měření; trend vyžaduje alespoň dvě.",
+      "seasonMinutes": "Minuty v sezóně",
+      "minutesIn": "{{minutes}} v {{apps}} zápasech (počítáno od začátku každé sezóny)",
+      "injuredDays": "Dny zranění v sezóně",
+      "ceilingEstimate": "Odhad štábu jeho stropu",
+      "ceilingBand": "{{low}}–{{high}}, odhad z {{date}}, který se může mýlit",
+      "academy": "Akademie",
+      "onLoan": "Na hostování v {{club}}",
+      "tableSummary": "Tabulka měření",
+      "tableCaption": "Měsíční měření vybraných hodnot, nejnovější první",
+      "date": "Datum"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "Individuální trénink",
     "trainingFocusFor": "Individuální tréninkové zaměření pro hráče {{player}}",
     "renew": "Prodloužit smlouvu",
-    "renewFor": "Prodloužit smlouvu hráče {{player}}"
+    "renewFor": "Prodloužit smlouvu hráče {{player}}",
+    "development": "Vývoj",
+    "developmentFor": "Otevřít vývoj hráče {{player}}"
   },
   "playerRating": {
     "unavailable": "Hodnocení není k dispozici",

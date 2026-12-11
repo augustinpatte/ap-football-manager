@@ -2207,6 +2207,43 @@
         "loan": "租借至 {{club}}",
         "loanEnd": "在 {{club}} 的租借结束"
       }
+    },
+    "development": {
+      "title": "成长",
+      "loading": "正在加载记录…",
+      "failed": "无法加载记录。",
+      "coverage": "自 {{date}} 起每月一次记录。更早的数据不显示，缺口也不会被补全。",
+      "coverageNone": "尚未开始记录。",
+      "noReadings": "该球员暂无记录；下个月会有第一条。",
+      "notOwned": "俱乐部只记录自己球员的成长，因此该球员没有记录。",
+      "period": "时间段",
+      "window": {
+        "all": "全部记录",
+        "year": "最近 12 个月"
+      },
+      "series": "在图表中显示",
+      "addAttribute": "向图表添加一项属性",
+      "noAttribute": "不加单项属性",
+      "changes": "该时间段的变化",
+      "change": "{{label}}：{{first}} → {{latest}}（{{delta}}，{{trend}}），自 {{date}} 起",
+      "trend": {
+        "up": "上升",
+        "down": "下降",
+        "flat": "不变"
+      },
+      "chartDescription": "按月成长图表：{{labels}}。下方的记录表包含全部数值。",
+      "gapNote": "没有记录的月份保持空白，不会被补全。",
+      "oneReading": "目前只有一条记录；趋势至少需要两条。",
+      "seasonMinutes": "本赛季出场分钟",
+      "minutesIn": "{{apps}} 场共 {{minutes}} 分钟（从每个赛季初开始计算）",
+      "injuredDays": "本赛季伤病天数",
+      "ceilingEstimate": "教练组对其上限的估计",
+      "ceilingBand": "{{low}}–{{high}}，{{date}} 的估计，可能有误",
+      "academy": "青训",
+      "onLoan": "租借至 {{club}}",
+      "tableSummary": "记录表",
+      "tableCaption": "所选数值的每月记录，最新在前",
+      "date": "日期"
     }
   },
   "teamProfile": {
@@ -6087,7 +6124,9 @@
     "trainingFocus": "个人训练",
     "trainingFocusFor": "{{player}} 的个人训练重点",
     "renew": "续约",
-    "renewFor": "为 {{player}} 续约"
+    "renewFor": "为 {{player}} 续约",
+    "development": "成长",
+    "developmentFor": "打开 {{player}} 的成长记录"
   },
   "playerRating": {
     "unavailable": "评分不可用",
