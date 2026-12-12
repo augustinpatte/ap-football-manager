@@ -696,6 +696,11 @@ fn what_happens_on_the_rollover_day_after_the_review_belongs_to_the_next_season(
     assert_eq!(money.closing_cash, cash_of(&game));
 }
 
+fn game_day_after(day: &str) -> String {
+    let date = NaiveDate::parse_from_str(day, "%Y-%m-%d").unwrap();
+    date.succ_opt().unwrap().format("%Y-%m-%d").to_string()
+}
+
 /// Given a review written before the game recorded what it had counted on its last day
 /// Then the next season still starts the day after it, so nothing is counted twice.
 #[test]
@@ -714,7 +719,8 @@ fn a_review_without_the_record_of_its_last_day_is_not_counted_again() {
     let review = review_the_next_season(&mut game);
 
     assert!(arrivals(&game, SEASON + 1).is_empty());
-    assert!(review.started_on > day, "{} after {day}", review.started_on);
+    let next_day = game_day_after(&day);
+    assert_eq!(review.started_on, next_day);
     assert_eq!(review.finances.expect("finances").net_cash_movement, 0);
 }
 
@@ -755,6 +761,25 @@ fn a_review_two_seasons_back_does_not_stretch_the_season() {
     let review = review_the_next_season(&mut game);
 
     assert_eq!(review.started_on, "2027-05-14");
+}
+
+/// Given a manager reviewed at another club in late May, who then takes this one over
+/// Then this club's review starts after that day: what it earned before is its previous season's.
+#[test]
+fn a_new_clubs_season_starts_after_the_managers_last_review() {
+    let mut game = season_of(1);
+    game.season_reviews
+        .record(domain::season_review::SeasonReview {
+            season: SEASON,
+            club_id: "rival".into(),
+            ended_on: "2027-05-22".into(),
+            sealed: true,
+            ..Default::default()
+        });
+
+    let review = review_the_next_season(&mut game);
+
+    assert_eq!(review.started_on, "2027-05-23");
 }
 
 // ---------------------------------------------------------------------------

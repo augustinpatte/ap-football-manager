@@ -183,19 +183,24 @@ fn previous_review<'a>(game: &'a Game, club: &str, season: u32) -> Option<&'a Se
     game.season_reviews.find(club, season.checked_sub(1)?)
 }
 
+fn day_after(date: &str) -> Option<chrono::NaiveDate> {
+    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+        .ok()
+        .and_then(|date| date.succ_opt())
+}
+
 /// The first day a season's review covers. The close season between two seasons belongs to the
 /// one that follows, so it starts where the club's previous review stopped: on that very day when
-/// that review recorded what it had counted of it, else the day after. Without one, the summer
-/// before the first league match, and never before the career began.
+/// that review recorded what it had counted of it, else the day after. A club the manager did not
+/// review last season starts in the summer before its first league match, never before the career
+/// began, and after his last review wherever he was: what a new club earned before that is its own
+/// previous season's.
 fn window_start(game: &Game, club: &str, season: u32, season_start: &str) -> String {
     if let Some(previous) = previous_review(game, club, season) {
         if previous.closing_day_posts.is_some() {
             return previous.ended_on.clone();
         }
-        let day_after = chrono::NaiveDate::parse_from_str(&previous.ended_on, "%Y-%m-%d")
-            .ok()
-            .and_then(|date| date.succ_opt());
-        if let Some(start) = day_after {
+        if let Some(start) = day_after(&previous.ended_on) {
             return start.format("%Y-%m-%d").to_string();
         }
     }
@@ -203,7 +208,15 @@ fn window_start(game: &Game, club: &str, season: u32, season_start: &str) -> Str
         return season_start.to_string();
     };
     let summer = first_match - chrono::Duration::days(CLOSE_SEASON_DAYS);
-    summer
+    let after_the_last_review = game
+        .season_reviews
+        .reviews
+        .iter()
+        .filter_map(|review| day_after(&review.ended_on))
+        .filter(|day| *day <= first_match)
+        .max();
+    after_the_last_review
+        .map_or(summer, |day| day.max(summer))
         .max(game.clock.start_date.date_naive())
         .min(first_match)
         .format("%Y-%m-%d")
