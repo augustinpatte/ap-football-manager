@@ -163,6 +163,32 @@ fn the_analysis_agrees_with_the_stored_result() {
     assert_eq!(review.manager_home, Some(true));
 }
 
+/// Given a second yellow in the timeline that the reported totals do not count as a red card
+/// Then the table counts the dismissal it reports beside it, once per player.
+#[test]
+fn a_second_yellow_is_a_dismissal_in_the_figures_too() {
+    let (mut game, mut lines) = game(true);
+    let report = game.competitions[0].fixtures[0]
+        .result
+        .as_mut()
+        .and_then(|r| r.report.as_mut())
+        .unwrap();
+    report.events = vec![
+        event(24, "YellowCard", "Away", "t4"),
+        event(37, "SecondYellow", "Away", "t4"),
+        event(37, "RedCard", "Away", "t4"),
+    ];
+    report.away_stats.red_cards = 0;
+    for line in &mut lines {
+        line.red_cards = 0;
+    }
+
+    let review = review_of(&game, &lines, &[], "match").unwrap();
+
+    assert_eq!(review.away.red_cards, Some(1));
+    assert_eq!(review.home.red_cards, Some(0));
+}
+
 /// Given the side with far more shots on target lost, after a red card with goals following it
 /// Then the shot count is read against the result, the order of the card and the goals is stated as
 ///   order and not cause, and the manager is offered at most three optional things.

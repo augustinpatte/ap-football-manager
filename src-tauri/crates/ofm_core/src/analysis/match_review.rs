@@ -212,6 +212,18 @@ fn side_of(
     side
 }
 
+/// The reported red-card total leaves out a second yellow, which the timeline beside it shows as a
+/// sending-off: the figure counts whoever the timeline sends off, once each.
+fn count_dismissals(side: &mut SideFigures, moments: &[Moment], home: bool) {
+    let sent_off: std::collections::BTreeSet<Option<&str>> = moments
+        .iter()
+        .filter(|m| m.home == home && matches!(m.event.as_str(), "RedCard" | "SecondYellow"))
+        .map(|m| m.player_id.as_deref())
+        .collect();
+    let sent_off = u8::try_from(sent_off.len()).unwrap_or(u8::MAX);
+    side.red_cards = side.red_cards.map(|reported| reported.max(sent_off));
+}
+
 fn moments_of(game: &Game, records: &Records<'_>) -> (Timeline, Vec<Moment>) {
     let moment = |minute: u8, event: &str, home: bool, player: Option<&str>| Moment {
         minute,
@@ -630,6 +642,8 @@ pub fn review_of(
         }
     }
     let (timeline, moments) = moments_of(game, &records);
+    count_dismissals(&mut home, &moments, true);
+    count_dismissals(&mut away, &moments, false);
     let club = game.manager.team_id.as_deref();
     let manager_home = club
         .filter(|c| *c == header.home_id || *c == header.away_id)
