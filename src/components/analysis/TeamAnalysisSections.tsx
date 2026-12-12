@@ -19,35 +19,16 @@ import { Badge, Card, CardBody, CardHeader } from "../ui";
 import { ChartContainer } from "../ui/charts/ChartContainer";
 import { useChartTheme } from "../ui/charts/chartTheme";
 import { figure, percent, rankValue, ratioPercent } from "./analysis.helpers";
+import { type AnalysisNames, DataTable as Table, FOCUS, HeadRow, LinkName, TD, TH } from "./shared";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
 export interface AnalysisContext {
   analysis: TeamAnalysis;
   t: TranslateFn;
-  clubName: (clubId: string) => string;
-  formatDate: (date: string) => string;
+  names: AnalysisNames;
   onSelectTeam?: (clubId: string) => void;
-}
-
-const TH = "pb-2 pr-4 text-left font-bold";
-const TD = "py-1 pr-4 tabular-nums text-fg";
-
-function Table({ caption, children }: { caption: string; children: React.ReactNode }) {
-  return (
-    <section
-      aria-label={caption}
-      // Focusable so a keyboard user can scroll a table wider than the card.
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus
-      tabIndex={0}
-      className="overflow-x-auto rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
-    >
-      <table className="w-full text-caption">
-        <caption className="sr-only">{caption}</caption>
-        {children}
-      </table>
-    </section>
-  );
+  onOpenMatch: (fixtureId: string) => void;
 }
 
 export function ResultsCard({ ctx, summary }: { ctx: AnalysisContext; summary: Summary }) {
@@ -221,6 +202,13 @@ export function StandingCard({ ctx }: { ctx: AnalysisContext }) {
               </tbody>
             </Table>
             <p role="note" className="mt-2 text-caption text-fg-muted">
+              {standing.cohort.worldwide
+                ? t("analysis.standing.worldwide", {
+                    kind: t(`analysis.competition.${standing.cohort.kind}`),
+                  })
+                : t("analysis.standing.within", {
+                    competition: ctx.names.competition(standing.cohort.competitionId),
+                  })}{" "}
               {t("analysis.standing.cohort", { min: standing.minMatches })}
             </p>
           </>
@@ -229,6 +217,11 @@ export function StandingCard({ ctx }: { ctx: AnalysisContext }) {
             {noStanding
               ? t(reasonKey(noStanding), { min: 5 })
               : t(reasonKey("tooFewMatches"), { min: 5 })}
+          </p>
+        )}
+        {analysis.unidentifiedMatches > 0 && (
+          <p role="note" className="mt-2 text-caption text-fg-muted">
+            {t("analysis.standing.unidentified", { count: analysis.unidentifiedMatches })}
           </p>
         )}
       </CardBody>
@@ -247,7 +240,7 @@ function TrendChart({ points, ctx }: { points: TrendPoint[]; ctx: AnalysisContex
             <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
             <XAxis
               dataKey="date"
-              tickFormatter={ctx.formatDate}
+              tickFormatter={ctx.names.date}
               tick={{ fill: theme.axisColor, fontSize: 12 }}
               axisLine={{ stroke: theme.gridColor }}
               tickLine={false}
@@ -268,7 +261,7 @@ function TrendChart({ points, ctx }: { points: TrendPoint[]; ctx: AnalysisContex
                 fontSize: 12,
                 color: theme.tooltipText,
               }}
-              labelFormatter={(date) => ctx.formatDate(String(date))}
+              labelFormatter={(date) => ctx.names.date(String(date))}
               formatter={(value, name) => [String(value), t(`analysis.trend.${String(name)}`)]}
             />
             <Line
@@ -328,7 +321,7 @@ export function TrendCard({ ctx }: { ctx: AnalysisContext }) {
                     {[...points].reverse().map((point) => (
                       <tr key={point.date}>
                         <th scope="row" className="py-1 pr-4 text-left font-normal text-fg-muted">
-                          {ctx.formatDate(point.date)}
+                          {ctx.names.date(point.date)}
                         </th>
                         <td className={TD}>{figure(point.goalsFor)}</td>
                         <td className={TD}>{figure(point.goalsAgainst)}</td>
@@ -354,34 +347,42 @@ export function TrendCard({ ctx }: { ctx: AnalysisContext }) {
 }
 
 function MatchLine({ ctx, match }: { ctx: AnalysisContext; match: MatchRow }) {
-  const { t } = ctx;
-  const opponent = ctx.clubName(match.opponentId);
+  const { t, names } = ctx;
+  const opponent = names.club(match.opponentId);
+  const select = ctx.onSelectTeam;
   return (
     <tr>
       <th scope="row" className="py-1 pr-4 text-left font-normal text-fg-muted">
-        {ctx.formatDate(match.date)}
+        {names.date(match.date)}
       </th>
       <td className={TD}>
-        {ctx.onSelectTeam ? (
-          <button
-            type="button"
-            onClick={() => ctx.onSelectTeam?.(match.opponentId)}
-            className="rounded-sm text-left underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
-          >
-            {opponent}
-          </button>
-        ) : (
-          opponent
-        )}
+        <LinkName onClick={select ? () => select(match.opponentId) : undefined}>
+          {opponent}
+        </LinkName>
       </td>
       <td className={TD}>
         {t(match.home ? "analysis.venue.homeShort" : "analysis.venue.awayShort")}
       </td>
       <td className={TD}>
-        <Badge>{t(`analysis.outcome.${match.outcome}`)}</Badge>{" "}
-        {`${match.goalsFor}–${match.goalsAgainst}`}
+        <button
+          type="button"
+          onClick={() => ctx.onOpenMatch(match.fixtureId)}
+          aria-label={t("analysis.matches.openReport", {
+            opponent,
+            date: names.date(match.date),
+            score: `${match.goalsFor}–${match.goalsAgainst}`,
+          })}
+          className={`rounded-sm underline underline-offset-2 ${FOCUS}`}
+        >
+          <Badge>{t(`analysis.outcome.${match.outcome}`)}</Badge>{" "}
+          {`${match.goalsFor}–${match.goalsAgainst}`}
+        </button>
       </td>
-      <td className={TD}>{t(`analysis.kind.${match.competition}`)}</td>
+      <td className={TD}>
+        {match.competitionId
+          ? names.competition(match.competitionId)
+          : t(`analysis.kind.${match.competition}`)}
+      </td>
       <td className={TD}>{match.shots === null ? t("analysis.notMeasured") : match.shots}</td>
       <td className={TD}>
         {match.possession === null ? t("analysis.notMeasured") : `${match.possession}%`}
@@ -397,23 +398,29 @@ export function MatchesCard({ ctx }: { ctx: AnalysisContext }) {
       <CardHeader>{t("analysis.matches.title")}</CardHeader>
       <CardBody>
         <Table caption={t("analysis.matches.title")}>
-          <thead>
-            <tr className="border-b border-line text-fg-muted">
-              {["date", "opponent", "venue", "result", "competition", "shots", "possession"].map(
-                (column) => (
-                  <th key={column} scope="col" className={TH}>
-                    {t(`analysis.matches.${column}`)}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
+          <HeadRow
+            labels={[
+              "date",
+              "opponent",
+              "venue",
+              "result",
+              "competition",
+              "shots",
+              "possession",
+            ].map((column) => t(`analysis.matches.${column}`))}
+          />
           <tbody className="divide-y divide-line">
             {analysis.matches.map((match) => (
               <MatchLine key={match.fixtureId} ctx={ctx} match={match} />
             ))}
           </tbody>
         </Table>
+        <p role="note" className="mt-2 text-caption text-fg-muted">
+          {t("analysis.matches.shown", {
+            shown: analysis.matches.length,
+            played: analysis.summary.played,
+          })}
+        </p>
       </CardBody>
     </Card>
   );

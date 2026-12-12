@@ -2,6 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getMatchAnalysis,
+  getOpponentReport,
+  getPlayerStatistics,
+  type PlayerRow,
+  type PlayerStatistics,
+} from "../../services/analysisService";
+import { saveExport } from "../../services/exportService";
+import {
   type Detail,
   getTeamAnalysis,
   type Summary,
@@ -11,6 +19,13 @@ import type { GameStateData } from "../../store/gameStore";
 import AnalysisTab from "./AnalysisTab";
 
 vi.mock("../../services/teamAnalysisService", () => ({ getTeamAnalysis: vi.fn() }));
+vi.mock("../../services/analysisService", () => ({
+  getMatchAnalysis: vi.fn(),
+  getPlayerStatistics: vi.fn(),
+  getOpponentReport: vi.fn(),
+  comparePlayers: vi.fn(),
+}));
+vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, string | number>) =>
@@ -37,6 +52,8 @@ const game = {
     { id: "mine", name: "Bayern" },
     { id: "rival", name: "Dortmund" },
   ],
+  competitions: [{ id: "L1", name: "Bundesliga", participant_ids: ["mine", "rival"] }],
+  players: [],
   clock: { current_date: "2026-09-10" },
 } as unknown as GameStateData;
 
@@ -47,6 +64,9 @@ const detail = (measured: number): Detail => ({
   goalsInMeasured: measured,
   passesCompleted: measured * 400,
   passesAttempted: measured * 500,
+  goalsPerMeasuredMatch: measured === 0 ? null : 1,
+  tacklesPerMatch: null,
+  interceptionsPerMatch: null,
   tacklesWon: 0,
   interceptions: 0,
   shotsPerMatch: measured === 0 ? null : 12,
@@ -76,12 +96,15 @@ const analysis = (over: Partial<TeamAnalysis> = {}): TeamAnalysis => ({
   teamId: "mine",
   season: 2026,
   seasonsAvailable: [2026, 2025],
+  competitions: [{ competitionId: "L1", kind: "league", matches: 5 }],
+  unidentifiedMatches: 0,
   matches: [
     {
       fixtureId: "f2",
       season: 2026,
       date: "2026-09-08",
       competition: "League",
+      competitionId: "L1",
       home: false,
       opponentId: "rival",
       goalsFor: 1,
@@ -98,6 +121,7 @@ const analysis = (over: Partial<TeamAnalysis> = {}): TeamAnalysis => ({
       season: 2026,
       date: "2026-09-01",
       competition: "League",
+      competitionId: "L1",
       home: true,
       opponentId: "rival",
       goalsFor: 3,
@@ -122,6 +146,9 @@ const analysis = (over: Partial<TeamAnalysis> = {}): TeamAnalysis => ({
 describe("AnalysisTab", () => {
   beforeEach(() => {
     vi.mocked(getTeamAnalysis).mockReset();
+    vi.mocked(getPlayerStatistics).mockReset();
+    vi.mocked(getOpponentReport).mockReset();
+    vi.mocked(saveExport).mockReset();
   });
 
   /** Given an answer in which three of five matches were measured
@@ -161,6 +188,8 @@ describe("AnalysisTab", () => {
       analysis({
         noStanding: null,
         standing: {
+          cohort: { worldwide: false, kind: "league", competitionId: "L1" },
+          clubs: [],
           minMatches: 5,
           ranks: [
             {
@@ -176,7 +205,11 @@ describe("AnalysisTab", () => {
     );
     render(<AnalysisTab gameState={game} />);
     expect(await screen.findByText("analysis.standing.of|rank=2,of=18")).toBeInTheDocument();
-    expect(screen.getByText("analysis.standing.cohort|min=5")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /analysis\.standing\.within\|competition=Bundesliga analysis\.standing\.cohort\|min=5/,
+      ),
+    ).toBeInTheDocument();
   });
 
   /** Given a filter changed, then the backend is asked the new question and the old answer is gone. */
@@ -218,5 +251,141 @@ describe("AnalysisTab", () => {
     vi.mocked(getTeamAnalysis).mockRejectedValue(new Error("boom"));
     render(<AnalysisTab gameState={game} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("analysis.failed");
+  });
+
+  /** Given a match in the list, when its result is pressed, then its analysis is read and shown. */
+  it("opens the analysis of a match from its row", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getMatchAnalysis).mockResolvedValue(null);
+    render(<AnalysisTab gameState={game} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /analysis\.matches\.openReport.*score=3–0/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(getMatchAnalysis).toHaveBeenCalledWith("f1");
+    expect(await within(dialog).findByText("analysis.match.none")).toBeInTheDocument();
+  });
+
+  /** Given the worldwide benchmark chosen, then the backend is asked for it and the screen says
+   *  who is compared. */
+  it("asks for the worldwide benchmark and names it", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    render(<AnalysisTab gameState={game} />);
+    await screen.findByText("analysis.results.title");
+    vi.mocked(getTeamAnalysis).mockResolvedValue(
+      analysis({
+        noStanding: null,
+        standing: {
+          cohort: { worldwide: true, kind: "league", competitionId: null },
+          clubs: [],
+          minMatches: 5,
+          ranks: [
+            { metric: "possession", value: 55, rank: 3, of: 400, direction: "higherIsBetter" },
+          ],
+        },
+      }),
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "analysis.benchmark.label" }));
+    fireEvent.click(await screen.findByRole("option", { name: "analysis.benchmark.worldwide" }));
+    expect(
+      await screen.findByText(/analysis\.standing\.worldwide\|kind=analysis\.competition\.league/),
+    ).toBeInTheDocument();
+    expect(getTeamAnalysis).toHaveBeenLastCalledWith(
+      expect.objectContaining({ benchmark: "worldwide" }),
+    );
+  });
+
+  /** Given the export of the team screen saved, then it carries the figures on screen and the
+   *  choices they were read under. */
+  it("exports what the screen shows", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(saveExport).mockResolvedValue(true);
+    render(<AnalysisTab gameState={game} />);
+    fireEvent.click(await screen.findByRole("button", { name: "export.saveCsv" }));
+    await screen.findByText("export.saved");
+    const [name, csv] = vi.mocked(saveExport).mock.calls[0];
+    expect(name).toMatch(/^Bayern.*2026\.csv$/);
+    expect(csv).toContain("analysis.competition.league · analysis.venue.any");
+    expect(csv).toContain("2026-09-01,Dortmund,analysis.venue.home,3–0,Bundesliga,14,61");
+    // An unmeasured match leaves its figures blank rather than zero.
+    expect(csv).toContain("2026-09-08,Dortmund,analysis.venue.away,1–1,Bundesliga,,");
+  });
+
+  const row = (over: Partial<PlayerRow> = {}): PlayerRow => ({
+    playerId: "p1",
+    name: "Kane",
+    position: "forward",
+    retired: false,
+    teamIds: ["mine"],
+    appearances: 5,
+    minutes: 450,
+    ratedMatches: 5,
+    averageRating: 7.4,
+    goals: 6,
+    assists: 2,
+    detailMinutes: 0,
+    shots: null,
+    shotsOnTarget: null,
+    passesCompleted: null,
+    passesAttempted: null,
+    passAccuracy: null,
+    tacklesWon: null,
+    interceptions: null,
+    goalsPer90: 1.2,
+    assistsPer90: 0.4,
+    shotsPer90: null,
+    tacklesPer90: null,
+    interceptionsPer90: null,
+    cleanSheets: null,
+    recentRatings: [7, 8],
+    percentiles: [{ metric: "goalsPer90", value: 1.2, percentile: 96, peers: 12 }],
+    ...over,
+  });
+
+  const table = (rows: PlayerRow[]): PlayerStatistics => ({
+    season: 2026,
+    seasonsAvailable: [2026],
+    rows,
+    total: rows.length,
+    matches: 5,
+    measuredMatches: 0,
+    cohort: { worldwide: false, kind: "league", competitionId: "L1" },
+    noCohort: null,
+    per90MinMinutes: 270,
+    percentileMinMinutes: 450,
+  });
+
+  /** Given the players section, then unmeasured figures read as such, a row opens its percentiles,
+   *  and a column header asks the backend to sort by it. */
+  it("shows the players' table, its details and its sorting", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getPlayerStatistics).mockResolvedValue(table([row()]));
+    const onSelectPlayer = vi.fn();
+    render(<AnalysisTab gameState={game} onSelectPlayer={onSelectPlayer} />);
+    fireEvent.click(screen.getByRole("tab", { name: "analysis.section.players" }));
+    const region = await screen.findByRole("region", { name: "analysis.players.title" });
+    expect(within(region).getAllByText("analysis.notMeasured").length).toBeGreaterThan(3);
+    fireEvent.click(within(region).getByRole("button", { name: "Kane" }));
+    expect(onSelectPlayer).toHaveBeenCalledWith("p1");
+    fireEvent.click(
+      within(region).getByRole("button", { name: "analysis.players.details|player=Kane" }),
+    );
+    expect(within(region).getByText(/percentile=96,peers=12/)).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("button", { name: "analysis.players.column.goals" }));
+    await waitFor(() =>
+      expect(getPlayerStatistics).toHaveBeenCalledWith(
+        expect.objectContaining({ sort: "goals", ascending: false, offset: 0 }),
+      ),
+    );
+  });
+
+  /** Given no next opponent, then the section says so instead of showing an empty report. */
+  it("says when there is no opponent to report on", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getOpponentReport).mockResolvedValue(null);
+    render(<AnalysisTab gameState={game} />);
+    fireEvent.click(screen.getByRole("tab", { name: "analysis.section.opponent" }));
+    expect(await screen.findByText("analysis.opponent.none")).toBeInTheDocument();
+    expect(getOpponentReport).toHaveBeenCalledWith(undefined);
   });
 });

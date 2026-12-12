@@ -1,5 +1,7 @@
 {
   "global": [
+    "analysis.opponent.fixture",
+    "analysis.match.atMinute",
     "app.name",
     "seasonReview.reopen.option",
     "recruitment.group",
@@ -35,6 +37,8 @@
     "staff.delegation.owner.option"
   ],
   "de": [
+    "analysis.match.figure.fouls",
+    "analysis.players.column.position",
     "globalMarket.sort.name",
     "match.formationFit",
     "nations.eng",
@@ -159,6 +163,9 @@
     "analysis.venue.awayShort"
   ],
   "fr": [
+    "analysis.export.possessionPercent",
+    "analysis.match.figure.possession",
+    "analysis.players.column.interceptionsPer90",
     "recruitment.urgent",
     "globalMarket.club",
     "globalMarket.nationPlaceholder",
@@ -306,6 +313,7 @@
     "analysis.kind.InternationalNation"
   ],
   "it": [
+    "analysis.match.assist",
     "globalMarket.club",
     "globalMarket.sort.club",
     "nations.ru",
@@ -381,6 +389,7 @@
     "seasonReview.reopen.club"
   ],
   "es": [
+    "analysis.players.groupShort.defender",
     "staff.delegation.policy.sellingStance.flexible",
     "globalMarket.club",
     "globalMarket.sort.club",
@@ -453,6 +462,7 @@
     "analysis.kind.ContinentalClub"
   ],
   "pt-BR": [
+    "analysis.players.groupShort.defender",
     "nations.pt",
     "nations.cn",
     "nations.sn",
@@ -504,6 +514,7 @@
     "analysis.kind.ContinentalClub"
   ],
   "pt": [
+    "analysis.players.groupShort.defender",
     "nations.pt",
     "nations.cn",
     "nations.sn",
@@ -555,6 +566,7 @@
   "ru": ["dashboard.recapTransferLine"],
   "zh-CN": ["be.news.roundup.resultLine", "be.news.preseasonDigest.resultLine"],
   "tr": [
+    "analysis.players.groupShort.defender",
     "dashboard.recapTransferLine",
     "common.vs",
     "tactics.phaseSettings.width_Normal",

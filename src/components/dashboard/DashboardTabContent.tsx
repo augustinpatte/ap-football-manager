@@ -161,7 +161,13 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
       />
     );
   } else if (activeTab === "Analysis") {
-    content = <AnalysisTab gameState={gameState} onSelectTeam={onSelectTeam} />;
+    content = (
+      <AnalysisTab
+        gameState={gameState}
+        onSelectTeam={onSelectTeam}
+        onSelectPlayer={onSelectPlayer}
+      />
+    );
   } else if (activeTab === "Staff") {
     content = <StaffTab gameState={gameState} onGameUpdate={onGameUpdate} />;
   } else if (activeTab === "Scouting") {

@@ -2,7 +2,7 @@ import type { ExportCell, ExportDocument, ExportSection } from "./exportTable";
 
 /** Text as a Markdown table cell or line: no line break ends it and no character restyles it. */
 function inline(text: string): string {
-  return text.replaceAll(/[\r\n]+/g, " ").replaceAll(/[\\`*_[\]<>|#]/g, "\\$&");
+  return text.replace(/[\r\n]+/g, " ").replace(/[\\`*_[\]<>|#]/g, "\\$&");
 }
 
 function cell(value: ExportCell): string {

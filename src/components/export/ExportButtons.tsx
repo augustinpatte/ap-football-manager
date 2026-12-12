@@ -16,14 +16,18 @@ const FAILED: Outcome[] = ["copyFailed", "saveFailed"];
  * Copy or save what the screen shows. `build` is called at the click, so the export is of the
  * values on screen then. A cancelled save says nothing.
  */
-export default function ExportButtons({ build }: { build: () => ExportDocument }) {
+export default function ExportButtons({
+  build,
+}: {
+  build: () => ExportDocument | Promise<ExportDocument>;
+}) {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const copy = async () => {
     setOutcome(null);
     try {
-      await navigator.clipboard.writeText(toMarkdown(build()));
+      await navigator.clipboard.writeText(toMarkdown(await build()));
       setOutcome("copied");
     } catch {
       setOutcome("copyFailed");
@@ -32,9 +36,9 @@ export default function ExportButtons({ build }: { build: () => ExportDocument }
 
   const save = async (extension: "csv" | "md") => {
     setOutcome(null);
-    const document = build();
-    const contents = extension === "csv" ? toCsv(document) : toMarkdown(document);
     try {
+      const document = await build();
+      const contents = extension === "csv" ? toCsv(document) : toMarkdown(document);
       if (await saveExport(exportFileName(document.title, extension), contents)) {
         setOutcome("saved");
       }

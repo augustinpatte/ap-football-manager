@@ -13,6 +13,8 @@ export function queryKey(query: AnalysisQuery): string {
     query.teamId,
     query.season ?? null,
     query.competition,
+    query.competitionId ?? null,
+    query.benchmark ?? "competition",
     query.venue,
     query.last ?? null,
   ]);

@@ -6588,7 +6588,10 @@
       "competitive": "所有正式比赛",
       "league": "联赛",
       "cup": "杯赛",
-      "continental": "洲际"
+      "continental": "洲际",
+      "one": "具体赛事",
+      "allOfKind": "该类全部",
+      "past": "当前世界中已不存在的赛事"
     },
     "venue": {
       "label": "场地",
@@ -6637,7 +6640,7 @@
       "value": "数值",
       "rank": "名次",
       "of": "第 {{rank}} 名,共 {{of}} 支",
-      "cohort": "与在此赛事和赛季中至少踢了 {{min}} 场的俱乐部比较。按主场、客场或最近几场的选择不排名。",
+      "cohort": "仅比较至少有 {{min}} 场比赛的俱乐部。主场、客场和近期比赛筛选不参与排名。",
       "metric": {
         "goalsForPerMatch": "场均进球",
         "goalsAgainstPerMatch": "场均失球(越低越好)",
@@ -6650,8 +6653,13 @@
         "scopeMixed": "所有赛事合在一起不排名:请选择一项赛事。",
         "windowIsPartial": "只看最近几场不排名:各俱乐部按整个赛季比较。",
         "venueSplit": "只看主场或客场不排名:各俱乐部按全部比赛比较。",
-        "tooFewMatches": "此赛事的比赛还不够排名(至少 {{min}} 场)。"
-      }
+        "tooFewMatches": "此赛事的比赛还不够排名(至少 {{min}} 场)。",
+        "competitionUnknown": "部分比赛未记录所属赛事，因此不给出排名。请改与全球俱乐部比较。",
+        "severalCompetitions": "这些比赛来自多个赛事：请选择其一进行比较。"
+      },
+      "within": "在{{competition}}内比较。",
+      "worldwide": "与全球所有有记录的俱乐部比较（{{kind}}），不限于本赛事。",
+      "unidentified": "有 {{count}} 场比赛未记录所属赛事，未计入其比较。"
     },
     "trend": {
       "title": "近期状态",
@@ -6672,7 +6680,9 @@
       "result": "结果",
       "competition": "赛事",
       "shots": "射门",
-      "possession": "控球率"
+      "possession": "控球率",
+      "openReport": "{{date}} 对阵{{opponent}}的比赛分析，{{score}}",
+      "shown": "列出 {{played}} 场中的 {{shown}} 场，按时间倒序。"
     },
     "outcome": {
       "win": "胜",
@@ -6688,6 +6698,257 @@
       "Friendly": "友谊赛",
       "FriendlyCup": "友谊杯",
       "PreseasonTournament": "季前赛"
+    },
+    "noClub": "执教一家俱乐部后即可分析。",
+    "sample": "（基于 {{count}} 场比赛）",
+    "section": {
+      "team": "球队",
+      "players": "球员",
+      "opponent": "对手"
+    },
+    "benchmark": {
+      "label": "比较对象",
+      "competition": "同一赛事",
+      "worldwide": "全球俱乐部"
+    },
+    "rankings": {
+      "title": "数据排行",
+      "club": "俱乐部",
+      "played": "场次",
+      "points": "场均积分",
+      "goalsFor": "场均进球",
+      "goalsAgainst": "场均失球",
+      "shots": "场均射门",
+      "possession": "控球率",
+      "passAccuracy": "传球成功率"
+    },
+    "scatter": {
+      "title": "射门与进球",
+      "description": "{{count}} 家俱乐部在有统计比赛中的场均射门与场均进球。下表列出全部数值。",
+      "xAxis": "场均射门",
+      "yAxis": "场均进球",
+      "empty": "图表需要至少三家有足够统计比赛的俱乐部。",
+      "tableSummary": "以表格显示图中数值",
+      "club": "俱乐部",
+      "measured": "有统计场次"
+    },
+    "export": {
+      "ratios": "进球/射门与射正/射门为 0 到 1 的比值；控球率与传球成功率为百分比。",
+      "wins": "胜",
+      "draws": "平",
+      "losses": "负",
+      "measured": "有统计场次",
+      "possessionPercent": "控球率 (%)",
+      "passAccuracyPercent": "传球成功率 (%)",
+      "selection": "当前筛选",
+      "compared": "比较俱乐部数"
+    },
+    "kindOf": {
+      "observation": "记录事实",
+      "interpretation": "可能的解读",
+      "suggestion": "可选建议"
+    },
+    "match": {
+      "title": "比赛分析",
+      "none": "本场比赛没有任何记录。",
+      "ownGoal": "（乌龙球）",
+      "assist": "（助攻：{{player}}）",
+      "replaced": "（换下 {{player}}）",
+      "figures": "比赛数据",
+      "timeline": "比赛进程",
+      "minute": "分钟",
+      "atMinute": "{{minute}}'",
+      "club": "俱乐部",
+      "what": "事件",
+      "analysis": "解读",
+      "kind": "陈述类型",
+      "statement": "内容",
+      "measured": "本场统计了射门与控球。",
+      "extraTime": "经加时赛",
+      "noTimeline": "本场未记录比赛进程。",
+      "goalsOnly": "本场仅记录了进球：红黄牌、伤病与换人情况未知。",
+      "event": {
+        "Goal": "进球",
+        "PenaltyGoal": "点球破门",
+        "PenaltyMiss": "点球罚失",
+        "YellowCard": "黄牌",
+        "SecondYellow": "两黄变一红",
+        "RedCard": "红牌",
+        "Injury": "受伤",
+        "Substitution": "换人"
+      },
+      "figure": {
+        "shots": "射门",
+        "shotsOnTarget": "射正",
+        "possession": "控球率 (%)",
+        "passesCompleted": "成功传球",
+        "passesAttempted": "传球次数",
+        "tackles": "成功抢断",
+        "interceptions": "拦截",
+        "fouls": "犯规",
+        "corners": "角球",
+        "yellowCards": "黄牌",
+        "redCards": "红牌"
+      },
+      "insight": {
+        "notMeasured": "本场未统计射门、传球与抢断，仅显示已记录内容。",
+        "shots": "{{home}}：射门 {{homeShots}} 次，射正 {{homeOn}} 次。{{away}}：射门 {{awayShots}} 次，射正 {{awayOn}} 次。",
+        "possession": "{{team}}控球率 {{pct}}%。",
+        "moreShotsThanUsual": "{{team}}射门 {{shots}} 次，高于场均 {{usual}} 次。",
+        "fewerShotsThanUsual": "{{team}}射门 {{shots}} 次，低于场均 {{usual}} 次。",
+        "conversionAbove": "{{team}}射门转化率 {{rate}}%，高于平常的 {{usual}}%。",
+        "conversionBelow": "{{team}}射门转化率 {{rate}}%，低于平常的 {{usual}}%。",
+        "lateGoals": "{{team}} 75 分钟后进球：{{count}}。",
+        "redCard": "{{minute}}'：{{player}}（{{team}}）被罚下。此后对方进球：{{after}}。",
+        "injury": "{{minute}}'：{{player}}（{{team}}）受伤。",
+        "brace": "{{player}} 为{{team}}打入 {{goals}} 球。",
+        "standout": "{{team}}最高评分：{{player}}，{{rating}}。",
+        "againstShotCount": "{{team}}射正明显更多却仍然输球。射门次数无法说明机会质量。",
+        "shotCountWithResult": "{{team}}的射正优势与比赛结果一致。",
+        "oneMatchSample": "把握机会的能力场场起伏很大；单场比赛样本很小。",
+        "orderNotCause": "罚下之后出现进球。记录只能说明先后顺序，不能说明因果。",
+        "lateDefending": "{{team}}末段丢了两球或更多：请检查体能与末段换人。",
+        "discipline": "{{team}}有球员被罚下：或许值得强调纪律。",
+        "checkFitness": "{{team}}出现伤病：下场比赛前请检查体能与替补人选。",
+        "reviewFinishing": "{{team}}的射门效率低于平常：若持续数场，可在训练中加强射门。",
+        "createMore": "{{team}}射门偏少：若再次出现，请检视进攻部署。",
+        "doNotOverreact": "{{team}}射正不少于对手却输球：调整计划前请仔细分析。"
+      }
+    },
+    "opponent": {
+      "title": "对手报告",
+      "club": "俱乐部",
+      "next": "下一个对手",
+      "none": "目前没有即将交手的对手。",
+      "asOf": "{{date}} 之前的比赛。",
+      "publicOnly": "仅基于公开信息：赛果、球员表现、登记阵型与伤病。",
+      "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
+      "league": "{{competition}}：第 {{position}} 名，{{played}} 场积 {{points}} 分。",
+      "setup": "登记阵型：{{formation}}，{{style}}。开赛前可能调整。",
+      "form": "近期状态",
+      "season": "本赛季",
+      "late": "近 {{matches}} 场 75 分钟后：进 {{scored}} 球，失 {{conceded}} 球。",
+      "strengths": "强项与弱项",
+      "noRanks": "记录太少，无法与其联赛对比。",
+      "strength": "强项",
+      "weakness": "弱项",
+      "dangers": "关键球员",
+      "noDangers": "本赛季现役球员暂无进球或助攻记录。",
+      "suggestions": "备战建议",
+      "optional": "仅供参考：战术与首发只会由你决定。",
+      "insight": {
+        "attackWeakDefence": "他们场均失 {{value}} 球，在 {{of}} 队中第 {{rank}}：可考虑加强进攻。",
+        "guardStrongAttack": "他们场均进 {{value}} 球，在 {{of}} 队中第 {{rank}}：建议保持防线紧凑。",
+        "bluntAttack": "他们场均仅进 {{value}} 球，在 {{of}} 队中第 {{rank}}：或可投入更多人进攻。",
+        "expectLessBall": "他们场均控球 {{value}}%，在 {{of}} 队中第 {{rank}}：要做好无球应对的准备。",
+        "expectMoreBall": "他们场均控球 {{value}}%，在 {{of}} 队中第 {{rank}}：你方控球可能多于平时。",
+        "pressLate": "近期他们 75 分钟后丢了 {{count}} 球：末段派上生力前锋可能奏效。",
+        "stayAlertLate": "近期他们 75 分钟后打进 {{count}} 球：末段务必保持体能。",
+        "watchScorer": "{{player}} 包办了他们本赛季 {{total}} 球中的 {{goals}} 球：要有针对性部署。",
+        "strongAtHome": "主场强势：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
+        "weakAtHome": "主场低迷：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
+        "strongAway": "客场强势：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
+        "weakAway": "客场低迷：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
+        "littleRecorded": "本赛季仅记录到他们 {{matches}} 场比赛，不足以给出建议。考察他们的球员可获得更多信息。",
+        "nothingStandsOut": "他们记录在案的 {{matches}} 场比赛并无突出之处：踢好自己的足球。"
+      }
+    },
+    "players": {
+      "title": "球员表现",
+      "population": {
+        "label": "球员范围",
+        "team": "本俱乐部",
+        "competition": "整个赛事"
+      },
+      "allPositions": "全部位置",
+      "group": {
+        "goalkeeper": "门将",
+        "defender": "后卫",
+        "midfielder": "中场",
+        "forward": "前锋"
+      },
+      "groupShort": {
+        "goalkeeper": "门",
+        "defender": "卫",
+        "midfielder": "中",
+        "forward": "锋"
+      },
+      "minMinutes": "最少出场分钟",
+      "search": "按姓名搜索",
+      "top": "进球参与榜",
+      "topLine": "进球 {{goals}}，助攻 {{assists}}，出场 {{appearances}}",
+      "none": "没有符合筛选条件的球员。",
+      "previous": "上一页",
+      "next": "下一页",
+      "range": "第 {{from}}–{{to}} 项，共 {{total}}",
+      "coverage": "详细数据来自 {{matches}} 场中的 {{measured}} 场。",
+      "per90Note": "出场满 {{minutes}} 分钟才给出每 90 分钟数据。",
+      "cohort": "百分位仅比较{{competition}}中同位置且出场至少 {{minutes}} 分钟的球员。",
+      "details": "{{player}} 的百分位与状态",
+      "recentRatings": "近期评分",
+      "noRatings": "暂无评分",
+      "noPercentiles": "暂无百分位：出场时间或同位置球员不足。",
+      "percentile": "{{metric}}：{{value}}（高于 {{peers}} 人中的 {{percentile}}%）",
+      "column": {
+        "name": "球员",
+        "position": "位置",
+        "clubs": "俱乐部",
+        "appearances": "出场",
+        "minutes": "分钟",
+        "goals": "进球",
+        "assists": "助攻",
+        "contributions": "进球+助攻",
+        "rating": "平均评分",
+        "ratedMatches": "评分场次",
+        "goalsPer90": "进球/90",
+        "assistsPer90": "助攻/90",
+        "detailMinutes": "统计分钟",
+        "shots": "射门",
+        "shotsPer90": "射门/90",
+        "passAccuracy": "传球%",
+        "tackles": "抢断",
+        "tacklesPer90": "抢断/90",
+        "interceptions": "拦截",
+        "interceptionsPer90": "拦截/90",
+        "cleanSheets": "零封场次"
+      }
+    },
+    "compare": {
+      "add": "添加对比球员",
+      "searchHint": "请输入至少两个字符",
+      "noMatch": "没有这个名字的球员。",
+      "empty": "请选择两到四名球员。",
+      "needTwo": "再添加一名球员即可对比。",
+      "remove": "从对比中移除 {{player}}",
+      "retired": "已退役",
+      "highest": "最高",
+      "injured": "受伤",
+      "available": "无伤病",
+      "fitness": "伤病",
+      "familiarity": "俱乐部掌握情况",
+      "known": {
+        "own": "本队球员",
+        "known": "同级别联赛可见",
+        "scouted": "已考察",
+        "unknown": "仅公开信息"
+      },
+      "ceiling": "青训团队的上限评估",
+      "development": "本队记录的成长",
+      "seasonScope": "赛季数据：本赛季记录的正式比赛（含各俱乐部）。",
+      "section": {
+        "profile": "基本信息",
+        "scouting": "能力与考察",
+        "season": "本赛季场上表现",
+        "attributes": "属性",
+        "club": "合同与状况"
+      },
+      "note": {
+        "positions": "他们位置线不同：与位置相关的数据不能直接类比。",
+        "sample": "至少一人本赛季出场很少，场均数据参考价值有限。",
+        "scouted": "部分属性为球探某日的观察，并非球员现状。",
+        "hidden": "俱乐部未观察到的属性显示为未知。",
+        "retired": "退役球员按其效力期间的记录进行比较。"
+      }
     }
   },
   "export": {
@@ -6697,6 +6958,8 @@
     "copied": "已复制",
     "saved": "已保存",
     "copyFailed": "复制失败。",
-    "saveFailed": "保存失败。"
+    "saveFailed": "保存失败。",
+    "asOf": "数据截至 {{date}}",
+    "missing": "空白或短横线表示未记录或未知，绝非零。"
   }
 }

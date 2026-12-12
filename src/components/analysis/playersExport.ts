@@ -1,0 +1,46 @@
+import type { ExportDocument } from "../../lib/exports/exportTable";
+import type { PlayerRow, PlayerStatistics } from "../../services/analysisService";
+import { PLAYER_COLUMNS } from "./playerColumns";
+import type { AnalysisNames } from "./shared";
+
+type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
+
+/** Every player passing the filters, with the same columns as the table. */
+export function playersExport(
+  statistics: PlayerStatistics,
+  rows: PlayerRow[],
+  { title, filters }: { title: string; filters: string },
+  names: AnalysisNames,
+  today: string,
+  t: TranslateFn,
+): ExportDocument {
+  return {
+    title,
+    notes: [
+      t("export.asOf", { date: names.date(today) }),
+      filters,
+      t("analysis.players.coverage", {
+        measured: statistics.measuredMatches,
+        matches: statistics.matches,
+      }),
+      t("analysis.players.per90Note", { minutes: statistics.per90MinMinutes }),
+      t("export.missing"),
+    ],
+    sections: [
+      {
+        columns: [
+          t("analysis.players.column.name"),
+          t("analysis.players.column.position"),
+          t("analysis.players.column.clubs"),
+          ...PLAYER_COLUMNS.map((column) => t(`analysis.players.column.${column.key}`)),
+        ],
+        rows: rows.map((row) => [
+          row.name || t("common.unknown"),
+          row.position ? t(`analysis.players.group.${row.position}`) : null,
+          row.teamIds.map(names.club).join(" / "),
+          ...PLAYER_COLUMNS.map((column) => column.value(row)),
+        ]),
+      },
+    ],
+  };
+}

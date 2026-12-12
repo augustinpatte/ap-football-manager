@@ -1,84 +1,75 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { formatDate } from "../../lib/dateFormatting";
-import type { CompetitionScope, Venue } from "../../services/teamAnalysisService";
 import type { GameStateData } from "../../store/gameStore";
-import { Card, CardBody, Select } from "../ui";
-import {
-  type AnalysisContext,
-  DetailCard,
-  MatchesCard,
-  ResultsCard,
-  SplitCard,
-  StandingCard,
-  TrendCard,
-} from "./TeamAnalysisSections";
-import { useTeamAnalysis } from "./useTeamAnalysis";
+import { TabPanel, Tabs } from "../ui";
+import MatchReviewDialog from "./MatchReviewDialog";
+import OpponentBriefing from "./OpponentBriefing";
+import PlayersSection from "./PlayersSection";
+import { Filter, useAnalysisNames } from "./shared";
+import TeamSection from "./TeamSection";
 
-type Window = "all" | "5" | "10";
+type Section = "team" | "players" | "opponent";
 
-const SCOPES: CompetitionScope[] = ["competitive", "league", "cup", "continental"];
-const VENUES: Venue[] = ["any", "home", "away"];
-const WINDOWS: Window[] = ["all", "5", "10"];
+const SECTIONS: Section[] = ["team", "players", "opponent"];
 
 interface AnalysisTabProps {
   gameState: GameStateData;
   onSelectTeam?: (clubId: string) => void;
+  onSelectPlayer?: (playerId: string) => void;
 }
 
-function Filter({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: React.ReactNode;
-}) {
-  const id = useId();
+/** Which club the opponent section is about: the next one unless another is picked. */
+function OpponentSection({
+  gameState,
+  onOpenMatch,
+  onSelectTeam,
+  onSelectPlayer,
+}: AnalysisTabProps & { onOpenMatch: (fixtureId: string) => void }) {
+  const { t } = useTranslation();
+  const names = useAnalysisNames(gameState);
+  const [club, setClub] = useState("");
+  const own = gameState.manager.team_id;
+  // The clubs of the manager's competitions: those whose matches he can meet or follow.
+  const rivals = new Set(
+    (gameState.competitions ?? [])
+      .filter((c) => own !== null && c.participant_ids?.includes(own ?? ""))
+      .flatMap((c) => c.participant_ids ?? []),
+  );
+  const options = gameState.teams
+    .filter((team) => rivals.has(team.id) && team.id !== own)
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-body text-fg-muted">
-        {label}
-      </label>
-      <Select id={id} selectSize="sm" value={value} onChange={(e) => onChange(e.target.value)}>
-        {children}
-      </Select>
+    <div className="flex flex-col gap-4">
+      <Filter label={t("analysis.opponent.club")} value={club} onChange={setClub}>
+        <option value="">{t("analysis.opponent.next")}</option>
+        {options.map((team) => (
+          <option key={team.id} value={team.id}>
+            {team.name}
+          </option>
+        ))}
+      </Filter>
+      <OpponentBriefing
+        teamId={club || undefined}
+        date={gameState.clock.current_date}
+        names={names}
+        onSelectTeam={onSelectTeam}
+        onSelectPlayer={onSelectPlayer}
+        onOpenMatch={onOpenMatch}
+      />
     </div>
   );
 }
 
-/** The manager's club: how it is doing, measured only where the game measured it, and said so. */
-export default function AnalysisTab({ gameState, onSelectTeam }: AnalysisTabProps) {
-  const { t, i18n } = useTranslation();
-  const [scope, setScope] = useState<CompetitionScope>("league");
-  const [venue, setVenue] = useState<Venue>("any");
-  const [window, setWindow] = useState<Window>("all");
-  const [season, setSeason] = useState<number | undefined>(undefined);
+/** The manager's analysis desk: his club, its players, and the opponent. */
+export default function AnalysisTab(props: AnalysisTabProps) {
+  const { gameState, onSelectTeam, onSelectPlayer } = props;
+  const { t } = useTranslation();
+  const names = useAnalysisNames(gameState);
+  const tabsId = useId();
+  const [section, setSection] = useState<Section>("team");
+  const [match, setMatch] = useState<string | null>(null);
   const teamId = gameState.manager.team_id ?? "";
-  const { analysis, status } = useTeamAnalysis(
-    {
-      teamId,
-      season,
-      competition: scope,
-      venue,
-      last: window === "all" ? undefined : Number(window),
-    },
-    gameState.clock.current_date,
-  );
-
-  const ctx: AnalysisContext | null = analysis
-    ? {
-        analysis,
-        t,
-        clubName: (id) => gameState.teams.find((team) => team.id === id)?.name ?? id,
-        formatDate: (date) => formatDate(date, i18n.language),
-        onSelectTeam,
-      }
-    : null;
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-4 p-4">
@@ -86,90 +77,47 @@ export default function AnalysisTab({ gameState, onSelectTeam }: AnalysisTabProp
         <h1 className="text-title font-heading font-bold text-fg">{t("analysis.title")}</h1>
         <p className="text-body text-fg-muted">{t("analysis.subtitle")}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Filter
-          label={t("analysis.competition.label")}
-          value={scope}
-          onChange={(value) => setScope(value as CompetitionScope)}
-        >
-          {SCOPES.map((value) => (
-            <option key={value} value={value}>
-              {t(`analysis.competition.${value}`)}
-            </option>
-          ))}
-        </Filter>
-        <Filter
-          label={t("analysis.venue.label")}
-          value={venue}
-          onChange={(value) => setVenue(value as Venue)}
-        >
-          {VENUES.map((value) => (
-            <option key={value} value={value}>
-              {t(`analysis.venue.${value}`)}
-            </option>
-          ))}
-        </Filter>
-        <Filter
-          label={t("analysis.window.label")}
-          value={window}
-          onChange={(value) => setWindow(value as Window)}
-        >
-          {WINDOWS.map((value) => (
-            <option key={value} value={value}>
-              {t(`analysis.window.${value}`)}
-            </option>
-          ))}
-        </Filter>
-        {analysis && analysis.seasonsAvailable.length > 1 && (
-          <Filter
-            label={t("analysis.season.label")}
-            value={String(analysis.season)}
-            onChange={(value) => setSeason(Number(value))}
-          >
-            {analysis.seasonsAvailable.map((value) => (
-              <option key={value} value={String(value)}>
-                {String(value)}
-              </option>
-            ))}
-          </Filter>
-        )}
-      </div>
-      {status === "loading" && (
-        <p role="status" className="text-caption text-fg-muted">
-          {t("analysis.loading")}
-        </p>
-      )}
-      {status === "failed" && (
-        <p role="alert" className="text-caption text-danger">
-          {t("analysis.failed")}
-        </p>
-      )}
-      {status === "ready" && !ctx && (
-        <Card>
-          <CardBody>
-            <p className="text-body text-fg-muted">{t("analysis.empty")}</p>
-          </CardBody>
-        </Card>
-      )}
-      {ctx && (
+      {teamId === "" ? (
+        <p className="text-body text-fg-muted">{t("analysis.noClub")}</p>
+      ) : (
         <>
-          {ctx.analysis.summary.played === 0 ? (
-            <Card>
-              <CardBody>
-                <p className="text-body text-fg-muted">{t("analysis.nothingSelected")}</p>
-              </CardBody>
-            </Card>
-          ) : (
-            <div className="grid gap-4 @split:grid-cols-2">
-              <ResultsCard ctx={ctx} summary={ctx.analysis.summary} />
-              <DetailCard ctx={ctx} summary={ctx.analysis.summary} />
-              <SplitCard ctx={ctx} />
-              <StandingCard ctx={ctx} />
-            </div>
-          )}
-          <TrendCard ctx={ctx} />
-          <MatchesCard ctx={ctx} />
+          <Tabs
+            idPrefix={tabsId}
+            label={t("analysis.title")}
+            tabs={SECTIONS.map((id) => ({ id, label: t(`analysis.section.${id}`) }))}
+            selectedId={section}
+            onSelect={(id) => setSection(id as Section)}
+          />
+          <TabPanel idPrefix={tabsId} tabId={section} hidden={false}>
+            {section === "team" && (
+              <TeamSection
+                gameState={gameState}
+                teamId={teamId}
+                names={names}
+                onSelectTeam={onSelectTeam}
+                onOpenMatch={setMatch}
+              />
+            )}
+            {section === "players" && (
+              <PlayersSection
+                gameState={gameState}
+                teamId={teamId}
+                names={names}
+                onSelectPlayer={onSelectPlayer}
+              />
+            )}
+            {section === "opponent" && <OpponentSection {...props} onOpenMatch={setMatch} />}
+          </TabPanel>
         </>
+      )}
+      {match && (
+        <MatchReviewDialog
+          fixtureId={match}
+          names={names}
+          onClose={() => setMatch(null)}
+          onSelectTeam={onSelectTeam}
+          onSelectPlayer={onSelectPlayer}
+        />
       )}
     </div>
   );

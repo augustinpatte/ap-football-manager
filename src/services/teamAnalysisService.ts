@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type CompetitionScope = "competitive" | "league" | "cup" | "continental";
 export type Venue = "any" | "home" | "away";
+export type Benchmark = "competition" | "worldwide";
 
 /** What is asked of the backend; every part but the team is optional. */
 export interface AnalysisQuery {
@@ -9,6 +10,10 @@ export interface AnalysisQuery {
   /** The season as the recorded lines carry it; the latest when absent. */
   season?: number;
   competition: CompetitionScope;
+  /** One competition of the season, when the question is about it alone. */
+  competitionId?: string;
+  /** The clubs compared with: the competition's own (the default) or the whole world's. */
+  benchmark?: Benchmark;
   venue: Venue;
   /** Only the latest this many matches of the selection. */
   last?: number;
@@ -27,6 +32,9 @@ export interface Detail {
   tacklesWon: number;
   interceptions: number;
   shotsPerMatch: number | null;
+  goalsPerMeasuredMatch: number | null;
+  tacklesPerMatch: number | null;
+  interceptionsPerMatch: number | null;
   /** Goals per shot, 0 to 1. */
   conversion: number | null;
   /** Shots on target per shot, 0 to 1. */
@@ -58,6 +66,7 @@ export interface MatchRow {
   season: number;
   date: string;
   competition: string;
+  competitionId: string | null;
   home: boolean;
   opponentId: string;
   goalsFor: number;
@@ -96,18 +105,52 @@ export interface Rank {
   direction: "higherIsBetter" | "lowerIsBetter";
 }
 
-export type NoStanding = "scopeMixed" | "windowIsPartial" | "venueSplit" | "tooFewMatches";
+export type NoStanding =
+  | "scopeMixed"
+  | "windowIsPartial"
+  | "venueSplit"
+  | "tooFewMatches"
+  | "competitionUnknown"
+  | "severalCompetitions";
+
+export interface Cohort {
+  worldwide: boolean;
+  kind: CompetitionScope;
+  competitionId: string | null;
+}
+
+export interface ClubFigures {
+  teamId: string;
+  summary: Summary;
+}
+
+export interface Standing {
+  cohort: Cohort;
+  ranks: Rank[];
+  /** The compared clubs of a competition; empty for the worldwide benchmark. */
+  clubs: ClubFigures[];
+  minMatches: number;
+}
+
+export interface CompetitionPlayed {
+  competitionId: string;
+  kind: CompetitionScope;
+  matches: number;
+}
 
 export interface TeamAnalysis {
   teamId: string;
   season: number;
   seasonsAvailable: number[];
+  competitions: CompetitionPlayed[];
+  /** Competitive matches whose competition the records do not say. */
+  unidentifiedMatches: number;
   matches: MatchRow[];
   summary: Summary;
   home: Summary;
   away: Summary;
   trend: TrendPoint[];
-  standing: { ranks: Rank[]; minMatches: number } | null;
+  standing: Standing | null;
   noStanding: NoStanding | null;
 }
 

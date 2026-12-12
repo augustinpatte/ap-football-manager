@@ -320,6 +320,7 @@ export default function ScoutingTab({
 
       {scouts.length > 0 && (
         <ScoutingDossierSection
+          gameState={gameState}
           dossierState={dossierState}
           onGameUpdate={onGameUpdate}
           canScout={availableScouts.length > 0}

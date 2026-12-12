@@ -9,13 +9,15 @@ import {
 } from "../../../services/scoutingService";
 import { getErrorMessage, resolveTranslatedErrorMessage } from "../../../utils/errorMessage";
 import { Button, Card, CardBody, CardHeader } from "../../ui";
-import CompareDialog from "./CompareDialog";
+import PlayerCompareDialog from "../../comparison/PlayerCompareDialog";
+import { compareExtras } from "./compareExtras";
 import { COMPARE_MAX, COMPARE_MIN, toggleCompared } from "./dossierFormat";
 import TargetDetailDialog from "./TargetDetailDialog";
 import TargetTable from "./TargetTable";
 import type { useScoutingDossier } from "./useScoutingDossier";
 
 interface ScoutingDossierSectionProps {
+  gameState: GameStateData;
   /** The dossier the screen loaded (`useScoutingDossier`), shared with the search below it. */
   dossierState: ReturnType<typeof useScoutingDossier>;
   onGameUpdate: (state: GameStateData) => void;
@@ -28,6 +30,7 @@ interface ScoutingDossierSectionProps {
 
 /** The reports the club holds and the shortlist it follows, with the comparison between them. */
 export default function ScoutingDossierSection({
+  gameState,
   dossierState,
   onGameUpdate,
   canScout,
@@ -164,7 +167,12 @@ export default function ScoutingDossierSection({
         />
       )}
       {comparing && comparedTargets.length >= COMPARE_MIN && (
-        <CompareDialog targets={comparedTargets} onClose={() => setComparing(false)} />
+        <PlayerCompareDialog
+          gameState={gameState}
+          initialPlayerIds={comparedTargets.map((target) => target.player_id)}
+          extraRows={compareExtras(comparedTargets, t)}
+          onClose={() => setComparing(false)}
+        />
       )}
     </>
   );

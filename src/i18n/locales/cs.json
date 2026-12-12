@@ -6588,7 +6588,10 @@
       "competitive": "Všechny soutěžní zápasy",
       "league": "Liga",
       "cup": "Pohár",
-      "continental": "Kontinentální"
+      "continental": "Kontinentální",
+      "one": "Která soutěž",
+      "allOfKind": "Všechny tohoto typu",
+      "past": "Soutěž, která už v tomto světě není"
     },
     "venue": {
       "label": "Místo",
@@ -6637,7 +6640,7 @@
       "value": "Hodnota",
       "rank": "Pořadí",
       "of": "{{rank}}. z {{of}}",
-      "cohort": "Porovnáno s kluby, které mají v této soutěži a sezoně alespoň {{min}} zápasů. Výběry doma, venku nebo posledních zápasů se neřadí.",
+      "cohort": "Porovnávají se jen kluby s alespoň {{min}} zápasy. Výběr doma, venku či posledních zápasů se neřadí.",
       "metric": {
         "goalsForPerMatch": "Vstřelené góly na zápas",
         "goalsAgainstPerMatch": "Obdržené góly na zápas (méně je lépe)",
@@ -6650,8 +6653,13 @@
         "scopeMixed": "Žádné pořadí pro všechny soutěže dohromady: vyberte jednu soutěž.",
         "windowIsPartial": "Žádné pořadí jen za poslední zápasy: kluby se porovnávají za celou sezonu.",
         "venueSplit": "Žádné pořadí jen za zápasy doma nebo venku: kluby se porovnávají ve všech zápasech.",
-        "tooFewMatches": "V této soutěži zatím není dost zápasů pro pořadí (alespoň {{min}})."
-      }
+        "tooFewMatches": "V této soutěži zatím není dost zápasů pro pořadí (alespoň {{min}}).",
+        "competitionUnknown": "Část zápasů je zaznamenána bez soutěže, proto pořadí neuvádíme. Porovnejte s kluby z celého světa.",
+        "severalCompetitions": "Zápasy patří do více soutěží: pro porovnání jednu vyberte."
+      },
+      "within": "Porovnání v rámci soutěže {{competition}}.",
+      "worldwide": "Porovnání se všemi zaznamenanými kluby světa ({{kind}}), ne jen s vaší soutěží.",
+      "unidentified": "{{count}} zápasů bylo zaznamenáno bez soutěže a do jejího porovnání nepatří."
     },
     "trend": {
       "title": "Poslední forma",
@@ -6672,7 +6680,9 @@
       "result": "Výsledek",
       "competition": "Soutěž",
       "shots": "Střely",
-      "possession": "Držení míče"
+      "possession": "Držení míče",
+      "openReport": "Rozbor zápasu se soupeřem {{opponent}} dne {{date}}, {{score}}",
+      "shown": "Zobrazeno {{shown}} z {{played}} zápasů, od nejnovějšího."
     },
     "outcome": {
       "win": "Výhra",
@@ -6688,6 +6698,257 @@
       "Friendly": "Přátelský zápas",
       "FriendlyCup": "Přátelský pohár",
       "PreseasonTournament": "Přípravný turnaj"
+    },
+    "noClub": "Pro analýzu převezměte některý klub.",
+    "sample": "(z {{count}} zápasů)",
+    "section": {
+      "team": "Tým",
+      "players": "Hráči",
+      "opponent": "Soupeř"
+    },
+    "benchmark": {
+      "label": "Porovnat s",
+      "competition": "Stejnou soutěží",
+      "worldwide": "Kluby z celého světa"
+    },
+    "rankings": {
+      "title": "Žebříček podle údajů",
+      "club": "Klub",
+      "played": "Zápasy",
+      "points": "Body na zápas",
+      "goalsFor": "Góly na zápas",
+      "goalsAgainst": "Inkasované na zápas",
+      "shots": "Střely na zápas",
+      "possession": "Držení míče",
+      "passAccuracy": "Úspěšnost přihrávek"
+    },
+    "scatter": {
+      "title": "Střely a góly",
+      "description": "Střely a góly na zápas u {{count}} klubů z měřených zápasů. Všechny hodnoty uvádí tabulka níže.",
+      "xAxis": "Střely na zápas",
+      "yAxis": "Góly na zápas",
+      "empty": "Graf potřebuje alespoň tři kluby s dostatkem měřených zápasů.",
+      "tableSummary": "Zobrazit hodnoty grafu v tabulce",
+      "club": "Klub",
+      "measured": "Měřené zápasy"
+    },
+    "export": {
+      "ratios": "Góly na střelu a střely na branku na střelu jsou poměry od 0 do 1; držení míče a úspěšnost přihrávek jsou procenta.",
+      "wins": "Výhry",
+      "draws": "Remízy",
+      "losses": "Prohry",
+      "measured": "Měřené zápasy",
+      "possessionPercent": "Držení míče (%)",
+      "passAccuracyPercent": "Úspěšnost přihrávek (%)",
+      "selection": "Výběr",
+      "compared": "Porovnané kluby"
+    },
+    "kindOf": {
+      "observation": "Zaznamenáno",
+      "interpretation": "Možný výklad",
+      "suggestion": "Nezávazné návrhy"
+    },
+    "match": {
+      "title": "Rozbor zápasu",
+      "none": "K tomuto zápasu není nic zaznamenáno.",
+      "ownGoal": "(vlastní gól)",
+      "assist": "(asistence: {{player}})",
+      "replaced": "(střídá za: {{player}})",
+      "figures": "Údaje o zápasu",
+      "timeline": "Průběh",
+      "minute": "Minuta",
+      "atMinute": "{{minute}}.",
+      "club": "Klub",
+      "what": "Událost",
+      "analysis": "Vyhodnocení",
+      "kind": "Druh tvrzení",
+      "statement": "Tvrzení",
+      "measured": "V tomto zápase byly měřeny střely a držení míče.",
+      "extraTime": "po prodloužení",
+      "noTimeline": "Průběh tohoto zápasu nebyl zaznamenán.",
+      "goalsOnly": "Zaznamenány jsou jen góly: karty, zranění a střídání neznáme.",
+      "event": {
+        "Goal": "Gól",
+        "PenaltyGoal": "Proměněná penalta",
+        "PenaltyMiss": "Neproměněná penalta",
+        "YellowCard": "Žlutá karta",
+        "SecondYellow": "Druhá žlutá",
+        "RedCard": "Červená karta",
+        "Injury": "Zranění",
+        "Substitution": "Střídání"
+      },
+      "figure": {
+        "shots": "Střely",
+        "shotsOnTarget": "Střely na branku",
+        "possession": "Držení míče (%)",
+        "passesCompleted": "Úspěšné přihrávky",
+        "passesAttempted": "Pokusy o přihrávku",
+        "tackles": "Vyhrané skluzy",
+        "interceptions": "Zachycené míče",
+        "fouls": "Fauly",
+        "corners": "Rohy",
+        "yellowCards": "Žluté karty",
+        "redCards": "Červené karty"
+      },
+      "insight": {
+        "notMeasured": "V tomto zápase se střely, přihrávky ani skluzy neměřily; zobrazeno je jen zaznamenané.",
+        "shots": "{{home}}: střely {{homeShots}}, na branku {{homeOn}}. {{away}}: střely {{awayShots}}, na branku {{awayOn}}.",
+        "possession": "{{team}}: držení míče {{pct}} %.",
+        "moreShotsThanUsual": "{{team}}: {{shots}} střel, víc než obvyklých {{usual}} na zápas.",
+        "fewerShotsThanUsual": "{{team}}: {{shots}} střel, méně než obvyklých {{usual}} na zápas.",
+        "conversionAbove": "{{team}}: proměněno {{rate}} % střel, nad obvyklými {{usual}} %.",
+        "conversionBelow": "{{team}}: proměněno {{rate}} % střel, pod obvyklými {{usual}} %.",
+        "lateGoals": "{{team}}: góly od 75. minuty: {{count}}.",
+        "redCard": "{{minute}}.: vyloučení, {{player}} ({{team}}). Góly soupeře poté: {{after}}.",
+        "injury": "{{minute}}.: zranění, {{player}} ({{team}}).",
+        "brace": "{{player}}: {{goals}} góly za {{team}}.",
+        "standout": "Nejlepší známka týmu {{team}}: {{player}}, {{rating}}.",
+        "againstShotCount": "{{team}}: výrazně víc střel na branku, přesto prohra. Počet střel neříká nic o kvalitě šancí.",
+        "shotCountWithResult": "Převaha týmu {{team}} ve střelách na branku odpovídá výsledku.",
+        "oneMatchSample": "Zakončení mezi zápasy hodně kolísá; jeden zápas je malý vzorek.",
+        "orderNotCause": "Po vyloučení padly góly. Záznam ukazuje pořadí, ne příčinu.",
+        "lateDefending": "{{team}}: dva či více pozdních inkasovaných gólů, zkontrolujte kondici a pozdní střídání.",
+        "discipline": "{{team}}: vyloučený hráč, rozhovor o disciplíně se může vyplatit.",
+        "checkFitness": "{{team}}: zranění v zápase, před dalším zkontrolujte kondici a náhrady.",
+        "reviewFinishing": "{{team}}: slabší zakončení než obvykle; pokud potrvá, pomůže trénink střelby.",
+        "createMore": "{{team}}: málo střel; pokud se to zopakuje, zvažte útočné nastavení.",
+        "doNotOverreact": "{{team}}: prohra při nejméně stejném počtu střel na branku; než změníte plán, dobře to prověřte."
+      }
+    },
+    "opponent": {
+      "title": "Zpráva o soupeři",
+      "club": "Klub",
+      "next": "Příští soupeř",
+      "none": "Žádný nadcházející soupeř.",
+      "asOf": "Zápasy před {{date}}.",
+      "publicOnly": "Vychází jen z veřejných údajů: výsledky, výkony, nahlášené rozestavení a zranění.",
+      "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
+      "league": "{{competition}}: {{position}}. místo, {{points}} bodů z {{played}} zápasů.",
+      "setup": "Nahlášené rozestavení: {{formation}}, {{style}}. Před výkopem se může změnit.",
+      "form": "Aktuální forma",
+      "season": "Tato sezona",
+      "late": "Od 75. minuty v {{matches}} posledních zápasech: vstřelené {{scored}}, inkasované {{conceded}}.",
+      "strengths": "Silné a slabé stránky",
+      "noRanks": "Příliš málo údajů k porovnání s jejich ligou.",
+      "strength": "Silná stránka",
+      "weakness": "Slabá stránka",
+      "dangers": "Rozhodující hráči",
+      "noDangers": "Žádný současný hráč nemá letos zaznamenaný gól ani asistenci.",
+      "suggestions": "Příprava",
+      "optional": "Nezávazné: taktiku ani sestavu nemění nic kromě vás.",
+      "insight": {
+        "attackWeakDefence": "Inkasují {{value}} na zápas, {{rank}}. z {{of}}: zvažte odvážnější útok.",
+        "guardStrongAttack": "Dávají {{value}} gólu na zápas, {{rank}}. z {{of}}: zvažte kompaktní obranu.",
+        "bluntAttack": "Dávají jen {{value}} na zápas, {{rank}}. z {{of}}: možná můžete poslat dopředu víc hráčů.",
+        "expectLessBall": "Průměrně drží míč {{value}} %, {{rank}}. z {{of}}: připravte se na hru bez míče.",
+        "expectMoreBall": "Průměrně drží míč {{value}} %, {{rank}}. z {{of}}: budete mít míč asi víc než obvykle.",
+        "pressLate": "V posledních zápasech inkasovali od 75. minuty {{count}} gólů: čerství útočníci v závěru se mohou vyplatit.",
+        "stayAlertLate": "V posledních zápasech dali od 75. minuty {{count}} gólů: mějte čerstvé síly až do konce.",
+        "watchScorer": "{{player}} dal {{goals}} z jejich {{total}} gólů v sezoně: s touto hrozbou počítejte.",
+        "strongAtHome": "Doma silní: výhry {{wins}}, remízy {{draws}}, prohry {{losses}}.",
+        "weakAtHome": "Doma se trápí: výhry {{wins}}, remízy {{draws}}, prohry {{losses}}.",
+        "strongAway": "Venku silní: výhry {{wins}}, remízy {{draws}}, prohry {{losses}}.",
+        "weakAway": "Venku se trápí: výhry {{wins}}, remízy {{draws}}, prohry {{losses}}.",
+        "littleRecorded": "Letos je zaznamenáno jen {{matches}} jejich zápasů: na rady málo. Víc prozradí sledování jejich hráčů.",
+        "nothingStandsOut": "V jejich {{matches}} zaznamenaných zápasech nic nevyčnívá: hrajte svou hru."
+      }
+    },
+    "players": {
+      "title": "Výkony hráčů",
+      "population": {
+        "label": "Hráči",
+        "team": "Můj klub",
+        "competition": "Celá soutěž"
+      },
+      "allPositions": "Všechny posty",
+      "group": {
+        "goalkeeper": "Brankáři",
+        "defender": "Obránci",
+        "midfielder": "Záložníci",
+        "forward": "Útočníci"
+      },
+      "groupShort": {
+        "goalkeeper": "B",
+        "defender": "O",
+        "midfielder": "Z",
+        "forward": "Ú"
+      },
+      "minMinutes": "Minimum minut",
+      "search": "Hledat jméno",
+      "top": "Nejproduktivnější",
+      "topLine": "góly {{goals}}, asistence {{assists}}, zápasy {{appearances}}",
+      "none": "Filtrům neodpovídá žádný hráč.",
+      "previous": "Předchozí",
+      "next": "Další",
+      "range": "{{from}}–{{to}} z {{total}}",
+      "coverage": "Podrobné údaje pocházejí z {{measured}} z {{matches}} zápasů.",
+      "per90Note": "Průměry na 90 minut se uvádějí od {{minutes}} odehraných minut.",
+      "cohort": "Percentily srovnávají hráče stejného postu v soutěži {{competition}} s alespoň {{minutes}} minutami.",
+      "details": "Percentily a forma: {{player}}",
+      "recentRatings": "Poslední známky",
+      "noRatings": "bez zaznamenané známky",
+      "noPercentiles": "Bez percentilu: málo minut nebo málo hráčů na postu.",
+      "percentile": "{{metric}}: {{value}} (lépe než {{percentile}} % z {{peers}})",
+      "column": {
+        "name": "Hráč",
+        "position": "Post",
+        "clubs": "Klub",
+        "appearances": "Zápasy",
+        "minutes": "Minuty",
+        "goals": "Góly",
+        "assists": "Asistence",
+        "contributions": "Góly + asistence",
+        "rating": "Průměrná známka",
+        "ratedMatches": "Hodnocené zápasy",
+        "goalsPer90": "Góly /90",
+        "assistsPer90": "Asistence /90",
+        "detailMinutes": "Měřené minuty",
+        "shots": "Střely",
+        "shotsPer90": "Střely /90",
+        "passAccuracy": "Přihrávky %",
+        "tackles": "Vyhrané skluzy",
+        "tacklesPer90": "Skluzy /90",
+        "interceptions": "Zachycené míče",
+        "interceptionsPer90": "Zachycené /90",
+        "cleanSheets": "Zápasy bez inkasovaného gólu"
+      }
+    },
+    "compare": {
+      "add": "Přidat hráče k porovnání",
+      "searchHint": "Napište alespoň dvě písmena",
+      "noMatch": "Žádný hráč toho jména.",
+      "empty": "Vyberte dva až čtyři hráče.",
+      "needTwo": "Pro porovnání přidejte druhého hráče.",
+      "remove": "Odebrat z porovnání: {{player}}",
+      "retired": "ukončil kariéru",
+      "highest": "nejvyšší",
+      "injured": "Zraněný",
+      "available": "Bez zranění",
+      "fitness": "Zranění",
+      "familiarity": "Co o něm klub ví",
+      "known": {
+        "own": "Váš hráč",
+        "known": "Známý z vaší ligy",
+        "scouted": "Sledovaný",
+        "unknown": "Jen veřejné údaje"
+      },
+      "ceiling": "Odhad stropu od mládežnických trenérů",
+      "development": "Vývoj podle klubových záznamů",
+      "seasonScope": "Údaje za sezonu: soutěžní zápasy zaznamenané v této sezoně za jakýkoli klub.",
+      "section": {
+        "profile": "Profil",
+        "scouting": "Schopnosti a sledování",
+        "season": "Tato sezona na hřišti",
+        "attributes": "Atributy",
+        "club": "Smlouva a stav"
+      },
+      "note": {
+        "positions": "Hrají v různých řadách: údaje závislé na postu nejsou přímo srovnatelné.",
+        "sample": "Alespoň jeden letos hrál málo, průměry tedy mnoho neříkají.",
+        "scouted": "Některé atributy jsou odhad skauta z konkrétního dne, ne současný stav hráče.",
+        "hidden": "Atributy, které klub neviděl, zůstávají neznámé.",
+        "retired": "Hráč po kariéře se porovnává podle záznamů z doby, kdy hrál."
+      }
     }
   },
   "export": {
@@ -6697,6 +6958,8 @@
     "copied": "Zkopírováno",
     "saved": "Uloženo",
     "copyFailed": "Nepodařilo se zkopírovat.",
-    "saveFailed": "Nepodařilo se uložit."
+    "saveFailed": "Nepodařilo se uložit.",
+    "asOf": "Údaje k {{date}}",
+    "missing": "Prázdné pole či pomlčka znamená nezaznamenáno nebo neznámo, nikdy nulu."
   }
 }

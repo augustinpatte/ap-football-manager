@@ -81,6 +81,46 @@ const UNSCOUTED = target({
   risks: ["unscouted"],
 });
 
+const GAME = {
+  clock: { current_date: "2026-09-01" },
+  manager: { team_id: "club-1" },
+  players: [],
+  teams: [{ id: "club-2", name: "Rival FC" }],
+  competitions: [],
+} as unknown as GameStateData;
+
+/** The comparison as the backend would answer it for the two targets. */
+function compared(view: ScoutingTargetView) {
+  return {
+    playerId: view.player_id,
+    name: view.full_name,
+    retired: false,
+    age: view.age,
+    position: view.natural_position,
+    alternatePositions: [],
+    teamId: view.team_id,
+    familiarity: view.report ? "scouted" : "unknown",
+    rating: view.rating,
+    report: view.report
+      ? {
+          ability: view.report.ability,
+          potential: view.report.potential,
+          confidence: view.report.confidence,
+          scoutedOn: view.report.scouted_on,
+          reports: view.report.reports,
+        }
+      : null,
+    attributes: null,
+    assessedCeiling: null,
+    marketValue: view.market_value,
+    weeklyWage: view.weekly_wage,
+    contractEnd: view.contract_end,
+    injured: view.injured,
+    season: null,
+    readings: [],
+  };
+}
+
 function Harness({
   onGameUpdate = vi.fn(),
   canScout = true,
@@ -95,6 +135,7 @@ function Harness({
   const dossierState = useScoutingDossier(1);
   return (
     <ScoutingDossierSection
+      gameState={GAME}
       dossierState={dossierState}
       onGameUpdate={onGameUpdate}
       canScout={canScout}
@@ -107,8 +148,14 @@ function Harness({
 }
 
 function answerDossier(view: ScoutingDossierView) {
-  invokeMock.mockImplementation(async (command: string) => {
+  invokeMock.mockImplementation(async (command: string, args?: { playerIds?: string[] }) => {
     if (command === "get_scouting_dossier") return view;
+    if (command === "compare_players") {
+      const every = [...view.reports, ...view.shortlist];
+      return (args?.playerIds ?? []).map((id) =>
+        compared(every.find((target) => target.player_id === id) as ScoutingTargetView),
+      );
+    }
     if (command === "unshortlist_player" || command === "shortlist_player")
       return { updated: true };
     return undefined;
@@ -242,8 +289,12 @@ describe("ScoutingDossierSection", () => {
     fireEvent.click(compare);
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("columnheader", { name: "Ada Prospect" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("columnheader", { name: "Bo Unscouted" })).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole("columnheader", { name: /Ada Prospect/ }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("columnheader", { name: /Bo Unscouted/ })).toBeInTheDocument();
+    // What the dossier adds about a target is in the same table.
+    expect(within(dialog).getByText("scouting.dossier.outlook.high_growth")).toBeInTheDocument();
     expect(within(dialog).getAllByText("58–66").length).toBeGreaterThanOrEqual(1);
     expect(within(dialog).getAllByText("scouting.dossier.unknown").length).toBeGreaterThan(0);
     // The unscouted player is a standing here, never a rating a column could rank him by.

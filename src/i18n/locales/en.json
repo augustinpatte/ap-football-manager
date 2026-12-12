@@ -6588,7 +6588,10 @@
       "competitive": "All competitive matches",
       "league": "League",
       "cup": "Cup",
-      "continental": "Continental"
+      "continental": "Continental",
+      "one": "Which competition",
+      "allOfKind": "All of this kind",
+      "past": "Competition no longer in this world"
     },
     "venue": {
       "label": "Venue",
@@ -6637,7 +6640,7 @@
       "value": "Value",
       "rank": "Rank",
       "of": "{{rank}} of {{of}}",
-      "cohort": "Compared with the clubs that have at least {{min}} matches in this competition and season. Home, away and recent-match selections are not ranked.",
+      "cohort": "Only clubs with at least {{min}} matches are compared. Home, away and recent-match selections are not ranked.",
       "metric": {
         "goalsForPerMatch": "Goals scored a match",
         "goalsAgainstPerMatch": "Goals conceded a match (lower is better)",
@@ -6650,8 +6653,13 @@
         "scopeMixed": "No standing for all competitions together: choose one competition.",
         "windowIsPartial": "No standing for the latest matches only: clubs are compared over the whole season.",
         "venueSplit": "No standing for home or away alone: clubs are compared over all their matches.",
-        "tooFewMatches": "Not enough matches in this competition yet for a standing (at least {{min}})."
-      }
+        "tooFewMatches": "Not enough matches in this competition yet for a standing (at least {{min}}).",
+        "competitionUnknown": "Some of these matches were recorded without their competition, so no rank is claimed. Compare with clubs worldwide instead.",
+        "severalCompetitions": "These matches are of several competitions: choose one of them to compare."
+      },
+      "within": "Compared within {{competition}}.",
+      "worldwide": "Compared with every recorded {{kind}} club worldwide, not only your competition.",
+      "unidentified": "{{count}} matches were recorded without their competition and are left out of its comparison."
     },
     "trend": {
       "title": "Recent form",
@@ -6672,7 +6680,9 @@
       "result": "Result",
       "competition": "Competition",
       "shots": "Shots",
-      "possession": "Possession"
+      "possession": "Possession",
+      "openReport": "Analysis of the match against {{opponent}} on {{date}}, {{score}}",
+      "shown": "{{shown}} of {{played}} matches listed, the newest first."
     },
     "outcome": {
       "win": "Win",
@@ -6688,6 +6698,257 @@
       "Friendly": "Friendly",
       "FriendlyCup": "Friendly cup",
       "PreseasonTournament": "Preseason tournament"
+    },
+    "noClub": "Take charge of a club to analyse it.",
+    "sample": "(over {{count}} matches)",
+    "section": {
+      "team": "Team",
+      "players": "Players",
+      "opponent": "Opponent"
+    },
+    "benchmark": {
+      "label": "Compare with",
+      "competition": "The same competition",
+      "worldwide": "Clubs worldwide"
+    },
+    "rankings": {
+      "title": "League rankings",
+      "club": "Club",
+      "played": "Matches",
+      "points": "Points a match",
+      "goalsFor": "Goals a match",
+      "goalsAgainst": "Conceded a match",
+      "shots": "Shots a match",
+      "possession": "Possession",
+      "passAccuracy": "Pass accuracy"
+    },
+    "scatter": {
+      "title": "Shots and goals",
+      "description": "Shots a match against goals a match for {{count}} clubs, over measured matches. The table below gives every value.",
+      "xAxis": "Shots a match",
+      "yAxis": "Goals a match",
+      "empty": "The plot needs at least three clubs with enough measured matches.",
+      "tableSummary": "Show the plotted values as a table",
+      "club": "Club",
+      "measured": "Measured matches"
+    },
+    "export": {
+      "ratios": "Goals per shot and shots on target per shot are ratios from 0 to 1; possession and pass accuracy are percentages.",
+      "wins": "Won",
+      "draws": "Drawn",
+      "losses": "Lost",
+      "measured": "Measured matches",
+      "possessionPercent": "Possession (%)",
+      "passAccuracyPercent": "Pass accuracy (%)",
+      "selection": "Selection",
+      "compared": "Clubs compared"
+    },
+    "kindOf": {
+      "observation": "Recorded",
+      "interpretation": "A possible reading",
+      "suggestion": "Optional suggestions"
+    },
+    "match": {
+      "title": "Match analysis",
+      "none": "Nothing is recorded for this match.",
+      "ownGoal": "(own goal)",
+      "assist": "(assist: {{player}})",
+      "replaced": "(replaced {{player}})",
+      "figures": "Match figures",
+      "timeline": "Timeline",
+      "minute": "Minute",
+      "atMinute": "{{minute}}'",
+      "club": "Club",
+      "what": "Event",
+      "analysis": "Analysis",
+      "kind": "Kind of statement",
+      "statement": "Statement",
+      "measured": "Shots and possession were measured in this match.",
+      "extraTime": "after extra time",
+      "noTimeline": "No timeline was recorded for this match.",
+      "goalsOnly": "Only the goals were recorded for this match: no cards, injuries or substitutions are known.",
+      "event": {
+        "Goal": "Goal",
+        "PenaltyGoal": "Penalty scored",
+        "PenaltyMiss": "Penalty missed",
+        "YellowCard": "Yellow card",
+        "SecondYellow": "Second yellow card",
+        "RedCard": "Red card",
+        "Injury": "Injury",
+        "Substitution": "Substitution"
+      },
+      "figure": {
+        "shots": "Shots",
+        "shotsOnTarget": "Shots on target",
+        "possession": "Possession (%)",
+        "passesCompleted": "Passes completed",
+        "passesAttempted": "Passes attempted",
+        "tackles": "Tackles won",
+        "interceptions": "Interceptions",
+        "fouls": "Fouls",
+        "corners": "Corners",
+        "yellowCards": "Yellow cards",
+        "redCards": "Red cards"
+      },
+      "insight": {
+        "notMeasured": "Shots, passes and tackles were not measured in this match; only what was recorded is shown.",
+        "shots": "{{home}}: {{homeShots}} shots, {{homeOn}} on target. {{away}}: {{awayShots}} shots, {{awayOn}} on target.",
+        "possession": "{{team}} had {{pct}}% of possession.",
+        "moreShotsThanUsual": "{{team}} had {{shots}} shots, above the usual {{usual}} a match.",
+        "fewerShotsThanUsual": "{{team}} had {{shots}} shots, below the usual {{usual}} a match.",
+        "conversionAbove": "{{team}} scored from {{rate}}% of shots, above the usual {{usual}}%.",
+        "conversionBelow": "{{team}} scored from {{rate}}% of shots, below the usual {{usual}}%.",
+        "lateGoals": "{{team}}: goals from the 75th minute on: {{count}}.",
+        "redCard": "{{minute}}': {{player}} ({{team}}) was sent off. Goals by the other side afterwards: {{after}}.",
+        "injury": "{{minute}}': injury to {{player}} ({{team}}).",
+        "brace": "{{player}} scored {{goals}} for {{team}}.",
+        "standout": "Best mark for {{team}}: {{player}}, rated {{rating}}.",
+        "againstShotCount": "{{team}} had clearly more shots on target and still lost. Shot counts say nothing about how good each chance was.",
+        "shotCountWithResult": "{{team}}'s advantage in shots on target went with the result.",
+        "oneMatchSample": "Finishing swings a lot from one match to the next; one match is a small sample.",
+        "orderNotCause": "Goals came after the sending-off. The record gives the order, not whether one caused the other.",
+        "lateDefending": "{{team}} conceded two or more late goals: check fitness and late substitutions.",
+        "discipline": "{{team}} had a player sent off: a word about discipline may be worth it.",
+        "checkFitness": "{{team}} had an injury: check fitness and cover before the next match.",
+        "reviewFinishing": "{{team}} finished below the usual: if it lasts several matches, shooting work in training may help.",
+        "createMore": "{{team}} created few shots: if it repeats, look at the attacking setup.",
+        "doNotOverreact": "{{team}} lost with at least as many shots on target: look closely before changing the plan."
+      }
+    },
+    "opponent": {
+      "title": "Opponent report",
+      "club": "Club",
+      "next": "Next opponent",
+      "none": "There is no upcoming opponent to report on.",
+      "asOf": "Matches before {{date}}.",
+      "publicOnly": "Built from public records only: results, performances, the registered setup and injuries.",
+      "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
+      "league": "{{competition}}: position {{position}}, {{points}} points from {{played}} matches.",
+      "setup": "Registered setup: {{formation}}, {{style}}. It may change before kickoff.",
+      "form": "Recent form",
+      "season": "This season",
+      "late": "From the 75th minute in {{matches}} recent matches: {{scored}} scored, {{conceded}} conceded.",
+      "strengths": "Strengths and weaknesses",
+      "noRanks": "Too little is recorded to compare them with their league.",
+      "strength": "Strength",
+      "weakness": "Weakness",
+      "dangers": "Players who have decided their matches",
+      "noDangers": "No goal or assist is recorded for any of their current players this season.",
+      "suggestions": "Preparation",
+      "optional": "Optional: nothing changes your tactics or line-up unless you do.",
+      "insight": {
+        "attackWeakDefence": "They concede {{value}} a match, {{rank}} of {{of}} in their league: consider committing to attack.",
+        "guardStrongAttack": "They score {{value}} a match, {{rank}} of {{of}}: consider keeping your defence compact.",
+        "bluntAttack": "They score only {{value}} a match, {{rank}} of {{of}}: you may be able to push more players forward.",
+        "expectLessBall": "They average {{value}}% possession, {{rank}} of {{of}}: be ready to play without the ball.",
+        "expectMoreBall": "They average {{value}}% possession, {{rank}} of {{of}}: you may have more of the ball than usual.",
+        "pressLate": "They conceded {{count}} goals from the 75th minute in recent matches: fresh attackers for the end could pay off.",
+        "stayAlertLate": "They scored {{count}} goals from the 75th minute in recent matches: keep fresh legs until the end.",
+        "watchScorer": "{{player}} has {{goals}} of their {{total}} goals this season: plan for that threat.",
+        "strongAtHome": "Strong at home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
+        "weakAtHome": "They struggle at home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
+        "strongAway": "Strong away from home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
+        "weakAway": "They struggle away from home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
+        "littleRecorded": "Only {{matches}} of their matches this season are recorded: too few to advise. Scouting their players would tell you more.",
+        "nothingStandsOut": "Nothing in their {{matches}} recorded matches stands out: play your own game."
+      }
+    },
+    "players": {
+      "title": "Player performance",
+      "population": {
+        "label": "Players of",
+        "team": "My club",
+        "competition": "The whole competition"
+      },
+      "allPositions": "All positions",
+      "group": {
+        "goalkeeper": "Goalkeepers",
+        "defender": "Defenders",
+        "midfielder": "Midfielders",
+        "forward": "Forwards"
+      },
+      "groupShort": {
+        "goalkeeper": "GK",
+        "defender": "DEF",
+        "midfielder": "MID",
+        "forward": "FWD"
+      },
+      "minMinutes": "Minimum minutes",
+      "search": "Search by name",
+      "top": "Top contributors",
+      "topLine": "goals {{goals}}, assists {{assists}}, matches {{appearances}}",
+      "none": "No player matches these filters.",
+      "previous": "Previous",
+      "next": "Next",
+      "range": "{{from}}–{{to}} of {{total}}",
+      "coverage": "Detailed figures come from {{measured}} of {{matches}} matches.",
+      "per90Note": "Rates per 90 minutes are given from {{minutes}} minutes played.",
+      "cohort": "Percentiles compare players of the same position in {{competition}} with at least {{minutes}} minutes.",
+      "details": "Percentiles and form of {{player}}",
+      "recentRatings": "Last ratings",
+      "noRatings": "no rating recorded",
+      "noPercentiles": "No percentile: too few minutes, or too few players of the position to compare with.",
+      "percentile": "{{metric}}: {{value}} (above {{percentile}}% of {{peers}})",
+      "column": {
+        "name": "Player",
+        "position": "Position",
+        "clubs": "Club",
+        "appearances": "Matches",
+        "minutes": "Minutes",
+        "goals": "Goals",
+        "assists": "Assists",
+        "contributions": "Goals + assists",
+        "rating": "Average rating",
+        "ratedMatches": "Rated matches",
+        "goalsPer90": "Goals /90",
+        "assistsPer90": "Assists /90",
+        "detailMinutes": "Measured minutes",
+        "shots": "Shots",
+        "shotsPer90": "Shots /90",
+        "passAccuracy": "Pass %",
+        "tackles": "Tackles won",
+        "tacklesPer90": "Tackles /90",
+        "interceptions": "Interceptions",
+        "interceptionsPer90": "Interceptions /90",
+        "cleanSheets": "Matches without conceding"
+      }
+    },
+    "compare": {
+      "add": "Add a player to compare",
+      "searchHint": "Type at least two letters",
+      "noMatch": "No player by that name.",
+      "empty": "Choose two to four players.",
+      "needTwo": "Add a second player to compare.",
+      "remove": "Remove {{player}} from the comparison",
+      "retired": "retired",
+      "highest": "highest",
+      "injured": "Injured",
+      "available": "Not injured",
+      "fitness": "Injury",
+      "familiarity": "What your club knows",
+      "known": {
+        "own": "Your player",
+        "known": "Seen in your division",
+        "scouted": "Scouted",
+        "unknown": "Public record only"
+      },
+      "ceiling": "Youth staff's ceiling estimate",
+      "development": "Development in your readings",
+      "seasonScope": "Season figures: competitive matches recorded this season, at any club.",
+      "section": {
+        "profile": "Profile",
+        "scouting": "Ability and scouting",
+        "season": "This season on the pitch",
+        "attributes": "Attributes",
+        "club": "Contract and condition"
+      },
+      "note": {
+        "positions": "They play in different lines: figures that depend on position do not compare like for like.",
+        "sample": "At least one of them has played little this season, so rates say little.",
+        "scouted": "Some attributes are a scout's reading on a given day, not the player as he is now.",
+        "hidden": "Attributes your club has not seen are left unknown.",
+        "retired": "A retired player is compared on what was recorded while he played."
+      }
     }
   },
   "export": {
@@ -6697,6 +6958,8 @@
     "copied": "Copied",
     "saved": "Saved",
     "copyFailed": "It could not be copied.",
-    "saveFailed": "It could not be saved."
+    "saveFailed": "It could not be saved.",
+    "asOf": "Figures as of {{date}}",
+    "missing": "A blank or dash means not recorded or unknown, never zero."
   }
 }
