@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use domain::finance::{CashKind, FOLDED_ID_PREFIX};
+use domain::finance::CashKind;
 
 use crate::game::Game;
 
@@ -24,28 +24,10 @@ pub(super) fn finances_of(
     pre_run: &PreRun,
 ) -> FinancesReport {
     let mut totals: BTreeMap<String, (CashKind, i64, i64, u32)> = BTreeMap::new();
-    let mut detail_complete = true;
-    // A fold writes its post on the first day of the month; one for a month the run started in
-    // stands for days before the run too, so it cannot be told apart from the run's own.
-    let month_start = format!("{}-01", from.get(..7).unwrap_or(from));
-    // An opening balance is the cash a club had before its first post, written as a post so the
-    // journal sums to the balance; it changes nothing, so it is neither income nor expense.
-    for post in game
-        .cash_journal
-        .iter()
-        .filter(|post| post.club_id == club_id && post.kind != CashKind::OpeningBalance)
-    {
-        if post.id.starts_with(FOLDED_ID_PREFIX)
-            && post.date.as_str() >= month_start.as_str()
-            && post.date.as_str() < until
-        {
-            detail_complete = false;
-        }
+    let detail_complete = !game.cash_journal.has_fold_within(club_id, from..until);
+    for post in game.cash_journal.movements_of(club_id, from..until) {
         // Paid before the run began: already in the opening cash.
-        if pre_run.posts.contains(&post.id)
-            || post.date.as_str() < from
-            || post.date.as_str() >= until
-        {
+        if pre_run.posts.contains(&post.id) {
             continue;
         }
         let entry = totals

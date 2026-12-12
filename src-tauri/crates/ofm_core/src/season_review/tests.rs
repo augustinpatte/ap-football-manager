@@ -468,6 +468,90 @@ fn a_journal_that_opens_inside_the_season_gives_no_finances() {
     assert!(review.unavailable.iter().any(|u| u == "finances"));
 }
 
+fn sealed_finances(game: &mut Game) -> domain::season_review::SeasonFinances {
+    capture(game, &summary(), "league");
+    seal(game, &summary());
+    game.season_reviews
+        .find("mine", SEASON)
+        .unwrap()
+        .finances
+        .clone()
+        .expect("finances")
+}
+
+fn cash_of(game: &Game) -> i64 {
+    game.teams.iter().find(|t| t.id == "mine").unwrap().finance
+}
+
+/// Given a club whose first ever movement falls on the season's first day, so that its opening
+///   balance is written on that day
+/// Then that balance is the season's opening cash, not nothing: opening plus movement is the
+///   closing cash the club really holds.
+#[test]
+fn an_opening_balance_on_the_first_day_is_the_opening_cash() {
+    let mut game = season_of(1);
+    let before = cash_of(&game);
+    post(&mut game, -1_000, CashKind::Upkeep, SEASON_START);
+    post(&mut game, 500_000, CashKind::Matchday, "2026-08-10");
+    let held = cash_of(&game);
+
+    let finances = sealed_finances(&mut game);
+
+    assert_eq!(finances.opening_cash, Some(before));
+    assert_eq!(finances.net_cash_movement, 499_000);
+    assert_eq!(finances.closing_cash, held);
+}
+
+/// Given cash credited to the books as an opening balance part-way through the season (the save
+///   format's floor), on top of a journal that opened before it
+/// Then the opening cash is what the club held on the first day, the credit is a movement line of
+///   its own and not income, and the closing cash still reconciles with the books.
+#[test]
+fn a_later_opening_credit_is_a_movement_of_its_own_and_not_income() {
+    let mut game = season_of(1);
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    let held_at_start = cash_of(&game);
+    let date = NaiveDate::parse_from_str("2026-08-09", "%Y-%m-%d").unwrap();
+    crate::finances::journal::credit_opening_cash(&mut game, "mine", 250_000, date).unwrap();
+    post(&mut game, 500_000, CashKind::Matchday, "2026-08-10");
+    let held = cash_of(&game);
+
+    let finances = sealed_finances(&mut game);
+
+    assert_eq!(finances.opening_cash, Some(held_at_start));
+    assert_eq!(finances.income, 500_000);
+    assert_eq!(finances.net_cash_movement, 750_000);
+    assert_eq!(finances.closing_cash, held);
+    let credit = finances.lines.iter().find(|l| l.kind == "opening_balance");
+    assert_eq!(credit.map(|l| l.amount), Some(250_000));
+}
+
+/// Given instalments of a transfer paid and received, a loan fee, board support and prize money
+///   paid on the season's last day
+/// Then fees and loan fees move cash without being income or expense, board support and the prize
+///   are income, and the books reconcile.
+#[test]
+fn instalments_loan_fees_financing_and_the_last_day_s_prize_reconcile() {
+    let mut game = season_of(1);
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    let held_at_start = cash_of(&game);
+    post(&mut game, -400_000, CashKind::TransferFeeOut, "2026-08-03");
+    post(&mut game, -400_000, CashKind::TransferFeeOut, "2026-08-10");
+    post(&mut game, 150_000, CashKind::TransferFeeIn, "2026-08-11");
+    post(&mut game, -60_000, CashKind::LoanFee, "2026-08-12");
+    post(&mut game, 900_000, CashKind::BoardSupport, "2026-08-13");
+    post(&mut game, 100_000, CashKind::PrizeMoney, "2026-08-15");
+
+    let finances = sealed_finances(&mut game);
+
+    assert_eq!(finances.opening_cash, Some(held_at_start));
+    assert_eq!((finances.income, finances.expenses), (1_000_000, 0));
+    assert_eq!(finances.transfer_fees_paid, 800_000);
+    assert_eq!(finances.transfer_fees_received, 150_000);
+    assert_eq!(finances.net_cash_movement, 290_000);
+    assert_eq!(finances.closing_cash, cash_of(&game));
+}
+
 // ---------------------------------------------------------------------------
 // Seal
 // ---------------------------------------------------------------------------

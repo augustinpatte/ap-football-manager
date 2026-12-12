@@ -114,23 +114,7 @@ pub struct MatchesReport {
     pub fixtures: Listed<MatchLine>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum TransferKind {
-    /// A player bought, by a transfer or by exercising a loan's purchase option.
-    Purchase,
-    Sale,
-    /// A player borrowed by the club.
-    LoanIn,
-    /// A player of the club lent out.
-    LoanOut,
-    /// A player of the club came back from a loan.
-    LoanReturned,
-    /// A borrowed player went back to his own club.
-    LoanEnded,
-    /// A free agent signed.
-    FreeSigning,
-}
+pub use crate::movement_role::TransferKind;
 
 /// One move of a player into or out of the club, as the player's own movement ledger records it.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

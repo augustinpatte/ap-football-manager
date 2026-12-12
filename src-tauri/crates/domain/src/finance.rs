@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::ops::Deref;
+use std::ops::{Bound, Deref, RangeBounds};
 use std::sync::Arc;
 
 use crate::team::FinancialTransactionKind;
@@ -179,6 +179,47 @@ impl CashJournal {
             clubs.insert(post.club_id.clone());
         }
         Arc::make_mut(&mut self.posts).extend(extra);
+    }
+
+    /// The club's movements dated within `days` (ISO dates). An opening balance is not a movement:
+    /// it is the cash a club had before its first post, written as a post so the journal sums to
+    /// the balance.
+    pub fn movements_of<'a, R>(
+        &'a self,
+        club_id: &'a str,
+        days: R,
+    ) -> impl Iterator<Item = &'a CashPost> + 'a
+    where
+        R: RangeBounds<&'a str> + 'a,
+    {
+        self.iter().filter(move |post| {
+            post.club_id == club_id
+                && post.kind != CashKind::OpeningBalance
+                && days.contains(&post.date.as_str())
+        })
+    }
+
+    /// Whether a month of the club's days within `days` was folded into one post, so that what was
+    /// paid on which day can no longer be told. A fold is dated on the first day of its month, so
+    /// the month `days` starts in counts whole.
+    pub fn has_fold_within<'d>(&self, club_id: &str, days: impl RangeBounds<&'d str>) -> bool {
+        let month_start = match days.start_bound() {
+            Bound::Included(from) | Bound::Excluded(from) => {
+                format!("{}-01", from.get(..7).unwrap_or(from))
+            }
+            Bound::Unbounded => String::new(),
+        };
+        let before_the_end = |date: &str| match days.end_bound() {
+            Bound::Included(to) => date <= *to,
+            Bound::Excluded(until) => date < *until,
+            Bound::Unbounded => true,
+        };
+        self.iter().any(|post| {
+            post.club_id == club_id
+                && post.id.starts_with(FOLDED_ID_PREFIX)
+                && post.date.as_str() >= month_start.as_str()
+                && before_the_end(&post.date)
+        })
     }
 
     /// Sum of posts for one club. Folded in `i128` so prefix order cannot panic.

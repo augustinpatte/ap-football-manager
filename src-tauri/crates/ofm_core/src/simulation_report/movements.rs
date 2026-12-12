@@ -14,6 +14,8 @@ use crate::game::Game;
 
 use super::finances::journal_has;
 use super::tracker::PreRun;
+use crate::movement_role::transfer_kind;
+
 use super::types::{
     ContractChangeKind, ContractLine, ContractsReport, Listed, TransferKind, TransferLine,
     TransfersReport,
@@ -33,26 +35,6 @@ pub(super) struct Movements {
     pub contracts: ContractsReport,
     /// The latest movement of each player involving the club in the run, by player id.
     pub causes: BTreeMap<String, MoveCause>,
-}
-
-/// How a movement reads from the club's side, when it is a transfer of a player.
-fn transfer_kind(entry: &PlayerMovementEntry, club_id: &str) -> Option<TransferKind> {
-    let arrives = entry.to_team_id.as_deref() == Some(club_id);
-    let leaves = entry.from_team_id.as_deref() == Some(club_id);
-    match (&entry.kind, arrives, leaves) {
-        (PlayerMovementKind::PermanentTransfer | PlayerMovementKind::LoanToBuy, true, false) => {
-            Some(TransferKind::Purchase)
-        }
-        (PlayerMovementKind::PermanentTransfer | PlayerMovementKind::LoanToBuy, false, true) => {
-            Some(TransferKind::Sale)
-        }
-        (PlayerMovementKind::LoanStart, true, false) => Some(TransferKind::LoanIn),
-        (PlayerMovementKind::LoanStart, false, true) => Some(TransferKind::LoanOut),
-        (PlayerMovementKind::LoanReturn, true, false) => Some(TransferKind::LoanReturned),
-        (PlayerMovementKind::LoanReturn, false, true) => Some(TransferKind::LoanEnded),
-        (PlayerMovementKind::FreeAgentSigning, true, _) => Some(TransferKind::FreeSigning),
-        _ => None,
-    }
 }
 
 /// The payment a recorded fee stands for, as the journal would hold it: kind and signed amount.

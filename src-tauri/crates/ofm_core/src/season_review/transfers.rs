@@ -11,6 +11,7 @@ use domain::player::{PlayerMovementEntry, PlayerMovementKind};
 use domain::season_review::{MoveLine, Transfers};
 
 use crate::game::Game;
+use crate::movement_role::{TransferKind, transfer_kind};
 
 struct Found {
     line: MoveLine,
@@ -26,22 +27,20 @@ fn classify(
     retired: bool,
     movement: &PlayerMovementEntry,
 ) -> Option<Found> {
-    let loan = movement.kind == PlayerMovementKind::LoanStart;
-    let conversion = movement.kind == PlayerMovementKind::LoanToBuy;
-    let permanent = matches!(
-        movement.kind,
-        PlayerMovementKind::PermanentTransfer | PlayerMovementKind::FreeAgentSigning
-    ) || conversion;
-    if !permanent && !loan {
-        return None;
-    }
-    let (arrival, other) = if movement.to_team_id.as_deref() == Some(club) {
-        (true, &movement.from_team_id)
-    } else if movement.from_team_id.as_deref() == Some(club) {
-        (false, &movement.to_team_id)
-    } else {
-        return None;
+    let (arrival, loan) = match transfer_kind(movement, club)? {
+        TransferKind::Purchase | TransferKind::FreeSigning => (true, false),
+        TransferKind::Sale => (false, false),
+        TransferKind::LoanIn => (true, true),
+        TransferKind::LoanOut => (false, true),
+        // Coming back from a loan is not a move the season made.
+        TransferKind::LoanReturned | TransferKind::LoanEnded => return None,
     };
+    let other = if arrival {
+        &movement.from_team_id
+    } else {
+        &movement.to_team_id
+    };
+    let conversion = movement.kind == PlayerMovementKind::LoanToBuy;
     Some(Found {
         line: MoveLine {
             player_id: player_id.to_string(),

@@ -72,6 +72,7 @@ pub mod matchday_bench;
 pub mod matchday_formation;
 pub mod matchday_tactics;
 pub mod messages;
+pub mod movement_role;
 pub mod national_team;
 pub mod nations;
 pub mod news;
