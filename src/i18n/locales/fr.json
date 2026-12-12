@@ -6948,7 +6948,8 @@
         "scouted": "Certains attributs sont la lecture d'un recruteur à une date donnée, pas le joueur d'aujourd'hui.",
         "hidden": "Les attributs que votre club n'a pas observés restent inconnus.",
         "retired": "Un joueur retraité est comparé sur ce qui a été enregistré durant sa carrière."
-      }
+      },
+      "open": "Comparer"
     }
   },
   "export": {

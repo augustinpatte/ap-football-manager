@@ -6948,7 +6948,8 @@
         "scouted": "Bazı özellikler belirli bir gündeki gözlemci tahminidir, oyuncunun bugünkü hali değil.",
         "hidden": "Kulübünüzün görmediği özellikler bilinmiyor olarak kalır.",
         "retired": "Emekli oyuncu, oynadığı dönemdeki kayıtlarla karşılaştırılır."
-      }
+      },
+      "open": "Karşılaştır"
     }
   },
   "export": {

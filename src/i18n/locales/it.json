@@ -6948,7 +6948,8 @@
         "scouted": "Alcuni attributi sono la lettura di un osservatore in un dato giorno, non la situazione attuale.",
         "hidden": "Gli attributi che il club non ha visto restano sconosciuti.",
         "retired": "Un ritirato si confronta su ciò che è stato registrato quando giocava."
-      }
+      },
+      "open": "Confronta"
     }
   },
   "export": {

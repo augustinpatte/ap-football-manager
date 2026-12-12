@@ -6948,7 +6948,8 @@
         "scouted": "Alguns atributos são a leitura de um olheiro em um dia, não o jogador de hoje.",
         "hidden": "Os atributos que o clube não viu ficam desconhecidos.",
         "retired": "Um jogador aposentado é comparado pelo que foi registrado enquanto jogava."
-      }
+      },
+      "open": "Comparar"
     }
   },
   "export": {

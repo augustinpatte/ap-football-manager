@@ -6948,7 +6948,8 @@
         "scouted": "Některé atributy jsou odhad skauta z konkrétního dne, ne současný stav hráče.",
         "hidden": "Atributy, které klub neviděl, zůstávají neznámé.",
         "retired": "Hráč po kariéře se porovnává podle záznamů z doby, kdy hrál."
-      }
+      },
+      "open": "Porovnat"
     }
   },
   "export": {

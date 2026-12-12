@@ -6948,7 +6948,8 @@
         "scouted": "Manche Attribute sind die Einschätzung eines Scouts an einem Tag, nicht der heutige Stand.",
         "hidden": "Attribute, die dein Verein nicht kennt, bleiben unbekannt.",
         "retired": "Ein zurückgetretener Spieler wird anhand seiner erfassten Zeit verglichen."
-      }
+      },
+      "open": "Vergleichen"
     }
   },
   "export": {

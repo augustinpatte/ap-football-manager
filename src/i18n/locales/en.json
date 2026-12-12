@@ -6948,7 +6948,8 @@
         "scouted": "Some attributes are a scout's reading on a given day, not the player as he is now.",
         "hidden": "Attributes your club has not seen are left unknown.",
         "retired": "A retired player is compared on what was recorded while he played."
-      }
+      },
+      "open": "Compare"
     }
   },
   "export": {

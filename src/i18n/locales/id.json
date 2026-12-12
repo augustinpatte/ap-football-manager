@@ -6948,7 +6948,8 @@
         "scouted": "Sebagian atribut adalah bacaan pemandu bakat pada hari tertentu, bukan kondisi pemain sekarang.",
         "hidden": "Atribut yang belum dilihat klub dibiarkan tidak diketahui.",
         "retired": "Pemain pensiun dibandingkan berdasarkan catatan selama ia bermain."
-      }
+      },
+      "open": "Bandingkan"
     }
   },
   "export": {

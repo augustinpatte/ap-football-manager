@@ -6948,7 +6948,8 @@
         "scouted": "Alguns atributos são a leitura de um olheiro num dado dia, não o jogador de hoje.",
         "hidden": "Os atributos que o clube não viu ficam desconhecidos.",
         "retired": "Um jogador retirado é comparado pelo que foi registado enquanto jogava."
-      }
+      },
+      "open": "Comparar"
     }
   },
   "export": {

@@ -37,6 +37,7 @@ import PlayerProfileSeasonStatsCard from "./PlayerProfileSeasonStatsCard";
 import PlayerProfileTerminationModal from "./PlayerProfileTerminationModal";
 import { usePlayerHistory } from "./usePlayerHistory";
 import { useScoutedReport } from "./useScoutedReport";
+import CompareButton from "../comparison/CompareButton";
 import { useContractActionsFlow } from "./useContractActionsFlow";
 import { useInitialModalIntent } from "./useInitialModalIntent";
 import { usePlayerProfileData } from "./usePlayerProfileData";
@@ -241,8 +242,9 @@ export default function PlayerProfile({
 
   return (
     <div>
-      {onGameUpdate ? (
-        <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex justify-end gap-2">
+        <CompareButton key={player.id} gameState={gameState} playerId={player.id} />
+        {onGameUpdate ? (
           <PlayerProfileActionsMenu
             player={player}
             gameState={gameState}
@@ -260,8 +262,8 @@ export default function PlayerProfile({
             onOpenFreeAgentContract={() => openFreeAgentContract(player)}
             onError={setContractActionError}
           />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       <PlayerProfileHeroCard
         player={player}
