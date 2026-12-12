@@ -424,6 +424,7 @@ pub fn run() {
             get_opponent_report,
             get_match_analysis,
             compare_players,
+            save_export,
             get_team_stats_overview,
             step_live_match,
             apply_match_command,
