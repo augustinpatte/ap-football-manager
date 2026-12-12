@@ -6957,7 +6957,8 @@
         "retired": "A retired player is compared on what was recorded while he played."
       },
       "open": "Compare",
-      "full": "Four players is the most: remove one to add another."
+      "full": "Four players is the most: remove one to add another.",
+      "title": "Compare players"
     }
   },
   "export": {

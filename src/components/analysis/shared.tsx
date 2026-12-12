@@ -44,8 +44,9 @@ export function DataTable({
       // Focusable so a keyboard user can scroll a table wider than the card.
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus
       tabIndex={0}
-      // The padding keeps a focus ring inside the scrolling box.
-      className={`overflow-x-auto rounded-sm p-1 ${FOCUS} ${className}`}
+      // The padding keeps a focus ring inside the scrolling box. `relative` keeps the absolutely
+      // placed screen-reader text inside it too: outside, it widens the whole page.
+      className={`relative overflow-x-auto rounded-sm p-1 ${FOCUS} ${className}`}
     >
       <table className="w-full text-caption">
         <caption className="sr-only">{caption}</caption>

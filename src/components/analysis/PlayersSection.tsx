@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useKeyedQuery } from "../../hooks/useKeyedQuery";
@@ -221,14 +221,25 @@ function Pages({
   offset,
   shown,
   total,
+  settled,
   onMove,
 }: {
   offset: number;
   shown: number;
   total: number;
+  /** Whether the rows are those of `offset`; while the next page loads, they are not. */
+  settled: boolean;
   onMove: (offset: number) => void;
 }) {
   const { t } = useTranslation();
+  const range = useRef("");
+  if (settled) {
+    range.current = t("analysis.players.range", {
+      from: total === 0 ? 0 : offset + 1,
+      to: offset + shown,
+      total,
+    });
+  }
   return (
     <div className="flex items-center gap-2">
       {/* `aria-disabled`, so the button pressed to reach an end keeps the focus there. */}
@@ -241,11 +252,7 @@ function Pages({
         {t("analysis.players.previous")}
       </Button>
       <p role="status" className="text-caption text-fg-muted">
-        {t("analysis.players.range", {
-          from: total === 0 ? 0 : offset + 1,
-          to: offset + shown,
-          total,
-        })}
+        {range.current}
       </p>
       <Button
         size="sm"
@@ -381,6 +388,7 @@ export default function PlayersSection({
             offset={choices.offset}
             shown={data.rows.length}
             total={data.total}
+            settled={status !== "loading"}
             onMove={(offset) => setChoices((held) => ({ ...held, offset }))}
           />
           <div className="flex flex-col gap-1 text-caption text-fg-muted">

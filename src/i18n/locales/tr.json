@@ -6957,7 +6957,8 @@
         "retired": "Emekli oyuncu, oynadığı dönemdeki kayıtlarla karşılaştırılır."
       },
       "open": "Karşılaştır",
-      "full": "En fazla dört oyuncu: yenisini eklemek için birini çıkarın."
+      "full": "En fazla dört oyuncu: yenisini eklemek için birini çıkarın.",
+      "title": "Oyuncu karşılaştırma"
     }
   },
   "export": {

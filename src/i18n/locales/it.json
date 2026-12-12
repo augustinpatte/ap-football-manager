@@ -6957,7 +6957,8 @@
         "retired": "Un ritirato si confronta su ciò che è stato registrato quando giocava."
       },
       "open": "Confronta",
-      "full": "Al massimo quattro giocatori: togline uno per aggiungerne un altro."
+      "full": "Al massimo quattro giocatori: togline uno per aggiungerne un altro.",
+      "title": "Confronta giocatori"
     }
   },
   "export": {

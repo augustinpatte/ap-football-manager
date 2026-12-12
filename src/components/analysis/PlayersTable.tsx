@@ -158,7 +158,7 @@ export default function PlayersTable(props: TableProps) {
       <thead>
         <tr className="border-b border-line text-fg-muted">
           <th scope="col" className={TH}>
-            <span className="sr-only">{t("scouting.dossier.compareTitle")}</span>
+            <span className="sr-only">{t("analysis.compare.title")}</span>
           </th>
           <SortHeader
             label={t("analysis.players.column.name")}

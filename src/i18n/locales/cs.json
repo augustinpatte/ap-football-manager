@@ -6957,7 +6957,8 @@
         "retired": "Hráč po kariéře se porovnává podle záznamů z doby, kdy hrál."
       },
       "open": "Porovnat",
-      "full": "Nejvýše čtyři hráči: pro přidání dalšího jednoho odeberte."
+      "full": "Nejvýše čtyři hráči: pro přidání dalšího jednoho odeberte.",
+      "title": "Porovnání hráčů"
     }
   },
   "export": {

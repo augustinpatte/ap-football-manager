@@ -588,4 +588,39 @@ describe("AnalysisTab", () => {
     expect(next).toHaveFocus();
     expect(vi.mocked(getPlayerStatistics).mock.calls).toHaveLength(asked);
   });
+  /** Given one player ticked, then Compare opens nothing: there is no one to set beside him. */
+  it("opens no comparison for a single player", async () => {
+    await openPlayers([row()]);
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "scouting.dossier.selectToCompare|player=Kane" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "scouting.dossier.compare|count=1" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  /** Given the next page still loading, then the held rows are not counted as that page, and they
+   *  cannot be exported as it. */
+  it("claims nothing about a page that is still loading", async () => {
+    await openPlayers([row()], 40);
+    const range = screen.getByText("analysis.players.range|from=1,to=1,total=40");
+    vi.mocked(getPlayerStatistics).mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "analysis.players.next" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "export.saveCsv" })).toBeDisabled(),
+    );
+    expect(range).toHaveTextContent("analysis.players.range|from=1,to=1,total=40");
+  });
+
+  /** Given another season picked and its figures still loading, then the picker shows the choice,
+   *  not the season of the figures still on screen. */
+  it("shows the chosen season while its figures load", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    render(<AnalysisTab gameState={game} />);
+    await screen.findByText("analysis.results.title");
+    vi.mocked(getTeamAnalysis).mockReturnValue(new Promise(() => {}));
+    const picker = screen.getByRole("combobox", { name: "analysis.season.label" });
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole("option", { name: "2025" }));
+    expect(picker).toHaveTextContent("2025");
+  });
 });

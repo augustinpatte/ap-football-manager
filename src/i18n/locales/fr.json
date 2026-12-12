@@ -6957,7 +6957,8 @@
         "retired": "Un joueur retraité est comparé sur ce qui a été enregistré durant sa carrière."
       },
       "open": "Comparer",
-      "full": "Quatre joueurs au maximum : retirez-en un pour en ajouter un autre."
+      "full": "Quatre joueurs au maximum : retirez-en un pour en ajouter un autre.",
+      "title": "Comparer des joueurs"
     }
   },
   "export": {

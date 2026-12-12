@@ -6957,7 +6957,8 @@
         "retired": "Um jogador retirado é comparado pelo que foi registado enquanto jogava."
       },
       "open": "Comparar",
-      "full": "No máximo quatro jogadores: remove um para adicionar outro."
+      "full": "No máximo quatro jogadores: remove um para adicionar outro.",
+      "title": "Comparar jogadores"
     }
   },
   "export": {

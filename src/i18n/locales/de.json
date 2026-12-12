@@ -6957,7 +6957,8 @@
         "retired": "Ein zurückgetretener Spieler wird anhand seiner erfassten Zeit verglichen."
       },
       "open": "Vergleichen",
-      "full": "Höchstens vier Spieler: Entferne einen, um einen anderen hinzuzufügen."
+      "full": "Höchstens vier Spieler: Entferne einen, um einen anderen hinzuzufügen.",
+      "title": "Spieler vergleichen"
     }
   },
   "export": {

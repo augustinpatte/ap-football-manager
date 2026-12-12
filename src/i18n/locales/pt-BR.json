@@ -6957,7 +6957,8 @@
         "retired": "Um jogador aposentado é comparado pelo que foi registrado enquanto jogava."
       },
       "open": "Comparar",
-      "full": "No máximo quatro jogadores: remova um para adicionar outro."
+      "full": "No máximo quatro jogadores: remova um para adicionar outro.",
+      "title": "Comparar jogadores"
     }
   },
   "export": {

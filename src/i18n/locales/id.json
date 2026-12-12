@@ -6957,7 +6957,8 @@
         "retired": "Pemain pensiun dibandingkan berdasarkan catatan selama ia bermain."
       },
       "open": "Bandingkan",
-      "full": "Maksimal empat pemain: hapus satu untuk menambah yang lain."
+      "full": "Maksimal empat pemain: hapus satu untuk menambah yang lain.",
+      "title": "Bandingkan pemain"
     }
   },
   "export": {

@@ -79,9 +79,9 @@ function CompareTable({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto p-1">
+    <div className="relative overflow-x-auto p-1">
       <table className="w-full">
-        <caption className="sr-only">{t("scouting.dossier.compareTitle")}</caption>
+        <caption className="sr-only">{t("analysis.compare.title")}</caption>
         <thead>
           <tr>
             <td className={HEAD}>
@@ -200,7 +200,7 @@ export default function PlayerCompareDialog({
     >
       <div className="flex flex-col gap-4">
         <h3 id={titleId} className="font-heading text-heading font-bold text-fg">
-          {t("scouting.dossier.compareTitle")}
+          {t("analysis.compare.title")}
         </h3>
         <PlayerPicker
           gameState={gameState}
