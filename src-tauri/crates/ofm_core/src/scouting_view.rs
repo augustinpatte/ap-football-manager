@@ -278,24 +278,7 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
             .any(|a| a.player_id == player.id),
         outlook: outlook_of(report, age),
         squad_impact: squad_impact(lens, player, report, &rating),
-        report: report.map(|r| {
-            let disagreement = game.scouting_dossier.readings_disagree(&player.id);
-            ReportView {
-                scouted_on: r.scouted_on.clone(),
-                scout_name: r.scout_name.clone(),
-                reports: r.reports,
-                ability: r.ability,
-                potential: r.potential,
-                confidence: r.confidence(),
-                strengths: r.strengths.clone(),
-                weaknesses: r.weaknesses.clone(),
-                readings_disagree: disagreement.is_some_and(|d| d.0),
-                potential_readings_disagree: disagreement.is_some_and(|d| d.1),
-                disagreement_not_assessed: disagreement.is_none(),
-                legacy: game.scouting_dossier.model_of(r)
-                    == crate::scouting_observation::ObservationModel::Legacy,
-            }
-        }),
+        report: report.map(|r| report_view(game, &player.id, r)),
         fee_affordable,
         wage_permitted,
         risks: risks.into_iter().map(str::to_string).collect(),
@@ -305,6 +288,26 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
 /// The development outlook the report supports: the gap between the middle of the potential and
 /// of the ability range, read against his age. A player nobody has judged is `Unclear`, however
 /// young.
+/// The held report as the screen shows it, with what is known of the scouts' agreement on it.
+fn report_view(game: &Game, player_id: &str, r: &ScoutReport) -> ReportView {
+    let disagreement = game.scouting_dossier.readings_disagree(player_id);
+    ReportView {
+        scouted_on: r.scouted_on.clone(),
+        scout_name: r.scout_name.clone(),
+        reports: r.reports,
+        ability: r.ability,
+        potential: r.potential,
+        confidence: r.confidence(),
+        strengths: r.strengths.clone(),
+        weaknesses: r.weaknesses.clone(),
+        readings_disagree: disagreement.is_some_and(|d| d.0),
+        potential_readings_disagree: disagreement.is_some_and(|d| d.1),
+        disagreement_not_assessed: disagreement.is_none(),
+        legacy: game.scouting_dossier.model_of(r)
+            == crate::scouting_observation::ObservationModel::Legacy,
+    }
+}
+
 fn outlook_of(report: Option<&ScoutReport>, age: i32) -> Outlook {
     let Some(potential) = report.and_then(|r| r.potential) else {
         return if age >= DECLINING_FROM_AGE {
