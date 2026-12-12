@@ -38,7 +38,11 @@ function Line({ children }: { children: React.ReactNode }) {
   return <li className="text-body text-fg">{children}</li>;
 }
 
-function competitionLine(ctx: ReviewContext, competition: CompetitionResult, name: string): string {
+export function competitionLine(
+  ctx: ReviewContext,
+  competition: CompetitionResult,
+  name: string,
+): string {
   const { t, roundName } = ctx;
   if (competition.won) return t("seasonReview.competitionWon", { competition: name });
   const champion = competition.championName;
@@ -75,7 +79,7 @@ export function CompetitionsSection({ ctx }: { ctx: ReviewContext }) {
   );
 }
 
-const PEOPLE_KEYS: ReadonlyArray<{
+export const PEOPLE_KEYS: ReadonlyArray<{
   field: "topScorer" | "assistLeader" | "bestRated" | "academyBreakthrough" | "mostImproved";
   key: string;
 }> = [
@@ -86,7 +90,7 @@ const PEOPLE_KEYS: ReadonlyArray<{
   { field: "mostImproved", key: "seasonReview.mostImproved" },
 ];
 
-function personLine(field: string, line: PlayerLine, t: TranslateFn, key: string): string {
+export function personLine(field: string, line: PlayerLine, t: TranslateFn, key: string): string {
   return t(key, {
     name: line.name,
     value: field === "bestRated" ? line.value.toFixed(2) : Math.round(line.value),
@@ -165,7 +169,7 @@ export function MilestonesSection({ ctx }: { ctx: ReviewContext }) {
   );
 }
 
-function moveLine(ctx: ReviewContext, move: MoveLine, lineKey: string): string {
+export function moveLine(ctx: ReviewContext, move: MoveLine, lineKey: string): string {
   const { clubName, formatMoney, t } = ctx;
   const parts = [t(lineKey, { name: move.name, club: clubName(move.otherClubId) })];
   if (move.loan) parts.push(t("seasonReview.onLoan"));

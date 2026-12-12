@@ -6572,7 +6572,19 @@
       "closing": "Caixa no fim da época: {{amount}}",
       "note": "Do diário de caixa do clube para os dias da época. Transferências e empréstimos são movimentos de caixa, não receitas nem despesas; contam como pagos, o que pode diferir dos valores acordados acima."
     },
-    "moreMoves": "e mais {{count}}"
+    "moreMoves": "e mais {{count}}",
+    "export": {
+      "euros": "Euros",
+      "opening": "Tesouraria no primeiro dia",
+      "incomeRow": "Receitas",
+      "expensesRow": "Despesas",
+      "playerWages": "Salários dos jogadores",
+      "staffWages": "Salários da equipa técnica",
+      "feesPaid": "Transferências pagas",
+      "feesReceived": "Transferências recebidas",
+      "movement": "Variação de tesouraria",
+      "closingRow": "Tesouraria no último dia"
+    }
   },
   "analysis": {
     "title": "Análise",

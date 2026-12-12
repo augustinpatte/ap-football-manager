@@ -6572,7 +6572,19 @@
       "closing": "Hotovost na konci sezony: {{amount}}",
       "note": "Z pokladního deníku klubu za dny sezony. Přestupy a hostování jsou pohyb hotovosti, ne příjmy ani výdaje; počítají se tak, jak byly zaplaceny, což se může lišit od výše dohodnutých částek."
     },
-    "moreMoves": "a dalších {{count}}"
+    "moreMoves": "a dalších {{count}}",
+    "export": {
+      "euros": "Eura",
+      "opening": "Hotovost první den",
+      "incomeRow": "Příjmy",
+      "expensesRow": "Výdaje",
+      "playerWages": "Platy hráčů",
+      "staffWages": "Platy realizačního týmu",
+      "feesPaid": "Zaplacené přestupové částky",
+      "feesReceived": "Přijaté přestupové částky",
+      "movement": "Pohyb hotovosti",
+      "closingRow": "Hotovost poslední den"
+    }
   },
   "analysis": {
     "title": "Analýza",

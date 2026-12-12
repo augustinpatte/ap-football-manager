@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { milestoneSentence } from "../../lib/milestoneSentence";
+import ExportButtons from "../export/ExportButtons";
 import type { PlayerTimeline } from "../../services/playerTimelineService";
 import { Badge, Button, Card, CardBody, CardHeader, SegmentedControl } from "../ui";
 import type { TimelineStatus } from "./usePlayerTimeline";
@@ -17,6 +18,8 @@ import {
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
 interface PlayerProfileTimelineCardProps {
+  /** Named in an export of the timeline. */
+  playerName: string;
   timeline: PlayerTimeline | null;
   status: TimelineStatus;
   clubName: (clubId: string) => string;
@@ -27,6 +30,7 @@ interface PlayerProfileTimelineCardProps {
 }
 
 export default function PlayerProfileTimelineCard({
+  playerName,
   timeline,
   status,
   clubName,
@@ -68,6 +72,41 @@ export default function PlayerProfileTimelineCard({
         )}
         {timeline && (
           <>
+            {visible.length > 0 && (
+              <div className="mb-3">
+                <ExportButtons
+                  build={() => ({
+                    title: `${playerName} – ${t("playerProfile.timeline.title")}`,
+                    notes: [
+                      `${t("playerProfile.timeline.filterLabel")} ${t(`playerProfile.timeline.filter.${filter}`)}`,
+                      timeline.trackingSince
+                        ? t("playerProfile.timeline.coverage", {
+                            date: formatDate(timeline.trackingSince),
+                          })
+                        : t("playerProfile.timeline.coverageNone"),
+                    ],
+                    sections: [
+                      {
+                        columns: [t("playerProfile.development.date"), t("analysis.match.what")],
+                        rows: visible.map((entry) => [
+                          entry.date,
+                          milestoneSentence(
+                            entry,
+                            {
+                              club: entry.clubId ? clubName(entry.clubId) : "",
+                              competition: entry.competitionId
+                                ? competitionName(entry.competitionId)
+                                : "",
+                            },
+                            t,
+                          ),
+                        ]),
+                      },
+                    ],
+                  })}
+                />
+              </div>
+            )}
             <p className="mb-3 text-caption text-fg-muted">
               {!timeline.followed
                 ? t("playerProfile.timeline.notFollowed")

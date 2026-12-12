@@ -6572,7 +6572,19 @@
       "closing": "Sezon sonu nakit: {{amount}}",
       "note": "Kulübün sezon günlerine ait kasa defterinden. Transfer ve kiralama bedelleri nakit hareketidir, gelir veya gider değildir; ödendikleri gibi sayılırlar ve yukarıda kararlaştırılan tutarlardan farklı olabilir."
     },
-    "moreMoves": "ve {{count}} tane daha"
+    "moreMoves": "ve {{count}} tane daha",
+    "export": {
+      "euros": "Avro",
+      "opening": "İlk gün kasası",
+      "incomeRow": "Gelir",
+      "expensesRow": "Gider",
+      "playerWages": "Oyuncu maaşları",
+      "staffWages": "Teknik ekip maaşları",
+      "feesPaid": "Ödenen bonservis",
+      "feesReceived": "Alınan bonservis",
+      "movement": "Nakit hareketi",
+      "closingRow": "Son gün kasası"
+    }
   },
   "analysis": {
     "title": "Analiz",

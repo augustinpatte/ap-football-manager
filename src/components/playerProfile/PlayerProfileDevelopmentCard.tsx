@@ -1,5 +1,8 @@
 import { useId, useMemo, useState } from "react";
 
+import type { ExportDocument } from "../../lib/exports/exportTable";
+import ExportButtons from "../export/ExportButtons";
+
 import type { DevelopmentSample, PlayerDevelopment } from "../../services/playerDevelopmentService";
 import { useChartTheme } from "../ui/charts/chartTheme";
 import { Badge, Card, CardBody, CardHeader, Checkbox, SegmentedControl, Select } from "../ui";
@@ -25,6 +28,8 @@ type TranslateFn = (key: string, options?: Record<string, string | number>) => s
 const NO_ATTRIBUTE = "";
 
 interface PlayerProfileDevelopmentCardProps {
+  /** Named in an export of the readings. */
+  playerName: string;
   development: PlayerDevelopment | null;
   status: DevelopmentStatus;
   clubName: (clubId: string) => string;
@@ -67,7 +72,45 @@ function ChangeLine({
   );
 }
 
+/** The readings of the chosen period, with the chosen series, as the table lists them. */
+function developmentExport(
+  playerName: string,
+  samples: DevelopmentSample[],
+  keys: SeriesKey[],
+  clubName: (clubId: string) => string,
+  formatDate: (date: string) => string,
+  t: TranslateFn,
+): ExportDocument {
+  return {
+    title: `${playerName} – ${t("playerProfile.development.title")}`,
+    notes: [t("playerProfile.development.gapNote"), t("export.missing")],
+    sections: [
+      {
+        columns: [
+          t("playerProfile.development.date"),
+          t("analysis.match.club"),
+          ...keys.map((key) => seriesLabel(key, t)),
+          t("playerProfile.development.seasonMinutes"),
+          t("common.value"),
+          t("playerProfile.development.ceilingEstimate"),
+        ],
+        rows: samples.map((sample) => [
+          formatDate(sample.date),
+          clubName(sample.clubId),
+          ...keys.map((key) => readingOf(sample, key)),
+          sample.seasonMinutes,
+          sample.marketValue,
+          sample.assessedCeiling
+            ? `${sample.assessedCeiling[0]}–${sample.assessedCeiling[1]}`
+            : null,
+        ]),
+      },
+    ],
+  };
+}
+
 export default function PlayerProfileDevelopmentCard({
+  playerName,
   development,
   status,
   clubName,
@@ -196,6 +239,14 @@ export default function PlayerProfileDevelopmentCard({
                     {t("playerProfile.development.seriesLimit", { max: MAX_SERIES })}
                   </p>
                 )}
+
+                <div className="mb-3">
+                  <ExportButtons
+                    build={() =>
+                      developmentExport(playerName, samples, keys, clubName, formatDate, t)
+                    }
+                  />
+                </div>
 
                 {samples.length < 2 ? (
                   <p className="text-caption text-fg-muted">

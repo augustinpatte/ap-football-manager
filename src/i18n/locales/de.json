@@ -6572,7 +6572,19 @@
       "closing": "Kassenstand am Saisonende: {{amount}}",
       "note": "Aus dem Kassenjournal des Vereins für die Tage der Saison. Ablösen und Leihgebühren sind Kassenbewegungen, keine Einnahmen oder Ausgaben; sie zählen, wie sie gezahlt wurden, was von den oben vereinbarten Beträgen abweichen kann."
     },
-    "moreMoves": "und {{count}} weitere"
+    "moreMoves": "und {{count}} weitere",
+    "export": {
+      "euros": "Euro",
+      "opening": "Kasse am ersten Tag",
+      "incomeRow": "Einnahmen",
+      "expensesRow": "Ausgaben",
+      "playerWages": "Spielergehälter",
+      "staffWages": "Gehälter des Stabs",
+      "feesPaid": "Gezahlte Ablösen",
+      "feesReceived": "Erhaltene Ablösen",
+      "movement": "Veränderung der Kasse",
+      "closingRow": "Kasse am letzten Tag"
+    }
   },
   "analysis": {
     "title": "Analyse",

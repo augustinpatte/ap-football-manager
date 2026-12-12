@@ -6572,7 +6572,19 @@
       "closing": "Trésorerie en fin de saison : {{amount}}",
       "note": "D'après le journal de caisse du club pour les jours de la saison. Les indemnités de transfert et de prêt sont des mouvements de trésorerie, pas des recettes ni des dépenses ; elles sont comptées telles que payées, ce qui peut différer des montants convenus plus haut."
     },
-    "moreMoves": "et {{count}} de plus"
+    "moreMoves": "et {{count}} de plus",
+    "export": {
+      "euros": "Euros",
+      "opening": "Trésorerie au premier jour",
+      "incomeRow": "Recettes",
+      "expensesRow": "Dépenses",
+      "playerWages": "Salaires des joueurs",
+      "staffWages": "Salaires du staff",
+      "feesPaid": "Indemnités versées",
+      "feesReceived": "Indemnités perçues",
+      "movement": "Variation de trésorerie",
+      "closingRow": "Trésorerie au dernier jour"
+    }
   },
   "analysis": {
     "title": "Analyse",

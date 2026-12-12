@@ -6572,7 +6572,19 @@
       "closing": "赛季末现金:{{amount}}",
       "note": "来自俱乐部赛季期间的现金账簿。转会费和租借费属于现金变动,不是收入或支出;按实际支付计入,可能与上文约定的金额不同。"
     },
-    "moreMoves": "另有 {{count}} 人"
+    "moreMoves": "另有 {{count}} 人",
+    "export": {
+      "euros": "欧元",
+      "opening": "首日现金",
+      "incomeRow": "收入",
+      "expensesRow": "支出",
+      "playerWages": "球员工资",
+      "staffWages": "教练组工资",
+      "feesPaid": "已付转会费",
+      "feesReceived": "已收转会费",
+      "movement": "现金变动",
+      "closingRow": "末日现金"
+    }
   },
   "analysis": {
     "title": "分析",

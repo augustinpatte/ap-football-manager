@@ -6572,7 +6572,19 @@
       "closing": "Cassa a fine stagione: {{amount}}",
       "note": "Dal libro cassa del club per i giorni della stagione. Trasferimenti e prestiti sono movimenti di cassa, non entrate o uscite; sono contati come pagati, il che può differire dalle cifre concordate sopra."
     },
-    "moreMoves": "e altri {{count}}"
+    "moreMoves": "e altri {{count}}",
+    "export": {
+      "euros": "Euro",
+      "opening": "Cassa il primo giorno",
+      "incomeRow": "Entrate",
+      "expensesRow": "Uscite",
+      "playerWages": "Stipendi dei giocatori",
+      "staffWages": "Stipendi dello staff",
+      "feesPaid": "Cartellini pagati",
+      "feesReceived": "Cartellini incassati",
+      "movement": "Variazione di cassa",
+      "closingRow": "Cassa l'ultimo giorno"
+    }
   },
   "analysis": {
     "title": "Analisi",

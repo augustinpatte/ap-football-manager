@@ -5,6 +5,9 @@ import { formatDate } from "../../lib/dateFormatting";
 import { formatVal } from "../../lib/helpers";
 import type { GameStateData } from "../../store/gameStore";
 import { localizedRoundName } from "../tournaments/TournamentsTab.helpers";
+import ExportButtons from "../export/ExportButtons";
+import { seasonReviewExport } from "./seasonReviewExport";
+import type { ReviewContext } from "./SeasonReviewSections";
 import SeasonReviewView from "./SeasonReviewView";
 import { useSeasonReview } from "./useSeasonReview";
 
@@ -45,18 +48,22 @@ export default function SeasonReviewPanel({
       </p>
     );
   }
+  const context: ReviewContext = {
+    review,
+    clubName: (id) => gameState.teams.find((team) => team.id === id)?.name ?? "",
+    competitionName: (id, fallback) => {
+      const competition = gameState.competitions?.find((c) => c.id === id);
+      return competition ? competitionDisplayName(competition, t) : fallback;
+    },
+    roundName: (name) => localizedRoundName(t, name),
+    formatDate: (date) => formatDate(date, i18n.language),
+    formatMoney: (amount) => formatVal(amount),
+    t,
+  };
   return (
-    <SeasonReviewView
-      review={review}
-      clubName={(id) => gameState.teams.find((team) => team.id === id)?.name ?? ""}
-      competitionName={(id, fallback) => {
-        const competition = gameState.competitions?.find((c) => c.id === id);
-        return competition ? competitionDisplayName(competition, t) : fallback;
-      }}
-      roundName={(name) => localizedRoundName(t, name)}
-      formatDate={(date) => formatDate(date, i18n.language)}
-      formatMoney={(amount) => formatVal(amount)}
-      t={t}
-    />
+    <div className="flex flex-col gap-2">
+      <ExportButtons build={() => seasonReviewExport(context)} />
+      <SeasonReviewView {...context} />
+    </div>
   );
 }

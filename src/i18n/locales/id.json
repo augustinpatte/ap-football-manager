@@ -6572,7 +6572,19 @@
       "closing": "Kas akhir musim: {{amount}}",
       "note": "Dari buku kas klub untuk hari-hari dalam musim. Biaya transfer dan pinjaman adalah pergerakan kas, bukan pemasukan atau pengeluaran; dihitung sesuai yang dibayar, yang bisa berbeda dari jumlah yang disepakati di atas."
     },
-    "moreMoves": "dan {{count}} lainnya"
+    "moreMoves": "dan {{count}} lainnya",
+    "export": {
+      "euros": "Euro",
+      "opening": "Kas pada hari pertama",
+      "incomeRow": "Pemasukan",
+      "expensesRow": "Pengeluaran",
+      "playerWages": "Gaji pemain",
+      "staffWages": "Gaji staf",
+      "feesPaid": "Biaya transfer dibayar",
+      "feesReceived": "Biaya transfer diterima",
+      "movement": "Perubahan kas",
+      "closingRow": "Kas pada hari terakhir"
+    }
   },
   "analysis": {
     "title": "Analisis",

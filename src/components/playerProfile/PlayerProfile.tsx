@@ -401,6 +401,7 @@ export default function PlayerProfile({
         />
 
         <PlayerProfileDevelopmentCard
+          playerName={player.full_name}
           development={development}
           status={developmentStatus}
           clubName={(clubId) => gameState.teams.find((team) => team.id === clubId)?.name ?? ""}
@@ -417,6 +418,7 @@ export default function PlayerProfile({
         />
 
         <PlayerProfileTimelineCard
+          playerName={player.full_name}
           timeline={timeline}
           status={timelineStatus}
           clubName={(clubId) => gameState.teams.find((team) => team.id === clubId)?.name ?? ""}

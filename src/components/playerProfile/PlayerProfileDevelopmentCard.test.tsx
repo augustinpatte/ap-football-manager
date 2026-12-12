@@ -57,6 +57,7 @@ const development = (
 const view = (value: PlayerDevelopment | null, status: "loading" | "ready" | "failed" = "ready") =>
   render(
     <PlayerProfileDevelopmentCard
+      playerName="Ada"
       development={value}
       status={status}
       clubName={(id) => (id === "c2" ? "Lincoln" : "Bayern")}

@@ -42,6 +42,7 @@ const timeline = (
 const render_ = (value: PlayerTimeline | null, status: "loading" | "ready" | "failed" = "ready") =>
   render(
     <PlayerProfileTimelineCard
+      playerName="Ada"
       timeline={value}
       status={status}
       clubName={(id) => (id === "c1" ? "Bayern" : "")}
@@ -129,6 +130,7 @@ describe("PlayerProfileTimelineCard", () => {
     const onSelectClub = vi.fn();
     render(
       <PlayerProfileTimelineCard
+        playerName="Ada"
         timeline={timeline([entry({ key: "a", kind: "firstGoal" })])}
         status="ready"
         clubName={() => "Bayern"}

@@ -6572,7 +6572,19 @@
       "closing": "Cash at the end of the season: {{amount}}",
       "note": "From the club's cash journal for the days of the season. Transfer and loan fees are cash movement, not income or expenses; they are counted as paid, which may differ from the fees agreed above."
     },
-    "moreMoves": "and {{count}} more"
+    "moreMoves": "and {{count}} more",
+    "export": {
+      "euros": "Euros",
+      "opening": "Cash on the first day",
+      "incomeRow": "Income",
+      "expensesRow": "Expenses",
+      "playerWages": "Player wages",
+      "staffWages": "Staff wages",
+      "feesPaid": "Transfer fees paid",
+      "feesReceived": "Transfer fees received",
+      "movement": "Cash movement",
+      "closingRow": "Cash on the last day"
+    }
   },
   "analysis": {
     "title": "Analysis",

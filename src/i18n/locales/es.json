@@ -6572,7 +6572,19 @@
       "closing": "Caja al final de la temporada: {{amount}}",
       "note": "Del libro de caja del club para los días de la temporada. Los traspasos y las cesiones son movimientos de caja, no ingresos ni gastos; se cuentan como se pagaron, lo que puede diferir de lo acordado más arriba."
     },
-    "moreMoves": "y {{count}} más"
+    "moreMoves": "y {{count}} más",
+    "export": {
+      "euros": "Euros",
+      "opening": "Caja el primer día",
+      "incomeRow": "Ingresos",
+      "expensesRow": "Gastos",
+      "playerWages": "Sueldos de jugadores",
+      "staffWages": "Sueldos del cuerpo técnico",
+      "feesPaid": "Traspasos pagados",
+      "feesReceived": "Traspasos cobrados",
+      "movement": "Variación de caja",
+      "closingRow": "Caja el último día"
+    }
   },
   "analysis": {
     "title": "Análisis",
