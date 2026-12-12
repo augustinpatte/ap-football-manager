@@ -1,5 +1,9 @@
 use domain::stats::StatsState;
+use ofm_core::analysis::comparison::{compare, ComparedPlayer};
 use ofm_core::analysis::identity::CompetitionIndex;
+use ofm_core::analysis::match_review::{review_of, MatchReview};
+use ofm_core::analysis::players::{self, PlayerStatistics, PlayerStatsQuery};
+use ofm_core::analysis::preview::{next_fixture, report_on, OpponentReport};
 use ofm_core::analysis::team::{analyse, season_for, AnalysisQuery, TeamAnalysis};
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
@@ -53,6 +57,79 @@ pub fn get_team_analysis_internal(
     })
 }
 
+/// The players' table of a club or a competition. `None` when nobody of it has a recorded match.
+pub fn get_player_statistics_internal(
+    state: &StateManager,
+    query: &PlayerStatsQuery,
+) -> Result<Option<PlayerStatistics>, String> {
+    ensure_team_exists(state, &query.team_id)?;
+    read_records(state, |game, stats| {
+        let season = players::season_for(&stats.player_matches, query)?;
+        let index = competition_index(game, stats, season);
+        players::analyse(
+            game,
+            &stats.player_matches,
+            &stats.team_matches,
+            &index,
+            query,
+        )
+    })
+}
+
+/// What is known of a club before a match; without one named, of the manager's next opponent.
+/// `None` when there is no such opponent.
+pub fn get_opponent_report_internal(
+    state: &StateManager,
+    team_id: Option<&str>,
+) -> Result<Option<OpponentReport>, String> {
+    if let Some(team_id) = team_id {
+        ensure_team_exists(state, team_id)?;
+    }
+    read_records(state, |game, stats| {
+        let manager = game.manager.team_id.as_deref();
+        let club = match team_id {
+            Some(club) => club.to_string(),
+            None => {
+                let next = next_fixture(game)?;
+                if Some(next.home_team_id.as_str()) == manager {
+                    next.away_team_id.clone()
+                } else {
+                    next.home_team_id.clone()
+                }
+            }
+        };
+        let season = season_for(&stats.team_matches, &club, None).unwrap_or_default();
+        let index = competition_index(game, stats, season);
+        report_on(
+            game,
+            &stats.team_matches,
+            &stats.player_matches,
+            &index,
+            &club,
+        )
+    })
+}
+
+/// One finished match explained from its record. `None` when nothing holds a result for it.
+pub fn get_match_analysis_internal(
+    state: &StateManager,
+    fixture_id: &str,
+) -> Result<Option<MatchReview>, String> {
+    read_records(state, |game, stats| {
+        review_of(game, &stats.team_matches, &stats.player_matches, fixture_id)
+    })
+}
+
+/// The players asked for, side by side, each as far as the manager may read him.
+pub fn compare_players_internal(
+    state: &StateManager,
+    player_ids: &[String],
+) -> Result<Vec<ComparedPlayer>, String> {
+    read_records(state, |game, stats| {
+        compare(game, &stats.player_matches, &stats.team_matches, player_ids)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use domain::league::FixtureCompetition;
@@ -60,7 +137,10 @@ mod tests {
     use ofm_core::analysis::team::AnalysisQuery;
     use ofm_core::analysis::CompetitionScope;
 
-    use super::get_team_analysis_internal;
+    use super::{
+        compare_players_internal, get_match_analysis_internal, get_opponent_report_internal,
+        get_player_statistics_internal, get_team_analysis_internal,
+    };
     use crate::commands::season::tests::completed_checkpoint;
 
     fn line(team: &str, day: u32, goals: (u8, u8)) -> TeamMatchStatsRecord {
@@ -195,5 +275,73 @@ mod tests {
         assert_eq!(query.last, Some(10));
         let bare: AnalysisQuery = serde_json::from_str(r#"{"teamId":"home"}"#).unwrap();
         assert_eq!(bare.competition, CompetitionScope::Competitive);
+    }
+
+    /// Given a loaded career with recorded lines
+    /// When the players' table, the opponent report, a match analysis and a comparison are asked
+    ///   through the command bodies
+    /// Then each answers from those records, and none of them changes the game or its statistics.
+    #[test]
+    fn the_read_commands_answer_and_change_nothing() {
+        use ofm_core::analysis::players::PlayerStatsQuery;
+        let state = state_with_lines(vec![line("home", 1, (2, 0)), line("away", 1, (0, 2))]);
+        let snapshot = || {
+            (
+                state
+                    .get_game(|g| serde_json::to_string(g).unwrap())
+                    .unwrap(),
+                state
+                    .get_stats_state(|s| serde_json::to_string(s).unwrap())
+                    .unwrap(),
+                state.get_game(|g| g.state_revision).unwrap(),
+            )
+        };
+        let before = snapshot();
+
+        let table = get_player_statistics_internal(
+            &state,
+            &PlayerStatsQuery {
+                team_id: "home".into(),
+                ..PlayerStatsQuery::default()
+            },
+        )
+        .unwrap();
+        assert!(table.is_none(), "no player line was recorded");
+        let report = get_opponent_report_internal(&state, Some("away"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(report.team_id, "away");
+        let review = get_match_analysis_internal(&state, "home-1")
+            .unwrap()
+            .unwrap();
+        assert_eq!((review.home.goals, review.away.goals), (2, 0));
+        assert!(get_match_analysis_internal(&state, "nothing")
+            .unwrap()
+            .is_none());
+        let id = state.get_game(|g| g.players[0].id.clone()).unwrap();
+        let compared = compare_players_internal(&state, std::slice::from_ref(&id)).unwrap();
+        assert_eq!(compared[0].player_id, id);
+
+        assert_eq!(snapshot(), before);
+    }
+
+    /// Given no loaded game
+    /// Then each read says so with its key, and an unknown club is refused.
+    #[test]
+    fn without_a_game_or_a_club_the_reads_are_refused() {
+        let empty = ofm_core::state::StateManager::new();
+        assert_eq!(
+            compare_players_internal(&empty, &[]).unwrap_err(),
+            "be.error.noActiveGameSession"
+        );
+        assert_eq!(
+            get_match_analysis_internal(&empty, "x").unwrap_err(),
+            "be.error.noActiveGameSession"
+        );
+        let state = state_with_lines(Vec::new());
+        assert_eq!(
+            get_opponent_report_internal(&state, Some("ghost")).unwrap_err(),
+            "be.error.teamNotFound"
+        );
     }
 }
