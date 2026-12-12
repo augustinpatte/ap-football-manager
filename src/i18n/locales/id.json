@@ -3909,6 +3909,11 @@
         "topicNotOffered": "Topik itu tidak tersedia sekarang.",
         "optionNotOffered": "Itu tidak bisa dikatakan di sini.",
         "topicRepeated": "Satu jawaban per pertanyaan, mohon."
+      },
+      "export": {
+        "unsupportedType": "Hanya ekspor CSV dan teks yang dapat disimpan.",
+        "tooLarge": "Ekspor ini terlalu besar untuk disimpan.",
+        "writeFailed": "Berkas tidak dapat ditulis. Periksa folder dan ruang kosong."
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "Piala persahabatan",
       "PreseasonTournament": "Turnamen pramusim"
     }
+  },
+  "export": {
+    "copy": "Salin",
+    "saveCsv": "Simpan CSV",
+    "saveMarkdown": "Simpan sebagai teks",
+    "copied": "Tersalin",
+    "saved": "Tersimpan",
+    "copyFailed": "Gagal menyalin.",
+    "saveFailed": "Gagal menyimpan."
   }
 }

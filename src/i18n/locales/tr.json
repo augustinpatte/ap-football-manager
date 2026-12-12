@@ -3909,6 +3909,11 @@
         "topicNotOffered": "Bu konu şu anda sunulmuyor.",
         "optionNotOffered": "Bunu burada söyleyemezsin.",
         "topicRepeated": "Soru başına tek cevap, lütfen."
+      },
+      "export": {
+        "unsupportedType": "Yalnızca CSV ve metin dışa aktarımları kaydedilebilir.",
+        "tooLarge": "Bu dışa aktarım kaydedilemeyecek kadar büyük.",
+        "writeFailed": "Dosya yazılamadı. Klasörü ve boş alanı kontrol edin."
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "Hazırlık kupası",
       "PreseasonTournament": "Sezon öncesi turnuva"
     }
+  },
+  "export": {
+    "copy": "Kopyala",
+    "saveCsv": "CSV olarak kaydet",
+    "saveMarkdown": "Metin olarak kaydet",
+    "copied": "Kopyalandı",
+    "saved": "Kaydedildi",
+    "copyFailed": "Kopyalanamadı.",
+    "saveFailed": "Kaydedilemedi."
   }
 }

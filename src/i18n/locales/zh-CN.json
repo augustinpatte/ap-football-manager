@@ -3909,6 +3909,11 @@
         "topicNotOffered": "该话题目前不可选。",
         "optionNotOffered": "这里不能这样说。",
         "topicRepeated": "每个问题只能有一个回答。"
+      },
+      "export": {
+        "unsupportedType": "只能保存 CSV 和文本导出。",
+        "tooLarge": "此导出内容过大，无法保存。",
+        "writeFailed": "无法写入文件。请检查文件夹和可用空间。"
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "友谊杯",
       "PreseasonTournament": "季前赛"
     }
+  },
+  "export": {
+    "copy": "复制",
+    "saveCsv": "保存为 CSV",
+    "saveMarkdown": "保存为文本",
+    "copied": "已复制",
+    "saved": "已保存",
+    "copyFailed": "复制失败。",
+    "saveFailed": "保存失败。"
   }
 }

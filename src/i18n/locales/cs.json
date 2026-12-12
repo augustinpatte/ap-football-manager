@@ -3909,6 +3909,11 @@
         "topicNotOffered": "Toto téma teď není k dispozici.",
         "optionNotOffered": "To zde říct nelze.",
         "topicRepeated": "Jedna odpověď na otázku, prosím."
+      },
+      "export": {
+        "unsupportedType": "Uložit lze jen export CSV a textový export.",
+        "tooLarge": "Tento export je na uložení příliš velký.",
+        "writeFailed": "Soubor se nepodařilo zapsat. Zkontrolujte složku a volné místo."
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "Přátelský pohár",
       "PreseasonTournament": "Přípravný turnaj"
     }
+  },
+  "export": {
+    "copy": "Kopírovat",
+    "saveCsv": "Uložit CSV",
+    "saveMarkdown": "Uložit jako text",
+    "copied": "Zkopírováno",
+    "saved": "Uloženo",
+    "copyFailed": "Nepodařilo se zkopírovat.",
+    "saveFailed": "Nepodařilo se uložit."
   }
 }

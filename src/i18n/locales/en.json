@@ -3909,6 +3909,11 @@
         "topicNotOffered": "That topic is not on offer now.",
         "optionNotOffered": "That is not something you can say here.",
         "topicRepeated": "One answer per question, please."
+      },
+      "export": {
+        "unsupportedType": "Only CSV and text exports can be saved.",
+        "tooLarge": "This export is too large to save.",
+        "writeFailed": "The file could not be written. Check the folder and the free space."
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "Friendly cup",
       "PreseasonTournament": "Preseason tournament"
     }
+  },
+  "export": {
+    "copy": "Copy",
+    "saveCsv": "Save CSV",
+    "saveMarkdown": "Save as text",
+    "copied": "Copied",
+    "saved": "Saved",
+    "copyFailed": "It could not be copied.",
+    "saveFailed": "It could not be saved."
   }
 }

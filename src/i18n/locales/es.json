@@ -3909,6 +3909,11 @@
         "topicNotOffered": "Ese tema no está disponible ahora.",
         "optionNotOffered": "Eso no se puede decir aquí.",
         "topicRepeated": "Una respuesta por pregunta, por favor."
+      },
+      "export": {
+        "unsupportedType": "Solo se pueden guardar exportaciones CSV y de texto.",
+        "tooLarge": "Esta exportación es demasiado grande para guardarla.",
+        "writeFailed": "No se ha podido escribir el archivo. Comprueba la carpeta y el espacio libre."
       }
     },
     "sender": {
@@ -6684,5 +6689,14 @@
       "FriendlyCup": "Copa amistosa",
       "PreseasonTournament": "Torneo de pretemporada"
     }
+  },
+  "export": {
+    "copy": "Copiar",
+    "saveCsv": "Guardar CSV",
+    "saveMarkdown": "Guardar como texto",
+    "copied": "Copiado",
+    "saved": "Guardado",
+    "copyFailed": "No se ha podido copiar.",
+    "saveFailed": "No se ha podido guardar."
   }
 }
