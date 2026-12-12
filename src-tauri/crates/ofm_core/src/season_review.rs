@@ -28,6 +28,9 @@ use crate::game::{Game, ObjectiveType};
 
 /// A player's rating points gained over the season count as "most improved" from this many.
 const MOST_IMPROVED_MIN_GAIN: i32 = 3;
+/// Days before its first league match that a career's first review reaches back to: the summer,
+/// when most of a squad's business is done.
+const CLOSE_SEASON_DAYS: i64 = 92;
 /// Milestones kept on a review.
 const MILESTONES_KEPT: usize = 12;
 /// An academy breakthrough has to have played at least this many matches.
@@ -175,6 +178,37 @@ fn objective_name(kind: &ObjectiveType) -> &'static str {
     }
 }
 
+/// The first day a season's review covers. The close season between two seasons belongs to the
+/// one that follows: the day after the previous season was reviewed, whichever club it was for.
+/// Without one, the summer before the first league match, and never before the career began.
+fn window_start(game: &Game, season: u32, season_start: &str) -> String {
+    let day_after = |date: &str| {
+        chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .ok()
+            .and_then(|date| date.succ_opt())
+            .map(|date| date.format("%Y-%m-%d").to_string())
+    };
+    let previous = game
+        .season_reviews
+        .reviews
+        .iter()
+        .filter(|review| review.season + 1 == season)
+        .map(|review| review.ended_on.as_str())
+        .max();
+    if let Some(start) = previous.and_then(day_after) {
+        return start;
+    }
+    let Ok(first_match) = chrono::NaiveDate::parse_from_str(season_start, "%Y-%m-%d") else {
+        return season_start.to_string();
+    };
+    let summer = first_match - chrono::Duration::days(CLOSE_SEASON_DAYS);
+    summer
+        .max(game.clock.start_date.date_naive())
+        .min(first_match)
+        .format("%Y-%m-%d")
+        .to_string()
+}
+
 /// Feeds the club-season ledger from a finished competitive match of the manager's club. Called by
 /// `career_memory::observe_match`, the one stage every finished fixture passes through.
 pub(crate) fn record_club_match(
@@ -293,7 +327,10 @@ pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str)
     }
     let ledger = game.season_reviews.take_ledger(&club, season);
     let season_start = game.season_context.season_start.clone();
-    let from = season_start.clone().unwrap_or_default();
+    let from = season_start
+        .as_deref()
+        .map(|start| window_start(game, season, start))
+        .unwrap_or_default();
     let ended_on = game.clock.current_date.format("%Y-%m-%d").to_string();
     let mut unavailable: Vec<String> = Vec::new();
 
@@ -496,7 +533,13 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
     else {
         return;
     };
-    let finances = finances::season_finances(game, &club, &started_on, &ended_on);
+    // Still the season being closed: the context is refreshed at the end of the rollover.
+    let first_match = game
+        .season_context
+        .season_start
+        .clone()
+        .unwrap_or_else(|| started_on.clone());
+    let finances = finances::season_finances(game, &club, (&started_on, &first_match), &ended_on);
     let Some(review) = game.season_reviews.find_mut(&club, season) else {
         return;
     };

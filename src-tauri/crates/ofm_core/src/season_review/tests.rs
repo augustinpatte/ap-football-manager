@@ -561,6 +561,103 @@ fn instalments_loan_fees_financing_and_the_last_day_s_prize_reconcile() {
     assert_eq!(finances.closing_cash, cash_of(&game));
 }
 
+fn sign(game: &mut Game, id: &str, date: &str) {
+    move_of(
+        player_mut(game, id),
+        date,
+        PlayerMovementKind::PermanentTransfer,
+        ("rival", "mine"),
+        Some(2_000_000),
+    );
+}
+
+fn arrivals(game: &Game, season: u32) -> Vec<String> {
+    game.season_reviews
+        .find("mine", season)
+        .unwrap()
+        .transfers
+        .as_ref()
+        .unwrap()
+        .arrivals
+        .iter()
+        .map(|m| m.player_id.clone())
+        .collect()
+}
+
+/// Given a first season whose career began in July, with the books opening a few days later and a
+///   signing made before the first league match in August
+/// Then the signing and its fee are in the season, which the money covers from the day the books
+///   opened.
+#[test]
+fn the_first_season_holds_the_summer_before_its_first_match() {
+    let mut game = season_of(1);
+    game.clock.start_date =
+        chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 7, 1, 12, 0, 0).unwrap();
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-06");
+    let held = cash_of(&game);
+    post(
+        &mut game,
+        -2_000_000,
+        CashKind::TransferFeeOut,
+        "2026-07-10",
+    );
+    sign(&mut game, "r1", "2026-07-10");
+
+    let finances = sealed_finances(&mut game);
+
+    assert_eq!(arrivals(&game, SEASON), ["r1"]);
+    assert_eq!(finances.transfer_fees_paid, 2_000_000);
+    assert_eq!(finances.opening_cash, Some(held + 1_000));
+    assert_eq!(finances.closing_cash, cash_of(&game));
+    let review = game.season_reviews.find("mine", SEASON).unwrap();
+    assert_eq!(review.started_on, "2026-07-01");
+}
+
+/// Given the season after a reviewed one, with a signing in the close season between them
+/// Then it belongs to the new season, whose opening cash is the old one's closing cash, and
+///   nothing of the old season is counted twice.
+#[test]
+fn the_close_season_belongs_to_the_season_that_follows() {
+    let mut game = season_of(1);
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    sign(&mut game, "r1", "2026-08-10");
+    let first = sealed_finances(&mut game);
+    let ended = game
+        .season_reviews
+        .find("mine", SEASON)
+        .unwrap()
+        .ended_on
+        .clone();
+
+    post(
+        &mut game,
+        -2_000_000,
+        CashKind::TransferFeeOut,
+        "2027-07-10",
+    );
+    sign(&mut game, "r2", "2027-07-10");
+    game.season_context.season_start = Some("2027-08-14".into());
+    game.clock.current_date =
+        chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2028, 5, 20, 12, 0, 0).unwrap();
+    let next = EndOfSeasonSummary {
+        season: SEASON + 1,
+        ..EndOfSeasonSummary::default()
+    };
+    capture(&mut game, &next, "league");
+    seal(&mut game, &next);
+
+    assert_eq!(arrivals(&game, SEASON + 1), ["r2"]);
+    let review = game.season_reviews.find("mine", SEASON + 1).unwrap();
+    assert!(
+        review.started_on > ended,
+        "{} after {ended}",
+        review.started_on
+    );
+    let money = review.finances.as_ref().expect("finances");
+    assert_eq!(money.opening_cash, Some(first.closing_cash));
+    assert_eq!(money.transfer_fees_paid, 2_000_000);
+}
+
 // ---------------------------------------------------------------------------
 // Seal
 // ---------------------------------------------------------------------------

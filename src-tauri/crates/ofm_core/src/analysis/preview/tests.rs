@@ -365,3 +365,38 @@ fn ranks_and_dangers_hold_nothing_from_kickoff_on_or_from_last_season() {
     assert_eq!(after.season, before.season);
     assert_eq!(after.dangers.len(), 1);
 }
+
+/// Given an opponent weak away from home, met at their end of a fixture that is on neutral ground
+/// Then the report says the ground is neutral and draws nothing from either side's home record.
+#[test]
+fn a_neutral_final_reads_no_venue_record() {
+    let mut game = game();
+    let lines: Vec<_> = (1..=5)
+        .map(|d| {
+            let mut l = line("them", d, (0, 2));
+            l.home_team_id = "other".into();
+            l.away_team_id = "them".into();
+            l
+        })
+        .collect();
+    let at_their_end = report(&game, &lines, &[]);
+    assert!(!at_their_end.fixture.as_ref().unwrap().neutral);
+    assert!(at_their_end.suggestions.iter().any(|s| s.key == "weakAway"));
+
+    game.competitions[0].league_phase = Some(domain::league_phase::LeaguePhaseState {
+        ties: vec![domain::league_phase::KnockoutTie {
+            id: "final".into(),
+            stage: domain::league_phase::KnockoutStage::Final,
+            slot: 0,
+            path: 1,
+            seeded_team_id: "mine".into(),
+            unseeded_team_id: "them".into(),
+            fixture_ids: vec!["next".into()],
+            resolution: None,
+        }],
+        ..Default::default()
+    });
+    let neutral = report(&game, &lines, &[]);
+    assert!(neutral.fixture.as_ref().unwrap().neutral);
+    assert!(!neutral.suggestions.iter().any(|s| s.key == "weakAway"));
+}

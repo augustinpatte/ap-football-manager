@@ -11,13 +11,26 @@ use domain::season_review::{CashLine, SeasonFinances};
 
 use crate::game::Game;
 
-/// The journal covers the whole window: the club's books opened on or before its first day, and
-/// none of its days was folded into a month's total.
-fn covers_window(journal: &CashJournal, club: &str, from: &str, to: &str) -> bool {
-    let opened_before = journal.iter().any(|p| {
-        p.club_id == club && p.kind == CashKind::OpeningBalance && p.date.as_str() <= from
-    });
-    opened_before && !journal.has_fold_within(club, (Bound::Included(from), Bound::Included(to)))
+/// The day the money of a window can be told from: its first day when the club's books were open
+/// by then, else the day they opened, when that was still before the season's first league match
+/// (a career's books open with its first movement, a few days in). `None` when they opened later,
+/// or when a month of the window was folded into one total.
+fn books_from<'a>(
+    journal: &'a CashJournal,
+    club: &str,
+    (from, first_match): (&'a str, &str),
+    to: &str,
+) -> Option<&'a str> {
+    let opened = journal
+        .iter()
+        .filter(|p| p.club_id == club && p.kind == CashKind::OpeningBalance)
+        .map(|p| p.date.as_str())
+        .min()?;
+    if opened > first_match && opened > from {
+        return None;
+    }
+    let start = opened.max(from);
+    (!journal.has_fold_within(club, (Bound::Included(start), Bound::Included(to)))).then_some(start)
 }
 
 fn total<'a>(posts: impl Iterator<Item = &'a CashPost>) -> i64 {
@@ -41,8 +54,8 @@ fn lines_of<'a>(posts: impl Iterator<Item = &'a CashPost>) -> Vec<CashLine> {
     lines
 }
 
-/// The club's money from `from` to `to` (ISO dates, both inclusive), or `None` when the journal
-/// does not cover it.
+/// The club's money from `from` to `to` (ISO dates, both inclusive; `first_match` is the season's
+/// first league day), or `None` when the journal does not cover it.
 ///
 /// The opening cash is what the club held on the first day: every earlier post, and an opening
 /// balance written that day (the books of a club open with its first movement). An opening balance
@@ -51,13 +64,14 @@ fn lines_of<'a>(posts: impl Iterator<Item = &'a CashPost>) -> Vec<CashLine> {
 pub(super) fn season_finances(
     game: &Game,
     club: &str,
-    from: &str,
+    (from, first_match): (&str, &str),
     to: &str,
 ) -> Option<SeasonFinances> {
     let journal = &game.cash_journal;
-    if from.is_empty() || !journal.contains_club(club) || !covers_window(journal, club, from, to) {
+    if from.is_empty() || !journal.contains_club(club) {
         return None;
     }
+    let from = books_from(journal, club, (from, first_match), to)?;
     let club_posts = || journal.iter().filter(|p| p.club_id == club);
     let is_opening_of_day_one =
         |p: &CashPost| p.kind == CashKind::OpeningBalance && p.date.as_str() == from;

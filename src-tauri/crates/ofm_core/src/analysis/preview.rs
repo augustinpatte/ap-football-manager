@@ -38,6 +38,8 @@ pub struct UpcomingFixture {
     pub competition_id: String,
     pub home_team_id: String,
     pub away_team_id: String,
+    /// Played on neither club's ground (a final): neither side's home record applies.
+    pub neutral: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -109,6 +111,12 @@ pub fn next_fixture(game: &Game) -> Option<&Fixture> {
         .filter(|f| f.home_team_id == club || f.away_team_id == club)
         .filter(|f| f.date >= today)
         .min_by(|a, b| (&a.date, a.matchday, &a.id).cmp(&(&b.date, b.matchday, &b.id)))
+}
+
+fn is_neutral(game: &Game, fixture: &Fixture) -> bool {
+    game.competitions_in_play()
+        .iter()
+        .any(|c| crate::league_phase::is_neutral_venue(c, &fixture.id))
 }
 
 struct Window<'a> {
@@ -427,6 +435,7 @@ pub fn report_on(
             competition_id: f.competition_id.clone(),
             home_team_id: f.home_team_id.clone(),
             away_team_id: f.away_team_id.clone(),
+            neutral: is_neutral(game, f),
         }),
         as_of: before.clone(),
         season: summary(None),
@@ -450,7 +459,9 @@ pub fn report_on(
         form,
         suggestions: Vec::new(),
     };
-    let at_home = next.map(|f| f.home_team_id == club);
+    let at_home = next
+        .filter(|f| !is_neutral(game, f))
+        .map(|f| f.home_team_id == club);
     report.suggestions = suggestions(&Facts {
         report: &report,
         at_home,
