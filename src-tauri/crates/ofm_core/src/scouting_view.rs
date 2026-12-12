@@ -84,6 +84,9 @@ pub struct ReportView {
     /// ceiling range is wider; it is never presented as consensus.
     #[serde(default)]
     pub potential_readings_disagree: bool,
+    /// The range was written by an earlier rule than the readings are read with now, so whether
+    /// the scouts agreed on it is not known.
+    pub disagreement_not_assessed: bool,
     /// Written before estimates could miss the truth: its range always held it, so it may be
     /// tighter than a new estimate of the same scout would be.
     #[serde(default)]
@@ -286,8 +289,9 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
                 confidence: r.confidence(),
                 strengths: r.strengths.clone(),
                 weaknesses: r.weaknesses.clone(),
-                readings_disagree: disagreement.0,
-                potential_readings_disagree: disagreement.1,
+                readings_disagree: disagreement.is_some_and(|d| d.0),
+                potential_readings_disagree: disagreement.is_some_and(|d| d.1),
+                disagreement_not_assessed: disagreement.is_none(),
                 legacy: game.scouting_dossier.model_of(r)
                     == crate::scouting_observation::ObservationModel::Legacy,
             }

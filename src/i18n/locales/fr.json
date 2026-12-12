@@ -2516,7 +2516,8 @@
       "removeShortlistFor": "Retirer {{player}} de votre liste",
       "readingsDisagree": "Vos recruteurs le jugent différemment, plus que leurs propres erreurs ne l'expliquent ; la fourchette est donc plus large.",
       "legacyReport": "Un ancien rapport : sa fourchette suivait une règle antérieure qui contenait toujours la vraie valeur ; elle peut donc être plus étroite qu'une estimation neuve. Renvoyez un recruteur pour en avoir une à jour.",
-      "potentialReadingsDisagree": "Vos recruteurs jugent son potentiel différemment, au-delà de ce que leurs propres erreurs expliquent ; la fourchette de potentiel est donc plus large."
+      "potentialReadingsDisagree": "Vos recruteurs jugent son potentiel différemment, au-delà de ce que leurs propres erreurs expliquent ; la fourchette de potentiel est donc plus large.",
+      "disagreementNotAssessed": "Ce rapport a été établi avec une règle antérieure : on ne sait pas si vos recruteurs s'accordaient sur ces fourchettes. Faites-le superviser à nouveau pour un rapport à jour."
     },
     "risk": {
       "contractExpiring": "Contrat à moins d'un an de son terme",

@@ -167,16 +167,25 @@ impl ScoutingDossier {
     }
 
     /// Whether the scouts who reported on a player read his ability, and his ceiling, too
-    /// differently for their own errors to explain: `(ability, potential)`. Only a report of the
-    /// noisy model can say so; the readings are the same fresh ones the shown ranges are made of.
-    pub fn readings_disagree(&self, player_id: &str) -> (bool, bool) {
-        self.observations
+    /// differently for their own errors to explain: `(ability, potential)`. A flag is a statement
+    /// about the ranges it is shown beside, so it is given only when the readings held reproduce
+    /// the report's own ranges. `None` when they do not (the report was written by an earlier
+    /// rule): whether the scouts agreed on those ranges is not known. A player with no readings has
+    /// a legacy report, which has nothing to disagree about.
+    pub fn readings_disagree(&self, player_id: &str) -> Option<(bool, bool)> {
+        let readings = self
+            .observations
             .iter()
-            .find(|set| set.player_id == player_id)
-            .and_then(|set| ranges_of(&set.observations))
-            .map_or((false, false), |ranges| {
-                (ranges.ability_disagree, ranges.potential_disagree)
-            })
+            .find(|set| set.player_id == player_id);
+        let (Some(report), Some(set)) = (self.report_on(player_id), readings) else {
+            return Some((false, false));
+        };
+        if self.model_of(report) != ObservationModel::Noisy {
+            return Some((false, false));
+        }
+        let ranges = ranges_of(&set.observations)?;
+        (ranges.ability == report.ability && ranges.potential == report.potential)
+            .then_some((ranges.ability_disagree, ranges.potential_disagree))
     }
 
     pub fn is_shortlisted(&self, player_id: &str) -> bool {
@@ -511,6 +520,56 @@ mod tests {
         for (name, slot) in ATTRIBUTE_NAMES.iter().zip(attribute_slots(&mut attributes)) {
             assert_eq!(u64::from(*slot), by_name[name].as_u64().unwrap(), "{name}");
         }
+    }
+
+    /// Given two scouts far apart on a player's ceiling, and a report carrying the ranges their
+    ///       readings give now
+    /// When the disagreement is read, and then read beside a report whose ranges an earlier rule
+    ///      wrote from the same readings
+    /// Then the first says the ceiling is contested, and the second says nothing either way: a flag
+    ///      is never shown beside a range it does not describe.
+    #[test]
+    fn a_flag_is_given_only_for_the_ranges_its_readings_produced() {
+        let seen = |scout: &str, potential: f32| Observation {
+            scout_id: scout.into(),
+            scouted_on: "2026-08-01".into(),
+            ability: 70.0,
+            ability_sigma: 3.0,
+            potential: Some(potential),
+            potential_sigma: Some(5.0),
+        };
+        let readings = vec![seen("a", 72.0), seen("b", 92.0)];
+        let ranges = ranges_of(&readings).unwrap();
+        let report = ScoutReport {
+            player_id: "p".into(),
+            scout_id: "b".into(),
+            scout_name: "B".into(),
+            scouted_on: "2026-08-01".into(),
+            judging_ability: 80,
+            judging_potential: 80,
+            reports: 2,
+            ability: ranges.ability,
+            potential: ranges.potential,
+            age: 20,
+            strengths: vec![],
+            weaknesses: vec![],
+        };
+        let mut dossier = ScoutingDossier {
+            reports: vec![report],
+            observations: vec![ObservationSet {
+                player_id: "p".into(),
+                observations: readings,
+            }],
+            ..ScoutingDossier::default()
+        };
+        assert_eq!(dossier.readings_disagree("p"), Some((false, true)));
+
+        dossier.reports[0].potential = Some(Range { low: 74, high: 80 });
+        assert_eq!(dossier.readings_disagree("p"), None);
+        assert_eq!(
+            dossier.readings_disagree("never-scouted"),
+            Some((false, false))
+        );
     }
 
     /// Given reports whose ability ranges are narrow, middling and wide

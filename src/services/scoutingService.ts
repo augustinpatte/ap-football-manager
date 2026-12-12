@@ -73,6 +73,8 @@ export interface ScoutReportView {
   readings_disagree?: boolean;
   /** The same for his ceiling: it can be contested when his ability is not. */
   potential_readings_disagree?: boolean;
+  /** The range predates the current reading rule: agreement on it is unknown, not assumed. */
+  disagreement_not_assessed?: boolean;
   /** A report from before estimates could miss: its range always held the true rating. */
   legacy?: boolean;
 }

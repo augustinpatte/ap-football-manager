@@ -98,4 +98,13 @@ describe("TargetDetailDialog", () => {
     expect(screen.getByText("scouting.dossier.potentialReadingsDisagree")).toBeInTheDocument();
     expect(screen.queryByText("scouting.dossier.readingsDisagree")).not.toBeInTheDocument();
   });
+
+  /** Given a range written by an earlier rule, then the dialog says agreement on it is not known and
+   *  claims neither a disagreement nor, by silence, a consensus. */
+  it("says when agreement on an older range is not known", () => {
+    render_(target({ disagreement_not_assessed: true, reports: 2 }));
+    expect(screen.getByText("scouting.dossier.disagreementNotAssessed")).toBeInTheDocument();
+    expect(screen.queryByText("scouting.dossier.readingsDisagree")).not.toBeInTheDocument();
+    expect(screen.queryByText("scouting.dossier.potentialReadingsDisagree")).not.toBeInTheDocument();
+  });
 });

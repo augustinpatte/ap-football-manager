@@ -348,6 +348,37 @@ fn a_player_who_is_signed_again_is_read_on_the_day_he_returns() {
     );
 }
 
+/// Given a player sold and signed back on one day, between two of the club's readings
+/// When that day ends
+/// Then he has an arrival reading that day: the round trip is a new stint even though the next
+///   day's squad looks as it did before, and the chart breaks there.
+#[test]
+fn a_player_sold_and_signed_back_the_same_day_is_read_that_evening() {
+    let mut game = career();
+    observe_day(&mut game, "2026-08-15");
+    for (from, to) in [("mine", "rival"), ("rival", "mine")] {
+        move_to(
+            &mut game,
+            "s1",
+            "2026-08-20",
+            PlayerMovementKind::PermanentTransfer,
+            (from, to),
+        );
+    }
+    observe_day(&mut game, "2026-08-20");
+
+    let samples = query_player_development(&game, "s1").unwrap().samples;
+    let kinds: Vec<(&str, SampleKind)> =
+        samples.iter().map(|s| (s.date.as_str(), s.kind)).collect();
+    assert_eq!(
+        kinds,
+        [
+            ("2026-08-15", SampleKind::Baseline),
+            ("2026-08-20", SampleKind::Arrival)
+        ]
+    );
+}
+
 /// Given a player who renews, goes on loan and comes back (the club never changed)
 /// Then none of that is an arrival: he is read monthly and no new stint is announced.
 #[test]

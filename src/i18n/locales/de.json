@@ -2516,7 +2516,8 @@
       "removeShortlistFor": "{{player}} von deiner Merkliste entfernen",
       "readingsDisagree": "Deine Scouts schätzen ihn unterschiedlicher ein, als ihre eigenen Fehler erklären; deshalb ist die Spanne breiter.",
       "legacyReport": "Ein älterer Bericht: Seine Spanne entstand nach einer früheren Regel, die den wahren Wert stets enthielt, und kann daher enger sein als eine neue Einschätzung. Scoute ihn erneut für eine aktuelle.",
-      "potentialReadingsDisagree": "Deine Scouts schätzen sein Potenzial unterschiedlicher ein, als ihre eigenen Fehler erklären; die Potenzialspanne ist deshalb breiter."
+      "potentialReadingsDisagree": "Deine Scouts schätzen sein Potenzial unterschiedlicher ein, als ihre eigenen Fehler erklären; die Potenzialspanne ist deshalb breiter.",
+      "disagreementNotAssessed": "Dieser Bericht entstand nach einer früheren Regel: Ob sich deine Scouts über diese Spannen einig waren, ist nicht festgehalten. Lass ihn erneut beobachten."
     },
     "risk": {
       "contractExpiring": "Vertrag endet innerhalb eines Jahres",

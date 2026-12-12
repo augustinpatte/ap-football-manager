@@ -2516,7 +2516,8 @@
       "removeShortlistFor": "Quitar a {{player}} de tu lista",
       "readingsDisagree": "Tus ojeadores lo leen de forma distinta, más de lo que explican sus propios errores, por eso el rango es más amplio.",
       "legacyReport": "Un informe antiguo: su rango se trazó con una regla anterior que siempre contenía el valor real, así que puede ser más estrecho que una estimación nueva. Vuelve a ojearlo para tener una actual.",
-      "potentialReadingsDisagree": "Tus ojeadores leen su potencial de forma distinta más allá de lo que explican sus propios errores, así que el rango de potencial es más amplio."
+      "potentialReadingsDisagree": "Tus ojeadores leen su potencial de forma distinta más allá de lo que explican sus propios errores, así que el rango de potencial es más amplio.",
+      "disagreementNotAssessed": "Este informe se redactó con una regla anterior: no consta si tus ojeadores coincidían en estos rangos. Vuelve a ojearlo para tener uno actualizado."
     },
     "risk": {
       "contractExpiring": "El contrato termina en menos de un año",
