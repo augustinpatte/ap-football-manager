@@ -252,18 +252,15 @@ const RANKED: [RankedFigure; 6] = [
     measured(higher("passAccuracy", |s| s.detail.pass_accuracy)),
 ];
 
-/// Every club of the cohort in the season with at least [`MIN_RANKED_MATCHES`] matches in it.
-pub(crate) fn cohort_clubs(
-    all: &[TeamMatchStatsRecord],
+/// Every club of the cohort with at least [`MIN_RANKED_MATCHES`] matches among `lines` (one
+/// season's, or the part of it a question may read).
+pub(crate) fn cohort_clubs<'a>(
+    lines: impl Iterator<Item = &'a TeamMatchStatsRecord>,
     index: &CompetitionIndex,
-    season: u32,
     cohort: &Cohort,
 ) -> Vec<ClubFigures> {
     let mut by_club: BTreeMap<&str, Vec<&TeamMatchStatsRecord>> = BTreeMap::new();
-    for line in all
-        .iter()
-        .filter(|l| l.season == season && cohort.admits(&l.competition, index.resolve(key_of(l))))
-    {
+    for line in lines.filter(|l| cohort.admits(&l.competition, index.resolve(key_of(l)))) {
         by_club.entry(line.team_id.as_str()).or_default().push(line);
     }
     by_club
@@ -277,7 +274,7 @@ pub(crate) fn cohort_clubs(
 }
 
 /// The team's rank on each figure; a figure over detail only among clubs with as many measured.
-fn ranks_of(clubs: &[ClubFigures], ours: &Summary) -> Vec<Rank> {
+pub(crate) fn ranks_of(clubs: &[ClubFigures], ours: &Summary) -> Vec<Rank> {
     let mut ranks = Vec::new();
     for figure in &RANKED {
         let enough =
@@ -315,7 +312,7 @@ fn standing_of(
     team_id: &str,
     cohort: Cohort,
 ) -> Result<Standing, NoStanding> {
-    let clubs = cohort_clubs(all, index, season, &cohort);
+    let clubs = cohort_clubs(all.iter().filter(|l| l.season == season), index, &cohort);
     let ours = clubs
         .iter()
         .find(|c| c.team_id == team_id)

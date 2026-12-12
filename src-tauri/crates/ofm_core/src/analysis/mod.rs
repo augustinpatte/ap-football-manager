@@ -7,7 +7,11 @@
 //! there is *not measured*, not a measured zero (see [`is_measured`]).
 
 pub mod cohort;
+pub(crate) mod fixtures;
 pub mod identity;
+pub mod insight;
+pub mod players;
+pub mod preview;
 pub mod summary;
 pub mod team;
 
