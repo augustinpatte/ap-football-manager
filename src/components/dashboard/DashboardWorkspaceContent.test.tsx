@@ -78,8 +78,17 @@ vi.mock("./DashboardAlerts", () => ({
 }));
 
 vi.mock("./DashboardTabContent", () => ({
-  default: ({ viewModel }: { viewModel: { activeTab: string } }) => (
-    <div>Tab Content {viewModel.activeTab}</div>
+  default: ({
+    viewModel,
+  }: {
+    viewModel: { activeTab: string; handlers: { onNavigate: (tab: string) => void } };
+  }) => (
+    <div>
+      Tab Content {viewModel.activeTab}
+      <button type="button" onClick={() => viewModel.handlers.onNavigate("Scouting")}>
+        go-from-screen
+      </button>
+    </div>
   ),
 }));
 
@@ -302,6 +311,47 @@ describe("DashboardWorkspaceContent", () => {
 
     fireEvent.click(screen.getByText("alerts-mock"));
     expect(onNavigate).toHaveBeenCalledWith("Inbox");
+  });
+
+  /**
+   * Given a button inside a screen that leads to another screen
+   * When it is pressed
+   * Then the dashboard navigates and focus moves to the screen region, not to the page body where
+   *      the vanished button would leave it.
+   */
+  it("moves focus to the screen when a screen's own link navigates", () => {
+    const gameState = createGameState();
+    const onNavigate = vi.fn();
+    render(
+      <DashboardWorkspaceContent
+        dashboardAlerts={[]}
+        gameState={gameState}
+        profileNavigation={createDashboardProfileNavigationState("Analysis")}
+        dashboardTabContentModel={createDashboardTabContentModel({
+          activeTab: "Analysis",
+          gameState,
+          seasonComplete: false,
+          visitedOnboardingTabs: new Set<string>(),
+          initialMessageId: null,
+          handlers: {
+            onSelectPlayer: vi.fn(),
+            onSelectTeam: vi.fn(),
+            onGameUpdate: vi.fn(),
+            onNavigate,
+          },
+        })}
+        onNavigate={vi.fn()}
+        onSelectPlayer={vi.fn()}
+        onSelectTeam={vi.fn()}
+        onGameUpdate={vi.fn()}
+        isUnemployed={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("go-from-screen"));
+
+    expect(onNavigate).toHaveBeenCalledWith("Scouting");
+    expect(screen.getByText(/Tab Content/).closest("section")).toHaveFocus();
   });
 
   it("renders the player profile branch with renewal intent", () => {

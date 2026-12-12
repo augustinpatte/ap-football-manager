@@ -4,7 +4,12 @@ import { saveExport } from "../../services/exportService";
 import ExportButtons from "./ExportButtons";
 
 vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+// Keys read as themselves, except the one refusal the game has a sentence for.
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string) => (key === "be.error.export.alreadyExists" ? "That file exists" : key),
+  }),
+}));
 
 const build = () => ({
   title: "Squad 2026",
@@ -52,5 +57,50 @@ describe("ExportButtons", () => {
     await screen.findByText("export.saveFailed");
     click("export.copy");
     await screen.findByText("export.copyFailed");
+  });
+  /** Given the save refused by the backend with a reason, then that reason is shown. */
+  it("says why a save was refused", async () => {
+    vi.mocked(saveExport).mockRejectedValue("be.error.export.alreadyExists");
+    render(<ExportButtons build={build} />);
+    click("export.saveCsv");
+    await screen.findByText("That file exists");
+  });
+
+  /** Given the screen still loading, then nothing can be exported. */
+  it("exports nothing while disabled", () => {
+    render(<ExportButtons build={build} disabled />);
+    for (const name of ["export.copy", "export.saveCsv", "export.saveMarkdown"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+  });
+
+  /** Given a platform that takes a promised clipboard item, then the copy is asked for within the
+   *  click, before the text has been built. */
+  it("hands the clipboard a promise within the click", async () => {
+    const written: Record<string, Promise<Blob>>[] = [];
+    const write = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      "ClipboardItem",
+      class {
+        constructor(items: Record<string, Promise<Blob>>) {
+          written.push(items);
+        }
+      },
+    );
+    Object.assign(navigator, { clipboard: { write, writeText } });
+    let finish = () => {};
+    const later = () =>
+      new Promise<ReturnType<typeof build>>((resolve) => {
+        finish = () => resolve(build());
+      });
+    render(<ExportButtons build={later} />);
+    click("export.copy");
+    expect(write).toHaveBeenCalledTimes(1);
+    finish();
+    const blob = await written[0]["text/plain"];
+    expect(await blob.text()).toContain("Squad 2026");
+    await screen.findByText("export.copied");
+    expect(writeText).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

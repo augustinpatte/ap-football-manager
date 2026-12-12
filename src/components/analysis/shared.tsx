@@ -28,7 +28,16 @@ export function useAnalysisNames(gameState: GameStateData) {
 
 export type AnalysisNames = ReturnType<typeof useAnalysisNames>;
 
-export function DataTable({ caption, children }: { caption: string; children: ReactNode }) {
+export function DataTable({
+  caption,
+  className = "",
+  children,
+}: {
+  caption: string;
+  /** For a table that pins a column: room for what scrolls into view beside it. */
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-label={caption}
@@ -36,7 +45,7 @@ export function DataTable({ caption, children }: { caption: string; children: Re
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus
       tabIndex={0}
       // The padding keeps a focus ring inside the scrolling box.
-      className={`overflow-x-auto rounded-sm p-1 ${FOCUS}`}
+      className={`overflow-x-auto rounded-sm p-1 ${FOCUS} ${className}`}
     >
       <table className="w-full text-caption">
         <caption className="sr-only">{caption}</caption>
@@ -91,7 +100,7 @@ export function LinkName({ onClick, children }: { onClick?: () => void; children
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-sm text-left underline decoration-line underline-offset-2 hover:decoration-current ${FOCUS}`}
+      className={`rounded-sm text-left underline decoration-fg-subtle underline-offset-2 hover:decoration-current ${FOCUS}`}
     >
       {children}
     </button>

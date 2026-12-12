@@ -136,4 +136,28 @@ describe("PlayerCompareDialog", () => {
     expect(onClose).toHaveBeenCalled();
     expect(onSelectPlayer).toHaveBeenCalledWith("other");
   });
+  /** Given recent ratings recorded for one of them, then they read oldest first, and the other's
+   *  cell says unknown. */
+  it("shows each player's recent form", async () => {
+    vi.mocked(comparePlayers).mockResolvedValue([
+      player({
+        season: {
+          recentRatings: [6.4, 7.1],
+          percentiles: [],
+        } as unknown as ComparedPlayer["season"],
+      }),
+      stranger,
+    ]);
+    render(
+      <PlayerCompareDialog
+        gameState={game}
+        initialPlayerIds={["own", "other"]}
+        onClose={vi.fn()}
+      />,
+    );
+    const form = (await screen.findByRole("rowheader", { name: "analysis.players.recentRatings" }))
+      .parentElement as HTMLElement;
+    expect(within(form).getByText("6.4 → 7.1")).toBeInTheDocument();
+    expect(within(form).getByText("scouting.dossier.unknown")).toBeInTheDocument();
+  });
 });

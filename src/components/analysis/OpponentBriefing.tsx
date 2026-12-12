@@ -302,7 +302,7 @@ export default function OpponentBriefing(props: BriefingProps) {
   }
   const reportProps = { ...props, report: data };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div>
         <h2 className="font-heading text-heading font-bold text-fg">
           <LinkName onClick={onSelectTeam ? () => onSelectTeam(data.teamId) : undefined}>

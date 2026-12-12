@@ -1,5 +1,6 @@
 import type { ComparedPlayer } from "../../services/analysisService";
 import { normalisePosition } from "../../lib/positions";
+import { RATE_MINUTES } from "../analysis/analysis.helpers";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
@@ -9,7 +10,7 @@ export function comparisonNotes(players: ComparedPlayer[], t: TranslateFn): stri
   if (new Set(players.map((p) => normalisePosition(p.position))).size > 1) {
     notes.push(t("analysis.compare.note.positions"));
   }
-  if (players.some((p) => (p.season?.minutes ?? 0) < 270)) {
+  if (players.some((p) => (p.season?.minutes ?? 0) < RATE_MINUTES)) {
     notes.push(t("analysis.compare.note.sample"));
   }
   if (players.some((p) => p.attributes?.source === "scout")) {

@@ -107,7 +107,7 @@ export default function AnalysisTab(props: AnalysisTabProps) {
   };
 
   return (
-    <div className="@container mx-auto flex max-w-page flex-col gap-4 p-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4 p-4">
       <div>
         <h1 className="text-title font-heading font-bold text-fg">{t("analysis.title")}</h1>
         <p className="text-body text-fg-muted">{t("analysis.subtitle")}</p>

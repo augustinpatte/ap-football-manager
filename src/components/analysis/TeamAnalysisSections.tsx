@@ -239,21 +239,26 @@ function TrendChart({ points, ctx }: { points: TrendPoint[]; ctx: AnalysisContex
   const { t } = ctx;
   return (
     <ChartContainer height={180}>
-      <div role="img" aria-label={t("analysis.trend.chartDescription")} className="h-full w-full">
+      {/* The axis and tooltip text inherit this size. */}
+      <div
+        role="img"
+        aria-label={t("analysis.trend.chartDescription")}
+        className="h-full w-full text-caption"
+      >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={ctx.names.date}
-              tick={{ fill: theme.axisColor, fontSize: 12 }}
+              tick={{ fill: theme.axisColor }}
               axisLine={{ stroke: theme.gridColor }}
               tickLine={false}
               minTickGap={32}
             />
             <YAxis
               allowDecimals
-              tick={{ fill: theme.axisColor, fontSize: 12 }}
+              tick={{ fill: theme.axisColor }}
               axisLine={false}
               tickLine={false}
               width={32}
@@ -263,7 +268,6 @@ function TrendChart({ points, ctx }: { points: TrendPoint[]; ctx: AnalysisContex
                 backgroundColor: theme.tooltipBg,
                 border: `1px solid ${theme.tooltipBorder}`,
                 borderRadius: 8,
-                fontSize: 12,
                 color: theme.tooltipText,
               }}
               labelFormatter={(date) => ctx.names.date(String(date))}
@@ -295,6 +299,8 @@ function TrendChart({ points, ctx }: { points: TrendPoint[]; ctx: AnalysisContex
 
 export function TrendCard({ ctx }: { ctx: AnalysisContext }) {
   const { t, analysis } = ctx;
+  // The legend's swatches are drawn in the colours of the lines they name.
+  const theme = useChartTheme();
   const points = analysis.trend;
   return (
     <Card>
@@ -310,7 +316,12 @@ export function TrendCard({ ctx }: { ctx: AnalysisContext }) {
             <ul className="mt-1 flex flex-wrap gap-x-4 text-caption text-fg-muted">
               {(["goalsFor", "goalsAgainst"] as const).map((series) => (
                 <li key={series} className="flex items-center gap-2">
-                  <svg width="28" height="8" aria-hidden="true" className="text-fg">
+                  <svg
+                    width="28"
+                    height="8"
+                    aria-hidden="true"
+                    style={{ color: series === "goalsFor" ? theme.primary : theme.secondary }}
+                  >
                     <line
                       x1="0"
                       y1="4"

@@ -126,11 +126,13 @@ function Harness({
   canScout = true,
   onScoutAgain = vi.fn(),
   onBid = vi.fn(),
+  onOpenProfile = vi.fn(),
 }: {
   onGameUpdate?: (game: GameStateData) => void;
   canScout?: boolean;
   onScoutAgain?: (id: string) => void;
   onBid?: (id: string) => void;
+  onOpenProfile?: (id: string) => void;
 }) {
   const dossierState = useScoutingDossier(1);
   return (
@@ -142,7 +144,7 @@ function Harness({
       onScoutAgain={onScoutAgain}
       onBid={onBid}
       onOfferContract={vi.fn()}
-      onOpenProfile={vi.fn()}
+      onOpenProfile={onOpenProfile}
     />
   );
 }
@@ -273,19 +275,21 @@ describe("ScoutingDossierSection", () => {
 
     render(<Harness />);
     const compare = await screen.findByRole("button", { name: /scouting\.dossier\.compare:/ });
-    expect(compare).toBeDisabled();
+    expect(compare).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(compare);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("checkbox", {
         name: `scouting.dossier.selectToCompare:${JSON.stringify({ player: "Ada Prospect" })}`,
       }),
     );
-    expect(compare).toBeDisabled();
+    expect(compare).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(
       screen.getByRole("checkbox", {
         name: `scouting.dossier.selectToCompare:${JSON.stringify({ player: "Bo Unscouted" })}`,
       }),
     );
-    expect(compare).toBeEnabled();
+    expect(compare).toHaveAttribute("aria-disabled", "false");
     fireEvent.click(compare);
 
     const dialog = await screen.findByRole("dialog");
@@ -299,6 +303,71 @@ describe("ScoutingDossierSection", () => {
     expect(within(dialog).getAllByText("scouting.dossier.unknown").length).toBeGreaterThan(0);
     // The unscouted player is a standing here, never a rating a column could rank him by.
     expect(within(dialog).getByText("playerRating.standing.average")).toBeInTheDocument();
+  });
+
+  /**
+   * Given two targets being compared
+   * When one is removed in the dialog, to make room for another
+   * Then the dialog stays with the one left, keeps what the dossier says about it, and ticking
+   *      targets afterwards does not open a dialog nobody asked for.
+   */
+  it("keeps the comparison open when one of two targets is removed", async () => {
+    answerDossier({ reports: [SCOUTED], shortlist: [UNSCOUTED] });
+    render(<Harness />);
+    const tick = (player: string) =>
+      screen.getByRole("checkbox", {
+        name: `scouting.dossier.selectToCompare:${JSON.stringify({ player })}`,
+      });
+    const compare = await screen.findByRole("button", { name: /scouting\.dossier\.compare:/ });
+    fireEvent.click(tick("Ada Prospect"));
+    fireEvent.click(tick("Bo Unscouted"));
+    fireEvent.click(compare);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("columnheader", { name: /Bo Unscouted/ });
+
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: `analysis.compare.remove:${JSON.stringify({ player: "Bo Unscouted" })}`,
+      }),
+    );
+
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByRole("columnheader", { name: /Bo Unscouted/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(within(dialog).getByText("scouting.dossier.outlook.high_growth")).toBeInTheDocument();
+    expect(tick("Bo Unscouted")).not.toBeChecked();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "common.close" }));
+    fireEvent.click(tick("Bo Unscouted"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given two targets being compared
+   * When a name is pressed in the dialog
+   * Then that player's profile is asked for.
+   */
+  it("leads from the scouting comparison to a profile", async () => {
+    answerDossier({ reports: [SCOUTED], shortlist: [UNSCOUTED] });
+    const onOpenProfile = vi.fn();
+    render(<Harness onOpenProfile={onOpenProfile} />);
+    const compare = await screen.findByRole("button", { name: /scouting\.dossier\.compare:/ });
+    for (const player of ["Ada Prospect", "Bo Unscouted"]) {
+      fireEvent.click(
+        screen.getByRole("checkbox", {
+          name: `scouting.dossier.selectToCompare:${JSON.stringify({ player })}`,
+        }),
+      );
+    }
+    fireEvent.click(compare);
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Ada Prospect" }));
+
+    expect(onOpenProfile).toHaveBeenCalledWith(SCOUTED.player_id);
   });
 
   /**

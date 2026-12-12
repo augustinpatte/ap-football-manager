@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { GameStateData } from "../../store/gameStore";
 import DashboardTabContent from "./DashboardTabContent";
@@ -27,6 +27,14 @@ vi.mock("../transfers/TransferCentreWorldTab", () => ({
 
 vi.mock("../hallOfFame/HallOfFameWorldTab", () => ({
   default: () => <div>Hall Of Fame World Mock</div>,
+}));
+
+vi.mock("../analysis/AnalysisTab", () => ({
+  default: ({ onNavigate }: { onNavigate?: (tab: string) => void }) => (
+    <button type="button" onClick={() => onNavigate?.("Scouting")}>
+      Analysis Mock
+    </button>
+  ),
 }));
 
 function createGameState(): GameStateData {
@@ -68,7 +76,7 @@ function createGameState(): GameStateData {
   };
 }
 
-function renderTabContent(activeTab: string, seasonComplete = false) {
+function renderTabContent(activeTab: string, seasonComplete = false, onNavigate = vi.fn()) {
   const gameState = createGameState();
 
   render(
@@ -83,7 +91,7 @@ function renderTabContent(activeTab: string, seasonComplete = false) {
           onSelectPlayer: vi.fn(),
           onSelectTeam: vi.fn(),
           onGameUpdate: vi.fn(),
-          onNavigate: vi.fn(),
+          onNavigate,
         },
       })}
     />,
@@ -139,5 +147,14 @@ describe("DashboardTabContent", () => {
     );
 
     warnSpy.mockRestore();
+  });
+  /** Given the analysis screen, then its links navigate the dashboard. */
+  it("hands the analysis screen the dashboard's navigation", async () => {
+    const onNavigate = vi.fn();
+    renderTabContent("Analysis", false, onNavigate);
+
+    fireEvent.click(await screen.findByText("Analysis Mock"));
+
+    expect(onNavigate).toHaveBeenCalledWith("Scouting");
   });
 });

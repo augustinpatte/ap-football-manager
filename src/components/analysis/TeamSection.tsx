@@ -115,7 +115,7 @@ function Filters({
       {analysis && analysis.seasonsAvailable.length > 1 && (
         <Filter
           label={t("analysis.season.label")}
-          value={String(analysis.season)}
+          value={String(choices.season ?? analysis.season)}
           onChange={(value) => change({ season: Number(value), competitionId: "" })}
         >
           {analysis.seasonsAvailable.map((value) => (
@@ -199,9 +199,10 @@ export default function TeamSection({
     : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <Filters choices={choices} change={change} analysis={analysis} names={names} />
-      <StatusNotes status={status} />
+      {/* While the held figures are replaced, `aria-busy` says so; a line would shift them. */}
+      {(!ctx || status === "failed") && <StatusNotes status={status} />}
       {status === "ready" && !ctx && (
         <Card>
           <CardBody>

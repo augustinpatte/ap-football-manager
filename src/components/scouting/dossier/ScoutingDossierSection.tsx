@@ -43,7 +43,9 @@ export default function ScoutingDossierSection({
   const { dossier, loading, error, refresh } = dossierState;
   const [opened, setOpened] = useState<ScoutingTargetView | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
-  const [comparing, setComparing] = useState(false);
+  // Who the open comparison started with; the dialog keeps its own list from there, so it stays
+  // while the manager swaps one player for another.
+  const [comparison, setComparison] = useState<string[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -81,8 +83,13 @@ export default function ScoutingDossierSection({
     <Button
       size="sm"
       variant="outline"
-      disabled={compared.length < COMPARE_MIN}
-      onClick={() => setComparing(true)}
+      // Not `disabled`: focus returns here when the dialog closes, even with one player left.
+      aria-disabled={compared.length < COMPARE_MIN}
+      onClick={() => {
+        if (compared.length >= COMPARE_MIN) {
+          setComparison(comparedTargets.map((target) => target.player_id));
+        }
+      }}
     >
       {t("scouting.dossier.compare", { count: compared.length })}
     </Button>
@@ -166,15 +173,15 @@ export default function ScoutingDossierSection({
           onOpenProfile={onOpenProfile}
         />
       )}
-      {comparing && comparedTargets.length >= COMPARE_MIN && (
+      {comparison && (
         <PlayerCompareDialog
           gameState={gameState}
-          initialPlayerIds={comparedTargets.map((target) => target.player_id)}
-          extraRows={compareExtras(comparedTargets, t)}
+          initialPlayerIds={comparison}
+          extraRows={compareExtras([...everyTarget.values()], t)}
           // A player removed there is unticked here; one added there is not a dossier target.
           onPlayersChange={(ids) => setCompared((held) => held.filter((id) => ids.includes(id)))}
           onSelectPlayer={onOpenProfile}
-          onClose={() => setComparing(false)}
+          onClose={() => setComparison(null)}
         />
       )}
     </>

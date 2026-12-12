@@ -112,3 +112,41 @@ describe("teamExport", () => {
     }
   });
 });
+
+describe("teamExport tackles and interceptions", () => {
+  /** Given measured tackles and interceptions, then both have their row. */
+  it("carries them when they were measured", () => {
+    const summary = {
+      played: 1,
+      wins: 1,
+      draws: 0,
+      losses: 0,
+      goalsForPerMatch: 1,
+      goalsAgainstPerMatch: 0,
+      pointsPerLeagueMatch: 3,
+      detail: {
+        measuredMatches: 1,
+        shotsPerMatch: 10,
+        conversion: 0.1,
+        accuracy: 0.5,
+        possession: 55,
+        passAccuracy: 80,
+        tacklesPerMatch: 14.5,
+        interceptionsPerMatch: 9,
+      },
+    } as unknown as Summary;
+    const analysis = {
+      teamId: "a",
+      season: 2026,
+      matches: [],
+      summary,
+      home: summary,
+      away: summary,
+      standing: null,
+    } as unknown as TeamAnalysis;
+    const query: AnalysisQuery = { teamId: "a", competition: "league", venue: "any" };
+    const csv = toCsv(teamExport(analysis, query, names, "today", t));
+    expect(rowOf(csv, "analysis.detail.tacklesPerMatch")?.[1]).toBe("14.5");
+    expect(rowOf(csv, "analysis.detail.interceptionsPerMatch")?.[1]).toBe("9");
+  });
+});

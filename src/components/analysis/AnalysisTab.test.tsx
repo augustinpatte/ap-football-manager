@@ -2,8 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  type ComparedPlayer,
+  comparePlayers,
   getMatchAnalysis,
   getOpponentReport,
+  type OpponentReport,
   getPlayerStatistics,
   type PlayerRow,
   type PlayerStatistics,
@@ -435,5 +438,154 @@ describe("AnalysisTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: "analysis.match.openTactics" }));
     expect(onNavigate).toHaveBeenCalledWith("Tactics");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  /** Given measured tackles and interceptions, then the screen lists both. */
+  it("shows tackles and interceptions per match", async () => {
+    const measured = summary(5, 3);
+    vi.mocked(getTeamAnalysis).mockResolvedValue(
+      analysis({
+        summary: {
+          ...measured,
+          detail: { ...measured.detail, tacklesPerMatch: 14.5, interceptionsPerMatch: 9 },
+        },
+      }),
+    );
+    render(<AnalysisTab gameState={game} />);
+    const tackles = await screen.findByText("analysis.detail.tacklesPerMatch");
+    expect(tackles.nextElementSibling).toHaveTextContent("14.5");
+    expect(
+      screen.getByText("analysis.detail.interceptionsPerMatch").nextElementSibling,
+    ).toHaveTextContent("9");
+  });
+
+  const report = (over: Partial<OpponentReport> = {}): OpponentReport => ({
+    teamId: "rival",
+    fixture: null,
+    asOf: "2026-09-10",
+    form: [],
+    season: summary(6, 6),
+    home: summary(3, 3),
+    away: summary(3, 3),
+    league: null,
+    formation: "4-4-2",
+    playStyle: "Balanced",
+    ranks: [],
+    strengths: [],
+    weaknesses: [],
+    lateGoalsFor: 0,
+    lateGoalsAgainst: 0,
+    timelines: 0,
+    dangers: [],
+    suggestions: [],
+    ...over,
+  });
+
+  const openOpponent = async (answer: OpponentReport) => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getOpponentReport).mockResolvedValue(answer);
+    render(<AnalysisTab gameState={game} onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("tab", { name: "analysis.section.opponent" }));
+    await screen.findByText(/analysis\.opponent\.setup/);
+  };
+
+  /** Given a final at a neutral ground, then the report says so. */
+  it("says a match is at a neutral ground", async () => {
+    await openOpponent(
+      report({
+        fixture: {
+          fixtureId: "f9",
+          date: "2027-05-29",
+          homeTeamId: "rival",
+          awayTeamId: "mine",
+          competitionId: "L1",
+          neutral: true,
+        } as OpponentReport["fixture"],
+      }),
+    );
+    expect(screen.getByText("analysis.opponent.neutral")).toBeInTheDocument();
+  });
+
+  /** Given an opponent there is enough on, then scouting is not offered and no neutral ground is
+   *  claimed. */
+  it("offers no scouting when enough is recorded", async () => {
+    await openOpponent(report());
+    expect(
+      screen.queryByRole("button", { name: "analysis.opponent.openScouting" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("analysis.opponent.neutral")).not.toBeInTheDocument();
+  });
+
+  const openPlayers = async (rows: PlayerRow[], total = rows.length) => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getPlayerStatistics).mockResolvedValue({ ...table(rows), total });
+    const onSelectPlayer = vi.fn();
+    render(<AnalysisTab gameState={game} onSelectPlayer={onSelectPlayer} />);
+    fireEvent.click(screen.getByRole("tab", { name: "analysis.section.players" }));
+    await screen.findByRole("region", { name: "analysis.players.title" });
+    return onSelectPlayer;
+  };
+
+  /** Given the players table saved, then the file holds every row of the selection. */
+  it("exports the players table", async () => {
+    vi.mocked(saveExport).mockResolvedValue(true);
+    await openPlayers([row()]);
+    fireEvent.click(screen.getByRole("button", { name: "export.saveCsv" }));
+    await screen.findByText("export.saved");
+    expect(vi.mocked(saveExport).mock.calls[0][1]).toContain("Kane");
+  });
+
+  /** Given two players ticked and compared, when a name is pressed there, then that profile is
+   *  asked for. */
+  it("leads from the players comparison to a profile", async () => {
+    vi.mocked(comparePlayers).mockResolvedValue(
+      [row(), row({ playerId: "p2", name: "Musiala" })].map(
+        (r) =>
+          ({
+            playerId: r.playerId,
+            name: r.name,
+            retired: false,
+            age: 30,
+            position: "Striker",
+            alternatePositions: [],
+            teamId: "mine",
+            familiarity: "own",
+            rating: null,
+            report: null,
+            attributes: null,
+            assessedCeiling: null,
+            marketValue: null,
+            weeklyWage: null,
+            contractEnd: null,
+            injured: false,
+            season: null,
+            readings: [],
+          }) as ComparedPlayer,
+      ),
+    );
+    const onSelectPlayer = await openPlayers([row(), row({ playerId: "p2", name: "Musiala" })]);
+    for (const player of ["Kane", "Musiala"]) {
+      fireEvent.click(
+        screen.getByRole("checkbox", {
+          name: `scouting.dossier.selectToCompare|player=${player}`,
+        }),
+      );
+    }
+    fireEvent.click(screen.getByRole("button", { name: "scouting.dossier.compare|count=2" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Musiala" }));
+    expect(onSelectPlayer).toHaveBeenCalledWith("p2");
+  });
+
+  /** Given the last page of players, then Next stays focusable and asks for nothing further. */
+  it("keeps the paging button where the focus is on the last page", async () => {
+    await openPlayers([row()]);
+    const next = screen.getByRole("button", { name: "analysis.players.next" });
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toBeEnabled();
+    const asked = vi.mocked(getPlayerStatistics).mock.calls.length;
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(vi.mocked(getPlayerStatistics).mock.calls).toHaveLength(asked);
   });
 });

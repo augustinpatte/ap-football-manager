@@ -18,6 +18,7 @@ import ExportButtons from "../export/ExportButtons";
 import { Button, Card, CardBody, CardHeader } from "../ui";
 import { playersExport } from "./playersExport";
 import { positionGroupKey } from "./positionKeys";
+import { ratingRun } from "./analysis.helpers";
 import PlayersTable from "./PlayersTable";
 import { type AnalysisNames, Filter, FOCUS, LinkName, StatusNotes } from "./shared";
 
@@ -115,7 +116,7 @@ function Filters({
       {statistics && statistics.seasonsAvailable.length > 1 && (
         <Filter
           label={t("analysis.season.label")}
-          value={String(statistics.season)}
+          value={String(choices.season ?? statistics.season)}
           onChange={(value) => change({ season: Number(value), competitionId: undefined })}
         >
           {statistics.seasonsAvailable.map((value) => (
@@ -194,8 +195,7 @@ function TopContributors({
               {row.recentRatings.length > 0 && (
                 <span className="text-fg-muted">
                   {" · "}
-                  {t("analysis.players.recentRatings")}:{" "}
-                  {row.recentRatings.map((rating) => rating.toFixed(1)).join(" → ")}
+                  {t("analysis.players.recentRatings")}: {ratingRun(row.recentRatings)}
                 </span>
               )}
             </li>
@@ -231,11 +231,12 @@ function Pages({
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2">
+      {/* `aria-disabled`, so the button pressed to reach an end keeps the focus there. */}
       <Button
         size="sm"
         variant="outline"
-        disabled={offset === 0}
-        onClick={() => onMove(Math.max(0, offset - PAGE))}
+        aria-disabled={offset === 0}
+        onClick={() => offset > 0 && onMove(Math.max(0, offset - PAGE))}
       >
         {t("analysis.players.previous")}
       </Button>
@@ -249,8 +250,8 @@ function Pages({
       <Button
         size="sm"
         variant="outline"
-        disabled={offset + shown >= total}
-        onClick={() => onMove(offset + PAGE)}
+        aria-disabled={offset + shown >= total}
+        onClick={() => offset + shown < total && onMove(offset + PAGE)}
       >
         {t("analysis.players.next")}
       </Button>
@@ -309,7 +310,7 @@ export default function PlayersSection({
         names={names}
         competitions={competitions}
       />
-      <StatusNotes status={status} />
+      {(!data || status === "failed") && <StatusNotes status={status} />}
       {status === "ready" && !data && (
         <p className="text-body text-fg-muted">{t("analysis.empty")}</p>
       )}
@@ -346,8 +347,8 @@ export default function PlayersSection({
             <Button
               size="sm"
               variant="outline"
-              disabled={compared.length < 2}
-              onClick={() => setComparing(true)}
+              aria-disabled={compared.length < 2}
+              onClick={() => compared.length >= 2 && setComparing(true)}
             >
               {t("scouting.dossier.compare", { count: compared.length })}
             </Button>

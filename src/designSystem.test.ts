@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
  * checks cover all of `src/`. The rules themselves are in src/CLAUDE.md §2.
  */
 const FINISHED_FOLDERS = [
+  "./components/analysis/",
+  "./components/comparison/",
+  "./components/export/",
   "./components/ui/",
   // The dashboard shell. The rest of components/dashboard (its modals) joins with them, and these
   // four entries become the one folder.

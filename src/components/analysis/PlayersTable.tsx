@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlayerRow, PlayerSortKey } from "../../services/analysisService";
 import { Button, Checkbox, NotRecorded } from "../ui";
-import { figure } from "./analysis.helpers";
+import { figure, ratingRun } from "./analysis.helpers";
 import { PLAYER_COLUMNS } from "./playerColumns";
 import { positionShortKey } from "./positionKeys";
 import { type AnalysisNames, DataTable, FOCUS, LinkName, ROW_HEAD, TD, TH } from "./shared";
@@ -16,7 +16,7 @@ function Detail({ row }: { row: PlayerRow }) {
       <p>
         <span className="text-fg-muted">{t("analysis.players.recentRatings")}: </span>
         {row.recentRatings.length > 0
-          ? row.recentRatings.map((rating) => rating.toFixed(1)).join(" → ")
+          ? ratingRun(row.recentRatings)
           : t("analysis.players.noRatings")}
       </p>
       {row.percentiles.length === 0 ? (
@@ -55,10 +55,12 @@ function SortHeader({
   label,
   sortKey,
   props,
+  className = "",
 }: {
   label: string;
   sortKey?: PlayerSortKey;
   props: TableProps;
+  className?: string;
 }) {
   const active = sortKey === props.sort;
   // Numbers read largest first and names A to Z unless turned: for a name that is ascending.
@@ -67,7 +69,7 @@ function SortHeader({
     <th
       scope="col"
       aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
-      className={TH}
+      className={`${TH} ${className}`}
     >
       {sortKey ? (
         <button
@@ -152,13 +154,18 @@ function Row({ row, props }: { row: PlayerRow; props: TableProps }) {
 export default function PlayersTable(props: TableProps) {
   const { t } = useTranslation();
   return (
-    <DataTable caption={t("analysis.players.title")}>
+    <DataTable caption={t("analysis.players.title")} className="scroll-pl-44">
       <thead>
         <tr className="border-b border-line text-fg-muted">
           <th scope="col" className={TH}>
             <span className="sr-only">{t("scouting.dossier.compareTitle")}</span>
           </th>
-          <SortHeader label={t("analysis.players.column.name")} sortKey="name" props={props} />
+          <SortHeader
+            label={t("analysis.players.column.name")}
+            sortKey="name"
+            props={props}
+            className="sticky left-0 bg-panel"
+          />
           <th scope="col" className={TH}>
             <span className="sr-only">{t("analysis.players.percentilesColumn")}</span>
           </th>

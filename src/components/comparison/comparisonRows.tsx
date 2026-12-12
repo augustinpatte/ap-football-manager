@@ -2,14 +2,13 @@ import type { ReactNode } from "react";
 
 import { formatVal } from "../../lib/helpers";
 import type { ComparedPlayer } from "../../services/analysisService";
+import { RATE_MINUTES, ratingRun } from "../analysis/analysis.helpers";
 import type { AnalysisNames } from "../analysis/shared";
 import ReadableRating from "../players/ReadableRating";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
 
-/** Minutes before two players' rates are worth setting side by side. */
-const RATE_MINUTES = 270;
 /** Attribute points apart before the higher one is pointed out. */
 const ATTRIBUTE_GAP = 5;
 
@@ -161,9 +160,7 @@ function seasonRows(t: TranslateFn): CompareRow[] {
       label: t("analysis.players.recentRatings"),
       section: "season",
       text: (p) =>
-        p.season && p.season.recentRatings.length > 0
-          ? p.season.recentRatings.map((rating) => rating.toFixed(1)).join(" → ")
-          : null,
+        p.season && p.season.recentRatings.length > 0 ? ratingRun(p.season.recentRatings) : null,
     },
     row("rating", (p) => p.season?.averageRating, regular),
     row("goalsPer90", (p) => p.season?.goalsPer90, regular),

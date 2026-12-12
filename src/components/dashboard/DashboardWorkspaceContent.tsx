@@ -52,9 +52,21 @@ export default function DashboardWorkspaceContent({
   useEffect(() => {
     if (focusRequests > 0) screenRegion.current?.focus();
   }, [focusRequests]);
+  const focusScreen = () => setFocusRequests((count) => count + 1);
   const openFromAlert = (tab: string) => {
     onNavigate(tab);
-    setFocusRequests((count) => count + 1);
+    focusScreen();
+  };
+  // A screen's own link replaces the screen too, and takes the focused button with it.
+  const screenViewModel: DashboardTabContentModel = {
+    ...dashboardTabContentModel,
+    handlers: {
+      ...dashboardTabContentModel.handlers,
+      onNavigate: (...destination) => {
+        dashboardTabContentModel.handlers.onNavigate(...destination);
+        focusScreen();
+      },
+    },
   };
   const rosterPlayer = profileNavigation.selectedPlayerId
     ? (gameState.players.find((player) => player.id === profileNavigation.selectedPlayerId) ?? null)
@@ -112,7 +124,7 @@ export default function DashboardWorkspaceContent({
           tabIndex={-1}
           className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
         >
-          <DashboardTabContent viewModel={dashboardTabContentModel} />
+          <DashboardTabContent viewModel={screenViewModel} />
         </section>
       ) : null}
     </div>
