@@ -242,10 +242,7 @@ mod tests {
 
     #[test]
     fn create_new_save_persists_stats_state_on_first_save() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        let unique = crate::test_temp::unique();
         let saves_dir = std::env::temp_dir().join(format!("ofm-game-command-tests-{}", unique));
         std::fs::create_dir_all(&saves_dir).unwrap();
         let mut save_manager = SaveManager::init(&saves_dir).unwrap();

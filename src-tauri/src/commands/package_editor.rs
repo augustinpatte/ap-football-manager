@@ -905,13 +905,7 @@ mod tests {
 
     #[test]
     fn package_editor_round_trip_all_entities() {
-        let dir = std::env::temp_dir().join(format!(
-            "ofm-rt-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir = std::env::temp_dir().join(format!("ofm-rt-{}", crate::test_temp::unique()));
 
         create_package_project(dir.to_str().unwrap().to_string(), test_meta()).unwrap();
 
@@ -1184,10 +1178,7 @@ mod tests {
 
     #[test]
     fn read_file_as_data_url_confines_reads_to_base_dir() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        let unique = crate::test_temp::unique();
         let base = std::env::temp_dir().join(format!("ofm-asset-{unique}"));
         std::fs::create_dir_all(base.join("assets/images")).unwrap();
         let logo = base.join("assets/images/team.png");

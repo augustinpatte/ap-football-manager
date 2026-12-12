@@ -610,7 +610,6 @@ mod tests {
     use ofm_core::state::StateManager;
     use std::fs;
     use std::path::{Path, PathBuf};
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TempCommandDir {
         path: PathBuf,
@@ -618,10 +617,7 @@ mod tests {
 
     impl TempCommandDir {
         fn new() -> Self {
-            let unique = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .expect("system clock should be after unix epoch")
-                .as_nanos();
+            let unique = crate::test_temp::unique();
             let path = std::env::temp_dir().join(format!("ofm-world-command-tests-{}", unique));
             fs::create_dir_all(&path).expect("temporary command dir should be created");
             Self { path }
@@ -814,6 +810,26 @@ mod tests {
         let result = export_world_database_internal(&state, temp_dir.path());
 
         assert_eq!(result.unwrap_err(), "be.error.worldWriteFileFailed");
+    }
+
+    /// Given tests running side by side, which ask for their temporary directories at the same
+    ///   instant
+    /// Then no two are given the same one: a shared directory lets one test's file fail another's
+    ///   "nothing was written", and one test's cleanup delete another's files.
+    #[test]
+    fn temporary_directories_asked_for_together_are_distinct() {
+        let workers: Vec<_> = (0..8)
+            .map(|_| {
+                std::thread::spawn(|| (0..200).map(|_| TempCommandDir::new()).collect::<Vec<_>>())
+            })
+            .collect();
+        let held: Vec<TempCommandDir> = workers
+            .into_iter()
+            .flat_map(|w| w.join().expect("worker"))
+            .collect();
+        let distinct: std::collections::HashSet<&Path> =
+            held.iter().map(TempCommandDir::path).collect();
+        assert_eq!(distinct.len(), held.len());
     }
 
     #[test]

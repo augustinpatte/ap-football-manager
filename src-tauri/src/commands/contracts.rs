@@ -539,7 +539,6 @@ mod tests {
     use ofm_core::state::StateManager;
     use std::fs;
     use std::path::{Path, PathBuf};
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TempSaveDir {
         path: PathBuf,
@@ -547,10 +546,7 @@ mod tests {
 
     impl TempSaveDir {
         fn new() -> Self {
-            let unique = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .expect("system clock should be after unix epoch")
-                .as_nanos();
+            let unique = crate::test_temp::unique();
             let path = std::env::temp_dir().join(format!("ofm-contract-tests-{}", unique));
             fs::create_dir_all(&path).expect("temporary saves dir should be created");
             Self { path }

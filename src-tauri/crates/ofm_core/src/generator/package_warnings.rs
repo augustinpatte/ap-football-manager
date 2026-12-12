@@ -98,10 +98,7 @@ mod tests {
         // A clock alone is not unique: tests that share a tag and start within the same tick of it
         // wrote into one folder and read each other's files. The counter makes the name unique.
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        let nanos = uuid::Uuid::new_v4();
         let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("ofm-warn-{tag}-{nanos}-{serial}"));
         std::fs::create_dir_all(&dir).unwrap();

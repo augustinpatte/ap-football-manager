@@ -8,6 +8,8 @@ mod platform;
 mod report;
 mod save_location;
 mod test_isolation;
+#[cfg(test)]
+mod test_temp;
 use commands::*;
 
 #[cfg(feature = "mcp")]

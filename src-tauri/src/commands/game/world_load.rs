@@ -267,10 +267,7 @@ mod tests {
     fn load_world_data_from_path_says_parse_failed_for_a_file_that_is_not_a_world() {
         let dir = std::env::temp_dir().join(format!(
             "ofm-world-load-parse-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
+            crate::test_temp::unique()
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("settings.json");

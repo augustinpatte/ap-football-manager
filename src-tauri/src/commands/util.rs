@@ -134,12 +134,8 @@ mod tests {
         use ofm_core::finances::post;
         use ofm_core::state::StateManager;
         use std::fs;
-        use std::time::{SystemTime, UNIX_EPOCH};
 
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("clock")
-            .as_nanos();
+        let unique = crate::test_temp::unique();
         let path = std::env::temp_dir().join(format!("ofm-persist-journal-{unique}"));
         fs::create_dir_all(&path).expect("temp dir");
 
@@ -213,12 +209,8 @@ mod tests {
         use ofm_core::finances::post;
         use ofm_core::state::StateManager;
         use std::fs;
-        use std::time::{SystemTime, UNIX_EPOCH};
 
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("clock")
-            .as_nanos();
+        let unique = crate::test_temp::unique();
         let path = std::env::temp_dir().join(format!("ofm-persist-fold-{unique}"));
         fs::create_dir_all(&path).expect("temp dir");
         let mut save_manager = SaveManager::init(&path).expect("save manager");

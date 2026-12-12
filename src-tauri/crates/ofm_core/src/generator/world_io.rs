@@ -603,10 +603,7 @@ mod tests {
             // directory, and one test's cleanup deleted the file another was reading. The counter
             // makes the name unique per test, the process id per test run.
             static NEXT: AtomicU64 = AtomicU64::new(0);
-            let unique = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .expect("system clock should be after unix epoch")
-                .as_nanos();
+            let unique = uuid::Uuid::new_v4();
             let path = std::env::temp_dir().join(format!(
                 "ofm-world-io-tests-{}-{}-{}",
                 std::process::id(),
@@ -1094,13 +1091,8 @@ mod tests {
     #[test]
     fn the_archives_survive_a_world_export_round_trip() {
         let world = world_with_archives();
-        let dir = std::env::temp_dir().join(format!(
-            "ofm-export-archives-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("ofm-export-archives-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let manifest = dir.join("world.json");
 
@@ -1131,13 +1123,7 @@ mod tests {
         let from_json =
             load_world_from_json(&single.to_string()).expect("an old single JSON loads");
 
-        let dir = std::env::temp_dir().join(format!(
-            "ofm-old-export-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir = std::env::temp_dir().join(format!("ofm-old-export-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let manifest = dir.join("world.json");
         export_world_package(&world, &manifest).unwrap();
