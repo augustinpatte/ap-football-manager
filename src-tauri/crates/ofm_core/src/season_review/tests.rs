@@ -648,14 +648,113 @@ fn the_close_season_belongs_to_the_season_that_follows() {
 
     assert_eq!(arrivals(&game, SEASON + 1), ["r2"]);
     let review = game.season_reviews.find("mine", SEASON + 1).unwrap();
-    assert!(
-        review.started_on > ended,
-        "{} after {ended}",
-        review.started_on
-    );
+    assert_eq!(review.started_on, ended);
     let money = review.finances.as_ref().expect("finances");
     assert_eq!(money.opening_cash, Some(first.closing_cash));
     assert_eq!(money.transfer_fees_paid, 2_000_000);
+}
+
+/// The review of the season after [`SEASON`], captured in May 2028 and sealed.
+fn review_the_next_season(game: &mut Game) -> domain::season_review::SeasonReview {
+    game.season_context.season_start = Some("2027-08-14".into());
+    game.clock.current_date =
+        chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2028, 5, 20, 12, 0, 0).unwrap();
+    let next = EndOfSeasonSummary {
+        season: SEASON + 1,
+        ..EndOfSeasonSummary::default()
+    };
+    capture(game, &next, "league");
+    seal(game, &next);
+    game.season_reviews
+        .find("mine", SEASON + 1)
+        .unwrap()
+        .clone()
+}
+
+/// Given money and a signing already counted on the day a season was reviewed, and more of both
+///   later that same day (the rollover does not move the clock)
+/// Then the later ones belong to the next season, the earlier ones are not counted again, and the
+///   next season opens with the old one's closing cash.
+#[test]
+fn what_happens_on_the_rollover_day_after_the_review_belongs_to_the_next_season() {
+    let mut game = season_of(1);
+    let day = game.clock.current_date.format("%Y-%m-%d").to_string();
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    post(&mut game, -300, CashKind::Upkeep, &day);
+    sign(&mut game, "r1", &day);
+    let first = sealed_finances(&mut game);
+    post(&mut game, -500, CashKind::Upkeep, &day);
+    sign(&mut game, "r2", &day);
+
+    let review = review_the_next_season(&mut game);
+
+    assert_eq!(arrivals(&game, SEASON + 1), ["r2"]);
+    let money = review.finances.expect("finances");
+    assert_eq!(money.opening_cash, Some(first.closing_cash));
+    assert_eq!(money.net_cash_movement, -500);
+    assert_eq!(money.expenses, 500);
+    assert_eq!(money.closing_cash, cash_of(&game));
+}
+
+/// Given a review written before the game recorded what it had counted on its last day
+/// Then the next season still starts the day after it, so nothing is counted twice.
+#[test]
+fn a_review_without_the_record_of_its_last_day_is_not_counted_again() {
+    let mut game = season_of(1);
+    let day = game.clock.current_date.format("%Y-%m-%d").to_string();
+    post(&mut game, -1_000, CashKind::Upkeep, "2026-07-20");
+    post(&mut game, -300, CashKind::Upkeep, &day);
+    sign(&mut game, "r1", &day);
+    sealed_finances(&mut game);
+    game.season_reviews
+        .find_mut("mine", SEASON)
+        .unwrap()
+        .closing_day_posts = None;
+
+    let review = review_the_next_season(&mut game);
+
+    assert!(arrivals(&game, SEASON + 1).is_empty());
+    assert!(review.started_on > day, "{} after {day}", review.started_on);
+    assert_eq!(review.finances.expect("finances").net_cash_movement, 0);
+}
+
+/// Given the only earlier review is of another club, sealed long before this season's summer
+/// Then the season starts in its own summer, not where the other club's review ended.
+#[test]
+fn another_clubs_review_does_not_stretch_the_season() {
+    let mut game = season_of(1);
+    game.season_reviews
+        .record(domain::season_review::SeasonReview {
+            season: SEASON,
+            club_id: "rival".into(),
+            ended_on: "2025-12-07".into(),
+            sealed: true,
+            ..Default::default()
+        });
+
+    let review = review_the_next_season(&mut game);
+
+    assert_eq!(review.started_on, "2027-05-14");
+}
+
+/// Given the club's only earlier review is from two seasons back (he managed elsewhere between)
+/// Then this season starts in its own summer and does not swallow the year he was away.
+#[test]
+fn a_review_two_seasons_back_does_not_stretch_the_season() {
+    let mut game = season_of(1);
+    game.season_reviews
+        .record(domain::season_review::SeasonReview {
+            season: SEASON - 1,
+            club_id: "mine".into(),
+            ended_on: "2026-05-20".into(),
+            closing_day_posts: Some(Vec::new()),
+            sealed: true,
+            ..Default::default()
+        });
+
+    let review = review_the_next_season(&mut game);
+
+    assert_eq!(review.started_on, "2027-05-14");
 }
 
 // ---------------------------------------------------------------------------

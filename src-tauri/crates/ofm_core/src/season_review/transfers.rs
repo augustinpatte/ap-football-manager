@@ -70,8 +70,31 @@ fn sum_of_fees(lines: &[MoveLine], loans: bool) -> i64 {
         .sum()
 }
 
-/// The club's moves dated `from..=to` (ISO dates, both inclusive).
-pub(super) fn collect(game: &Game, club: &str, from: &str, to: &str) -> Transfers {
+/// Whether the previous season's review already lists this move. Only a move of the day the two
+/// windows share can be in both; the name and the retirement note may have changed since.
+fn listed_in(held: &Transfers, found: &Found) -> bool {
+    let lines = if found.arrival {
+        &held.arrivals
+    } else {
+        &held.departures
+    };
+    lines.iter().any(|l| {
+        l.player_id == found.line.player_id
+            && l.date == found.line.date
+            && l.loan == found.line.loan
+            && l.conversion == found.line.conversion
+            && l.other_club_id == found.line.other_club_id
+    })
+}
+
+/// The club's moves dated `from..=to` (ISO dates, both inclusive), less those `counted` in the
+/// previous season's review.
+pub(super) fn collect(
+    game: &Game,
+    club: &str,
+    (from, to): (&str, &str),
+    counted: Option<&Transfers>,
+) -> Transfers {
     let in_window = |m: &&PlayerMovementEntry| m.date.as_str() >= from && m.date.as_str() <= to;
     let mut found: Vec<Found> = Vec::new();
     for player in &game.players {
@@ -104,6 +127,9 @@ pub(super) fn collect(game: &Game, club: &str, from: &str, to: &str) -> Transfer
             f.line.other_club_id.clone(),
         ))
     });
+    if let Some(held) = counted {
+        found.retain(|f| !listed_in(held, f));
+    }
     let permanent_moves_without_fee = found.iter().filter(|f| f.fee_unrecorded).count() as u32;
     let (arrivals, departures): (Vec<Found>, Vec<Found>) =
         found.into_iter().partition(|f| f.arrival);

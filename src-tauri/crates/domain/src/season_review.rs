@@ -266,6 +266,11 @@ pub struct SeasonReview {
     pub previous: Option<PreviousSeason>,
     /// The parts of this review the game had no way to establish for this season, by name.
     pub unavailable: Vec<String>,
+    /// The ids of the club's cash posts dated `ended_on` that this review counted. The clock does
+    /// not move at the rollover, so more can be posted that day: the next season's review takes
+    /// the rest of the day and leaves these. `None` on a review from before this was recorded.
+    #[serde(default)]
+    pub closing_day_posts: Option<Vec<String>>,
     /// Set when the review was completed after the rollover; a sealed review is not changed.
     pub sealed: bool,
     /// Detail dropped to keep a long career's archive small (`transferLines`, `milestones`); the

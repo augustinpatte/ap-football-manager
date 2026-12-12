@@ -178,25 +178,26 @@ fn objective_name(kind: &ObjectiveType) -> &'static str {
     }
 }
 
+/// The club's review of the season before this one.
+fn previous_review<'a>(game: &'a Game, club: &str, season: u32) -> Option<&'a SeasonReview> {
+    game.season_reviews.find(club, season.checked_sub(1)?)
+}
+
 /// The first day a season's review covers. The close season between two seasons belongs to the
-/// one that follows: the day after the previous season was reviewed, whichever club it was for.
-/// Without one, the summer before the first league match, and never before the career began.
-fn window_start(game: &Game, season: u32, season_start: &str) -> String {
-    let day_after = |date: &str| {
-        chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+/// one that follows, so it starts where the club's previous review stopped: on that very day when
+/// that review recorded what it had counted of it, else the day after. Without one, the summer
+/// before the first league match, and never before the career began.
+fn window_start(game: &Game, club: &str, season: u32, season_start: &str) -> String {
+    if let Some(previous) = previous_review(game, club, season) {
+        if previous.closing_day_posts.is_some() {
+            return previous.ended_on.clone();
+        }
+        let day_after = chrono::NaiveDate::parse_from_str(&previous.ended_on, "%Y-%m-%d")
             .ok()
-            .and_then(|date| date.succ_opt())
-            .map(|date| date.format("%Y-%m-%d").to_string())
-    };
-    let previous = game
-        .season_reviews
-        .reviews
-        .iter()
-        .filter(|review| review.season + 1 == season)
-        .map(|review| review.ended_on.as_str())
-        .max();
-    if let Some(start) = previous.and_then(day_after) {
-        return start;
+            .and_then(|date| date.succ_opt());
+        if let Some(start) = day_after {
+            return start.format("%Y-%m-%d").to_string();
+        }
     }
     let Ok(first_match) = chrono::NaiveDate::parse_from_str(season_start, "%Y-%m-%d") else {
         return season_start.to_string();
@@ -329,13 +330,16 @@ pub fn capture(game: &mut Game, summary: &EndOfSeasonSummary, division_id: &str)
     let season_start = game.season_context.season_start.clone();
     let from = season_start
         .as_deref()
-        .map(|start| window_start(game, season, start))
+        .map(|start| window_start(game, &club, season, start))
         .unwrap_or_default();
     let ended_on = game.clock.current_date.format("%Y-%m-%d").to_string();
     let mut unavailable: Vec<String> = Vec::new();
 
     let transfers = if season_start.is_some() {
-        Some(transfers::collect(game, &club, &from, &ended_on))
+        let counted = previous_review(game, &club, season)
+            .filter(|previous| previous.closing_day_posts.is_some())
+            .and_then(|previous| previous.transfers.as_ref());
+        Some(transfers::collect(game, &club, (&from, &ended_on), counted))
     } else {
         unavailable.push("transfers".into());
         None
@@ -539,7 +543,22 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
         .season_start
         .clone()
         .unwrap_or_else(|| started_on.clone());
-    let finances = finances::season_finances(game, &club, (&started_on, &first_match), &ended_on);
+    let counted = previous_review(game, &club, season)
+        .and_then(|previous| previous.closing_day_posts.clone())
+        .unwrap_or_default();
+    let finances = finances::season_finances(
+        game,
+        &club,
+        (&started_on, &first_match),
+        &ended_on,
+        &counted,
+    );
+    let closing_day_posts = game
+        .cash_journal
+        .iter()
+        .filter(|p| p.club_id == club && p.date == ended_on)
+        .map(|p| p.id.clone())
+        .collect();
     let Some(review) = game.season_reviews.find_mut(&club, season) else {
         return;
     };
@@ -551,6 +570,7 @@ pub fn seal(game: &mut Game, summary: &EndOfSeasonSummary) {
         review.unavailable.push("finances".into());
     }
     review.finances = finances;
+    review.closing_day_posts = Some(closing_day_posts);
     review.sealed = true;
 }
 

@@ -1,8 +1,10 @@
 //! The season's money, read from the cash journal for the days of the season.
 //!
 //! No new accounting: the journal is the books. What it cannot establish is said, not estimated:
-//! a club whose journal begins inside the window (its opening balance was seeded part-way through)
-//! has money from before the journal that nothing records, so no figure is given for it.
+//! a club whose books open after the season's first league match, or whose window holds a month
+//! folded into one total, gets no figure. Books that open in the summer before that match (a new
+//! career's open with its first movement) are read from the day they opened; in a save from before
+//! the journal that was first loaded in that summer, earlier money of the summer is not in them.
 
 use std::ops::Bound;
 
@@ -55,7 +57,9 @@ fn lines_of<'a>(posts: impl Iterator<Item = &'a CashPost>) -> Vec<CashLine> {
 }
 
 /// The club's money from `from` to `to` (ISO dates, both inclusive; `first_match` is the season's
-/// first league day), or `None` when the journal does not cover it.
+/// first league day), or `None` when the journal does not cover it. `counted` are the ids of the
+/// posts of `from` that the previous season's review already holds: they are part of the opening
+/// cash and not of this season's movement.
 ///
 /// The opening cash is what the club held on the first day: every earlier post, and an opening
 /// balance written that day (the books of a club open with its first movement). An opening balance
@@ -66,6 +70,7 @@ pub(super) fn season_finances(
     club: &str,
     (from, first_match): (&str, &str),
     to: &str,
+    counted: &[String],
 ) -> Option<SeasonFinances> {
     let journal = &game.cash_journal;
     if from.is_empty() || !journal.contains_club(club) {
@@ -75,14 +80,22 @@ pub(super) fn season_finances(
     let club_posts = || journal.iter().filter(|p| p.club_id == club);
     let is_opening_of_day_one =
         |p: &CashPost| p.kind == CashKind::OpeningBalance && p.date.as_str() == from;
-    let opening_cash =
-        total(club_posts().filter(|p| p.date.as_str() < from || is_opening_of_day_one(p)));
+    let held_before = |p: &CashPost| counted.contains(&p.id);
+    let opening_cash = total(
+        club_posts()
+            .filter(|p| p.date.as_str() < from || is_opening_of_day_one(p) || held_before(p)),
+    );
     let later_credits = || {
         club_posts().filter(|p| {
             p.kind == CashKind::OpeningBalance && p.date.as_str() > from && p.date.as_str() <= to
         })
     };
-    let movements = || journal.movements_of(club, from..=to).chain(later_credits());
+    let movements = || {
+        journal
+            .movements_of(club, from..=to)
+            .chain(later_credits())
+            .filter(|p| !held_before(p))
+    };
     let net_cash_movement = total(movements());
     let counted = || movements().filter(|p| p.kind.counts_toward_season_totals());
     let income: i64 = counted().map(|p| p.amount).filter(|a| *a > 0).sum();
