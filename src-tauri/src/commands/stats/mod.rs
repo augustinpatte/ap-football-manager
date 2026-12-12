@@ -58,7 +58,7 @@ pub fn get_team_match_history(
 #[tauri::command]
 pub fn get_team_analysis(
     state: State<'_, Arc<StateManager>>,
-    query: ofm_core::team_analysis::AnalysisQuery,
-) -> Result<Option<ofm_core::team_analysis::TeamAnalysis>, String> {
+    query: ofm_core::analysis::team::AnalysisQuery,
+) -> Result<Option<ofm_core::analysis::team::TeamAnalysis>, String> {
     get_team_analysis_internal(&state, &query)
 }

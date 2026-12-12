@@ -1364,6 +1364,7 @@ mod live_session_tests {
                 matchday: 0,
                 date: "2025-06-14".to_string(),
                 competition: FixtureCompetition::League,
+                competition_id: String::new(),
                 team_id: "team1".to_string(),
                 opponent_team_id: "team2".to_string(),
                 home_team_id: "team1".to_string(),

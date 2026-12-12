@@ -911,6 +911,7 @@ mod tests {
                 matchday: 7,
                 date: date.into(),
                 competition: FixtureCompetition::League,
+                competition_id: String::new(),
                 player_id: player.into(),
                 team_id: "home".into(),
                 opponent_team_id: "away".into(),
@@ -938,6 +939,7 @@ mod tests {
             matchday: 7,
             date: "2034-09-02".into(),
             competition: FixtureCompetition::League,
+            competition_id: String::new(),
             team_id: team.into(),
             opponent_team_id: if team == "home" { "away" } else { "home" }.into(),
             home_team_id: "home".into(),
@@ -961,6 +963,7 @@ mod tests {
             // A cup tie, not the league the default would read back.
             PlayerMatchStatsRecord {
                 competition: FixtureCompetition::Cup,
+                competition_id: String::new(),
                 ..player("fx-2", "p-1", "2034-09-09", 6.25)
             },
             // Disagrees with the other records of its match about the date: kept as written.

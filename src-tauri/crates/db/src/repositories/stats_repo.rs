@@ -153,6 +153,8 @@ struct MatchFacts {
     away_ref: i64,
     home_goals: u8,
     away_goals: u8,
+    /// NULL for a match whose competition was not recorded.
+    competition_ref: Option<i64>,
 }
 
 /// What a line says about its match, as its writer has it: the match's row is found or made from it.
@@ -162,6 +164,7 @@ struct RecordFacts<'a> {
     matchday: u32,
     date: &'a str,
     competition: &'a FixtureCompetition,
+    competition_id: &'a str,
     home_id: &'a str,
     away_id: &'a str,
     /// Home first.
@@ -185,14 +188,14 @@ impl<'conn> Matches<'conn> {
                     "SELECT fixture_no FROM match_stat_fixtures
                      WHERE fixture_ref = ?1 AND season = ?2 AND matchday = ?3 AND date = ?4
                        AND competition = ?5 AND home_ref = ?6 AND away_ref = ?7
-                       AND home_goals = ?8 AND away_goals = ?9",
+                       AND home_goals = ?8 AND away_goals = ?9 AND competition_ref IS ?10",
                 )
                 .map_err(write_error)?,
             add: conn
                 .prepare(
                     "INSERT INTO match_stat_fixtures (fixture_ref, season, matchday, date,
-                        competition, home_ref, away_ref, home_goals, away_goals)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                        competition, home_ref, away_ref, home_goals, away_goals, competition_ref)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 )
                 .map_err(write_error)?,
         })
@@ -209,6 +212,10 @@ impl<'conn> Matches<'conn> {
             away_ref: self.ids.reference(record.away_id)?,
             home_goals: record.score.0,
             away_goals: record.score.1,
+            competition_ref: match record.competition_id {
+                "" => None,
+                id => Some(self.ids.reference(id)?),
+            },
         };
         if let Some(number) = self.cache.get(&facts) {
             return Ok(*number);
@@ -223,6 +230,7 @@ impl<'conn> Matches<'conn> {
             facts.away_ref,
             facts.home_goals,
             facts.away_goals,
+            facts.competition_ref,
         ];
         let stored: Option<i64> = self
             .find
@@ -264,6 +272,7 @@ fn insert_player_records(
             matchday: record.matchday,
             date: &record.date,
             competition: &record.competition,
+            competition_id: &record.competition_id,
             home_id: &record.home_team_id,
             away_id: &record.away_team_id,
             score: (record.home_goals, record.away_goals),
@@ -319,6 +328,7 @@ fn insert_team_records(conn: &Connection, records: &[TeamMatchStatsRecord]) -> R
             matchday: record.matchday,
             date: &record.date,
             competition: &record.competition,
+            competition_id: &record.competition_id,
             home_id: &record.home_team_id,
             away_id: &record.away_team_id,
             score,
@@ -459,6 +469,7 @@ struct LoadedMatch {
     away_team_id: String,
     home_goals: u8,
     away_goals: u8,
+    competition_id: String,
 }
 
 fn load_matches(
@@ -469,7 +480,7 @@ fn load_matches(
     let mut statement = conn
         .prepare(
             "SELECT fixture_no, fixture_ref, season, matchday, date, competition, home_ref,
-                    away_ref, home_goals, away_goals
+                    away_ref, home_goals, away_goals, competition_ref
              FROM match_stat_fixtures",
         )
         .map_err(load_error)?;
@@ -486,12 +497,13 @@ fn load_matches(
                 row.get::<_, i64>(7)?,
                 row.get::<_, u8>(8)?,
                 row.get::<_, u8>(9)?,
+                row.get::<_, Option<i64>>(10)?,
             ))
         })
         .map_err(load_error)?;
     let mut matches = HashMap::new();
     for row in rows {
-        let (number, fixture, season, matchday, date, competition, home, away, hg, ag) =
+        let (number, fixture, season, matchday, date, competition, home, away, hg, ag, of) =
             row.map_err(load_error)?;
         matches.insert(
             number,
@@ -505,6 +517,7 @@ fn load_matches(
                 away_team_id: id(away)?,
                 home_goals: hg,
                 away_goals: ag,
+                competition_id: of.map(id).transpose()?.unwrap_or_default(),
             },
         );
     }
@@ -537,6 +550,7 @@ pub fn load_stats_state(conn: &Connection) -> Result<StatsState, String> {
             matchday: facts.matchday,
             date: facts.date.clone(),
             competition: facts.competition.clone(),
+            competition_id: facts.competition_id.clone(),
             player_id: id(row.get(1).map_err(load_error)?)?,
             team_id: id(row.get(2).map_err(load_error)?)?,
             opponent_team_id: id(row.get(3).map_err(load_error)?)?,
@@ -581,6 +595,7 @@ pub fn load_stats_state(conn: &Connection) -> Result<StatsState, String> {
             matchday: facts.matchday,
             date: facts.date.clone(),
             competition: facts.competition.clone(),
+            competition_id: facts.competition_id.clone(),
             team_id: id(row.get(1).map_err(load_error)?)?,
             opponent_team_id: id(row.get(2).map_err(load_error)?)?,
             home_team_id: facts.home_team_id.clone(),
@@ -691,6 +706,7 @@ mod tests {
                 matchday: 1,
                 date: "2025-08-10".to_string(),
                 competition: FixtureCompetition::League,
+                competition_id: String::new(),
                 player_id: "player-001".to_string(),
                 team_id: "team-001".to_string(),
                 opponent_team_id: "team-002".to_string(),
@@ -718,6 +734,7 @@ mod tests {
                 matchday: 1,
                 date: "2025-08-10".to_string(),
                 competition: FixtureCompetition::League,
+                competition_id: String::new(),
                 team_id: "team-001".to_string(),
                 opponent_team_id: "team-002".to_string(),
                 home_team_id: "team-001".to_string(),
@@ -749,6 +766,34 @@ mod tests {
 
         assert_eq!(loaded.player_matches, stats.player_matches);
         assert_eq!(loaded.team_matches, stats.team_matches);
+    }
+
+    /// Given lines that name their competition, one that names none, and two appends of the same
+    ///   match
+    /// When they are saved, loaded and saved again
+    /// Then each reads back with its own competition, and the match is written once.
+    #[test]
+    fn the_competition_of_a_line_survives_the_round_trip() {
+        let db = test_db();
+        let mut stats = sample_stats_state();
+        stats.player_matches[0].competition_id = "eng-1".to_string();
+        stats.team_matches[0].competition_id = "eng-1".to_string();
+        let mut unnamed = stats.team_matches[0].clone();
+        unnamed.fixture_id = "fixture-002".to_string();
+        unnamed.competition_id = String::new();
+        stats.team_matches.push(unnamed);
+
+        replace_stats_state(db.conn(), &stats).unwrap();
+        persist_stats_state(db.conn(), &stats).unwrap();
+        let loaded = load_stats_state(db.conn()).unwrap();
+
+        assert_eq!(loaded.player_matches, stats.player_matches);
+        assert_eq!(loaded.team_matches, stats.team_matches);
+        let matches: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM match_stat_fixtures", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(matches, 2);
     }
 
     fn player_row(fixture: &str, player: &str) -> PlayerMatchStatsRecord {

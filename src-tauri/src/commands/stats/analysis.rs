@@ -1,25 +1,64 @@
+use domain::stats::StatsState;
+use ofm_core::analysis::identity::CompetitionIndex;
+use ofm_core::analysis::team::{analyse, season_for, AnalysisQuery, TeamAnalysis};
+use ofm_core::game::Game;
 use ofm_core::state::StateManager;
-use ofm_core::team_analysis::{analyse, AnalysisQuery, TeamAnalysis};
 
 use super::shared::ensure_team_exists;
 
-/// The analysis of one team, read from the recorded lines in place (under the lock, no copy of the
-/// history). `None` when the team has no recorded match, which is not an error: a new club has none.
+/// The records needed to name the competition of `season`'s lines, read only when some line of the
+/// season was written before lines named it.
+pub(super) fn competition_index(game: &Game, stats: &StatsState, season: u32) -> CompetitionIndex {
+    let unnamed = stats
+        .team_matches
+        .iter()
+        .any(|l| l.season == season && l.competition_id.is_empty());
+    if unnamed {
+        CompetitionIndex::of_season(game, season)
+    } else {
+        CompetitionIndex::default()
+    }
+}
+
+/// Reads the game and the recorded lines in place, without copying either. The game lock is taken
+/// before the statistics lock, the order every reader of both keeps.
+pub(super) fn read_records<T>(
+    state: &StateManager,
+    read: impl FnOnce(&Game, &StatsState) -> T,
+) -> Result<T, String> {
+    state
+        .get_game(|game| {
+            let empty = StatsState::default();
+            let mut read = Some(read);
+            state
+                .get_stats_state(|stats| read.take().map(|read| read(game, stats)))
+                .flatten()
+                .or_else(|| read.take().map(|read| read(game, &empty)))
+        })
+        .flatten()
+        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+}
+
+/// The analysis of one team, read from the recorded lines in place. `None` when the team has no
+/// recorded match, which is not an error: a new club has none.
 pub fn get_team_analysis_internal(
     state: &StateManager,
     query: &AnalysisQuery,
 ) -> Result<Option<TeamAnalysis>, String> {
     ensure_team_exists(state, &query.team_id)?;
-    Ok(state
-        .get_stats_state(|stats| analyse(&stats.team_matches, query))
-        .flatten())
+    read_records(state, |game, stats| {
+        let season = season_for(&stats.team_matches, &query.team_id, query.season)?;
+        let index = competition_index(game, stats, season);
+        analyse(&stats.team_matches, &index, query)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use domain::league::FixtureCompetition;
     use domain::stats::{StatsState, TeamMatchStatsRecord};
-    use ofm_core::team_analysis::{AnalysisQuery, CompetitionScope};
+    use ofm_core::analysis::team::AnalysisQuery;
+    use ofm_core::analysis::CompetitionScope;
 
     use super::get_team_analysis_internal;
     use crate::commands::season::tests::completed_checkpoint;
@@ -31,6 +70,7 @@ mod tests {
             matchday: day,
             date: format!("2025-09-{day:02}"),
             competition: FixtureCompetition::League,
+            competition_id: String::new(),
             team_id: team.into(),
             opponent_team_id: "away".into(),
             home_team_id: team.into(),
@@ -81,6 +121,45 @@ mod tests {
         assert_eq!(answer.team_id, "home");
         assert_eq!((answer.summary.played, answer.summary.goals_for), (2, 2));
         assert_eq!(answer.seasons_available, [2025]);
+    }
+
+    /// Given lines recorded before lines named their competition, whose fixtures the loaded game
+    /// still holds
+    /// When the analysis is asked through the command body
+    /// Then the division is found from those records and the club is compared within it.
+    #[test]
+    fn an_old_line_is_placed_in_its_division_from_the_game_s_own_fixtures() {
+        let mut game = completed_checkpoint();
+        let mut league = domain::league::League {
+            id: "div".into(),
+            season: 2025,
+            ..Default::default()
+        };
+        let mut lines = Vec::new();
+        for day in 1..=5 {
+            for team in ["home", "away"] {
+                let record = line(team, day, (1, 0));
+                league.fixtures.push(domain::league::Fixture {
+                    id: record.fixture_id.clone(),
+                    home_team_id: record.home_team_id.clone(),
+                    away_team_id: record.away_team_id.clone(),
+                    competition: FixtureCompetition::League,
+                    ..Default::default()
+                });
+                lines.push(record);
+            }
+        }
+        game.competitions = vec![league];
+        let state = ofm_core::state::StateManager::new();
+        state.set_game(game);
+        state.set_stats_state(StatsState::with_lines(Vec::new(), lines));
+
+        let answer = get_team_analysis_internal(&state, &ask("home"))
+            .unwrap()
+            .unwrap();
+
+        let standing = answer.standing.expect("a division standing");
+        assert_eq!(standing.cohort.competition_id.as_deref(), Some("div"));
     }
 
     /// Given a club with no recorded match, an unknown club and no loaded game

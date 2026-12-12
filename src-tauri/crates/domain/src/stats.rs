@@ -256,6 +256,9 @@ pub struct PlayerMatchStatsRecord {
     pub matchday: u32,
     pub date: String,
     pub competition: FixtureCompetition,
+    /// The competition itself (schema v078). Empty for a line recorded before, or a friendly.
+    #[serde(default)]
+    pub competition_id: String,
     pub player_id: String,
     pub team_id: String,
     pub opponent_team_id: String,
@@ -285,6 +288,9 @@ pub struct TeamMatchStatsRecord {
     pub matchday: u32,
     pub date: String,
     pub competition: FixtureCompetition,
+    /// The competition itself (schema v078). Empty for a line recorded before, or a friendly.
+    #[serde(default)]
+    pub competition_id: String,
     pub team_id: String,
     pub opponent_team_id: String,
     pub home_team_id: String,
@@ -315,6 +321,7 @@ mod tests {
             matchday,
             date: format!("{season}-09-{matchday:02}"),
             competition: FixtureCompetition::League,
+            competition_id: String::new(),
             player_id: player.to_string(),
             team_id: "club".to_string(),
             opponent_team_id: "other".to_string(),
@@ -345,6 +352,7 @@ mod tests {
             matchday,
             date: format!("{season}-09-{matchday:02}"),
             competition: FixtureCompetition::League,
+            competition_id: String::new(),
             team_id: team.to_string(),
             opponent_team_id: "other".to_string(),
             home_team_id: team.to_string(),

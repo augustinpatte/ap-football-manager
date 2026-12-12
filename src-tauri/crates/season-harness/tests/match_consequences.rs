@@ -426,6 +426,7 @@ fn a_banned_player_with_minutes_in_a_match_is_reported() {
         matchday: 1,
         date: "2033-08-01".into(),
         competition: domain::league::FixtureCompetition::League,
+        competition_id: String::new(),
         player_id: id.clone(),
         team_id: "a".into(),
         opponent_team_id: "b".into(),

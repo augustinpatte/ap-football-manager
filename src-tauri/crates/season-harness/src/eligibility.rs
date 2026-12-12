@@ -118,6 +118,7 @@ mod tests {
             matchday: 1,
             date: "2033-08-20".to_string(),
             competition: domain::league::FixtureCompetition::League,
+            competition_id: String::new(),
             player_id: player.to_string(),
             team_id: club.to_string(),
             opponent_team_id: "other".to_string(),

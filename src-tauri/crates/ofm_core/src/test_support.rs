@@ -8,7 +8,25 @@
 //! This is that helper, once. New tests use it; the thirteen existing copies are reported under
 //! epic #589 rather than migrated here, which would put a crate-wide sweep inside an unrelated fix.
 
+use chrono::{TimeZone, Utc};
+use domain::manager::Manager;
 use domain::player::PlayerAttributes;
+
+use crate::clock::GameClock;
+use crate::game::Game;
+
+/// A game with a manager and nothing else.
+pub(crate) fn empty_game() -> Game {
+    let clock = GameClock::new(Utc.with_ymd_and_hms(2026, 8, 15, 12, 0, 0).unwrap());
+    let manager = Manager::new(
+        "mgr".to_string(),
+        "Test".to_string(),
+        "Manager".to_string(),
+        "1980-01-01".to_string(),
+        "England".to_string(),
+    );
+    Game::new(clock, manager, vec![], vec![], vec![], vec![])
+}
 
 /// Every attribute at `value`. Enough for any test that needs a player who exists and is not
 /// remarkable — squad selection, strength averages, carry-back.

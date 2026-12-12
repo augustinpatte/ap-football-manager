@@ -435,6 +435,14 @@ fn build_stats_state_capture(
         })
         .collect();
 
+    // The fixture names its competition; a friendly names none, and one written before fixtures
+    // carried the name belongs to the competition it is being played in.
+    let competition_id = if fixture.competition_id.is_empty() && fixture.is_competitive() {
+        league.id.clone()
+    } else {
+        fixture.competition_id.clone()
+    };
+
     let player_matches = report
         .player_stats
         .iter()
@@ -456,6 +464,7 @@ fn build_stats_state_capture(
                 matchday: fixture.matchday,
                 date: fixture.date.clone(),
                 competition: fixture.competition.clone(),
+                competition_id: competition_id.clone(),
                 player_id: player_id.clone(),
                 team_id: team_id.to_string(),
                 opponent_team_id: opponent_team_id.to_string(),
@@ -487,6 +496,7 @@ fn build_stats_state_capture(
             matchday: fixture.matchday,
             date: fixture.date.clone(),
             competition: fixture.competition.clone(),
+            competition_id: competition_id.clone(),
             team_id: home_team_id.to_string(),
             opponent_team_id: away_team_id.to_string(),
             home_team_id: home_team_id.to_string(),
@@ -511,6 +521,7 @@ fn build_stats_state_capture(
             matchday: fixture.matchday,
             date: fixture.date.clone(),
             competition: fixture.competition.clone(),
+            competition_id,
             team_id: away_team_id.to_string(),
             opponent_team_id: home_team_id.to_string(),
             home_team_id: home_team_id.to_string(),
@@ -1073,6 +1084,44 @@ mod tests {
             serde_json::to_value(&game.players[0].career).unwrap(),
             career
         );
+    }
+
+    /// Given a competitive fixture of the league being played, one that names its own
+    /// competition, and a friendly
+    /// When their lines are captured
+    /// Then they name that competition, the fixture's own, and none.
+    #[test]
+    fn a_captured_line_names_the_competition_it_was_played_in() {
+        let mut game = match_game();
+        let captured_as = |game: &Game| {
+            let home = crate::match_day_eligibility::club_positions(&game.players, "home");
+            let away = crate::match_day_eligibility::club_positions(&game.players, "away");
+            let stats = HashMap::from([("home-0".to_string(), PlayerMatchStats::default())]);
+            let captured = build_stats_state_capture(
+                game,
+                0,
+                "home",
+                "away",
+                &report(stats),
+                &merged_ascending(&home, &away),
+            );
+            (
+                captured.team_matches[0].competition_id.clone(),
+                captured.player_matches[0].competition_id.clone(),
+            )
+        };
+        let fixture = |game: &mut Game, id: &str, kind: FixtureCompetition| {
+            let fixture = &mut game.league.as_mut().unwrap().fixtures[0];
+            fixture.competition_id = id.into();
+            fixture.competition = kind;
+        };
+
+        fixture(&mut game, "", FixtureCompetition::League);
+        assert_eq!(captured_as(&game), ("league".into(), "league".into()));
+        fixture(&mut game, "cup-x", FixtureCompetition::Cup);
+        assert_eq!(captured_as(&game), ("cup-x".into(), "cup-x".into()));
+        fixture(&mut game, "", FixtureCompetition::Friendly);
+        assert_eq!(captured_as(&game), (String::new(), String::new()));
     }
 
     /// Given a report naming a player who has left both clubs since kick-off, When the report is

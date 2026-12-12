@@ -4,6 +4,8 @@ use domain::league::FixtureCompetition;
 use domain::stats::TeamMatchStatsRecord;
 
 use super::*;
+use crate::analysis::cohort::{Benchmark, NoStanding};
+use crate::analysis::{CompetitionIndex, CompetitionScope, Venue};
 
 /// A line of `team` against `opponent`. `measured` gives it engine detail (shots 10, 5 on target,
 /// 50 % possession, 100 passes of 80 completed); without it the detail is zero, as a lightweight
@@ -17,6 +19,8 @@ struct Line {
     score: (u8, u8),
     kind: FixtureCompetition,
     measured: bool,
+    /// The competition the line names; by default one per kind.
+    competition_id: Option<&'static str>,
 }
 
 impl Line {
@@ -30,7 +34,12 @@ impl Line {
             score,
             kind: FixtureCompetition::League,
             measured: true,
+            competition_id: None,
         }
+    }
+    fn of(mut self, competition_id: &'static str) -> Self {
+        self.competition_id = Some(competition_id);
+        self
     }
     fn away(mut self) -> Self {
         self.home = false;
@@ -59,12 +68,18 @@ impl Line {
             (self.opponent, self.team)
         };
         let detail = |on: u16| if self.measured { on } else { 0 };
+        let by_kind = match self.kind {
+            FixtureCompetition::League => "L1",
+            FixtureCompetition::Cup => "C1",
+            _ => "",
+        };
         TeamMatchStatsRecord {
             fixture_id: format!("{}-{}-{}", self.team, self.season, self.day),
             season: self.season,
             matchday: self.day,
             date: format!("{}-09-{:02}", self.season, self.day),
             competition: self.kind,
+            competition_id: self.competition_id.unwrap_or(by_kind).into(),
             team_id: self.team.into(),
             opponent_team_id: self.opponent.into(),
             home_team_id: home_team_id.into(),
@@ -87,6 +102,12 @@ impl Line {
 
 fn records(lines: Vec<Line>) -> Vec<TeamMatchStatsRecord> {
     lines.into_iter().map(Line::record).collect()
+}
+
+/// The analysis as the command asks for it, with nothing to resolve: the lines name their own
+/// competitions.
+fn analyse(all: &[TeamMatchStatsRecord], query: &AnalysisQuery) -> Option<TeamAnalysis> {
+    super::analyse(all, &CompetitionIndex::default(), query)
 }
 
 fn query(team: &str) -> AnalysisQuery {
@@ -468,4 +489,163 @@ fn budget_one_analysis_over_five_seasons_of_a_populated_world() {
     );
     assert!(median < 25.0 && p95 < 50.0, "median {median} p95 {p95}");
     assert!(bytes < 40_000, "{bytes} bytes");
+}
+
+// ---------------------------------------------------------------------------
+// Competition identity: who is compared with whom
+// ---------------------------------------------------------------------------
+
+/// Five matches of each club: "a" and "b" in L1, scoring little; "x" and "y" in another league,
+/// L2, scoring a lot.
+fn two_leagues() -> Vec<Line> {
+    let mut lines = Vec::new();
+    for day in 1..=5 {
+        lines.push(Line::new("a", day, (2, 0)));
+        lines.push(Line::new("b", day, (1, 1)));
+        lines.push(Line::new("x", day, (6, 0)).of("L2"));
+        lines.push(Line::new("y", day, (5, 1)).of("L2"));
+    }
+    lines
+}
+
+fn rank_of(analysis: &TeamAnalysis, metric: &str) -> (u32, u32) {
+    let rank = analysis
+        .standing
+        .as_ref()
+        .expect("a standing")
+        .ranks
+        .iter()
+        .find(|r| r.metric == metric)
+        .expect("the figure");
+    (rank.rank, rank.of)
+}
+
+/// Given two leagues of different countries whose clubs score very differently
+/// When a club of the first is analysed
+/// Then it is ranked and listed among its own division only; the other league's clubs are in no
+///   rank, table or scatter.
+#[test]
+fn an_unrelated_league_does_not_enter_the_standing() {
+    let analysis = analyse(&records(two_leagues()), &query("a")).unwrap();
+    assert_eq!(rank_of(&analysis, "goalsForPerMatch"), (1, 2));
+    assert_eq!(rank_of(&analysis, "pointsPerLeagueMatch"), (1, 2));
+    let standing = analysis.standing.unwrap();
+    let clubs: Vec<&str> = standing.clubs.iter().map(|c| c.team_id.as_str()).collect();
+    assert_eq!(clubs, ["a", "b"]);
+    assert_eq!(standing.cohort.competition_id.as_deref(), Some("L1"));
+    assert!(!standing.cohort.worldwide);
+}
+
+/// Given the same two leagues
+/// When the worldwide benchmark is asked for
+/// Then it is a separate, labelled answer: every league club is ranked, and no table of hundreds of
+///   clubs is sent.
+#[test]
+fn the_worldwide_benchmark_is_asked_for_and_says_so() {
+    let analysis = analyse(
+        &records(two_leagues()),
+        &AnalysisQuery {
+            benchmark: Benchmark::Worldwide,
+            ..query("a")
+        },
+    )
+    .unwrap();
+    assert_eq!(rank_of(&analysis, "goalsForPerMatch"), (3, 4));
+    let standing = analysis.standing.unwrap();
+    assert!(standing.cohort.worldwide && standing.cohort.competition_id.is_none());
+    assert!(standing.clubs.is_empty());
+}
+
+/// Given a club that played last season in another division than this one, with that division's
+///   clubs of last season
+/// Then last season is compared with the clubs that were in it then, not with today's neighbours.
+#[test]
+fn an_earlier_season_is_compared_with_its_own_members() {
+    let mut lines = two_leagues();
+    for day in 1..=5 {
+        lines.push(Line::new("a", day, (1, 0)).season(2025).of("L2"));
+        lines.push(Line::new("x", day, (3, 0)).season(2025).of("L2"));
+        lines.push(Line::new("b", day, (9, 0)).season(2025));
+    }
+    let earlier = analyse(
+        &records(lines),
+        &AnalysisQuery {
+            season: Some(2025),
+            ..query("a")
+        },
+    )
+    .unwrap();
+    let standing = earlier.standing.unwrap();
+    let clubs: Vec<&str> = standing.clubs.iter().map(|c| c.team_id.as_str()).collect();
+    assert_eq!(clubs, ["a", "x"], "b was not in that division then");
+}
+
+/// Given lines that do not say their competition and no record of their fixtures
+/// Then no competition rank is claimed, the answer says why and how many, and the worldwide figure
+///   is still available.
+#[test]
+fn lines_with_no_recorded_competition_are_not_compared_as_one() {
+    let lines: Vec<Line> = two_leagues().into_iter().map(|l| l.of("")).collect();
+    let all = records(lines);
+    let analysis = analyse(&all, &query("a")).unwrap();
+    assert_eq!(analysis.no_standing, Some(NoStanding::CompetitionUnknown));
+    assert_eq!(analysis.unidentified_matches, 5);
+    assert!(analysis.competitions.is_empty());
+    let world = analyse(
+        &all,
+        &AnalysisQuery {
+            benchmark: Benchmark::Worldwide,
+            ..query("a")
+        },
+    )
+    .unwrap();
+    assert_eq!(rank_of(&world, "goalsForPerMatch"), (3, 4));
+}
+
+/// Given two domestic cups in one season
+/// Then the cup scope asks which one, both are listed, and choosing one restricts the figures and
+///   the comparison to it.
+#[test]
+fn two_cups_are_two_competitions() {
+    let mut lines = Vec::new();
+    for day in 1..=5 {
+        lines.push(Line::new("a", day, (1, 0)).cup());
+        lines.push(Line::new("b", day, (2, 0)).cup());
+        lines.push(Line::new("a", day + 10, (4, 0)).cup().of("C2"));
+        lines.push(Line::new("z", day + 10, (0, 0)).cup().of("C2"));
+    }
+    let all = records(lines);
+    let cups = AnalysisQuery {
+        competition: CompetitionScope::Cup,
+        ..query("a")
+    };
+    let both = analyse(&all, &cups).unwrap();
+    assert_eq!(both.no_standing, Some(NoStanding::SeveralCompetitions));
+    assert_eq!((both.summary.played, both.competitions.len()), (10, 2));
+    let second = analyse(
+        &all,
+        &AnalysisQuery {
+            competition_id: Some("C2".into()),
+            ..cups
+        },
+    )
+    .unwrap();
+    assert_eq!((second.summary.played, second.summary.goals_for), (5, 20));
+    assert_eq!(rank_of(&second, "goalsForPerMatch"), (1, 2));
+}
+
+/// Given a competition chosen by id while the scope still says every competitive match
+/// Then the question is about that competition, and it has a standing.
+#[test]
+fn a_chosen_competition_is_comparable_whatever_the_scope_says() {
+    let analysis = analyse(
+        &records(two_leagues()),
+        &AnalysisQuery {
+            competition: CompetitionScope::Competitive,
+            competition_id: Some("L1".into()),
+            ..query("a")
+        },
+    )
+    .unwrap();
+    assert_eq!(rank_of(&analysis, "goalsForPerMatch"), (1, 2));
 }
