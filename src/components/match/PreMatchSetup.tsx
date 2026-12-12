@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { FixtureData, GameStateData } from "../../store/gameStore";
 import { getFixtureCompetitionName, getFixtureDisplayLabel } from "../../lib/helpers";
 import { type MatchSnapshot, type EnginePlayerData, FORMATIONS, PLAY_STYLES } from "./types";
+import OpponentReportButton from "../analysis/OpponentReportButton";
 import PreMatchLineup, {
   parseFormationNeeds,
   POSITION_KEY_STATS,
@@ -604,6 +605,9 @@ export default function PreMatchSetup({
           <p className="text-[10px] text-gray-500 dark:text-gray-400 font-heading mt-0.5">
             {oppTeam.formation} · {t(`common.playStyles.${oppTeam.play_style}`, oppTeam.play_style)}
           </p>
+        </div>
+        <div>
+          <OpponentReportButton gameState={gameState} teamId={oppTeam.id} />
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
           <FormationPitch

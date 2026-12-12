@@ -9,6 +9,7 @@ import { TeamLogo, ThemeToggle } from "../ui";
 import { QuickStat, renderScorers, PlayerRatingsPanel } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
 import { resolveMatchStatistics } from "./postMatchStats";
+import MatchAnalysisButton from "../analysis/MatchAnalysisButton";
 import { wentToExtraTime } from "./extraTime";
 import { eventsFromStoredResult, PLAYED_OUT_PHASES } from "./finalResult";
 import type { FixtureData } from "../../store/gameStore";
@@ -442,6 +443,13 @@ export default function PostMatchScreen({
             hidden={activeTab !== "matchReport"}
             className="grid grid-cols-2 gap-6"
           >
+            {/* The analysis reads the stored record, so it is offered once there is one. */}
+            {storedResult && fixtureRef ? (
+              <div className="col-span-2">
+                <MatchAnalysisButton gameState={gameState} fixtureId={fixtureRef.fixtureId} />
+              </div>
+            ) : null}
+
             {/* Scorers */}
             <section
               aria-labelledby={scorersHeadingId}
