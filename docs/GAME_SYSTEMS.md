@@ -973,6 +973,12 @@ win, the season's milestones, the registered moves with their agreed fees (loans
 the squad change and the previous season. A manager who joined mid-season gets a scoped review, and a part
 the game could not establish is named in `unavailable`, not made up.
 
+The close season belongs to the season that follows. A review's money and moves start where the club's
+previous review stopped, including what was posted later that same day (the rollover does not move the
+clock; the review records what it counted). Without a previous review of the club they start in the 92
+days before the first league match, never before the career began or before the manager's last review
+at another club.
+
 ## Analysis, comparison and export
 
 Everything here reads what the game already recorded (`ofm_core::analysis`); nothing is written, no

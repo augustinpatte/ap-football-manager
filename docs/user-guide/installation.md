@@ -2,8 +2,10 @@
 
 Written for the owner of this repository, who builds AP Football Manager on their own Mac and plays it from a local `.dmg`. There is **no public installer**: the app is ad-hoc signed, not notarised, and is not distributed.
 
-Nothing below deletes a career. **Quit the app before every file step.** Replace `<release>` with the directory the build was written to. For the current build it is `~/apfm-scratch/playtest24/release` (checksums in [delegated-recruitment-and-manager-interactions.md](../validation/delegated-recruitment-and-manager-interactions.md#8-package)); the previous build, your rollback, is in `~/apfm-scratch/europe22-cleanup23/release` (see [release-acceptance.md](../validation/release-acceptance.md#artifacts)).
+Nothing below deletes a career. **Quit the app before every file step.** Replace `<release>` with the directory the build was written to. For the current build it is `~/apfm-scratch/analytics26/release` (checksums in [football-analytics-and-sharing.md](../validation/football-analytics-and-sharing.md#package)); the previous build, your rollback, is in `~/apfm-scratch/playtest24/release` (checksums in [delegated-recruitment-and-manager-interactions.md](../validation/delegated-recruitment-and-manager-interactions.md#8-package)).
 
+> **The ANALYTICS26 build adds the competition of each recorded match to a career's save file** (migration 78). Your existing careers open and are upgraded on their first load; a career **saved by this build does not open in an older one**. Back up first (below): the backup is your way back.
+>
 > **The build of 10 December 2026 (PLAYTEST24) adds one table to a career's save file** (`manager_interactions`, migration 76). Your existing careers open and gain it on their first load; a career **saved by this build does not open in an older one**. Back up first (below): the backup is your way back. Squad meetings, talks and press conferences apply to a career already under way; nothing needs a new career.
 
 ## 1. Back up (a new directory every time)
@@ -26,7 +28,7 @@ Drag **AP Football Manager** to Applications, replacing the old copy. The first 
 To check the file before you open it:
 
 ```bash
-shasum -a 256 "<release>/AP-Football-Manager_0.3.0_arm64.dmg"      # compare with release-acceptance.md
+shasum -a 256 "<release>/AP-Football-Manager_0.3.0_arm64.dmg"      # compare with the report named above
 hdiutil verify "<release>/AP-Football-Manager_0.3.0_arm64.dmg"      # "checksum ... is VALID"
 ```
 
@@ -77,7 +79,7 @@ cp -R "$HOME/apfm-backup-<the timestamp of step 1>" \
       "$HOME/Library/Application Support/com.apfootballmanager.app"
 ```
 
-and reinstall the previous `.dmg`. Saves written by this build carry only optional fields that older builds ignore.
+and reinstall the previous `.dmg`. Restore the backup, not the upgraded folder: a career this build has saved does not open in an older one, and whatever you played after the backup stays with the upgraded copy.
 
 ## Troubleshooting
 

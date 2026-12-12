@@ -9,6 +9,7 @@ Documentation for AP Football Manager, a desktop football management simulation 
 | Install it, update the world, play a first career, roll back | [user-guide/installation.md](user-guide/installation.md) |
 | Know what state the project is in, and what is known to be wrong | [status.md](status.md) |
 | See what was tested and what passed | [validation/release-acceptance.md](validation/release-acceptance.md) |
+| See the Data Hub, comparison and export evidence, and the current installer | [validation/football-analytics-and-sharing.md](validation/football-analytics-and-sharing.md) |
 | Understand how the Champions League draw is made reliable | [validation/continental-draw-reliability.md](validation/continental-draw-reliability.md) |
 | Work on the code | [../AGENTS.md](../AGENTS.md), then [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know how files are named and where documents live | [development/repository-maintenance.md](development/repository-maintenance.md) |

@@ -9,6 +9,9 @@ under career memory, development readings, scouting uncertainty and the season r
 was measured, what was not, and what is still open. Baseline: `a1723d81`, schema v076, world
 revision 11. The work adds migration v077 (`career_memory_parts`).
 
+> Its open items were taken up later; see the reconciliation in
+> [football-analytics-and-sharing.md](football-analytics-and-sharing.md#the-earlier-open-items-reconciled).
+
 ## What shipped
 
 | Area | One line |
