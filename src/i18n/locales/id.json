@@ -6839,11 +6839,11 @@
       "asOf": "Laga sebelum {{date}}.",
       "publicOnly": "Disusun hanya dari data publik: hasil, performa, formasi terdaftar, dan cedera.",
       "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
-      "league": "{{competition}}: peringkat {{position}}, {{points}} poin dari {{played}} laga.",
+      "league": "{{competition}}: peringkat {{position}}. Poin: {{points}}, laga: {{played}}.",
       "setup": "Formasi terdaftar: {{formation}}, {{style}}. Bisa berubah sebelum sepak mula.",
       "form": "Performa terkini",
       "season": "Musim ini",
-      "late": "Sejak menit ke-75 dalam {{matches}} laga terakhir: {{scored}} memasukkan, {{conceded}} kebobolan.",
+      "late": "Sejak menit ke-75. Laga terakhir: {{matches}}. Gol dicetak: {{scored}}, kebobolan: {{conceded}}.",
       "strengths": "Kekuatan dan kelemahan",
       "noRanks": "Data terlalu sedikit untuk dibandingkan dengan liganya.",
       "strength": "Kekuatan",
@@ -6868,7 +6868,7 @@
         "littleRecorded": "Laga mereka yang tercatat musim ini: {{matches}}. Terlalu sedikit untuk memberi saran; memantau pemainnya akan memberi tahu lebih banyak.",
         "nothingStandsOut": "Tidak ada yang menonjol dari laga mereka yang tercatat ({{matches}}): mainkan gaya Anda sendiri."
       },
-      "openScouting": "Buka pemantauan",
+      "openScouting": "Buka scouting",
       "neutral": "Tempat netral: rekor kandang kedua tim tidak berlaku."
     },
     "players": {

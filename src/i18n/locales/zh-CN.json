@@ -6843,7 +6843,7 @@
       "setup": "登记阵型：{{formation}}，{{style}}。开赛前可能调整。",
       "form": "近期状态",
       "season": "本赛季",
-      "late": "近 {{matches}} 场 75 分钟后：进 {{scored}} 球，失 {{conceded}} 球。",
+      "late": "75 分钟后。近期场次：{{matches}}。进球：{{scored}}，失球：{{conceded}}。",
       "strengths": "强项与弱项",
       "noRanks": "记录太少，无法与其联赛对比。",
       "strength": "强项",

@@ -6839,11 +6839,11 @@
       "asOf": "Zápasy před {{date}}.",
       "publicOnly": "Vychází jen z veřejných údajů: výsledky, výkony, nahlášené rozestavení a zranění.",
       "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
-      "league": "{{competition}}: {{position}}. místo, {{points}} bodů z {{played}} zápasů.",
+      "league": "{{competition}}: {{position}}. místo. Body: {{points}}, zápasy: {{played}}.",
       "setup": "Nahlášené rozestavení: {{formation}}, {{style}}. Před výkopem se může změnit.",
       "form": "Aktuální forma",
       "season": "Tato sezona",
-      "late": "Od 75. minuty v {{matches}} posledních zápasech: vstřelené {{scored}}, inkasované {{conceded}}.",
+      "late": "Od 75. minuty. Poslední zápasy: {{matches}}. Vstřelené góly: {{scored}}, inkasované: {{conceded}}.",
       "strengths": "Silné a slabé stránky",
       "noRanks": "Příliš málo údajů k porovnání s jejich ligou.",
       "strength": "Silná stránka",
@@ -6868,7 +6868,7 @@
         "littleRecorded": "Zaznamenané zápasy soupeře v této sezoně: {{matches}}. Na rady je to málo; víc prozradí sledování jejich hráčů.",
         "nothingStandsOut": "V jejich zaznamenaných zápasech ({{matches}}) nic nevyčnívá: hrajte svou hru."
       },
-      "openScouting": "Otevřít sledování",
+      "openScouting": "Otevřít skauting",
       "neutral": "Neutrální hřiště: domácí bilance neplatí pro nikoho."
     },
     "players": {

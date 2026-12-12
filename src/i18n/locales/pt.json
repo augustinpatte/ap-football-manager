@@ -6839,11 +6839,11 @@
       "asOf": "Jogos anteriores a {{date}}.",
       "publicOnly": "Feito apenas com dados públicos: resultados, desempenhos, sistema registado e lesões.",
       "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
-      "league": "{{competition}}: {{position}}.º lugar, {{points}} pontos em {{played}} jogos.",
+      "league": "{{competition}}: {{position}}.º lugar. Pontos: {{points}}, jogos: {{played}}.",
       "setup": "Sistema registado: {{formation}}, {{style}}. Pode mudar antes do início.",
       "form": "Forma recente",
       "season": "Esta época",
-      "late": "A partir do minuto 75 em {{matches}} jogos recentes: {{scored}} marcados, {{conceded}} sofridos.",
+      "late": "A partir do minuto 75. Jogos recentes: {{matches}}. Golos marcados: {{scored}}, sofridos: {{conceded}}.",
       "strengths": "Pontos fortes e fracos",
       "noRanks": "Há poucos dados para os comparar com a liga.",
       "strength": "Ponto forte",
@@ -6868,7 +6868,7 @@
         "littleRecorded": "Jogos deles registados esta época: {{matches}}. Poucos para aconselhar; observar os seus jogadores dirá mais.",
         "nothingStandsOut": "Nada se destaca nos jogos registados deles ({{matches}}): joga o teu jogo."
       },
-      "openScouting": "Abrir observação",
+      "openScouting": "Abrir scouting",
       "neutral": "Campo neutro: o registo em casa de nenhuma equipa conta."
     },
     "players": {
