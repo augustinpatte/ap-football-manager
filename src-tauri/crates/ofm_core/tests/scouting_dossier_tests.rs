@@ -642,10 +642,28 @@ fn the_screen_carries_each_disagreement_flag_from_its_own_quantity() {
             reading.potential_sigma = Some(4.0);
         }
     }
-    assert_eq!(game.scouting_dossier.readings_disagree("t0"), (false, true));
+    // The report still carries the ranges of the readings as they were: nothing is claimed about
+    // ranges the readings no longer produce, and the screen says it was not assessed.
+    assert_eq!(game.scouting_dossier.readings_disagree("t0"), None);
+    let stale = targets_view(&game, &["t0".to_string()]);
+    let stale = stale[0].report.as_ref().expect("a report");
+    assert!(stale.disagreement_not_assessed);
+    assert!(!stale.readings_disagree && !stale.potential_readings_disagree);
+
+    let ranges = ofm_core::scouting_observation::ranges_of(
+        &game.scouting_dossier.observations[0].observations,
+    )
+    .unwrap();
+    game.scouting_dossier.reports[0].ability = ranges.ability;
+    game.scouting_dossier.reports[0].potential = ranges.potential;
+    assert_eq!(
+        game.scouting_dossier.readings_disagree("t0"),
+        Some((false, true))
+    );
 
     let view = targets_view(&game, &["t0".to_string()]);
     let report = view[0].report.as_ref().expect("a report");
+    assert!(!report.disagreement_not_assessed);
     assert!(!report.readings_disagree, "the ability was not disputed");
     assert!(report.potential_readings_disagree, "the ceiling was");
 }
