@@ -38,6 +38,45 @@ function matchAnswerHandlers(search: string): CommandHandlers {
   };
 }
 
+interface SavedCareerAnswers {
+  gameState: typeof gameState;
+  answers: Record<string, unknown>;
+}
+
+/**
+ * `?answersSrc=<url>` names what the analysis commands answered for a saved career (the ignored
+ * test `export_the_analysis_answers_of_a_saved_career`), with that career. A command asked in a
+ * second way has its answer under `<command>:<variant>`.
+ */
+async function savedCareer(search: string): Promise<SavedCareerAnswers | null> {
+  const source = new URLSearchParams(search).get("answersSrc");
+  if (!source) return null;
+  const response = await fetch(source);
+  if (!response.ok) throw new Error(`answersSrc: ${response.status}`);
+  return (await response.json()) as SavedCareerAnswers;
+}
+
+function savedCareerHandlers(saved: SavedCareerAnswers | null): CommandHandlers {
+  if (!saved) return {};
+  const answer = (key: string) => saved.answers[key] ?? null;
+  return {
+    get_active_game: () => saved.gameState,
+    get_team_analysis: (args) => {
+      const query = args.query as { benchmark?: string };
+      return answer(
+        query.benchmark === "worldwide" ? "get_team_analysis:worldwide" : "get_team_analysis",
+      );
+    },
+    get_player_statistics: (args) => {
+      const query = args.query as { limit: number };
+      return answer(query.limit === 3 ? "get_player_statistics:top" : "get_player_statistics");
+    },
+    get_opponent_report: () => answer("get_opponent_report"),
+    get_match_analysis: () => answer("get_match_analysis"),
+    compare_players: () => answer("compare_players"),
+  };
+}
+
 /** Mounts `page` on the fixture career with the backend mocked: invoke, events and the window. */
 export async function mountPageHarness(
   root: HTMLElement,
@@ -49,14 +88,22 @@ export async function mountPageHarness(
   await changeAppLanguage(language);
   const baseHandlers =
     page === "mainMenu" ? menuHandlers(options, language) : fixtureHandlers(options, language);
+  const saved = await savedCareer(window.location.search);
   const ipc = createHarnessIpc(
-    handlersForState({ ...baseHandlers, ...matchAnswerHandlers(window.location.search) }, state),
+    handlersForState(
+      {
+        ...baseHandlers,
+        ...matchAnswerHandlers(window.location.search),
+        ...savedCareerHandlers(saved),
+      },
+      state,
+    ),
   );
   mockWindows("main");
   mockIPC(ipc.handle, { shouldMockEvents: true });
   window.__pageHarness = { unanswered: ipc.unanswered, pastEdge: () => elementsPastEdge(root) };
 
-  const manager = gameState.manager;
+  const manager = (saved?.gameState ?? gameState).manager;
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <ThemeProvider storageKey={STYLE_GUIDE_THEME_KEY}>

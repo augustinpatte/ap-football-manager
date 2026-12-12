@@ -20,6 +20,7 @@ This document describes the major gameplay systems in OpenFoot Manager beyond ma
 - [The Senior List and Unregistered Players](#the-senior-list-and-unregistered-players)
 - [Youth Intake](#youth-intake)
 - [Career memory, development readings, scouting estimates and the season review](#career-memory-development-readings-scouting-estimates-and-the-season-review)
+- [Analysis, comparison and export](#analysis-comparison-and-export)
 
 ---
 
@@ -972,3 +973,38 @@ win, the season's milestones, the registered moves with their agreed fees (loans
 the squad change and the previous season. A manager who joined mid-season gets a scoped review, and a part
 the game could not establish is named in `unavailable`, not made up.
 
+## Analysis, comparison and export
+
+Everything here reads what the game already recorded (`ofm_core::analysis`); nothing is written, no
+random number is drawn and no decision changes. Details, evidence and limits:
+[`football-analytics-and-sharing.md`](validation/football-analytics-and-sharing.md).
+
+**What is recorded.** A match a match engine played writes a line for each side and each player,
+with the competition it belonged to (schema v078). A match of the dormant world writes none, so its
+clubs have only their results. Lines from before v078 are placed in a competition only when a live
+competition or an archived edition holds that exact fixture; otherwise they are not compared by
+competition. Detail older than five seasons is folded into totals and no longer attributed to a
+season or club. There is no expected-goals, pass-map or shot-location data.
+
+**Analysis tab.** *Team*: results, points (league only), measured detail, home and away, form, ranks
+and a table of the clubs of the **same division and edition** (or, chosen explicitly, every
+recorded club), a shot-volume against goals plot, and each match's analysis. *Players*: recorded
+performance per player for the club he played for that day, per-90 rates from 270 minutes,
+percentiles among players of the same broad position in the same competition (450 minutes and ten
+players). *Opponent*: form, record, league place, registered formation, ranks, late goals, the
+players who have decided its matches, and optional suggestions — only from matches before kickoff
+and public information.
+
+**Match analysis** (from the Analysis tab and after a match). What was recorded, one cautious
+reading of it, and optional suggestions are kept apart; no statement says a choice caused a result.
+A match without measured detail shows its goals and says so.
+
+**Comparison** (from a profile, the players table or scouting). Two to four players, with the
+profile's visibility rules: attributes only for your own players and those a scout reported on,
+ranges as the scouts gave them, never a hidden ceiling. Differences are marked per figure when every
+player has a comparable one; no overall winner is named.
+
+**Export.** Tables and summaries copy to the clipboard as Markdown or save as CSV or Markdown
+through the system's save dialog. They hold what the screen shows, with its filters and a date;
+a blank or dash is *unknown*, never zero; a text a spreadsheet would run as a formula is kept as
+text.

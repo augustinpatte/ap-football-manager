@@ -25,7 +25,7 @@ use ofm_core::analysis::{CompetitionScope, cohort::Benchmark, match_review, prev
 use ofm_core::end_of_season::is_season_complete;
 use ofm_core::game::Game;
 use season_harness::driver::{DayPath, RunOptions, SeasonObserver, play_day, roll_season_over};
-use season_harness::fingerprint::{fingerprint, fingerprint_hash};
+use season_harness::fingerprint::{fingerprint, fingerprint_hash, first_difference};
 use season_harness::long_career;
 
 /// Keeps every captured line, as the game's session does.
@@ -54,6 +54,43 @@ impl Run {
             println!("A26|{}|VIOLATION|{what}", self.label);
         }
     }
+}
+
+/// A world as two loads of one file must agree on it: without the squad-floor log (a session
+/// diagnostic that is never saved) and whatever order the competitions are listed in, which the
+/// store normalises (the same comparison `long_career_study` makes).
+fn canonical(game: &Game) -> String {
+    let text = fingerprint(game);
+    let mut lines: Vec<&str> = text.lines().filter(|l| !l.starts_with("top_up ")).collect();
+    lines.sort_unstable();
+    lines.join("\n")
+}
+
+/// Where two answers first part, with a little around it.
+fn parted(a: &str, b: &str) -> String {
+    let at = a
+        .bytes()
+        .zip(b.bytes())
+        .position(|(x, y)| x != y)
+        .unwrap_or_else(|| a.len().min(b.len()));
+    let around = |text: &str| -> String {
+        text.chars()
+            .skip(
+                text[..at.min(text.len())]
+                    .chars()
+                    .count()
+                    .saturating_sub(120),
+            )
+            .take(240)
+            .collect()
+    };
+    format!(
+        "lengths {}/{} before=…{}… after=…{}…",
+        a.len(),
+        b.len(),
+        around(a),
+        around(b)
+    )
 }
 
 fn start(source: &str, seed: u64, work: &Path) -> Result<(Game, StatsState), String> {
@@ -235,30 +272,35 @@ fn reads(game: &Game, stats: &StatsState, run: &mut Run, timed: bool) -> String 
     out.join("\n")
 }
 
-/// His own player, a player of another club and country, and a retired one when there is one.
+/// His own player, a player of another club and country, and a retired one when there is one:
+/// each the lowest id of its kind, so the choice does not depend on how a list is ordered.
 fn sample_players(game: &Game, club: &str) -> Vec<String> {
+    let country_of = |team: &str| {
+        game.teams
+            .iter()
+            .find(|t| t.id == team)
+            .map(|t| t.country.clone())
+    };
+    let home = country_of(club);
     let own = game
         .players
         .iter()
-        .find(|p| p.team_id.as_deref() == Some(club))
-        .map(|p| p.id.clone());
-    let home = game
-        .teams
-        .iter()
-        .find(|t| t.id == club)
-        .map(|t| t.country.clone());
+        .filter(|p| p.team_id.as_deref() == Some(club))
+        .map(|p| &p.id)
+        .min()
+        .cloned();
     let far = game
         .players
         .iter()
-        .find(|p| {
-            p.team_id.as_deref().is_some_and(|team| {
-                game.teams
-                    .iter()
-                    .any(|t| t.id == team && Some(&t.country) != home.as_ref())
-            })
+        .filter(|p| {
+            p.team_id
+                .as_deref()
+                .is_some_and(|team| country_of(team) != home)
         })
-        .map(|p| p.id.clone());
-    let retired = game.retired_players.first().map(|p| p.id.clone());
+        .map(|p| &p.id)
+        .min()
+        .cloned();
+    let retired = game.retired_players.iter().map(|p| &p.id).min().cloned();
     [own, far, retired].into_iter().flatten().collect()
 }
 
@@ -346,7 +388,7 @@ fn save_and_reload(
 ) -> Result<(Game, StatsState), String> {
     let dir = work.join(format!("season-{season}"));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let before = fingerprint(game);
+    let before = canonical(game);
     let before_stats = serde_json::to_string(&(&stats.player_matches, &stats.team_matches))
         .map_err(|e| e.to_string())?;
     let mut manager = SaveManager::init(&dir)?;
@@ -357,9 +399,13 @@ fn save_and_reload(
     let loaded = manager.load_game(&id)?;
     let loaded_stats = manager.load_stats_state(&id)?;
     let load = at.elapsed().as_secs_f64();
+    let after = canonical(&loaded);
     run.check(
-        fingerprint(&loaded) == before,
-        &format!("season {season}: the reloaded world differs"),
+        after == before,
+        &format!(
+            "season {season}: the reloaded world differs: {}",
+            first_difference(&before, &after)
+        ),
     );
     run.check(
         serde_json::to_string(&(&loaded_stats.player_matches, &loaded_stats.team_matches))
@@ -397,7 +443,7 @@ fn save_and_reload(
             stats.team_matches.len(),
             stats.player_matches.len(),
             game.season_reviews.reviews.len(),
-            fingerprint_hash(&before),
+            fingerprint_hash(&fingerprint(game)),
         ),
     );
     std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -492,7 +538,10 @@ fn main() -> Result<(), String> {
         let again = reads(&game, &kept.0, &mut run, false);
         run.check(
             answers == again,
-            &format!("season {season}: an analysis answers differently after the reload"),
+            &format!(
+                "season {season}: an analysis answers differently after the reload: {}",
+                parted(&answers, &again)
+            ),
         );
 
         if season == 1

@@ -287,3 +287,132 @@ fn export_a_real_post_match_answer_of_the_harness_career() {
     let answer = super::spatial_match::SpatialMatchResponse::of(prepared.report, finalized.game);
     std::fs::write(out, serde_json::to_string(&answer).expect("json")).expect("written");
 }
+
+/// ANALYTICS26: what the analysis screens receive for a real saved career, so the page harness can
+/// render them with real volumes and names (`?page=analysis&answersSrc=<url>`), and the time each
+/// command takes on it. The save is read from a copy (`APFM_ANALYSIS_SAVE=<saves dir>:<save id>`,
+/// loading migrates the file) and the answers written to `APFM_ANALYSIS_OUT`, outside the
+/// repository.
+#[test]
+#[ignore = "writes a file from a saved career: set APFM_ANALYSIS_SAVE and APFM_ANALYSIS_OUT"]
+fn export_the_analysis_answers_of_a_saved_career() {
+    use super::stats;
+    use ofm_core::analysis::cohort::Benchmark;
+    use ofm_core::analysis::players::{PlayerStatsQuery, SortKey};
+    use ofm_core::analysis::team::AnalysisQuery;
+    use ofm_core::analysis::CompetitionScope;
+
+    let (Some(source), Some(out)) = (
+        std::env::var("APFM_ANALYSIS_SAVE").ok(),
+        std::env::var_os("APFM_ANALYSIS_OUT"),
+    ) else {
+        eprintln!("APFM_ANALYSIS_SAVE and APFM_ANALYSIS_OUT are not set: nothing was exported");
+        return;
+    };
+    let (dir, id) = source.rsplit_once(':').expect("<saves dir>:<save id>");
+    let mut saves = db::save_manager::SaveManager::init(std::path::Path::new(dir)).expect("saves");
+    saves.load_saves().expect("index");
+    let game = saves.load_game(id).expect("the save loads");
+    let lines = saves.load_stats_state(id).expect("its statistics load");
+    let club = game.manager.team_id.clone().expect("a club");
+    let latest = lines
+        .team_matches
+        .iter()
+        .rev()
+        .find(|line| line.team_id == club)
+        .map(|line| line.fixture_id.clone())
+        .expect("a recorded match");
+    let compared: Vec<String> = [
+        game.players
+            .iter()
+            .find(|p| p.team_id.as_deref() == Some(club.as_str())),
+        game.players
+            .iter()
+            .filter(|p| p.team_id.as_deref() == Some(club.as_str()))
+            .nth(9),
+        game.players
+            .iter()
+            .find(|p| p.team_id.as_deref().is_some_and(|team| team != club)),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|p| p.id.clone())
+    .collect();
+    let state = StateManager::new();
+    let wire = serde_json::to_value(game.ui_clone()).expect("the wire game");
+    state.set_game(game);
+    state.set_stats_state(lines);
+
+    let team = |benchmark| AnalysisQuery {
+        team_id: club.clone(),
+        competition: CompetitionScope::League,
+        benchmark,
+        ..AnalysisQuery::default()
+    };
+    let players = PlayerStatsQuery {
+        team_id: club.clone(),
+        competition: CompetitionScope::League,
+        limit: 25,
+        ..PlayerStatsQuery::default()
+    };
+    let top = PlayerStatsQuery {
+        limit: 3,
+        sort: SortKey::Contributions,
+        ..players.clone()
+    };
+    let mut answers = serde_json::Map::new();
+    let mut read = |key: &str, answer: &dyn Fn() -> serde_json::Value| {
+        let mut millis: Vec<f64> = Vec::new();
+        let mut value = serde_json::Value::Null;
+        for _ in 0..21 {
+            let start = std::time::Instant::now();
+            value = answer();
+            millis.push(start.elapsed().as_secs_f64() * 1000.0);
+        }
+        millis.sort_by(f64::total_cmp);
+        println!(
+            "A26-COMMAND {key} median={:.2}ms p95={:.2}ms bytes={}",
+            millis[10],
+            millis[19],
+            value.to_string().len()
+        );
+        answers.insert(key.to_string(), value);
+    };
+    let json = |v: &dyn erased::Answer| v.json();
+    read("get_team_analysis", &|| {
+        json(&stats::get_team_analysis_internal(&state, &team(Benchmark::Competition)).expect("ok"))
+    });
+    read("get_team_analysis:worldwide", &|| {
+        json(&stats::get_team_analysis_internal(&state, &team(Benchmark::Worldwide)).expect("ok"))
+    });
+    read("get_player_statistics", &|| {
+        json(&stats::get_player_statistics_internal(&state, &players).expect("ok"))
+    });
+    read("get_player_statistics:top", &|| {
+        json(&stats::get_player_statistics_internal(&state, &top).expect("ok"))
+    });
+    read("get_opponent_report", &|| {
+        json(&stats::get_opponent_report_internal(&state, None).expect("ok"))
+    });
+    read("get_match_analysis", &|| {
+        json(&stats::get_match_analysis_internal(&state, &latest).expect("ok"))
+    });
+    read("compare_players", &|| {
+        json(&stats::compare_players_internal(&state, &compared).expect("ok"))
+    });
+    let document = serde_json::json!({ "gameState": wire, "answers": answers });
+    std::fs::write(out, serde_json::to_string(&document).expect("json")).expect("written");
+}
+
+/// Any serialisable answer as a value, so the reads above can share one timing loop.
+mod erased {
+    pub trait Answer {
+        fn json(&self) -> serde_json::Value;
+    }
+
+    impl<T: serde::Serialize> Answer for T {
+        fn json(&self) -> serde_json::Value {
+            serde_json::to_value(self).expect("a value")
+        }
+    }
+}
