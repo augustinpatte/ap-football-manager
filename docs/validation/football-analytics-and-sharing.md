@@ -76,6 +76,11 @@ Earlier rounds of the five reviewers (competition season selection, export overw
 Escape handling, number-neutral wording, Turkish and French wording, machine-junk Russian position
 labels, test gaps) were fixed in `f014138b`, `5c52fb30`, `cd5842e5`, `c19989cc`, `fbd92e2e`.
 
+**Not re-reviewed:** the last three functional commits (`f722c5a4`, `28111074`, `cd91cab0`: the job-move
+window, the dismissal count, the page overflow, dialog title and paging range) answer the final review
+round and the browser check. They have tests or browser evidence, and all gates ran on them, but they
+were not sent back to the reviewers.
+
 ## Gates
 
 All on `cd91cab0e03c36e26bb99134ae223bb6d44cb861` unless said.
