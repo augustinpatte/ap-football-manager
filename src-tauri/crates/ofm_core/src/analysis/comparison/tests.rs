@@ -131,10 +131,9 @@ fn retirees_repeats_unknowns_and_the_limit() {
         }))
         .unwrap(),
     );
-    let lines = [
-        line("stranger", "2026-09-01", 2),
-        line("stranger", "2026-05-01", 9),
-    ];
+    let mut last_season = line("stranger", "2026-05-01", 9);
+    last_season.season = 2025;
+    let lines = [line("stranger", "2026-09-01", 2), last_season];
     let answer = compare(
         &game,
         &lines,
@@ -149,4 +148,26 @@ fn retirees_repeats_unknowns_and_the_limit() {
         2,
         "this season only"
     );
+}
+
+/// Given a league that opened months before the manager's own, and last season's edition of it
+/// When a player of that league is compared
+/// Then this season's figures hold every match of its current edition, the early ones included,
+///   and none of the last one's.
+#[test]
+fn this_season_is_each_competition_s_current_edition() {
+    let mut game = game();
+    game.season_context.season_start = Some("2026-08-01".into());
+    game.competitions.push(League {
+        id: "BR".into(),
+        season: 2026,
+        ..League::default()
+    });
+    let mut early = line("stranger", "2026-02-10", 1);
+    early.competition_id = "BR".into();
+    let mut last = line("stranger", "2025-09-10", 5);
+    last.competition_id = "BR".into();
+    last.season = 2025;
+    let answer = compare(&game, &[early, last], &[], &ids(&["stranger"]));
+    assert_eq!(answer[0].season.as_ref().unwrap().goals, 1);
 }

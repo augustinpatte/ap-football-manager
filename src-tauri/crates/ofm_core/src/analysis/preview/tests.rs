@@ -244,6 +244,7 @@ fn with_little_recorded_it_says_so() {
     let report = report(&game(), &[line("them", 1, (5, 0))], &[]);
     let keys: Vec<&str> = report.suggestions.iter().map(|s| s.key.as_str()).collect();
     assert_eq!(keys, ["littleRecorded"]);
+    assert_eq!(report.suggestions[0].sample, None, "the count is said once");
 }
 
 /// Given six clubs of their league, them with the worst defence
@@ -298,4 +299,15 @@ fn nothing_hidden_is_sent() {
     for hidden in ["\"ovr\"", "potential", "attributes", "morale", "condition"] {
         assert!(!sent.contains(hidden), "{hidden} in {sent}");
     }
+}
+
+/// Given an opponent whose league opened before the manager's season did
+/// Then its early matches are part of its season figures.
+#[test]
+fn an_opponent_s_season_is_its_own_competition_s() {
+    let mut game = game();
+    game.season_context.season_start = Some("2026-09-04".into());
+    let lines: Vec<_> = (1..=5).map(|d| line("them", d, (1, 0))).collect();
+    let report = report(&game, &lines, &[]);
+    assert_eq!(report.season.played, 5);
 }

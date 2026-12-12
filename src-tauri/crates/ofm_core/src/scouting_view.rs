@@ -285,9 +285,6 @@ fn view_of(lens: &Lens, player: &Player) -> ScoutingTargetView {
     }
 }
 
-/// The development outlook the report supports: the gap between the middle of the potential and
-/// of the ability range, read against his age. A player nobody has judged is `Unclear`, however
-/// young.
 /// The held report as the screen shows it, with what is known of the scouts' agreement on it.
 fn report_view(game: &Game, player_id: &str, r: &ScoutReport) -> ReportView {
     let disagreement = game.scouting_dossier.readings_disagree(player_id);
@@ -308,6 +305,9 @@ fn report_view(game: &Game, player_id: &str, r: &ScoutReport) -> ReportView {
     }
 }
 
+/// The development outlook the report supports: the gap between the middle of the potential and
+/// of the ability range, read against his age. A player nobody has judged is `Unclear`, however
+/// young.
 fn outlook_of(report: Option<&ScoutReport>, age: i32) -> Outlook {
     let Some(potential) = report.and_then(|r| r.potential) else {
         return if age >= DECLINING_FROM_AGE {

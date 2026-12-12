@@ -302,6 +302,17 @@ pub enum FixtureCompetition {
     PreseasonTournament,
 }
 
+impl FixtureCompetition {
+    /// Whether a match of this kind is played for something: not a friendly, a friendly cup or a
+    /// preseason tournament. The one statement of it, for fixtures and recorded lines alike.
+    pub fn is_competitive(&self) -> bool {
+        !matches!(
+            self,
+            Self::Friendly | Self::FriendlyCup | Self::PreseasonTournament
+        )
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct Fixture {
@@ -563,12 +574,7 @@ impl Fixture {
     /// preseason tournament. The one statement of it (the cup summaries, the completion proof and
     /// the screens all ask it).
     pub fn is_competitive(&self) -> bool {
-        !matches!(
-            self.competition,
-            FixtureCompetition::Friendly
-                | FixtureCompetition::FriendlyCup
-                | FixtureCompetition::PreseasonTournament
-        )
+        self.competition.is_competitive()
     }
 
     /// The team advancing from this knockout fixture once a result is

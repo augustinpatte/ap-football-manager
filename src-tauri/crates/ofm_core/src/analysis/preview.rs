@@ -19,7 +19,7 @@ use super::insight::{Insight, InsightKind};
 use super::players::{PlayerRow, measured_sides, rows_of};
 use super::summary::{Summary, summarise};
 use super::team::{self, Direction, Rank, chronological, key_of};
-use super::{CompetitionScope, Outcome, outcome_of};
+use super::{CompetitionScope, CurrentEditions, Outcome, outcome_of};
 use crate::game::Game;
 
 /// Matches the recent form covers.
@@ -101,7 +101,7 @@ pub struct OpponentReport {
 /// The manager's next competitive fixture still to be played, from today.
 pub fn next_fixture(game: &Game) -> Option<&Fixture> {
     let club = game.manager.team_id.as_deref()?;
-    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+    let today = crate::career_memory::today_of(game);
     game.competitions_in_play()
         .iter()
         .flat_map(|c| c.fixtures.iter())
@@ -114,16 +114,15 @@ pub fn next_fixture(game: &Game) -> Option<&Fixture> {
 struct Window<'a> {
     /// The club's competitive matches before the day, oldest first, any season.
     all: Vec<&'a TeamMatchStatsRecord>,
-    /// Those of the season under way.
+    /// Those of the editions under way.
     season: Vec<&'a TeamMatchStatsRecord>,
-    season_start: &'a str,
 }
 
 fn window_of<'a>(
     lines: &'a [TeamMatchStatsRecord],
     club: &str,
     before: &str,
-    season_start: &'a str,
+    current: &CurrentEditions<'_>,
 ) -> Window<'a> {
     let mut all: Vec<&TeamMatchStatsRecord> = lines
         .iter()
@@ -137,13 +136,9 @@ fn window_of<'a>(
     let season = all
         .iter()
         .copied()
-        .filter(|l| l.date.as_str() >= season_start)
+        .filter(|l| current.holds(&l.competition_id, l.season, &l.date))
         .collect();
-    Window {
-        all,
-        season,
-        season_start,
-    }
+    Window { all, season }
 }
 
 fn form_of(window: &Window<'_>, index: &CompetitionIndex) -> Vec<FormMatch> {
@@ -170,6 +165,7 @@ fn league_ranks(
     lines: &[TeamMatchStatsRecord],
     index: &CompetitionIndex,
     window: &Window<'_>,
+    current: &CurrentEditions<'_>,
     (club, before): (&str, &str),
 ) -> Vec<Rank> {
     let own: Vec<_> = window
@@ -182,9 +178,9 @@ fn league_ranks(
         return Vec::new();
     };
     let clubs = team::cohort_clubs(
-        lines
-            .iter()
-            .filter(|l| l.date.as_str() < before && l.date.as_str() >= window.season_start),
+        lines.iter().filter(|l| {
+            l.date.as_str() < before && current.holds(&l.competition_id, l.season, &l.date)
+        }),
         index,
         &cohort,
     );
@@ -213,21 +209,23 @@ fn dangers(
     game: &Game,
     player_lines: &[PlayerMatchStatsRecord],
     lines: &[TeamMatchStatsRecord],
-    (club, before, season_start): (&str, &str, &str),
+    current: &CurrentEditions<'_>,
+    (club, before): (&str, &str),
 ) -> Vec<Danger> {
     let theirs = || {
         player_lines.iter().filter(move |l| {
             l.team_id == club
                 && l.date.as_str() < before
-                && l.date.as_str() >= season_start
+                && current.holds(&l.competition_id, l.season, &l.date)
                 && CompetitionScope::Competitive.admits(&l.competition)
         })
     };
-    let measured = theirs()
+    let measured: std::collections::HashSet<(&str, &str)> = theirs()
         .map(|l| l.season)
-        .max()
-        .map(|season| measured_sides(lines, season))
-        .unwrap_or_default();
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .flat_map(|season| measured_sides(lines, season))
+        .collect();
     let mut rows = rows_of(game, theirs(), &measured);
     // Only players still at the club can hurt anyone in this match.
     rows.retain(|r| {
@@ -372,10 +370,11 @@ fn suggestions(facts: &Facts<'_>) -> Vec<Insight> {
         } else {
             "nothingStandsOut"
         };
-        found.push(suggestion(
+        // The statement names its own count, so it carries no sample to repeat it.
+        found.push(Insight::new(
+            InsightKind::Suggestion,
             key,
-            vec![("matches", played.to_string())],
-            played,
+            [("matches", played)],
         ));
     }
     found
@@ -390,11 +389,11 @@ pub fn report_on(
     club: &str,
 ) -> Option<OpponentReport> {
     let team = game.teams.iter().find(|t| t.id == club)?;
-    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+    let today = crate::career_memory::today_of(game);
     let next = next_fixture(game).filter(|f| f.home_team_id == club || f.away_team_id == club);
     let before = next.map_or(today, |f| f.date.clone());
-    let season_start = game.season_context.season_start.clone().unwrap_or_default();
-    let window = window_of(lines, club, &before, &season_start);
+    let current = CurrentEditions::of(game);
+    let window = window_of(lines, club, &before, &current);
     let form = form_of(&window, index);
     let summary = |home: Option<bool>| {
         let of: Vec<&TeamMatchStatsRecord> = window
@@ -405,7 +404,7 @@ pub fn report_on(
             .collect();
         summarise(&of)
     };
-    let ranks = league_ranks(lines, index, &window, (club, &before));
+    let ranks = league_ranks(lines, index, &window, &current, (club, &before));
     let named = |best: bool| {
         ranks
             .iter()
@@ -447,7 +446,7 @@ pub fn report_on(
         late_goals_for: late.0,
         late_goals_against: late.1,
         timelines: late.2,
-        dangers: dangers(game, player_lines, lines, (club, &before, &season_start)),
+        dangers: dangers(game, player_lines, lines, &current, (club, &before)),
         form,
         suggestions: Vec::new(),
     };

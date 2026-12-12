@@ -22,6 +22,7 @@ use super::cohort::{self, Benchmark, Cohort, NoStanding};
 use super::identity::{CompetitionIndex, LineKey};
 use super::{CompetitionScope, is_measured, ratio, rounded};
 use crate::game::Game;
+use crate::slices::search_text::{contains_folded, fold_needle};
 
 /// Minutes before a rate per 90 minutes is given: a shorter spell says more about the spell.
 pub const PER_90_MIN_MINUTES: u32 = 270;
@@ -185,10 +186,10 @@ fn per_90(count: u32, minutes: u32) -> Option<f32> {
 }
 
 /// The match and side pairs a match engine measured.
-pub(crate) fn measured_sides<'a>(
-    team_lines: &'a [TeamMatchStatsRecord],
+pub(crate) fn measured_sides(
+    team_lines: &[TeamMatchStatsRecord],
     season: u32,
-) -> HashSet<(&'a str, &'a str)> {
+) -> HashSet<(&str, &str)> {
     team_lines
         .iter()
         .filter(|l| l.season == season && is_measured(l))
@@ -478,12 +479,24 @@ fn sort_rows(rows: &mut [PlayerRow], key: SortKey, ascending: bool) {
     });
 }
 
-/// The season a question is about: the one asked for, else the latest the population has lines for.
+/// The season a question is about: the one asked for; else the latest of the competition asked
+/// about (whose calendar may run ahead of the club's), else the latest the club has lines for.
 pub fn season_for(lines: &[PlayerMatchStatsRecord], query: &PlayerStatsQuery) -> Option<u32> {
-    query.season.or_else(|| {
+    let of_competition = || {
+        let chosen = query.competition_id.as_deref()?;
+        if query.population != Population::Competition {
+            return None;
+        }
         lines
             .iter()
-            .filter(|l| query.population == Population::Competition || l.team_id == query.team_id)
+            .filter(|l| l.competition_id == chosen)
+            .map(|l| l.season)
+            .max()
+    };
+    query.season.or_else(of_competition).or_else(|| {
+        lines
+            .iter()
+            .filter(|l| l.team_id == query.team_id)
             .map(|l| l.season)
             .max()
     })
@@ -573,12 +586,12 @@ pub fn analyse(
         .collect::<HashSet<_>>()
         .len();
 
-    let needle = query.search.trim().to_lowercase();
+    let needle = fold_needle(query.search.trim());
     let mut rows = rows_of(game, selection.lines.iter().copied(), &measured);
     rows.retain(|r| {
         r.minutes >= query.min_minutes
             && query.position.is_none_or(|p| r.position == Some(p))
-            && (needle.is_empty() || r.name.to_lowercase().contains(&needle))
+            && (needle.is_empty() || contains_folded(&r.name, &needle))
     });
     sort_rows(&mut rows, query.sort, query.ascending);
     let total = rows.len() as u32;

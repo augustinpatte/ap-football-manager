@@ -14,6 +14,7 @@ const NAME_MAX_CHARS: usize = 80;
 const ERR_TYPE: &str = "be.error.export.unsupportedType";
 const ERR_SIZE: &str = "be.error.export.tooLarge";
 const ERR_WRITE: &str = "be.error.export.writeFailed";
+const ERR_EXISTS: &str = "be.error.export.alreadyExists";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Format {
@@ -74,6 +75,17 @@ fn with_extension(path: PathBuf, format: Format) -> PathBuf {
     path.with_file_name(name)
 }
 
+/// Where to write for the path the dialog returned. The dialog asks before replacing the file it
+/// names; a name the extension had to be added to was never asked about, so an existing file there
+/// is left alone.
+fn destination(chosen: PathBuf, format: Format) -> Result<PathBuf, String> {
+    let path = with_extension(chosen.clone(), format);
+    if path != chosen && path.exists() {
+        return Err(ERR_EXISTS.to_string());
+    }
+    Ok(path)
+}
+
 fn write(path: &Path, contents: &str) -> Result<(), String> {
     db::atomic_write::write_atomically(path, contents.as_bytes()).map_err(|error| {
         log::warn!("an export could not be written: {}", error.kind());
@@ -106,8 +118,8 @@ pub async fn save_export(
     else {
         return Ok(false);
     };
-    let path = chosen.into_path().map_err(|_| ERR_WRITE.to_string())?;
-    write(&with_extension(path, format), &contents)?;
+    let chosen = chosen.into_path().map_err(|_| ERR_WRITE.to_string())?;
+    write(&destination(chosen, format)?, &contents)?;
     Ok(true)
 }
 
@@ -154,6 +166,24 @@ mod tests {
         assert_eq!(at("/tmp/table"), PathBuf::from("/tmp/table.csv"));
         assert_eq!(at("/tmp/table.CSV"), PathBuf::from("/tmp/table.CSV"));
         assert_eq!(at("/tmp/v1.2"), PathBuf::from("/tmp/v1.2.csv"));
+    }
+
+    /// Given a name the extension is added to, where a file of that name already exists
+    /// Then it is not replaced: the player was never asked about it. A name the dialog returned
+    ///   whole is replaced, as the dialog asked.
+    #[test]
+    fn a_file_the_dialog_did_not_name_is_not_replaced() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let existing = dir.path().join("table.csv");
+        std::fs::write(&existing, "kept").expect("seed");
+        assert_eq!(
+            destination(dir.path().join("table"), Format::Csv).unwrap_err(),
+            ERR_EXISTS
+        );
+        assert_eq!(
+            destination(existing.clone(), Format::Csv).expect("asked by the dialog"),
+            existing
+        );
     }
 
     /// Given text with accents, CJK and line breaks, and a destination that cannot be written

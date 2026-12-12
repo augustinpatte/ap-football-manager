@@ -9,8 +9,8 @@ use domain::player::Player;
 use domain::stats::{PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::Serialize;
 
-use super::CompetitionScope;
 use super::players::{PlayerRow, measured_sides, rows_of};
+use super::{CompetitionScope, CurrentEditions};
 use crate::game::Game;
 use crate::player_knowledge::{PlayerKnowledge, player_knowledge};
 use crate::rating_view::{RatingView, ratings_view};
@@ -183,8 +183,7 @@ fn active(game: &Game, player: &Player, season: Option<PlayerRow>) -> ComparedPl
 }
 
 fn age_of(game: &Game, date_of_birth: &str) -> Option<i32> {
-    let age = domain::age::age_on_or_unknown(game.clock.current_date.date_naive(), date_of_birth);
-    (age > 0).then_some(age)
+    domain::age::age_on(game.clock.current_date.date_naive(), date_of_birth)
 }
 
 /// The players asked for, in the order asked, the same id once and at most [`PLAYERS_MAX`]. An id
@@ -195,7 +194,7 @@ pub fn compare(
     team_lines: &[TeamMatchStatsRecord],
     player_ids: &[String],
 ) -> Vec<ComparedPlayer> {
-    let season_start = game.season_context.season_start.clone().unwrap_or_default();
+    let current = CurrentEditions::of(game);
     let mut wanted: Vec<&String> = Vec::new();
     for id in player_ids {
         if !wanted.contains(&id) && wanted.len() < PLAYERS_MAX {
@@ -205,7 +204,7 @@ pub fn compare(
     let lines: Vec<&PlayerMatchStatsRecord> = player_lines
         .iter()
         .filter(|l| {
-            l.date >= season_start
+            current.holds(&l.competition_id, l.season, &l.date)
                 && CompetitionScope::Competitive.admits(&l.competition)
                 && wanted.iter().any(|id| **id == l.player_id)
         })

@@ -346,3 +346,30 @@ fn the_default_season_is_the_club_s_own_latest() {
     assert_eq!(answer.season, 2024);
     assert_eq!(answer.seasons_available, [2024]);
 }
+
+/// Given a competition on another calendar, already a season ahead of the club's own
+/// When its players are asked for
+/// Then its own season is read, not the club's, and the table is not empty.
+#[test]
+fn a_competition_ahead_of_the_club_s_calendar_is_read_in_its_own_season() {
+    let game = game_with(vec![
+        player("p", Position::Striker),
+        player("q", Position::Striker),
+    ]);
+    let ours = line("p", "club", 1);
+    let mut theirs = line("q", "far", 2);
+    theirs.competition_id = "BR".into();
+    theirs.season = 2027;
+    let answer = run(
+        &game,
+        &[ours, theirs],
+        &[],
+        &PlayerStatsQuery {
+            population: Population::Competition,
+            competition_id: Some("BR".into()),
+            ..ask("club")
+        },
+    );
+    assert_eq!(answer.season, 2027);
+    assert_eq!(answer.rows.len(), 1);
+}

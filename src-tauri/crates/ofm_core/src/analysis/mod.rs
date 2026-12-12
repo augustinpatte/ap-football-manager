@@ -1,10 +1,10 @@
 //! What the recorded match lines say: a team, its players, its opponents. Read-only and pure: it
 //! adds no statistic and writes nothing.
 //!
-//! **What is and is not measured.** Every match writes a team line, but only a match a match engine
-//! played measures shots, passes, tackles, interceptions and fouls: the dormant world's lightweight
-//! report carries goals, cards and ninety minutes only, and its line holds zeros for the rest. A zero
-//! there is *not measured*, not a measured zero (see [`is_measured`]).
+//! **What is and is not recorded.** A match played by a match engine writes a line for each side
+//! and each player; a match of the dormant world writes none, so its clubs have only the results
+//! their fixtures keep. A line whose detail counters are all zero was not measured in detail, and its
+//! zeros are *not measured*, never a measured zero (see [`is_measured`]).
 
 pub mod cohort;
 pub mod comparison;
@@ -18,10 +18,13 @@ pub mod summary;
 pub mod team;
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use domain::league::FixtureCompetition;
 use domain::stats::TeamMatchStatsRecord;
 use serde::{Deserialize, Serialize};
+
+use crate::game::Game;
 
 pub use identity::CompetitionIndex;
 
@@ -41,12 +44,7 @@ pub enum CompetitionScope {
 impl CompetitionScope {
     pub fn admits(self, kind: &FixtureCompetition) -> bool {
         match self {
-            Self::Competitive => !matches!(
-                kind,
-                FixtureCompetition::Friendly
-                    | FixtureCompetition::FriendlyCup
-                    | FixtureCompetition::PreseasonTournament
-            ),
+            Self::Competitive => kind.is_competitive(),
             Self::League => matches!(kind, FixtureCompetition::League),
             Self::Cup => matches!(kind, FixtureCompetition::Cup),
             Self::Continental => matches!(
@@ -109,6 +107,39 @@ pub(crate) fn is_measured(line: &TeamMatchStatsRecord) -> bool {
         || line.tackles_won > 0
         || line.interceptions > 0
         || line.fouls_committed > 0
+}
+
+/// The editions under way. A line belongs to "this season" when it is of the current edition of
+/// its competition, whatever month that competition opens: an August league and a February one are
+/// each in their own season. A line that names no live competition is placed by the day the
+/// manager's season started.
+pub(crate) struct CurrentEditions<'a> {
+    seasons: HashMap<&'a str, u32>,
+    start: &'a str,
+}
+
+impl<'a> CurrentEditions<'a> {
+    pub(crate) fn of(game: &'a Game) -> Self {
+        Self {
+            seasons: game
+                .competitions_in_play()
+                .iter()
+                .map(|c| (c.id.as_str(), c.season))
+                .collect(),
+            start: game
+                .season_context
+                .season_start
+                .as_deref()
+                .unwrap_or_default(),
+        }
+    }
+
+    pub(crate) fn holds(&self, competition_id: &str, season: u32, date: &str) -> bool {
+        match self.seasons.get(competition_id) {
+            Some(current) => season == *current,
+            None => date >= self.start,
+        }
+    }
 }
 
 pub(crate) fn rounded(value: f64) -> f32 {
