@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { DevelopmentSample, PlayerDevelopment } from "../../services/playerDevelopmentService";
 import PlayerProfileDevelopmentCard from "./PlayerProfileDevelopmentCard";
+import { saveExport } from "../../services/exportService";
 import { DEVELOPMENT_ATTRIBUTE_ORDER } from "./PlayerProfileDevelopment.helpers";
 
 // The chart is drawn by recharts, which needs layout jsdom does not have; the text alternatives are what is tested.
@@ -11,6 +12,8 @@ vi.mock("./PlayerDevelopmentChart", () => ({
   ),
   SERIES_DASHES: ["", "6 3", "2 3", "10 3 2 3"],
 }));
+
+vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
 
 const t = (key: string, options?: Record<string, string | number>) =>
   options && Object.keys(options).length > 0
@@ -193,5 +196,17 @@ describe("PlayerProfileDevelopmentCard", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     failed.unmount();
     expect(view(null, "ready").container).toBeEmptyDOMElement();
+  });
+
+  /** Given readings with no assessed ceiling, when saved, then that cell is blank, and every
+   *  reading of the period is there. */
+  it("exports the readings with an unknown ceiling left blank", async () => {
+    vi.mocked(saveExport).mockResolvedValue(true);
+    view(development([sample("2026-07-01", 55), sample("2026-12-01", 62)]));
+    fireEvent.click(screen.getByRole("button", { name: "export.saveCsv" }));
+    await screen.findByText("export.saved");
+    const csv = vi.mocked(saveExport).mock.calls[0][1];
+    expect(csv).toContain("D(2026-07-01),Bayern,55,900,1000000,\r\n");
+    expect(csv).toContain("D(2026-12-01),Bayern,62,900,1000000,\r\n");
   });
 });

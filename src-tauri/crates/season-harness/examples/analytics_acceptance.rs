@@ -436,10 +436,31 @@ fn save_and_reload(
             l.competition_id.is_empty() && CompetitionScope::Competitive.admits(&l.competition)
         })
         .count();
+    // Lines written before v078 that no record can place in a competition any more.
+    let mut indexes = std::collections::BTreeMap::new();
+    let unresolved = stats
+        .team_matches
+        .iter()
+        .filter(|l| l.competition_id.is_empty() && l.competition.is_competitive())
+        .filter(|l| {
+            let index = indexes
+                .entry(l.season)
+                .or_insert_with(|| CompetitionIndex::of_season(game, l.season));
+            index
+                .resolve(ofm_core::analysis::identity::LineKey {
+                    recorded: "",
+                    season: l.season,
+                    fixture_id: &l.fixture_id,
+                    home: &l.home_team_id,
+                    away: &l.away_team_id,
+                })
+                .is_none()
+        })
+        .count();
     run.line(
         "persistence",
         &format!(
-            "season={season} save_s={saved:.2} load_s={load:.2} db_bytes={bytes} team_lines={} player_lines={} unnamed_competitive_lines={unnamed} reviews={} reviews_bytes={reviews} memory_bytes={memory} development_bytes={development} hash={:016x}",
+            "season={season} save_s={saved:.2} load_s={load:.2} db_bytes={bytes} team_lines={} player_lines={} unnamed_competitive_lines={unnamed} unresolved={unresolved} reviews={} reviews_bytes={reviews} memory_bytes={memory} development_bytes={development} hash={:016x}",
             stats.team_matches.len(),
             stats.player_matches.len(),
             game.season_reviews.reviews.len(),
@@ -549,6 +570,7 @@ fn main() -> Result<(), String> {
         {
             let former = club_of(&game);
             let date = game.clock.current_date.format("%Y-%m-%d").to_string();
+            ofm_core::firing::fire_ai_manager_for_team(&mut game, other, &date);
             ofm_core::job_offers::switch_manager_team(&mut game, other, &date)
                 .map_err(|e| format!("switch: {e:?}"))?;
             let listed = ofm_core::season_review::season_review_seasons(&game, Some(&former));

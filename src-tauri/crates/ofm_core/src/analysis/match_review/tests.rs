@@ -262,3 +262,47 @@ fn nothing_is_analysed_before_it_is_played() {
     assert!(review_of(&game, &[], &[], "match").is_none());
     assert!(review_of(&game, &[], &[], "unknown").is_none());
 }
+
+/// Given, beside the six earlier matches, a friendly, a match of last season and one nobody
+///   measured, each with shot counts that would move an average
+/// Then the usual is still over the six.
+#[test]
+fn the_usual_counts_only_measured_competitive_matches_of_the_season() {
+    let (game, mut lines) = game(true);
+    let mut friendly = line("mine", 7, (0, 0), (40, 1));
+    friendly.competition = FixtureCompetition::Friendly;
+    friendly.fixture_id = "friendly".into();
+    let mut last_season = line("mine", 8, (0, 0), (40, 1));
+    last_season.season = 2025;
+    last_season.fixture_id = "old".into();
+    let mut unmeasured = line("mine", 9, (5, 0), (0, 0));
+    unmeasured.fixture_id = "dormant".into();
+    unmeasured.passes_attempted = 0;
+    unmeasured.tackles_won = 0;
+    unmeasured.interceptions = 0;
+    unmeasured.fouls_committed = 0;
+    lines.extend([friendly, last_season, unmeasured]);
+    let review = review_of(&game, &lines, &[], "match").unwrap();
+    assert_eq!(
+        (review.home.usual_matches, review.home.usual_shots),
+        (6, Some(10.0))
+    );
+    assert_eq!(review.home.usual_conversion, Some(0.3));
+}
+
+/// Given a match known only from its recorded lines (no fixture is held any more), the away
+///   side's line read first
+/// Then the score is still home first.
+#[test]
+fn a_match_known_only_from_its_lines_keeps_home_and_away() {
+    let mut game = crate::test_support::empty_game();
+    game.manager.hire("mine".into());
+    let mut away = line("them", 20, (3, 1), (5, 3));
+    away.fixture_id = "match".into();
+    let mut home = line("mine", 20, (1, 3), (18, 10));
+    home.fixture_id = "match".into();
+    let review = review_of(&game, &[away, home], &[], "match").unwrap();
+    assert_eq!(review.home.team_id, "mine");
+    assert_eq!((review.home.goals, review.away.goals), (1, 3));
+    assert_eq!(review.timeline, Timeline::None);
+}

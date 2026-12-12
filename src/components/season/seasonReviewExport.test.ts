@@ -89,4 +89,19 @@ describe("seasonReviewExport", () => {
     // Sections with nothing to say are left out rather than exported empty.
     expect(document.sections.map((s) => s.title)).not.toContain("seasonReview.milestones");
   });
+
+  /** Given money whose opening nobody can establish, then that cell is blank, not zero. */
+  it("leaves an unknown opening cash blank", () => {
+    const unknown = {
+      ...context,
+      review: {
+        ...review,
+        finances: {
+          ...(review.finances as NonNullable<SeasonReview["finances"]>),
+          openingCash: null,
+        },
+      },
+    };
+    expect(toCsv(seasonReviewExport(unknown))).toContain("seasonReview.export.opening,\r\n");
+  });
 });

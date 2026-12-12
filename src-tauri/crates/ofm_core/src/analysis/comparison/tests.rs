@@ -171,3 +171,61 @@ fn this_season_is_each_competition_s_current_edition() {
     let answer = compare(&game, &[early, last], &[], &ids(&["stranger"]));
     assert_eq!(answer[0].season.as_ref().unwrap().goals, 1);
 }
+
+/// Given a player the club once owned, kept readings and all, who now plays elsewhere
+/// Then his readings stay, and the academy's assessed ceiling of him is shown to nobody: only the
+///   club's own player carries it.
+#[test]
+fn an_assessed_ceiling_is_only_the_club_s_own_player_s() {
+    let mut game = game();
+    let sample = |ceiling| domain::development_history::DevelopmentSample {
+        date: "2026-08-01".into(),
+        kind: domain::development_history::SampleKind::Monthly,
+        club_id: "mine".into(),
+        on_loan: false,
+        youth: true,
+        ovr: 55,
+        technical: 50,
+        mental: 50,
+        physical: 50,
+        attributes: vec![50; 19],
+        season_minutes: 0,
+        season_appearances: 0,
+        season_injured_days: 0,
+        market_value: 1,
+        assessed_ceiling: Some(ceiling),
+    };
+    game.development.record("own", sample((71, 76)));
+    game.development.record("stranger", sample((81, 89)));
+    let answer = compare(&game, &[], &[], &ids(&["own", "stranger"]));
+    assert_eq!(answer[0].assessed_ceiling, Some((71, 76)));
+    assert_eq!(answer[1].assessed_ceiling, None);
+    assert_eq!(
+        answer[1].readings.len(),
+        1,
+        "what was read while he was ours stays"
+    );
+}
+
+/// Given friendlies, and matches of a competition no longer in play dated before and after the
+///   manager's season began
+/// Then friendlies are not counted, and a match naming no live competition is this season's only
+///   from the day the season started.
+#[test]
+fn friendlies_and_older_unplaced_matches_are_not_this_season_s() {
+    let mut game = game();
+    game.season_context.season_start = Some("2026-08-01".into());
+    let mut friendly = line("stranger", "2026-09-02", 4);
+    friendly.competition = FixtureCompetition::Friendly;
+    let mut gone_before = line("stranger", "2026-07-30", 8);
+    gone_before.competition_id = "gone".into();
+    let mut gone_after = line("stranger", "2026-08-02", 1);
+    gone_after.competition_id = "gone".into();
+    let answer = compare(
+        &game,
+        &[friendly, gone_before, gone_after],
+        &[],
+        &ids(&["stranger"]),
+    );
+    assert_eq!(answer[0].season.as_ref().unwrap().goals, 1);
+}

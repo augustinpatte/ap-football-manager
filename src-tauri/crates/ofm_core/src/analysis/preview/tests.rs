@@ -311,3 +311,57 @@ fn an_opponent_s_season_is_its_own_competition_s() {
     let report = report(&game, &lines, &[]);
     assert_eq!(report.season.played, 5);
 }
+
+/// Given peers and a scorer with matches on the day of the fixture, after it and last season
+/// When the report is read before the match
+/// Then neither their league ranks nor their dangerous players move by a single figure.
+#[test]
+fn ranks_and_dangers_hold_nothing_from_kickoff_on_or_from_last_season() {
+    let mut game = game();
+    let mut striker = crate::world::test_fixtures::player_at("striker", "them", "2030-06-30");
+    striker.match_name = "Striker".into();
+    let mut late = crate::world::test_fixtures::player_at("late", "them", "2030-06-30");
+    late.match_name = "Late".into();
+    game.players = vec![striker, late];
+    let mut lines = Vec::new();
+    for day in 1..=5 {
+        lines.push(line("them", day, (2, 1)));
+        for club in ["b", "c", "d", "e", "f"] {
+            lines.push(line(club, day, (1, 1)));
+        }
+    }
+    let players: Vec<_> = (1..=5).map(|d| scorer_line("striker", d, 1)).collect();
+    let before = report(&game, &lines, &players);
+
+    let mut more = lines.clone();
+    let mut more_players = players.clone();
+    for day in [20, 27] {
+        for club in ["b", "c", "d", "e", "f"] {
+            more.push(line(club, day, (9, 0)));
+        }
+        more_players.push(scorer_line("late", day, 7));
+    }
+    // Last season's edition of the same league: its matches are not this season's.
+    for day in 1..=5 {
+        let mut old = line("b", day, (9, 0));
+        old.season = 2025;
+        old.date = format!("2025-09-{day:02}");
+        more.push(old);
+        let mut old = line("them", day, (0, 9));
+        old.season = 2025;
+        old.date = format!("2025-09-{day:02}");
+        old.fixture_id = format!("old-{day}");
+        more.push(old);
+        let mut scored = scorer_line("late", day, 7);
+        scored.season = 2025;
+        scored.date = format!("2025-09-{day:02}");
+        more_players.push(scored);
+    }
+    let after = report(&game, &more, &more_players);
+
+    assert_eq!(after.ranks, before.ranks);
+    assert!(!before.ranks.is_empty());
+    assert_eq!(after.dangers, before.dangers);
+    assert_eq!(after.season, before.season);
+    assert_eq!(after.dangers.len(), 1);
+}

@@ -160,6 +160,13 @@ describe("PreMatchSetup opponent scout panel", () => {
     vi.mocked(invoke).mockReset();
   });
 
+  /** Given the opponent tab, then the report on that club is offered there. */
+  it("offers the opponent report on the opponent tab", () => {
+    renderSetup();
+    fireEvent.click(screen.getByRole("button", { name: /match\.opponent/ }));
+    expect(screen.getByRole("button", { name: "analysis.opponent.title" })).toBeInTheDocument();
+  });
+
   /** Given a pre-match token, when its player name is hovered,
    * then its summary appears outside the clipped pitch. */
   it("shows a pre-match token summary when its name is hovered", () => {

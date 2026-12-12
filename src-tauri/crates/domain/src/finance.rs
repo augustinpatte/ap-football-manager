@@ -236,6 +236,25 @@ impl CashJournal {
 mod tests {
     use super::*;
 
+    /// Given a month folded into one post
+    /// Then a window ending before that month does not count it, one ending inside it does, and
+    ///   so does one starting inside it.
+    #[test]
+    fn a_fold_is_counted_only_for_windows_that_reach_its_month() {
+        let journal = CashJournal::from_vec(vec![dated(
+            "fold:a:PlayerWages:2030-09",
+            "a",
+            -100,
+            CashKind::PlayerWages,
+            "2030-09-01",
+        )]);
+        assert!(!journal.has_fold_within("a", "2030-07-01"..="2030-08-31"));
+        assert!(journal.has_fold_within("a", "2030-07-01"..="2030-09-01"));
+        assert!(journal.has_fold_within("a", "2030-09-15"..="2030-10-31"));
+        assert!(!journal.has_fold_within("a", "2030-07-01".."2030-09-01"));
+        assert!(!journal.has_fold_within("b", "2030-07-01"..="2030-12-31"));
+    }
+
     #[test]
     fn cash_kind_serializes_as_snake_case() {
         let json = serde_json::to_string(&CashKind::TransferFeeOut).unwrap();

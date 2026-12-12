@@ -175,6 +175,35 @@ describe("PostMatchScreen", (): void => {
     expect(screen.queryByText("Unused Sub")).not.toBeInTheDocument();
   });
 
+  /** Given a finished match whose result the career stored, then its analysis is offered on the
+   *  report; without a stored result there is nothing to analyse and no button. */
+  it("offers the match analysis once the result is stored", (): void => {
+    const screenOf = (stored: boolean) => (
+      <ThemeProvider>
+        <PostMatchScreen
+          snapshot={makeSnapshot()}
+          gameState={makeGameState()}
+          userSide="Home"
+          isSpectator={false}
+          importantEvents={[]}
+          fixtureRef={{ fixtureId: "f1", competitionId: "L1" }}
+          storedResult={
+            stored
+              ? { home_goals: 1, away_goals: 0, home_scorers: [], away_scorers: [] }
+              : undefined
+          }
+          onContinue={() => {}}
+          onFinish={() => {}}
+        />
+      </ThemeProvider>
+    );
+    const { rerender } = render(screenOf(false));
+    fireEvent.click(screen.getByText("match.matchReport"));
+    expect(screen.queryByRole("button", { name: "analysis.match.title" })).not.toBeInTheDocument();
+    rerender(screenOf(true));
+    expect(screen.getByRole("button", { name: "analysis.match.title" })).toBeInTheDocument();
+  });
+
   const renderReport = (snapshot: ReturnType<typeof makeSnapshot>): void => {
     render(
       <ThemeProvider>

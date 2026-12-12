@@ -420,6 +420,15 @@ fn the_season_s_money_reconciles_with_the_journal() {
         "2026-08-05",
     );
     post(&mut game, 100_000, CashKind::PrizeMoney, "2026-08-15");
+    // Another club's money on the same days, which the manager's season never sees.
+    crate::finances::post(
+        &mut game,
+        "rival",
+        9_999_999,
+        CashKind::Matchday,
+        NaiveDate::from_ymd_opt(2026, 8, 11).unwrap(),
+    )
+    .expect("posted");
     let cash_at_review = game.teams.iter().find(|t| t.id == "mine").unwrap().finance;
     capture(&mut game, &summary(), "league");
     post(&mut game, -777, CashKind::Upkeep, "2026-08-20");

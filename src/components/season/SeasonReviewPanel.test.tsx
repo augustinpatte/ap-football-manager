@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getSeasonReview } from "../../services/seasonReviewService";
+import { getSeasonReview, type SeasonReview } from "../../services/seasonReviewService";
 import type { GameStateData } from "../../store/gameStore";
 import SeasonReviewPanel from "./SeasonReviewPanel";
 
@@ -35,5 +35,39 @@ describe("SeasonReviewPanel", () => {
     render(<SeasonReviewPanel season={2021} gameState={game} />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("seasonReview.failed");
+  });
+
+  /** Given a recorded review, then it can be copied and saved from the panel. */
+  it("offers the review's export", async () => {
+    vi.mocked(getSeasonReview).mockResolvedValue({
+      season: 2021,
+      clubName: "Bayern",
+      league: null,
+      competitions: [],
+      objectives: [],
+      leaderScope: "clubCompetitive",
+      leaderMatches: 0,
+      leaderFrom: null,
+      topScorer: null,
+      assistLeader: null,
+      bestRated: null,
+      academyBreakthrough: null,
+      mostImproved: null,
+      largestWin: null,
+      milestones: [],
+      transfers: null,
+      finances: null,
+      squad: { arrived: 0, left: 0, promotedFromAcademy: 0 },
+      previous: null,
+      unavailable: [],
+      compacted: [],
+      partialTenure: false,
+      managerFrom: null,
+      startedOn: "2020-08-01",
+      endedOn: "2021-05-30",
+      sealed: true,
+    } as unknown as SeasonReview);
+    render(<SeasonReviewPanel season={2021} gameState={game} />);
+    expect(await screen.findByRole("button", { name: "export.saveCsv" })).toBeInTheDocument();
   });
 });

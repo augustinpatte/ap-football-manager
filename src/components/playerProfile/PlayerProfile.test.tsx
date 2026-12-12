@@ -536,6 +536,19 @@ describe("PlayerProfile contract surfaces", () => {
   });
 
   /**
+   * Given any player's profile, even one the manager cannot act on
+   * Then a comparison can be started from it.
+   */
+  it("offers a comparison from the profile", () => {
+    const player = createPlayer({ team_id: "team-2" });
+    vi.mocked(invoke).mockImplementation(async (command: string) => defaultInvokeResponse(command));
+    render(
+      <PlayerProfile player={player} gameState={createGameState(player, [])} isOwnClub={false} />,
+    );
+    expect(screen.getByRole("button", { name: "analysis.compare.open" })).toBeInTheDocument();
+  });
+
+  /**
    * Given a player nobody has scouted
    * When the profile opens
    * Then the attributes stay hidden

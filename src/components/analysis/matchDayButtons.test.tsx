@@ -7,10 +7,14 @@ import {
   type MatchReview,
   type OpponentReport,
 } from "../../services/analysisService";
+import { saveExport } from "../../services/exportService";
 import type { GameStateData } from "../../store/gameStore";
 import MatchAnalysisButton from "./MatchAnalysisButton";
+import MatchReviewPanel from "./MatchReviewPanel";
+import OpponentBriefing from "./OpponentBriefing";
 import OpponentReportButton from "./OpponentReportButton";
 
+vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
 vi.mock("../../services/analysisService", () => ({
   getMatchAnalysis: vi.fn(),
   getOpponentReport: vi.fn(),
@@ -117,6 +121,7 @@ const report: OpponentReport = {
 
 describe("match-day analysis", () => {
   beforeEach(() => {
+    vi.mocked(saveExport).mockReset();
     vi.mocked(getMatchAnalysis).mockReset();
     vi.mocked(getOpponentReport).mockReset();
   });
@@ -151,5 +156,52 @@ describe("match-day analysis", () => {
     expect(
       await within(dialog).findByText(/analysis\.opponent\.insight\.littleRecorded\|matches=1/),
     ).toBeInTheDocument();
+  });
+
+  const names = { club: (id: string) => id, competition: () => "L", date: (d: string) => d };
+
+  async function savedCsv() {
+    fireEvent.click(await screen.findByRole("button", { name: "export.saveCsv" }));
+    await screen.findByText("export.saved");
+    return vi.mocked(saveExport).mock.calls[0][1];
+  }
+
+  /** Given the analysis saved, then it holds the score, the timeline and each statement with its
+   *  kind, and leaves the unmeasured figures blank. */
+  it("exports the match analysis as shown", async () => {
+    vi.mocked(getMatchAnalysis).mockResolvedValue(review);
+    vi.mocked(saveExport).mockResolvedValue(true);
+    render(<MatchReviewPanel fixtureId="f1" names={names} />);
+    const csv = await savedCsv();
+    expect(csv).toContain("Bayern 1–3 Dortmund");
+    expect(csv).toContain("analysis.match.figure.possession,,\r\n");
+    expect(csv).toContain("analysis.match.figure.redCards,,\r\n");
+    expect(csv).toContain("10,Dortmund,analysis.match.event.Goal · Guirassy");
+    expect(csv).toContain("analysis.kindOf.suggestion,");
+  });
+
+  /** Given the opponent report saved, then it says what it rests on and lists the suggestions. */
+  it("exports the opponent report", async () => {
+    vi.mocked(getOpponentReport).mockResolvedValue(report);
+    vi.mocked(saveExport).mockResolvedValue(true);
+    render(<OpponentBriefing teamId="them" date="2026-09-20" names={names} />);
+    const csv = await savedCsv();
+    expect(csv).toContain("analysis.opponent.publicOnly");
+    expect(csv).toContain("analysis.opponent.insight.littleRecorded|matches=1");
+  });
+
+  /** Given another match or another opponent chosen, then each is asked for again. */
+  it("asks again for another match and another opponent", async () => {
+    vi.mocked(getMatchAnalysis).mockResolvedValue(null);
+    vi.mocked(getOpponentReport).mockResolvedValue(null);
+    const { rerender, unmount } = render(<MatchReviewPanel fixtureId="f1" names={names} />);
+    rerender(<MatchReviewPanel fixtureId="f2" names={names} />);
+    await screen.findByText("analysis.match.none");
+    expect(getMatchAnalysis).toHaveBeenLastCalledWith("f2");
+    unmount();
+    const briefing = render(<OpponentBriefing teamId="a" date="d" names={names} />);
+    briefing.rerender(<OpponentBriefing teamId="b" date="d" names={names} />);
+    await screen.findByText("analysis.opponent.none");
+    expect(getOpponentReport).toHaveBeenLastCalledWith("b");
   });
 });

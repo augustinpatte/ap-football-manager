@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { PlayerTimeline, TimelineEntry } from "../../services/playerTimelineService";
+import { saveExport } from "../../services/exportService";
 import PlayerProfileTimelineCard from "./PlayerProfileTimelineCard";
 
 // A translator that shows the key and every figure, so the test sees what the sentence is built from.
@@ -52,6 +53,8 @@ const render_ = (value: PlayerTimeline | null, status: "loading" | "ready" | "fa
       t={t}
     />,
   );
+
+vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
 
 describe("PlayerProfileTimelineCard", () => {
   /** Given a followed player's milestones, when the card renders, then newest comes first and the coverage date is stated. */
@@ -168,5 +171,24 @@ describe("PlayerProfileTimelineCard", () => {
   it("does not claim the moves are unknown when they were kept", () => {
     render_(timeline([], { retired: true, movementsKnown: true }));
     expect(screen.queryByText("playerProfile.timeline.movesUnknown")).not.toBeInTheDocument();
+  });
+
+  /** Given the timeline saved, then every entry is in it under the player's name, in the screen's
+   *  sentences. */
+  it("exports the timeline", async () => {
+    vi.mocked(saveExport).mockResolvedValue(true);
+    render_(
+      timeline([
+        entry({ key: "a", kind: "firstAppearance", date: "2026-08-20" }),
+        entry({ key: "b", kind: "firstGoal", date: "2026-09-12" }),
+      ]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "export.saveCsv" }));
+    await screen.findByText("export.saved");
+    const [name, csv] = vi.mocked(saveExport).mock.calls[0];
+    expect(name).toMatch(/^Ada/);
+    // One row a milestone: the date, then the sentence (quoted when it holds a comma).
+    expect(csv).toMatch(/2026-09-12,"?playerProfile\.timeline\.kind\.firstGoal/);
+    expect(csv).toMatch(/2026-08-20,"?playerProfile\.timeline\.kind\.firstAppearance/);
   });
 });

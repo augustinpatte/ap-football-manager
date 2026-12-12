@@ -35,7 +35,18 @@ describe("useTeamAnalysis", () => {
   /** Given the same question built with its parts in another order, then it is one question. */
   it("keys on the question, not on how it was written", () => {
     expect(queryKey({ ...ask(), last: 5 })).toBe(queryKey({ last: 5, ...ask() }));
-    expect(queryKey(ask({ venue: "home" }))).not.toBe(queryKey(ask()));
+    // Every part of the question changes the key, so choosing it asks again.
+    for (const part of [
+      { venue: "home" },
+      { season: 2025 },
+      { competitionId: "C2" },
+      { benchmark: "worldwide" },
+      { last: 5 },
+      { competition: "cup" },
+      { teamId: "u" },
+    ] as Partial<AnalysisQuery>[]) {
+      expect(queryKey(ask(part)), JSON.stringify(part)).not.toBe(queryKey(ask()));
+    }
   });
 
   /** Given a question and then another before the first answers, when the first answers last,

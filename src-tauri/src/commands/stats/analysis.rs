@@ -325,6 +325,60 @@ mod tests {
         assert_eq!(snapshot(), before);
     }
 
+    /// Given a recorded player line of the club
+    /// When the players' table is asked through the command body
+    /// Then it has that player's row.
+    #[test]
+    fn the_players_command_returns_the_recorded_rows() {
+        use domain::stats::PlayerMatchStatsRecord;
+        use ofm_core::analysis::players::PlayerStatsQuery;
+        let state = ofm_core::state::StateManager::new();
+        state.set_game(completed_checkpoint());
+        let id = state.get_game(|g| g.players[0].id.clone()).unwrap();
+        let played = PlayerMatchStatsRecord {
+            fixture_id: "home-1".into(),
+            season: 2025,
+            matchday: 1,
+            date: "2025-09-01".into(),
+            competition: FixtureCompetition::League,
+            competition_id: "div".into(),
+            player_id: id.clone(),
+            team_id: "home".into(),
+            opponent_team_id: "away".into(),
+            home_team_id: "home".into(),
+            away_team_id: "away".into(),
+            home_goals: 2,
+            away_goals: 0,
+            minutes_played: 90,
+            goals: 2,
+            assists: 0,
+            shots: 3,
+            shots_on_target: 2,
+            passes_completed: 10,
+            passes_attempted: 12,
+            tackles_won: 1,
+            interceptions: 0,
+            fouls_committed: 0,
+            yellow_cards: 0,
+            red_cards: 0,
+            rating: 8.0,
+        };
+        state.set_stats_state(StatsState::with_lines(vec![played], Vec::new()));
+        let table = get_player_statistics_internal(
+            &state,
+            &PlayerStatsQuery {
+                team_id: "home".into(),
+                ..PlayerStatsQuery::default()
+            },
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            (table.rows[0].player_id.as_str(), table.rows[0].goals),
+            (id.as_str(), 2)
+        );
+    }
+
     /// Given no loaded game
     /// Then each read says so with its key, and an unknown club is refused.
     #[test]
