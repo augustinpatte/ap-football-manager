@@ -35,7 +35,8 @@ export function DataTable({ caption, children }: { caption: string; children: Re
       // Focusable so a keyboard user can scroll a table wider than the card.
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus
       tabIndex={0}
-      className={`overflow-x-auto rounded-sm ${FOCUS}`}
+      // The padding keeps a focus ring inside the scrolling box.
+      className={`overflow-x-auto rounded-sm p-1 ${FOCUS}`}
     >
       <table className="w-full text-caption">
         <caption className="sr-only">{caption}</caption>
@@ -90,7 +91,7 @@ export function LinkName({ onClick, children }: { onClick?: () => void; children
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-sm text-left underline-offset-2 hover:underline ${FOCUS}`}
+      className={`rounded-sm text-left underline decoration-line underline-offset-2 hover:decoration-current ${FOCUS}`}
     >
       {children}
     </button>

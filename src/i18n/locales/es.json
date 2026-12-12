@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Solo se pueden guardar exportaciones CSV y de texto.",
         "tooLarge": "Esta exportación es demasiado grande para guardarla.",
-        "writeFailed": "No se ha podido escribir el archivo. Comprueba la carpeta y el espacio libre."
+        "writeFailed": "No se ha podido escribir el archivo. Comprueba la carpeta y el espacio libre.",
+        "alreadyExists": "Ya existe un archivo con ese nombre y no se ha tocado. Elige otro nombre."
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "Comparación dentro de: {{competition}}.",
       "worldwide": "Comparación con todos los clubes registrados del mundo ({{kind}}), no solo tu competición.",
-      "unidentified": "{{count}} partidos se registraron sin su competición y quedan fuera de su comparación."
+      "unidentified": "Partidos registrados sin competición, fuera de su comparación: {{count}}."
     },
     "trend": {
       "title": "Forma reciente",
@@ -6693,7 +6694,7 @@
       "competition": "Competición",
       "shots": "Tiros",
       "possession": "Posesión",
-      "openReport": "Análisis del partido contra {{opponent}} del {{date}}, {{score}}",
+      "openReport": "{{outcome}} {{score}}: análisis del partido contra {{opponent}} del {{date}}",
       "shown": "{{shown}} de {{played}} partidos en la lista, los más recientes primero."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Torneo de pretemporada"
     },
     "noClub": "Ponte al frente de un club para analizarlo.",
-    "sample": "(en {{count}} partidos)",
+    "sample": "(partidos: {{count}})",
     "section": {
       "team": "Equipo",
       "players": "Jugadores",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Comparar con",
       "competition": "La misma competición",
-      "worldwide": "Clubes de todo el mundo"
+      "worldwide": "Todos los clubes registrados"
     },
     "rankings": {
       "title": "Clasificación por cifras",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "Tiros y goles",
-      "description": "Tiros y goles por partido de {{count}} clubes en partidos medidos. La tabla de abajo muestra cada valor.",
+      "description": "Tiros y goles por partido en partidos medidos. Clubes representados: {{count}}. La tabla de abajo muestra cada valor.",
       "xAxis": "Tiros por partido",
       "yAxis": "Goles por partido",
       "empty": "El gráfico necesita al menos tres clubes con suficientes partidos medidos.",
@@ -6806,14 +6807,14 @@
         "notMeasured": "En este partido no se midieron tiros, pases ni entradas; solo se muestra lo registrado.",
         "shots": "{{home}}: {{homeShots}} tiros, {{homeOn}} a puerta. {{away}}: {{awayShots}} tiros, {{awayOn}} a puerta.",
         "possession": "{{team}} tuvo el {{pct}} % de la posesión.",
-        "moreShotsThanUsual": "{{team}}: {{shots}} tiros, por encima de los {{usual}} habituales por partido.",
-        "fewerShotsThanUsual": "{{team}}: {{shots}} tiros, por debajo de los {{usual}} habituales por partido.",
+        "moreShotsThanUsual": "{{team}}, tiros: {{shots}}, por encima de los {{usual}} habituales por partido.",
+        "fewerShotsThanUsual": "{{team}}, tiros: {{shots}}, por debajo de los {{usual}} habituales por partido.",
         "conversionAbove": "{{team}} marcó en el {{rate}} % de sus tiros, por encima del {{usual}} % habitual.",
         "conversionBelow": "{{team}} marcó en el {{rate}} % de sus tiros, por debajo del {{usual}} % habitual.",
         "lateGoals": "{{team}}: goles desde el minuto 75: {{count}}.",
         "redCard": "{{minute}}': expulsión de {{player}} ({{team}}). Goles del rival después: {{after}}.",
         "injury": "{{minute}}': lesión de {{player}} ({{team}}).",
-        "brace": "{{player}} marcó {{goals}} goles para {{team}}.",
+        "brace": "{{player}} ({{team}}), goles: {{goals}}.",
         "standout": "Mejor nota de {{team}}: {{player}}, {{rating}}.",
         "againstShotCount": "{{team}} tiró claramente más a puerta y aun así perdió. El número de tiros no dice lo buena que fue cada ocasión.",
         "shotCountWithResult": "La ventaja de {{team}} en tiros a puerta va en línea con el resultado.",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "Solo marcan {{value}} por partido, puesto {{rank}} de {{of}}: quizá puedas adelantar más jugadores.",
         "expectLessBall": "Promedian un {{value}} % de posesión, puesto {{rank}} de {{of}}: prepárate para jugar sin balón.",
         "expectMoreBall": "Promedian un {{value}} % de posesión, puesto {{rank}} de {{of}}: quizá tengas más balón de lo habitual.",
-        "pressLate": "Han encajado {{count}} goles desde el 75 en partidos recientes: delanteros frescos al final pueden dar fruto.",
-        "stayAlertLate": "Han marcado {{count}} goles desde el 75 en partidos recientes: mantén piernas frescas hasta el final.",
+        "pressLate": "Goles encajados desde el minuto 75 en partidos recientes: {{count}}. Delanteros frescos al final pueden dar fruto.",
+        "stayAlertLate": "Goles marcados desde el minuto 75 en partidos recientes: {{count}}. Mantén piernas frescas hasta el final.",
         "watchScorer": "{{player}} suma {{goals}} de sus {{total}} goles esta temporada: prepárate para esa amenaza.",
         "strongAtHome": "Fuertes en casa: {{wins}} victorias, {{draws}} empates, {{losses}} derrotas.",
         "weakAtHome": "Sufren en casa: {{wins}} victorias, {{draws}} empates, {{losses}} derrotas.",
         "strongAway": "Fuertes fuera: {{wins}} victorias, {{draws}} empates, {{losses}} derrotas.",
         "weakAway": "Sufren fuera: {{wins}} victorias, {{draws}} empates, {{losses}} derrotas.",
-        "littleRecorded": "Solo hay {{matches}} de sus partidos de esta temporada: muy pocos para aconsejar. Ojear a sus jugadores aportará más.",
-        "nothingStandsOut": "Nada destaca en sus {{matches}} partidos registrados: juega tu fútbol."
+        "littleRecorded": "Partidos suyos registrados esta temporada: {{matches}}. Muy pocos para aconsejar; ojear a sus jugadores aportará más.",
+        "nothingStandsOut": "Nada destaca en sus partidos registrados ({{matches}}): juega tu fútbol."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "Toda la competición"
       },
       "allPositions": "Todas las posiciones",
-      "group": {
-        "goalkeeper": "Porteros",
-        "defender": "Defensas",
-        "midfielder": "Centrocampistas",
-        "forward": "Delanteros"
-      },
-      "groupShort": {
-        "goalkeeper": "POR",
-        "defender": "DEF",
-        "midfielder": "MED",
-        "forward": "DEL"
-      },
       "minMinutes": "Minutos mínimos",
       "search": "Buscar por nombre",
       "top": "Máximos contribuyentes",
@@ -6923,7 +6912,8 @@
         "interceptions": "Intercepciones",
         "interceptionsPer90": "Intercep. /90",
         "cleanSheets": "Partidos sin encajar"
-      }
+      },
+      "percentilesColumn": "Percentiles y forma"
     },
     "compare": {
       "add": "Añadir un jugador para comparar",
@@ -6961,7 +6951,8 @@
         "hidden": "Los atributos que tu club no ha visto quedan como desconocidos.",
         "retired": "Un jugador retirado se compara por lo registrado cuando jugaba."
       },
-      "open": "Comparar"
+      "open": "Comparar",
+      "full": "Como máximo cuatro jugadores: quita uno para añadir otro."
     }
   },
   "export": {

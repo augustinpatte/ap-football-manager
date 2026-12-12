@@ -364,7 +364,8 @@ describe("AnalysisTab", () => {
     render(<AnalysisTab gameState={game} onSelectPlayer={onSelectPlayer} />);
     fireEvent.click(screen.getByRole("tab", { name: "analysis.section.players" }));
     const region = await screen.findByRole("region", { name: "analysis.players.title" });
-    expect(within(region).getAllByText("analysis.notMeasured").length).toBeGreaterThan(3);
+    // Unmeasured cells read as not recorded, never as a zero.
+    expect(within(region).getAllByText("match.statNotRecorded").length).toBeGreaterThan(3);
     fireEvent.click(within(region).getByRole("button", { name: "Kane" }));
     expect(onSelectPlayer).toHaveBeenCalledWith("p1");
     fireEvent.click(

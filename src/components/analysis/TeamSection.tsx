@@ -212,9 +212,12 @@ export default function TeamSection({
       {ctx && (
         <>
           <ExportButtons
+            disabled={status === "loading"}
             build={() => teamExport(ctx.analysis, query, names, gameState.clock.current_date, t)}
           />
-          <Cards ctx={ctx} />
+          <div className="flex flex-col gap-4" aria-busy={status === "loading"}>
+            <Cards ctx={ctx} />
+          </div>
         </>
       )}
     </div>

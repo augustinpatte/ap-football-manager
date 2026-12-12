@@ -25,8 +25,11 @@ export function useTeamAnalysis(
   query: AnalysisQuery,
   currentDate: string,
 ): { analysis: TeamAnalysis | null; status: AnalysisStatus } {
-  const { data, status } = useKeyedQuery(queryKey(query), currentDate, () =>
-    getTeamAnalysis(query),
+  const { data, status } = useKeyedQuery(
+    queryKey(query),
+    currentDate,
+    () => getTeamAnalysis(query),
+    query.teamId,
   );
   return { analysis: data, status };
 }

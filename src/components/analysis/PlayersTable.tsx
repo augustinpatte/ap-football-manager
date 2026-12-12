@@ -2,21 +2,11 @@ import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PlayerRow, PlayerSortKey } from "../../services/analysisService";
-import { Button, Checkbox } from "../ui";
+import { Button, Checkbox, NotRecorded } from "../ui";
 import { figure } from "./analysis.helpers";
 import { PLAYER_COLUMNS } from "./playerColumns";
+import { positionShortKey } from "./positionKeys";
 import { type AnalysisNames, DataTable, FOCUS, LinkName, ROW_HEAD, TD, TH } from "./shared";
-
-/** A figure nobody recorded: a dash on screen, the words for a screen reader. */
-function Missing() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <span aria-hidden="true">–</span>
-      <span className="sr-only">{t("analysis.notMeasured")}</span>
-    </>
-  );
-}
 
 /** What stands behind a row: his percentiles among his position, and his recent ratings. */
 function Detail({ row }: { row: PlayerRow }) {
@@ -71,10 +61,12 @@ function SortHeader({
   props: TableProps;
 }) {
   const active = sortKey === props.sort;
+  // Numbers read largest first and names A to Z unless turned: for a name that is ascending.
+  const ascending = sortKey === "name" ? !props.ascending : props.ascending;
   return (
     <th
       scope="col"
-      aria-sort={active ? (props.ascending ? "ascending" : "descending") : undefined}
+      aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
       className={TH}
     >
       {sortKey ? (
@@ -84,7 +76,7 @@ function SortHeader({
           className={`rounded-sm text-left font-bold hover:underline ${FOCUS}`}
         >
           {label}
-          <span aria-hidden="true">{active ? (props.ascending ? " ▲" : " ▼") : ""}</span>
+          <span aria-hidden="true">{active ? (ascending ? " ▲" : " ▼") : ""}</span>
         </button>
       ) : (
         label
@@ -110,13 +102,16 @@ function Row({ row, props }: { row: PlayerRow; props: TableProps }) {
             onChange={() => props.onToggleCompared(row.playerId)}
           />
         </td>
-        <th scope="row" className={`${ROW_HEAD} whitespace-nowrap`}>
+        <th scope="row" className={`${ROW_HEAD} sticky left-0 whitespace-nowrap bg-panel`}>
           <LinkName onClick={select && row.name ? () => select(row.playerId) : undefined}>
             <span className="text-fg">{name}</span>
           </LinkName>
           {row.retired && (
             <span className="ml-1 text-fg-muted">({t("analysis.compare.retired")})</span>
           )}
+        </th>
+        {/* Outside the row header, so it is not read as part of the player's name in every cell. */}
+        <td className="py-1 pr-2">
           <Button
             size="sm"
             variant="ghost"
@@ -126,10 +121,8 @@ function Row({ row, props }: { row: PlayerRow; props: TableProps }) {
           >
             <span aria-hidden="true">{open ? "−" : "+"}</span>
           </Button>
-        </th>
-        <td className={TD}>
-          {row.position ? t(`analysis.players.groupShort.${row.position}`) : <Missing />}
         </td>
+        <td className={TD}>{row.position ? t(positionShortKey(row.position)) : <NotRecorded />}</td>
         <td className={`${TD} whitespace-nowrap`}>
           {row.teamIds.map(props.names.club).join(" / ")}
         </td>
@@ -137,15 +130,18 @@ function Row({ row, props }: { row: PlayerRow; props: TableProps }) {
           const value = column.value(row);
           return (
             <td key={column.key} className={TD}>
-              {value === null ? <Missing /> : figure(value)}
+              {value === null ? <NotRecorded /> : figure(value)}
             </td>
           );
         })}
       </tr>
       {open && (
         <tr>
-          <td colSpan={PLAYER_COLUMNS.length + 4} className="bg-sunken px-3">
-            <Detail row={row} />
+          <td colSpan={PLAYER_COLUMNS.length + 5} className="bg-sunken px-3">
+            {/* Held at the left edge and bounded, so it is read without scrolling the table. */}
+            <div className="sticky left-0 max-w-2xl">
+              <Detail row={row} />
+            </div>
           </td>
         </tr>
       )}
@@ -163,6 +159,9 @@ export default function PlayersTable(props: TableProps) {
             <span className="sr-only">{t("scouting.dossier.compareTitle")}</span>
           </th>
           <SortHeader label={t("analysis.players.column.name")} sortKey="name" props={props} />
+          <th scope="col" className={TH}>
+            <span className="sr-only">{t("analysis.players.percentilesColumn")}</span>
+          </th>
           <th scope="col" className={TH}>
             {t("analysis.players.column.position")}
           </th>

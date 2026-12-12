@@ -1,24 +1,12 @@
 import type { ComparedPlayer } from "../../services/analysisService";
-import { canonicalPosition } from "../../lib/positions";
+import { normalisePosition } from "../../lib/positions";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
-
-const GROUPS: Array<[RegExp, string]> = [
-  [/Goalkeeper/, "goalkeeper"],
-  [/Back|Defender/, "defender"],
-  [/Midfield/, "midfielder"],
-  [/Forward|Winger|Striker/, "forward"],
-];
-
-function group(position: string): string {
-  const name = canonicalPosition(position);
-  return GROUPS.find(([pattern]) => pattern.test(name))?.[1] ?? name;
-}
 
 /** What makes the columns less comparable than they look, said above the table. */
 export function comparisonNotes(players: ComparedPlayer[], t: TranslateFn): string[] {
   const notes: string[] = [];
-  if (new Set(players.map((p) => group(p.position))).size > 1) {
+  if (new Set(players.map((p) => normalisePosition(p.position))).size > 1) {
     notes.push(t("analysis.compare.note.positions"));
   }
   if (players.some((p) => (p.season?.minutes ?? 0) < 270)) {

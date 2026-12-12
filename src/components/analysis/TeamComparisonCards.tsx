@@ -188,7 +188,7 @@ export function ScatterCard({ standing, teamId, names, t }: CardProps) {
               x={x.at(value)}
               y={HEIGHT - PAD + 14}
               textAnchor="middle"
-              className="fill-current text-[11px]"
+              className="fill-current text-caption"
             >
               {figure(value)}
             </text>
@@ -199,7 +199,7 @@ export function ScatterCard({ standing, teamId, names, t }: CardProps) {
               x={PAD - 6}
               y={y.at(value) + 4}
               textAnchor="end"
-              className="fill-current text-[11px]"
+              className="fill-current text-caption"
             >
               {figure(value)}
             </text>
@@ -208,14 +208,14 @@ export function ScatterCard({ standing, teamId, names, t }: CardProps) {
             x={WIDTH / 2}
             y={HEIGHT - 4}
             textAnchor="middle"
-            className="fill-current text-[11px]"
+            className="fill-current text-caption"
           >
             {t("analysis.scatter.xAxis")}
           </text>
           <text
             transform={`translate(10 ${HEIGHT / 2}) rotate(-90)`}
             textAnchor="middle"
-            className="fill-current text-[11px]"
+            className="fill-current text-caption"
           >
             {t("analysis.scatter.yAxis")}
           </text>
@@ -240,9 +240,10 @@ export function ScatterCard({ standing, teamId, names, t }: CardProps) {
               </rect>
               <text
                 x={x.at(ours.x) + (ours.x > (x.low + x.high) / 2 ? -10 : 10)}
-                y={y.at(ours.y) - 9}
+                // A club at the top of the plot has its name under the point, inside the drawing.
+                y={y.at(ours.y) < 24 ? y.at(ours.y) + 18 : y.at(ours.y) - 9}
                 textAnchor={ours.x > (x.low + x.high) / 2 ? "end" : "start"}
-                className="fill-current text-[11px] font-bold"
+                className="fill-current text-caption font-bold"
               >
                 {names.club(ours.id)}
               </text>

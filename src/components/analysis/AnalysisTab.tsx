@@ -68,11 +68,42 @@ export default function AnalysisTab(props: AnalysisTabProps) {
   const names = useAnalysisNames(gameState);
   const tabsId = useId();
   const [section, setSection] = useState<Section>("team");
+  // A section is built when first opened and then kept, with its filters and selection.
+  const [opened, setOpened] = useState<Section[]>(["team"]);
+  const open = (next: Section) => {
+    setSection(next);
+    setOpened((held) => (held.includes(next) ? held : [...held, next]));
+  };
   const [match, setMatch] = useState<string | null>(null);
   const teamId = gameState.manager.team_id ?? "";
 
+  const panel = (id: Section) => {
+    if (id === "team") {
+      return (
+        <TeamSection
+          gameState={gameState}
+          teamId={teamId}
+          names={names}
+          onSelectTeam={onSelectTeam}
+          onOpenMatch={setMatch}
+        />
+      );
+    }
+    if (id === "players") {
+      return (
+        <PlayersSection
+          gameState={gameState}
+          teamId={teamId}
+          names={names}
+          onSelectPlayer={onSelectPlayer}
+        />
+      );
+    }
+    return <OpponentSection {...props} onOpenMatch={setMatch} />;
+  };
+
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4 p-4">
+    <div className="@container mx-auto flex max-w-page flex-col gap-4 p-4">
       <div>
         <h1 className="text-title font-heading font-bold text-fg">{t("analysis.title")}</h1>
         <p className="text-body text-fg-muted">{t("analysis.subtitle")}</p>
@@ -86,28 +117,13 @@ export default function AnalysisTab(props: AnalysisTabProps) {
             label={t("analysis.title")}
             tabs={SECTIONS.map((id) => ({ id, label: t(`analysis.section.${id}`) }))}
             selectedId={section}
-            onSelect={(id) => setSection(id as Section)}
+            onSelect={(id) => open(id as Section)}
           />
-          <TabPanel idPrefix={tabsId} tabId={section} hidden={false}>
-            {section === "team" && (
-              <TeamSection
-                gameState={gameState}
-                teamId={teamId}
-                names={names}
-                onSelectTeam={onSelectTeam}
-                onOpenMatch={setMatch}
-              />
-            )}
-            {section === "players" && (
-              <PlayersSection
-                gameState={gameState}
-                teamId={teamId}
-                names={names}
-                onSelectPlayer={onSelectPlayer}
-              />
-            )}
-            {section === "opponent" && <OpponentSection {...props} onOpenMatch={setMatch} />}
-          </TabPanel>
+          {SECTIONS.map((id) => (
+            <TabPanel key={id} idPrefix={tabsId} tabId={id} hidden={section !== id}>
+              {opened.includes(id) && panel(id)}
+            </TabPanel>
+          ))}
         </>
       )}
       {match && (

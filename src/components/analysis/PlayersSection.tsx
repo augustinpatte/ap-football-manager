@@ -17,6 +17,7 @@ import PlayerCompareDialog, { COMPARE_MAX } from "../comparison/PlayerCompareDia
 import ExportButtons from "../export/ExportButtons";
 import { Button, Card, CardBody, CardHeader } from "../ui";
 import { playersExport } from "./playersExport";
+import { positionGroupKey } from "./positionKeys";
 import PlayersTable from "./PlayersTable";
 import { type AnalysisNames, Filter, FOCUS, LinkName, StatusNotes } from "./shared";
 
@@ -96,7 +97,7 @@ function Filters({
         <option value="">{t("analysis.players.allPositions")}</option>
         {POSITIONS.map((value) => (
           <option key={value} value={value}>
-            {t(`analysis.players.group.${value}`)}
+            {t(positionGroupKey(value))}
           </option>
         ))}
       </Filter>
@@ -161,8 +162,11 @@ function TopContributors({
     offset: 0,
     limit: 3,
   };
-  const { data } = useKeyedQuery(`top|${JSON.stringify(top)}`, date, () =>
-    getPlayerStatistics(top),
+  const { data } = useKeyedQuery(
+    `top|${JSON.stringify(top)}`,
+    date,
+    () => getPlayerStatistics(top),
+    `top|${query.teamId}`,
   );
   const rows = (data?.rows ?? []).filter((row) => row.goals + row.assists > 0);
   if (rows.length === 0) return null;
@@ -275,8 +279,11 @@ export default function PlayersSection({
     setChoices((held) => ({ ...held, offset: 0, ...patch }));
   const query: PlayerStatsQuery = { ...choices, teamId, limit: PAGE };
   const date = gameState.clock.current_date;
-  const { data, status } = useKeyedQuery(JSON.stringify(query), date, () =>
-    getPlayerStatistics(query),
+  const { data, status } = useKeyedQuery(
+    JSON.stringify(query),
+    date,
+    () => getPlayerStatistics(query),
+    teamId,
   );
   const competitions = (gameState.competitions ?? [])
     .filter((c) => c.participant_ids?.includes(teamId))
@@ -307,10 +314,11 @@ export default function PlayersSection({
         <p className="text-body text-fg-muted">{t("analysis.empty")}</p>
       )}
       {data && (
-        <>
+        <div className="flex flex-col gap-4" aria-busy={status === "loading"}>
           <TopContributors query={query} date={date} onSelectPlayer={onSelectPlayer} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ExportButtons
+              disabled={status === "loading"}
               build={async () =>
                 playersExport(
                   data,
@@ -321,7 +329,7 @@ export default function PlayersSection({
                       `${t("analysis.season.label")}: ${data.season}`,
                       scope,
                       choices.position
-                        ? t(`analysis.players.group.${choices.position}`)
+                        ? t(positionGroupKey(choices.position))
                         : t("analysis.players.allPositions"),
                       `${t("analysis.players.minMinutes")}: ${choices.minMinutes}`,
                       choices.search ? `${t("analysis.players.search")}: ${choices.search}` : "",
@@ -344,6 +352,11 @@ export default function PlayersSection({
               {t("scouting.dossier.compare", { count: compared.length })}
             </Button>
           </div>
+          {compared.length >= COMPARE_MAX && (
+            <p role="note" className="text-caption text-fg-muted">
+              {t("analysis.compare.full")}
+            </p>
+          )}
           {data.rows.length === 0 ? (
             <p className="text-body text-fg-muted">{t("analysis.players.none")}</p>
           ) : (
@@ -386,12 +399,13 @@ export default function PlayersSection({
                 : t(`analysis.standing.no.${data.noCohort ?? "tooFewMatches"}`, { min: 5 })}
             </p>
           </div>
-        </>
+        </div>
       )}
       {comparing && (
         <PlayerCompareDialog
           gameState={gameState}
           initialPlayerIds={compared}
+          onPlayersChange={setCompared}
           onClose={() => setComparing(false)}
         />
       )}

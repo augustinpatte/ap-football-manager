@@ -78,7 +78,7 @@ export default function PlayerProfileTimelineCard({
                   build={() => ({
                     title: `${playerName} – ${t("playerProfile.timeline.title")}`,
                     notes: [
-                      `${t("playerProfile.timeline.filterLabel")} ${t(`playerProfile.timeline.filter.${filter}`)}`,
+                      `${t("playerProfile.timeline.filterLabel")}: ${t(`playerProfile.timeline.filter.${filter}`)}`,
                       timeline.trackingSince
                         ? t("playerProfile.timeline.coverage", {
                             date: formatDate(timeline.trackingSince),

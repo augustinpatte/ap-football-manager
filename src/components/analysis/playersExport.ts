@@ -1,6 +1,7 @@
 import type { ExportDocument } from "../../lib/exports/exportTable";
 import type { PlayerRow, PlayerStatistics } from "../../services/analysisService";
 import { PLAYER_COLUMNS } from "./playerColumns";
+import { positionGroupKey } from "./positionKeys";
 import type { AnalysisNames } from "./shared";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
@@ -36,7 +37,7 @@ export function playersExport(
         ],
         rows: rows.map((row) => [
           row.name || t("common.unknown"),
-          row.position ? t(`analysis.players.group.${row.position}`) : null,
+          row.position ? t(positionGroupKey(row.position)) : null,
           row.teamIds.map(names.club).join(" / "),
           ...PLAYER_COLUMNS.map((column) => column.value(row)),
         ]),

@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Yalnızca CSV ve metin dışa aktarımları kaydedilebilir.",
         "tooLarge": "Bu dışa aktarım kaydedilemeyecek kadar büyük.",
-        "writeFailed": "Dosya yazılamadı. Klasörü ve boş alanı kontrol edin."
+        "writeFailed": "Dosya yazılamadı. Klasörü ve boş alanı kontrol edin.",
+        "alreadyExists": "Bu adda bir dosya zaten var ve olduğu gibi bırakıldı. Başka bir ad seçin."
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "{{competition}} içinde karşılaştırma.",
       "worldwide": "Yalnızca sizin turnuvanızla değil, dünyadaki tüm kayıtlı kulüplerle karşılaştırma ({{kind}}).",
-      "unidentified": "{{count}} maç turnuvası belirtilmeden kaydedilmiş ve karşılaştırmaya alınmamıştır."
+      "unidentified": "Turnuvası belirtilmeden kaydedilen ve karşılaştırmaya alınmayan maç sayısı: {{count}}."
     },
     "trend": {
       "title": "Son form",
@@ -6693,7 +6694,7 @@
       "competition": "Müsabaka",
       "shots": "Şut",
       "possession": "Topa sahip olma",
-      "openReport": "{{date}} tarihli {{opponent}} maçının analizi, {{score}}",
+      "openReport": "{{outcome}} {{score}}: {{date}} tarihli {{opponent}} maçının analizi",
       "shown": "{{played}} maçın {{shown}} tanesi listelendi, en yeniden eskiye."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Sezon öncesi turnuva"
     },
     "noClub": "Analiz için bir kulübün başına geçin.",
-    "sample": "({{count}} maç üzerinden)",
+    "sample": "(maç sayısı: {{count}})",
     "section": {
       "team": "Takım",
       "players": "Oyuncular",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Karşılaştır",
       "competition": "Aynı turnuva",
-      "worldwide": "Dünya genelindeki kulüpler"
+      "worldwide": "Kayıtlı tüm kulüpler"
     },
     "rankings": {
       "title": "Verilere göre sıralama",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "Şut ve gol",
-      "description": "Ölçülen maçlarda {{count}} kulübün maç başı şut ve golü. Tüm değerler aşağıdaki tabloda.",
+      "description": "Ölçülen maçlarda maç başı şut ve gol. Grafikteki kulüp sayısı: {{count}}. Tüm değerler aşağıdaki tabloda.",
       "xAxis": "Maç başı şut",
       "yAxis": "Maç başı gol",
       "empty": "Grafik için yeterli ölçülmüş maçı olan en az üç kulüp gerekir.",
@@ -6806,14 +6807,14 @@
         "notMeasured": "Bu maçta şut, pas ve mücadeleler ölçülmedi; yalnızca kaydedilenler gösteriliyor.",
         "shots": "{{home}}: {{homeShots}} şut, {{homeOn}} isabetli. {{away}}: {{awayShots}} şut, {{awayOn}} isabetli.",
         "possession": "{{team}} topa %{{pct}} sahip oldu.",
-        "moreShotsThanUsual": "{{team}}: {{shots}} şut, maç başı olağan {{usual}} değerinin üzerinde.",
-        "fewerShotsThanUsual": "{{team}}: {{shots}} şut, maç başı olağan {{usual}} değerinin altında.",
-        "conversionAbove": "{{team}} şutlarının %{{rate}} kadarını gole çevirdi; olağan oran %{{usual}}.",
-        "conversionBelow": "{{team}} şutlarının %{{rate}} kadarını gole çevirdi; olağan oran %{{usual}}.",
+        "moreShotsThanUsual": "{{team}}, şut: {{shots}}, maç başı olağan {{usual}} değerinin üzerinde.",
+        "fewerShotsThanUsual": "{{team}}, şut: {{shots}}, maç başı olağan {{usual}} değerinin altında.",
+        "conversionAbove": "{{team}} şutlarının %{{rate}} kadarını gole çevirdi; olağan oranın (%{{usual}}) üzerinde.",
+        "conversionBelow": "{{team}} şutlarının %{{rate}} kadarını gole çevirdi; olağan oranın (%{{usual}}) altında.",
         "lateGoals": "{{team}}: 75. dakikadan sonraki goller: {{count}}.",
         "redCard": "{{minute}}.: {{player}} ({{team}}) oyundan atıldı. Sonrasında rakip golü: {{after}}.",
         "injury": "{{minute}}.: {{player}} ({{team}}) sakatlandı.",
-        "brace": "{{player}}, {{team}} adına {{goals}} gol attı.",
+        "brace": "{{player}} ({{team}}), gol: {{goals}}.",
         "standout": "{{team}} takımında en yüksek not: {{player}}, {{rating}}.",
         "againstShotCount": "{{team}} isabetli şutta açıkça öndeydi ama yine de kaybetti. Şut sayısı her pozisyonun kalitesini söylemez.",
         "shotCountWithResult": "{{team}} takımının isabetli şut üstünlüğü sonuçla örtüşüyor.",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "Maç başı yalnızca {{value}} gol atıyorlar, {{of}} takımda {{rank}}.: daha fazla oyuncuyu ileri çıkarabilirsiniz.",
         "expectLessBall": "Ortalama %{{value}} topa sahip oluyorlar, {{of}} takımda {{rank}}.: topsuz oynamaya hazır olun.",
         "expectMoreBall": "Ortalama %{{value}} topa sahip oluyorlar, {{of}} takımda {{rank}}.: top sizde her zamankinden fazla kalabilir.",
-        "pressLate": "Son maçlarda 75. dakikadan sonra {{count}} gol yediler: sonlar için taze forvetler işe yarayabilir.",
-        "stayAlertLate": "Son maçlarda 75. dakikadan sonra {{count}} gol attılar: sona kadar dinç oyuncular bulundurun.",
-        "watchScorer": "{{player}} bu sezonki {{total}} gollerinin {{goals}} tanesini attı: bu tehdide hazırlanın.",
+        "pressLate": "Son maçlarda 75. dakikadan sonra yedikleri gol: {{count}}. Sonlar için taze forvetler işe yarayabilir.",
+        "stayAlertLate": "Son maçlarda 75. dakikadan sonra attıkları gol: {{count}}. Sona kadar dinç oyuncular bulundurun.",
+        "watchScorer": "{{player}}, takımının bu sezonki {{total}} golünden {{goals}} tanesini attı: bu tehdide hazırlanın.",
         "strongAtHome": "Evlerinde güçlüler: {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet.",
         "weakAtHome": "Evlerinde zorlanıyorlar: {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet.",
         "strongAway": "Deplasmanda güçlüler: {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet.",
         "weakAway": "Deplasmanda zorlanıyorlar: {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet.",
-        "littleRecorded": "Bu sezon yalnızca {{matches}} maçları kayıtlı: öneri için çok az. Oyuncularını izletmek daha fazlasını söyler.",
-        "nothingStandsOut": "Kayıtlı {{matches}} maçlarında öne çıkan bir şey yok: kendi oyununuzu oynayın."
+        "littleRecorded": "Bu sezon kayıtlı maç sayıları: {{matches}}. Öneri için çok az; oyuncularını izletmek daha fazlasını söyler.",
+        "nothingStandsOut": "Kayıtlı maçlarında ({{matches}}) öne çıkan bir şey yok: kendi oyununuzu oynayın."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "Tüm turnuva"
       },
       "allPositions": "Tüm mevkiler",
-      "group": {
-        "goalkeeper": "Kaleciler",
-        "defender": "Defans oyuncuları",
-        "midfielder": "Orta sahalar",
-        "forward": "Forvetler"
-      },
-      "groupShort": {
-        "goalkeeper": "KL",
-        "defender": "DEF",
-        "midfielder": "OS",
-        "forward": "FV"
-      },
       "minMinutes": "En az dakika",
       "search": "İsimle ara",
       "top": "En çok katkı verenler",
@@ -6923,7 +6912,8 @@
         "interceptions": "Top kesme",
         "interceptionsPer90": "Top kesme /90",
         "cleanSheets": "Gol yemeden biten maç"
-      }
+      },
+      "percentilesColumn": "Yüzdelikler ve form"
     },
     "compare": {
       "add": "Karşılaştırmaya oyuncu ekle",
@@ -6961,7 +6951,8 @@
         "hidden": "Kulübünüzün görmediği özellikler bilinmiyor olarak kalır.",
         "retired": "Emekli oyuncu, oynadığı dönemdeki kayıtlarla karşılaştırılır."
       },
-      "open": "Karşılaştır"
+      "open": "Karşılaştır",
+      "full": "En fazla dört oyuncu: yenisini eklemek için birini çıkarın."
     }
   },
   "export": {

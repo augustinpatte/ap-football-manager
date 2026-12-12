@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Seuls les exports CSV et texte peuvent être enregistrés.",
         "tooLarge": "Cet export est trop volumineux pour être enregistré.",
-        "writeFailed": "Impossible d'écrire le fichier. Vérifiez le dossier et l'espace disponible."
+        "writeFailed": "Impossible d'écrire le fichier. Vérifiez le dossier et l'espace disponible.",
+        "alreadyExists": "Un fichier de ce nom existe déjà et n'a pas été modifié. Choisissez un autre nom."
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "Comparaison au sein de : {{competition}}.",
       "worldwide": "Comparaison avec tous les clubs enregistrés du monde ({{kind}}), pas seulement votre compétition.",
-      "unidentified": "{{count}} matchs ont été enregistrés sans leur compétition et ne sont pas comptés dans sa comparaison."
+      "unidentified": "Matchs enregistrés sans leur compétition, non comptés dans sa comparaison : {{count}}."
     },
     "trend": {
       "title": "Forme récente",
@@ -6693,7 +6694,7 @@
       "competition": "Compétition",
       "shots": "Tirs",
       "possession": "Possession",
-      "openReport": "Analyse du match contre {{opponent}} du {{date}}, {{score}}",
+      "openReport": "{{outcome}} {{score}} : analyse du match contre {{opponent}} du {{date}}",
       "shown": "{{shown}} matchs sur {{played}} affichés, du plus récent au plus ancien."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Tournoi de présaison"
     },
     "noClub": "Prenez les commandes d'un club pour l'analyser.",
-    "sample": "(sur {{count}} matchs)",
+    "sample": "(matchs : {{count}})",
     "section": {
       "team": "Équipe",
       "players": "Joueurs",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Comparer à",
       "competition": "La même compétition",
-      "worldwide": "Les clubs du monde entier"
+      "worldwide": "Tous les clubs enregistrés"
     },
     "rankings": {
       "title": "Classements comparés",
@@ -6732,11 +6733,11 @@
       "goalsAgainst": "Encaissés par match",
       "shots": "Tirs par match",
       "possession": "Possession du ballon",
-      "passAccuracy": "Passes réussies"
+      "passAccuracy": "Précision des passes"
     },
     "scatter": {
       "title": "Tirs et buts",
-      "description": "Tirs par match et buts par match de {{count}} clubs, sur les matchs mesurés. Le tableau ci-dessous donne chaque valeur.",
+      "description": "Tirs et buts par match, sur les matchs mesurés. Clubs représentés : {{count}}. Le tableau ci-dessous donne chaque valeur.",
       "xAxis": "Tirs par match",
       "yAxis": "Buts par match",
       "empty": "Le graphique demande au moins trois clubs avec assez de matchs mesurés.",
@@ -6751,7 +6752,7 @@
       "losses": "Défaites",
       "measured": "Matchs mesurés",
       "possessionPercent": "Possession (%)",
-      "passAccuracyPercent": "Passes réussies (%)",
+      "passAccuracyPercent": "Précision des passes (%)",
       "selection": "Sélection",
       "compared": "Clubs comparés"
     },
@@ -6806,14 +6807,14 @@
         "notMeasured": "Tirs, passes et tacles n'ont pas été mesurés dans ce match ; seul ce qui a été enregistré est affiché.",
         "shots": "{{home}} : {{homeShots}} tirs, {{homeOn}} cadrés. {{away}} : {{awayShots}} tirs, {{awayOn}} cadrés.",
         "possession": "{{team}} : {{pct}} % de possession.",
-        "moreShotsThanUsual": "{{team}} : {{shots}} tirs, plus que les {{usual}} habituels par match.",
-        "fewerShotsThanUsual": "{{team}} : {{shots}} tirs, moins que les {{usual}} habituels par match.",
+        "moreShotsThanUsual": "{{team}}, tirs : {{shots}}, plus que les {{usual}} habituels par match.",
+        "fewerShotsThanUsual": "{{team}}, tirs : {{shots}}, moins que les {{usual}} habituels par match.",
         "conversionAbove": "{{team}} : {{rate}} % des tirs convertis, au-dessus des {{usual}} % habituels.",
         "conversionBelow": "{{team}} : {{rate}} % des tirs convertis, en dessous des {{usual}} % habituels.",
         "lateGoals": "{{team}} : buts à partir de la 75e minute : {{count}}.",
         "redCard": "{{minute}}e : {{player}} ({{team}}) exclu. Buts adverses ensuite : {{after}}.",
         "injury": "{{minute}}e : blessure de {{player}} ({{team}}).",
-        "brace": "{{player}} a marqué {{goals}} buts pour {{team}}.",
+        "brace": "{{player}} ({{team}}), buts : {{goals}}.",
         "standout": "Meilleure note de {{team}} : {{player}}, {{rating}}.",
         "againstShotCount": "{{team}} a nettement plus cadré et a pourtant perdu. Le nombre de tirs ne dit rien de la qualité de chaque occasion.",
         "shotCountWithResult": "L'avantage de {{team}} aux tirs cadrés va dans le sens du résultat.",
@@ -6835,7 +6836,7 @@
       "asOf": "Matchs avant le {{date}}.",
       "publicOnly": "Établi à partir d'informations publiques : résultats, performances, système déclaré et blessures.",
       "fixture": "{{date}} · {{home}} – {{away}} · {{competition}}",
-      "league": "{{competition}} : {{position}}e, {{points}} points en {{played}} matchs.",
+      "league": "{{competition}} : place {{position}}, {{points}} points en {{played}} matchs.",
       "setup": "Système déclaré : {{formation}}, {{style}}. Il peut changer avant le coup d'envoi.",
       "form": "Forme récente",
       "season": "Cette saison",
@@ -6849,20 +6850,20 @@
       "suggestions": "Préparation",
       "optional": "Facultatif : rien ne modifie votre tactique ni votre onze sans vous.",
       "insight": {
-        "attackWeakDefence": "Ils encaissent {{value}} buts par match ({{rank}}e sur {{of}}) : envisagez de vous porter à l'attaque.",
-        "guardStrongAttack": "Ils marquent {{value}} buts par match ({{rank}}e sur {{of}}) : envisagez une défense resserrée.",
-        "bluntAttack": "Ils ne marquent que {{value}} buts par match ({{rank}}e sur {{of}}) : vous pourriez avancer davantage de joueurs.",
-        "expectLessBall": "Ils ont {{value}} % de possession en moyenne ({{rank}}e sur {{of}}) : préparez-vous à jouer sans le ballon.",
-        "expectMoreBall": "Ils ont {{value}} % de possession en moyenne ({{rank}}e sur {{of}}) : vous aurez sans doute plus le ballon.",
-        "pressLate": "Ils ont encaissé {{count}} buts après la 75e récemment : des attaquants frais en fin de match peuvent payer.",
-        "stayAlertLate": "Ils ont marqué {{count}} buts après la 75e récemment : gardez des joueurs frais jusqu'au bout.",
+        "attackWeakDefence": "Ils encaissent {{value}} buts par match (rang {{rank}} sur {{of}}) : envisagez de vous porter à l'attaque.",
+        "guardStrongAttack": "Ils marquent {{value}} buts par match (rang {{rank}} sur {{of}}) : envisagez une défense resserrée.",
+        "bluntAttack": "Ils ne marquent que {{value}} buts par match (rang {{rank}} sur {{of}}) : vous pourriez avancer davantage de joueurs.",
+        "expectLessBall": "Ils ont {{value}} % de possession en moyenne (rang {{rank}} sur {{of}}) : préparez-vous à jouer sans le ballon.",
+        "expectMoreBall": "Ils ont {{value}} % de possession en moyenne (rang {{rank}} sur {{of}}) : vous aurez sans doute plus le ballon.",
+        "pressLate": "Buts encaissés après la 75e minute récemment : {{count}}. Des attaquants frais en fin de match peuvent payer.",
+        "stayAlertLate": "Buts marqués après la 75e minute récemment : {{count}}. Gardez des joueurs frais jusqu'au bout.",
         "watchScorer": "{{player}} a marqué {{goals}} de leurs {{total}} buts cette saison : préparez-vous à cette menace.",
         "strongAtHome": "Solides à domicile : {{wins}} victoires, {{draws}} nuls, {{losses}} défaites.",
         "weakAtHome": "En difficulté à domicile : {{wins}} victoires, {{draws}} nuls, {{losses}} défaites.",
         "strongAway": "Solides à l'extérieur : {{wins}} victoires, {{draws}} nuls, {{losses}} défaites.",
         "weakAway": "En difficulté à l'extérieur : {{wins}} victoires, {{draws}} nuls, {{losses}} défaites.",
-        "littleRecorded": "Seuls {{matches}} de leurs matchs de la saison sont enregistrés : trop peu pour conseiller. Superviser leurs joueurs en dirait plus.",
-        "nothingStandsOut": "Rien ne ressort de leurs {{matches}} matchs enregistrés : jouez votre jeu."
+        "littleRecorded": "Matchs enregistrés pour eux cette saison : {{matches}}. Trop peu pour conseiller ; superviser leurs joueurs en dirait plus.",
+        "nothingStandsOut": "Rien ne ressort de leurs matchs enregistrés ({{matches}}) : jouez votre jeu."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "Toute la compétition"
       },
       "allPositions": "Tous les postes",
-      "group": {
-        "goalkeeper": "Gardiens",
-        "defender": "Défenseurs",
-        "midfielder": "Milieux",
-        "forward": "Attaquants"
-      },
-      "groupShort": {
-        "goalkeeper": "G",
-        "defender": "DÉF",
-        "midfielder": "MIL",
-        "forward": "ATT"
-      },
       "minMinutes": "Minutes minimum",
       "search": "Chercher un nom",
       "top": "Principaux contributeurs",
@@ -6923,7 +6912,8 @@
         "interceptions": "Ballons interceptés",
         "interceptionsPer90": "Interceptions /90",
         "cleanSheets": "Matchs sans encaisser"
-      }
+      },
+      "percentilesColumn": "Centiles et forme"
     },
     "compare": {
       "add": "Ajouter un joueur à comparer",
@@ -6961,7 +6951,8 @@
         "hidden": "Les attributs que votre club n'a pas observés restent inconnus.",
         "retired": "Un joueur retraité est comparé sur ce qui a été enregistré durant sa carrière."
       },
-      "open": "Comparer"
+      "open": "Comparer",
+      "full": "Quatre joueurs au maximum : retirez-en un pour en ajouter un autre."
     }
   },
   "export": {

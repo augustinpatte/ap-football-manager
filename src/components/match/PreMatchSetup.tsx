@@ -598,15 +598,17 @@ export default function PreMatchSetup({
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden p-4 lg:grid-cols-2">
       {/* Left: opponent shape */}
       <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
-        <div>
-          <p className="text-[10px] font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-            {oppTeam.name}
-          </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 font-heading mt-0.5">
-            {oppTeam.formation} · {t(`common.playStyles.${oppTeam.play_style}`, oppTeam.play_style)}
-          </p>
-        </div>
-        <div>
+        {/* Beside the report's button, so the button takes no height from the pitch. */}
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+              {oppTeam.name}
+            </p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 font-heading mt-0.5">
+              {oppTeam.formation} ·{" "}
+              {t(`common.playStyles.${oppTeam.play_style}`, oppTeam.play_style)}
+            </p>
+          </div>
           <OpponentReportButton gameState={gameState} teamId={oppTeam.id} />
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">

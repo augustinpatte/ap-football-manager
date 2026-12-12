@@ -391,7 +391,6 @@
   ],
   "es": [
     "seasonReview.export.euros",
-    "analysis.players.groupShort.defender",
     "staff.delegation.policy.sellingStance.flexible",
     "globalMarket.club",
     "globalMarket.sort.club",
@@ -465,7 +464,6 @@
   ],
   "pt-BR": [
     "seasonReview.export.euros",
-    "analysis.players.groupShort.defender",
     "nations.pt",
     "nations.cn",
     "nations.sn",
@@ -518,7 +516,6 @@
   ],
   "pt": [
     "seasonReview.export.euros",
-    "analysis.players.groupShort.defender",
     "nations.pt",
     "nations.cn",
     "nations.sn",
@@ -570,7 +567,6 @@
   "ru": ["dashboard.recapTransferLine"],
   "zh-CN": ["be.news.roundup.resultLine", "be.news.preseasonDigest.resultLine"],
   "tr": [
-    "analysis.players.groupShort.defender",
     "dashboard.recapTransferLine",
     "common.vs",
     "tactics.phaseSettings.width_Normal",

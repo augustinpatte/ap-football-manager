@@ -302,6 +302,24 @@ export function TrendCard({ ctx }: { ctx: AnalysisContext }) {
         ) : (
           <>
             <TrendChart points={points} ctx={ctx} />
+            <ul className="mt-1 flex flex-wrap gap-x-4 text-caption text-fg-muted">
+              {(["goalsFor", "goalsAgainst"] as const).map((series) => (
+                <li key={series} className="flex items-center gap-2">
+                  <svg width="28" height="8" aria-hidden="true" className="text-fg">
+                    <line
+                      x1="0"
+                      y1="4"
+                      x2="28"
+                      y2="4"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeDasharray={series === "goalsFor" ? undefined : "6 3"}
+                    />
+                  </svg>
+                  {t(`analysis.trend.${series}`)}
+                </li>
+              ))}
+            </ul>
             <details className="mt-3">
               <summary className="cursor-pointer rounded-sm text-caption font-semibold text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page">
                 {t("analysis.trend.tableSummary")}
@@ -368,6 +386,8 @@ function MatchLine({ ctx, match }: { ctx: AnalysisContext; match: MatchRow }) {
           type="button"
           onClick={() => ctx.onOpenMatch(match.fixtureId)}
           aria-label={t("analysis.matches.openReport", {
+            // The visible words come first in the name, so a voice command finds the button.
+            outcome: t(`analysis.outcome.${match.outcome}`),
             opponent,
             date: names.date(match.date),
             score: `${match.goalsFor}–${match.goalsAgainst}`,

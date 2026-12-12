@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useKeyedQuery } from "../../hooks/useKeyedQuery";
@@ -16,6 +16,8 @@ export const COMPARE_MAX = 4;
 
 const HEAD = "py-2 px-3 text-left text-caption font-heading font-bold text-fg";
 const CELL = "py-1.5 px-3 text-body text-fg align-top";
+/** The measure's name stays in view while the players scroll sideways. */
+const STUCK = "sticky left-0 bg-panel text-left font-normal text-fg-muted";
 const SECTIONS: CompareRow["section"][] = ["profile", "scouting", "season", "attributes", "club"];
 
 /** An extra row a screen adds from what it already holds about the same players. */
@@ -28,6 +30,8 @@ interface PlayerCompareDialogProps {
   gameState: GameStateData;
   initialPlayerIds: string[];
   extraRows?: ExtraRow[];
+  /** Told when the players compared change, so a selection behind the dialog follows. */
+  onPlayersChange?: (playerIds: string[]) => void;
   onClose: () => void;
 }
 
@@ -71,16 +75,25 @@ function CompareTable({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto p-1">
       <table className="w-full">
+        <caption className="sr-only">{t("scouting.dossier.compareTitle")}</caption>
         <thead>
-          <tr className="border-b border-line">
-            <th className={HEAD}>
+          <tr>
+            <td className={HEAD}>
               <span className="sr-only">{t("scouting.dossier.compareMeasure")}</span>
-            </th>
+            </td>
             {players.map((player) => (
               <th key={player.playerId} scope="col" className={HEAD}>
                 {player.name}
+              </th>
+            ))}
+          </tr>
+          {/* Its own row, so the button is not read as part of every cell's column heading. */}
+          <tr className="border-b border-line">
+            <td />
+            {players.map((player) => (
+              <td key={player.playerId} className="px-3 pb-1">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -89,7 +102,7 @@ function CompareTable({
                 >
                   ×
                 </Button>
-              </th>
+              </td>
             ))}
           </tr>
         </thead>
@@ -109,7 +122,7 @@ function CompareTable({
               </tr>
               {of.map((row) => (
                 <tr key={row.key} className="border-b border-line">
-                  <th scope="row" className={`${CELL} text-left font-normal text-fg-muted`}>
+                  <th scope="row" className={`${CELL} ${STUCK}`}>
                     {row.label}
                   </th>
                   <Cells row={row} players={players} />
@@ -118,7 +131,7 @@ function CompareTable({
               {section === "scouting" &&
                 extraRows.map((row) => (
                   <tr key={row.label} className="border-b border-line">
-                    <th scope="row" className={`${CELL} text-left font-normal text-fg-muted`}>
+                    <th scope="row" className={`${CELL} ${STUCK}`}>
                       {row.label}
                     </th>
                     {players.map((player) => (
@@ -143,18 +156,25 @@ export default function PlayerCompareDialog({
   gameState,
   initialPlayerIds,
   extraRows = [],
+  onPlayersChange,
   onClose,
 }: PlayerCompareDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const names = useAnalysisNames(gameState);
   const [ids, setIds] = useState(() => initialPlayerIds.slice(0, COMPARE_MAX));
+  const search = useRef<HTMLInputElement>(null);
+  const change = useRef(onPlayersChange);
+  change.current = onPlayersChange;
+  useEffect(() => change.current?.(ids), [ids]);
   const { data, status } = useKeyedQuery(
     ids.length === 0 ? null : ids.join("|"),
     gameState.clock.current_date,
     () => comparePlayers(ids),
+    "comparison",
   );
-  const players = data ?? [];
+  // While the next answer loads, the last one stays, without the players just removed.
+  const players = (data ?? []).filter((player) => ids.includes(player.playerId));
   const rows = compareRows(t, names, players);
   const notes = comparisonNotes(players, t);
   const extraForExport: CompareRow[] = extraRows.map((row) => ({
@@ -175,13 +195,13 @@ export default function PlayerCompareDialog({
         <h3 id={titleId} className="font-heading text-heading font-bold text-fg">
           {t("scouting.dossier.compareTitle")}
         </h3>
-        {ids.length < COMPARE_MAX && (
-          <PlayerPicker
-            gameState={gameState}
-            chosen={ids}
-            onPick={(id) => setIds((held) => [...held, id])}
-          />
-        )}
+        <PlayerPicker
+          gameState={gameState}
+          chosen={ids}
+          full={ids.length >= COMPARE_MAX}
+          inputRef={search}
+          onPick={(id) => setIds((held) => (held.length < COMPARE_MAX ? [...held, id] : held))}
+        />
         {ids.length === 0 ? (
           <p className="text-body text-fg-muted">{t("analysis.compare.empty")}</p>
         ) : (
@@ -203,11 +223,16 @@ export default function PlayerCompareDialog({
               players={players}
               rows={rows}
               extraRows={extraRows}
-              onRemove={(id) => setIds((held) => held.filter((other) => other !== id))}
+              onRemove={(id) => {
+                setIds((held) => held.filter((other) => other !== id));
+                // The pressed button goes with its column.
+                search.current?.focus();
+              }}
             />
             <p className="text-caption text-fg-subtle">{t("analysis.compare.seasonScope")}</p>
             <p className="text-caption text-fg-subtle">{t("scouting.dossier.estimateNote")}</p>
             <ExportButtons
+              disabled={status === "loading"}
               build={() =>
                 comparisonExport(
                   players,

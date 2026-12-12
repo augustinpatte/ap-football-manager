@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Hanya ekspor CSV dan teks yang dapat disimpan.",
         "tooLarge": "Ekspor ini terlalu besar untuk disimpan.",
-        "writeFailed": "Berkas tidak dapat ditulis. Periksa folder dan ruang kosong."
+        "writeFailed": "Berkas tidak dapat ditulis. Periksa folder dan ruang kosong.",
+        "alreadyExists": "Berkas dengan nama itu sudah ada dan tidak diubah. Pilih nama lain."
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "Dibandingkan di dalam {{competition}}.",
       "worldwide": "Dibandingkan dengan semua klub tercatat di dunia ({{kind}}), bukan hanya kompetisi Anda.",
-      "unidentified": "{{count}} laga tercatat tanpa kompetisinya dan tidak dimasukkan dalam perbandingan."
+      "unidentified": "Laga tercatat tanpa kompetisi, tidak dibandingkan: {{count}}."
     },
     "trend": {
       "title": "Performa terkini",
@@ -6693,7 +6694,7 @@
       "competition": "Kompetisi",
       "shots": "Tembakan",
       "possession": "Penguasaan bola",
-      "openReport": "Analisis laga melawan {{opponent}} pada {{date}}, {{score}}",
+      "openReport": "{{outcome}} {{score}}: analisis laga melawan {{opponent}} pada {{date}}",
       "shown": "{{shown}} dari {{played}} laga ditampilkan, yang terbaru lebih dulu."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Turnamen pramusim"
     },
     "noClub": "Tangani sebuah klub untuk menganalisisnya.",
-    "sample": "(dari {{count}} laga)",
+    "sample": "(laga: {{count}})",
     "section": {
       "team": "Tim",
       "players": "Pemain",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Bandingkan dengan",
       "competition": "Kompetisi yang sama",
-      "worldwide": "Klub di seluruh dunia"
+      "worldwide": "Semua klub tercatat"
     },
     "rankings": {
       "title": "Peringkat per angka",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "Tembakan dan gol",
-      "description": "Tembakan dan gol per laga {{count}} klub dari laga yang terukur. Tabel di bawah memuat setiap nilai.",
+      "description": "Tembakan dan gol per laga dari laga terukur. Klub yang ditampilkan: {{count}}. Tabel di bawah memuat setiap nilai.",
       "xAxis": "Tembakan per laga",
       "yAxis": "Gol per laga",
       "empty": "Grafik memerlukan minimal tiga klub dengan cukup laga terukur.",
@@ -6806,14 +6807,14 @@
         "notMeasured": "Tembakan, umpan, dan tekel tidak diukur pada laga ini; hanya yang tercatat yang ditampilkan.",
         "shots": "{{home}}: {{homeShots}} tembakan, {{homeOn}} tepat sasaran. {{away}}: {{awayShots}} tembakan, {{awayOn}} tepat sasaran.",
         "possession": "{{team}} menguasai bola {{pct}}%.",
-        "moreShotsThanUsual": "{{team}}: {{shots}} tembakan, di atas biasanya {{usual}} per laga.",
-        "fewerShotsThanUsual": "{{team}}: {{shots}} tembakan, di bawah biasanya {{usual}} per laga.",
+        "moreShotsThanUsual": "{{team}}, tembakan: {{shots}}, di atas biasanya {{usual}} per laga.",
+        "fewerShotsThanUsual": "{{team}}, tembakan: {{shots}}, di bawah biasanya {{usual}} per laga.",
         "conversionAbove": "{{team}} mencetak gol dari {{rate}}% tembakan, di atas biasanya {{usual}}%.",
         "conversionBelow": "{{team}} mencetak gol dari {{rate}}% tembakan, di bawah biasanya {{usual}}%.",
         "lateGoals": "{{team}}: gol sejak menit ke-75: {{count}}.",
         "redCard": "{{minute}}': {{player}} ({{team}}) diusir wasit. Gol lawan sesudahnya: {{after}}.",
         "injury": "{{minute}}': {{player}} ({{team}}) cedera.",
-        "brace": "{{player}} mencetak {{goals}} gol untuk {{team}}.",
+        "brace": "{{player}} ({{team}}), gol: {{goals}}.",
         "standout": "Nilai terbaik {{team}}: {{player}}, {{rating}}.",
         "againstShotCount": "{{team}} jauh lebih banyak menembak tepat sasaran tetapi tetap kalah. Jumlah tembakan tidak menunjukkan seberapa bagus tiap peluang.",
         "shotCountWithResult": "Keunggulan tembakan tepat sasaran {{team}} sejalan dengan hasilnya.",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "Mereka hanya mencetak {{value}} per laga, peringkat {{rank}} dari {{of}}: Anda mungkin bisa menaikkan lebih banyak pemain.",
         "expectLessBall": "Rata-rata penguasaan bola mereka {{value}}%, peringkat {{rank}} dari {{of}}: bersiaplah bermain tanpa bola.",
         "expectMoreBall": "Rata-rata penguasaan bola mereka {{value}}%, peringkat {{rank}} dari {{of}}: Anda mungkin lebih sering menguasai bola.",
-        "pressLate": "Mereka kebobolan {{count}} gol sejak menit ke-75 belakangan ini: penyerang segar di akhir laga bisa membuahkan hasil.",
-        "stayAlertLate": "Mereka mencetak {{count}} gol sejak menit ke-75 belakangan ini: jaga kesegaran pemain sampai akhir.",
+        "pressLate": "Gol kemasukan sejak menit ke-75 belakangan ini: {{count}}. Penyerang segar di akhir laga bisa membuahkan hasil.",
+        "stayAlertLate": "Gol dicetak sejak menit ke-75 belakangan ini: {{count}}. Jaga kesegaran pemain sampai akhir.",
         "watchScorer": "{{player}} mencetak {{goals}} dari {{total}} gol mereka musim ini: siapkan antisipasinya.",
         "strongAtHome": "Kuat di kandang: {{wins}} menang, {{draws}} seri, {{losses}} kalah.",
         "weakAtHome": "Kesulitan di kandang: {{wins}} menang, {{draws}} seri, {{losses}} kalah.",
         "strongAway": "Kuat di kandang lawan: {{wins}} menang, {{draws}} seri, {{losses}} kalah.",
         "weakAway": "Kesulitan saat tandang: {{wins}} menang, {{draws}} seri, {{losses}} kalah.",
-        "littleRecorded": "Baru {{matches}} laga mereka musim ini yang tercatat: terlalu sedikit untuk memberi saran. Memantau pemainnya akan memberi tahu lebih banyak.",
-        "nothingStandsOut": "Tidak ada yang menonjol dari {{matches}} laga mereka yang tercatat: mainkan gaya Anda sendiri."
+        "littleRecorded": "Laga mereka yang tercatat musim ini: {{matches}}. Terlalu sedikit untuk memberi saran; memantau pemainnya akan memberi tahu lebih banyak.",
+        "nothingStandsOut": "Tidak ada yang menonjol dari laga mereka yang tercatat ({{matches}}): mainkan gaya Anda sendiri."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "Seluruh kompetisi"
       },
       "allPositions": "Semua posisi",
-      "group": {
-        "goalkeeper": "Penjaga gawang",
-        "defender": "Bek",
-        "midfielder": "Gelandang",
-        "forward": "Penyerang"
-      },
-      "groupShort": {
-        "goalkeeper": "KG",
-        "defender": "BEK",
-        "midfielder": "GLD",
-        "forward": "PNY"
-      },
       "minMinutes": "Menit minimal",
       "search": "Cari nama",
       "top": "Kontributor teratas",
@@ -6923,7 +6912,8 @@
         "interceptions": "Intersep",
         "interceptionsPer90": "Intersep /90",
         "cleanSheets": "Laga tanpa kebobolan"
-      }
+      },
+      "percentilesColumn": "Persentil dan performa"
     },
     "compare": {
       "add": "Tambahkan pemain untuk dibandingkan",
@@ -6961,7 +6951,8 @@
         "hidden": "Atribut yang belum dilihat klub dibiarkan tidak diketahui.",
         "retired": "Pemain pensiun dibandingkan berdasarkan catatan selama ia bermain."
       },
-      "open": "Bandingkan"
+      "open": "Bandingkan",
+      "full": "Maksimal empat pemain: hapus satu untuk menambah yang lain."
     }
   },
   "export": {

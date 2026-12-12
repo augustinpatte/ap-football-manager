@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { GameStateData } from "../../store/gameStore";
@@ -18,10 +18,15 @@ export default function PlayerPicker({
   gameState,
   chosen,
   onPick,
+  full,
+  inputRef,
 }: {
   gameState: GameStateData;
   chosen: string[];
   onPick: (playerId: string) => void;
+  /** No room for another: the field stays, and says why it takes nothing. */
+  full: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -45,13 +50,28 @@ export default function PlayerPicker({
         {t("analysis.compare.add")}
       </label>
       <input
+        ref={inputRef}
         id={id}
         type="search"
         value={search}
+        readOnly={full}
+        aria-describedby={full ? `${id}-full` : undefined}
         onChange={(e) => setSearch(e.target.value)}
+        // Escape clears the search first; only an empty field lets it close the dialog.
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && search !== "") {
+            e.preventDefault();
+            setSearch("");
+          }
+        }}
         placeholder={t("analysis.compare.searchHint")}
         className={`w-full max-w-sm rounded-md border border-line bg-panel px-3 py-1.5 text-body text-fg ${FOCUS}`}
       />
+      {full && (
+        <p id={`${id}-full`} className="text-caption text-fg-muted">
+          {t("analysis.compare.full")}
+        </p>
+      )}
       {needle.length >= 2 && found.length === 0 && (
         <p role="status" className="text-caption text-fg-muted">
           {t("analysis.compare.noMatch")}
@@ -65,6 +85,8 @@ export default function PlayerPicker({
               onClick={() => {
                 onPick(player.id);
                 setSearch("");
+                // The pressed result disappears: focus goes back to the field, not to the page.
+                inputRef.current?.focus();
               }}
               className={`w-full rounded-sm px-2 py-1 text-left text-body text-fg hover:bg-sunken ${FOCUS}`}
             >

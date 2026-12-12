@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "只能保存 CSV 和文本导出。",
         "tooLarge": "此导出内容过大，无法保存。",
-        "writeFailed": "无法写入文件。请检查文件夹和可用空间。"
+        "writeFailed": "无法写入文件。请检查文件夹和可用空间。",
+        "alreadyExists": "已存在同名文件，未作改动。请换一个名称。"
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "在{{competition}}内比较。",
       "worldwide": "与全球所有有记录的俱乐部比较（{{kind}}），不限于本赛事。",
-      "unidentified": "有 {{count}} 场比赛未记录所属赛事，未计入其比较。"
+      "unidentified": "未记录所属赛事、未计入比较的场次：{{count}}。"
     },
     "trend": {
       "title": "近期状态",
@@ -6693,7 +6694,7 @@
       "competition": "赛事",
       "shots": "射门",
       "possession": "控球率",
-      "openReport": "{{date}} 对阵{{opponent}}的比赛分析，{{score}}",
+      "openReport": "{{outcome}} {{score}}：{{date}} 对阵{{opponent}}的比赛分析",
       "shown": "列出 {{played}} 场中的 {{shown}} 场，按时间倒序。"
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "季前赛"
     },
     "noClub": "执教一家俱乐部后即可分析。",
-    "sample": "（基于 {{count}} 场比赛）",
+    "sample": "（比赛数：{{count}}）",
     "section": {
       "team": "球队",
       "players": "球员",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "比较对象",
       "competition": "同一赛事",
-      "worldwide": "全球俱乐部"
+      "worldwide": "所有有记录的俱乐部"
     },
     "rankings": {
       "title": "数据排行",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "射门与进球",
-      "description": "{{count}} 家俱乐部在有统计比赛中的场均射门与场均进球。下表列出全部数值。",
+      "description": "有统计比赛中的场均射门与场均进球。图中俱乐部数：{{count}}。下表列出全部数值。",
       "xAxis": "场均射门",
       "yAxis": "场均进球",
       "empty": "图表需要至少三家有足够统计比赛的俱乐部。",
@@ -6806,14 +6807,14 @@
         "notMeasured": "本场未统计射门、传球与抢断，仅显示已记录内容。",
         "shots": "{{home}}：射门 {{homeShots}} 次，射正 {{homeOn}} 次。{{away}}：射门 {{awayShots}} 次，射正 {{awayOn}} 次。",
         "possession": "{{team}}控球率 {{pct}}%。",
-        "moreShotsThanUsual": "{{team}}射门 {{shots}} 次，高于场均 {{usual}} 次。",
-        "fewerShotsThanUsual": "{{team}}射门 {{shots}} 次，低于场均 {{usual}} 次。",
+        "moreShotsThanUsual": "{{team}}射门数 {{shots}}，高于场均 {{usual}}。",
+        "fewerShotsThanUsual": "{{team}}射门数 {{shots}}，低于场均 {{usual}}。",
         "conversionAbove": "{{team}}射门转化率 {{rate}}%，高于平常的 {{usual}}%。",
         "conversionBelow": "{{team}}射门转化率 {{rate}}%，低于平常的 {{usual}}%。",
         "lateGoals": "{{team}} 75 分钟后进球：{{count}}。",
         "redCard": "{{minute}}'：{{player}}（{{team}}）被罚下。此后对方进球：{{after}}。",
         "injury": "{{minute}}'：{{player}}（{{team}}）受伤。",
-        "brace": "{{player}} 为{{team}}打入 {{goals}} 球。",
+        "brace": "{{player}}（{{team}}）进球数：{{goals}}。",
         "standout": "{{team}}最高评分：{{player}}，{{rating}}。",
         "againstShotCount": "{{team}}射正明显更多却仍然输球。射门次数无法说明机会质量。",
         "shotCountWithResult": "{{team}}的射正优势与比赛结果一致。",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "他们场均仅进 {{value}} 球，在 {{of}} 队中第 {{rank}}：或可投入更多人进攻。",
         "expectLessBall": "他们场均控球 {{value}}%，在 {{of}} 队中第 {{rank}}：要做好无球应对的准备。",
         "expectMoreBall": "他们场均控球 {{value}}%，在 {{of}} 队中第 {{rank}}：你方控球可能多于平时。",
-        "pressLate": "近期他们 75 分钟后丢了 {{count}} 球：末段派上生力前锋可能奏效。",
-        "stayAlertLate": "近期他们 75 分钟后打进 {{count}} 球：末段务必保持体能。",
+        "pressLate": "近期他们 75 分钟后失球数：{{count}}。末段派上生力前锋可能奏效。",
+        "stayAlertLate": "近期他们 75 分钟后进球数：{{count}}。末段务必保持体能。",
         "watchScorer": "{{player}} 包办了他们本赛季 {{total}} 球中的 {{goals}} 球：要有针对性部署。",
         "strongAtHome": "主场强势：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
         "weakAtHome": "主场低迷：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
         "strongAway": "客场强势：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
         "weakAway": "客场低迷：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
-        "littleRecorded": "本赛季仅记录到他们 {{matches}} 场比赛，不足以给出建议。考察他们的球员可获得更多信息。",
-        "nothingStandsOut": "他们记录在案的 {{matches}} 场比赛并无突出之处：踢好自己的足球。"
+        "littleRecorded": "本赛季记录到他们的比赛场次：{{matches}}。不足以给出建议；考察他们的球员可了解更多。",
+        "nothingStandsOut": "他们记录在案的比赛（{{matches}} 场）并无突出之处：踢好自己的足球。"
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "整个赛事"
       },
       "allPositions": "全部位置",
-      "group": {
-        "goalkeeper": "门将",
-        "defender": "后卫",
-        "midfielder": "中场",
-        "forward": "前锋"
-      },
-      "groupShort": {
-        "goalkeeper": "门",
-        "defender": "卫",
-        "midfielder": "中",
-        "forward": "锋"
-      },
       "minMinutes": "最少出场分钟",
       "search": "按姓名搜索",
       "top": "进球参与榜",
@@ -6923,7 +6912,8 @@
         "interceptions": "拦截",
         "interceptionsPer90": "拦截/90",
         "cleanSheets": "零封场次"
-      }
+      },
+      "percentilesColumn": "百分位与状态"
     },
     "compare": {
       "add": "添加对比球员",
@@ -6961,7 +6951,8 @@
         "hidden": "俱乐部未观察到的属性显示为未知。",
         "retired": "退役球员按其效力期间的记录进行比较。"
       },
-      "open": "对比"
+      "open": "对比",
+      "full": "最多四名球员：移除一名后才能再添加。"
     }
   },
   "export": {

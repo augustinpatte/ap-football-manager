@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Nur CSV- und Textexporte können gespeichert werden.",
         "tooLarge": "Dieser Export ist zu groß zum Speichern.",
-        "writeFailed": "Die Datei konnte nicht geschrieben werden. Prüfe den Ordner und den freien Speicher."
+        "writeFailed": "Die Datei konnte nicht geschrieben werden. Prüfe den Ordner und den freien Speicher.",
+        "alreadyExists": "Eine Datei dieses Namens existiert bereits und blieb unverändert. Wähle einen anderen Namen."
       }
     },
     "sender": {
@@ -6671,7 +6672,7 @@
       },
       "within": "Vergleich innerhalb: {{competition}}.",
       "worldwide": "Vergleich mit allen erfassten Vereinen weltweit ({{kind}}), nicht nur deinem Wettbewerb.",
-      "unidentified": "{{count}} Spiele wurden ohne Wettbewerb erfasst und fehlen in dessen Vergleich."
+      "unidentified": "Spiele ohne erfassten Wettbewerb, nicht im Vergleich: {{count}}."
     },
     "trend": {
       "title": "Aktuelle Form",
@@ -6693,7 +6694,7 @@
       "competition": "Wettbewerb",
       "shots": "Schüsse",
       "possession": "Ballbesitz",
-      "openReport": "Analyse des Spiels gegen {{opponent}} am {{date}}, {{score}}",
+      "openReport": "{{outcome}} {{score}}: Analyse des Spiels gegen {{opponent}} am {{date}}",
       "shown": "{{shown}} von {{played}} Spielen aufgelistet, neueste zuerst."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Vorbereitungsturnier"
     },
     "noClub": "Übernimm einen Verein, um ihn zu analysieren.",
-    "sample": "(aus {{count}} Spielen)",
+    "sample": "(Spiele: {{count}})",
     "section": {
       "team": "Mannschaft",
       "players": "Spieler",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Vergleichen mit",
       "competition": "Demselben Wettbewerb",
-      "worldwide": "Vereinen weltweit"
+      "worldwide": "Allen erfassten Vereinen"
     },
     "rankings": {
       "title": "Vergleichstabelle",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "Schüsse und Tore",
-      "description": "Schüsse und Tore pro Spiel von {{count}} Vereinen aus gemessenen Spielen. Die Tabelle darunter nennt jeden Wert.",
+      "description": "Schüsse und Tore pro Spiel aus gemessenen Spielen. Dargestellte Vereine: {{count}}. Die Tabelle darunter nennt jeden Wert.",
       "xAxis": "Schüsse pro Spiel",
       "yAxis": "Tore pro Spiel",
       "empty": "Für das Diagramm braucht es mindestens drei Vereine mit genug gemessenen Spielen.",
@@ -6806,14 +6807,14 @@
         "notMeasured": "Schüsse, Pässe und Tacklings wurden in diesem Spiel nicht gemessen; gezeigt wird nur Erfasstes.",
         "shots": "{{home}}: {{homeShots}} Schüsse, {{homeOn}} aufs Tor. {{away}}: {{awayShots}} Schüsse, {{awayOn}} aufs Tor.",
         "possession": "{{team}} hatte {{pct}} % Ballbesitz.",
-        "moreShotsThanUsual": "{{team}}: {{shots}} Schüsse, mehr als die üblichen {{usual}} pro Spiel.",
-        "fewerShotsThanUsual": "{{team}}: {{shots}} Schüsse, weniger als die üblichen {{usual}} pro Spiel.",
+        "moreShotsThanUsual": "{{team}}, Schüsse: {{shots}}, mehr als die üblichen {{usual}} pro Spiel.",
+        "fewerShotsThanUsual": "{{team}}, Schüsse: {{shots}}, weniger als die üblichen {{usual}} pro Spiel.",
         "conversionAbove": "{{team}} verwandelte {{rate}} % der Schüsse, mehr als die üblichen {{usual}} %.",
         "conversionBelow": "{{team}} verwandelte {{rate}} % der Schüsse, weniger als die üblichen {{usual}} %.",
         "lateGoals": "{{team}}: Tore ab der 75. Minute: {{count}}.",
         "redCard": "{{minute}}.: Platzverweis für {{player}} ({{team}}). Gegentore danach: {{after}}.",
         "injury": "{{minute}}.: Verletzung von {{player}} ({{team}}).",
-        "brace": "{{player}} erzielte {{goals}} Tore für {{team}}.",
+        "brace": "{{player}} ({{team}}), Tore: {{goals}}.",
         "standout": "Beste Note bei {{team}}: {{player}}, {{rating}}.",
         "againstShotCount": "{{team}} hatte deutlich mehr Schüsse aufs Tor und verlor dennoch. Die Schusszahl sagt nichts über die Güte der Chancen.",
         "shotCountWithResult": "Der Vorteil von {{team}} bei den Schüssen aufs Tor passt zum Ergebnis.",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "Sie erzielen nur {{value}} Tore pro Spiel, Platz {{rank}} von {{of}}: Du kannst wohl mehr Spieler vorschieben.",
         "expectLessBall": "Sie haben im Schnitt {{value}} % Ballbesitz, Platz {{rank}} von {{of}}: Stell dich auf Spiel ohne Ball ein.",
         "expectMoreBall": "Sie haben im Schnitt {{value}} % Ballbesitz, Platz {{rank}} von {{of}}: Du wirst wohl öfter den Ball haben.",
-        "pressLate": "Sie kassierten zuletzt {{count}} Tore ab der 75. Minute: Frische Angreifer für die Schlussphase können sich lohnen.",
-        "stayAlertLate": "Sie erzielten zuletzt {{count}} Tore ab der 75. Minute: Halte bis zum Schluss frische Beine bereit.",
+        "pressLate": "Gegentore ab der 75. Minute zuletzt: {{count}}. Frische Angreifer für die Schlussphase können sich lohnen.",
+        "stayAlertLate": "Tore ab der 75. Minute zuletzt: {{count}}. Halte bis zum Schluss frische Beine bereit.",
         "watchScorer": "{{player}} erzielte {{goals}} ihrer {{total}} Saisontore: Stell dich auf diese Gefahr ein.",
         "strongAtHome": "Heimstark: {{wins}} Siege, {{draws}} Unentschieden, {{losses}} Niederlagen.",
         "weakAtHome": "Heimschwach: {{wins}} Siege, {{draws}} Unentschieden, {{losses}} Niederlagen.",
         "strongAway": "Auswärtsstark: {{wins}} Siege, {{draws}} Unentschieden, {{losses}} Niederlagen.",
         "weakAway": "Auswärtsschwach: {{wins}} Siege, {{draws}} Unentschieden, {{losses}} Niederlagen.",
-        "littleRecorded": "Erst {{matches}} ihrer Saisonspiele sind erfasst: zu wenig für Ratschläge. Scouting ihrer Spieler verrät mehr.",
-        "nothingStandsOut": "In ihren {{matches}} erfassten Spielen sticht nichts heraus: Spiel dein eigenes Spiel."
+        "littleRecorded": "Erfasste Spiele von ihnen in dieser Saison: {{matches}}. Zu wenig für Ratschläge; Scouting ihrer Spieler verrät mehr.",
+        "nothingStandsOut": "In ihren erfassten Spielen ({{matches}}) sticht nichts heraus: Spiel dein eigenes Spiel."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "Der ganze Wettbewerb"
       },
       "allPositions": "Alle Positionen",
-      "group": {
-        "goalkeeper": "Torhüter",
-        "defender": "Verteidiger",
-        "midfielder": "Mittelfeldspieler",
-        "forward": "Stürmer"
-      },
-      "groupShort": {
-        "goalkeeper": "TW",
-        "defender": "ABW",
-        "midfielder": "MF",
-        "forward": "ST"
-      },
       "minMinutes": "Mindestminuten",
       "search": "Name suchen",
       "top": "Torbeteiligungen: Spitze",
@@ -6923,7 +6912,8 @@
         "interceptions": "Abgefangene Bälle",
         "interceptionsPer90": "Abgefangen /90",
         "cleanSheets": "Spiele ohne Gegentor"
-      }
+      },
+      "percentilesColumn": "Perzentile und Form"
     },
     "compare": {
       "add": "Spieler zum Vergleich hinzufügen",
@@ -6961,7 +6951,8 @@
         "hidden": "Attribute, die dein Verein nicht kennt, bleiben unbekannt.",
         "retired": "Ein zurückgetretener Spieler wird anhand seiner erfassten Zeit verglichen."
       },
-      "open": "Vergleichen"
+      "open": "Vergleichen",
+      "full": "Höchstens vier Spieler: Entferne einen, um einen anderen hinzuzufügen."
     }
   },
   "export": {

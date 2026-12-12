@@ -100,4 +100,23 @@ describe("useKeyedQuery", () => {
     const { result } = render({ id: "a", date: "d", ask: () => Promise.reject(new Error("no")) });
     await waitFor(() => expect(result.current.status).toBe("failed"));
   });
+
+  /** Given an answer shown for one club, when another sort of the same club is asked, then the
+   *  answer stays while loading; for another club, or in another career, it is dropped. */
+  it("keeps an answer on screen only within the name it was kept under", async () => {
+    const never = () => new Promise<string>(() => {});
+    const { result, rerender } = renderHook(
+      ({ id, club, ask }: { id: string; club: string; ask: () => Promise<string> }) =>
+        useKeyedQuery(id, "d", ask, club),
+      { initialProps: { id: "a|goals", club: "a", ask: () => Promise.resolve("table of a") } },
+    );
+    await waitFor(() => expect(result.current.data).toBe("table of a"));
+    rerender({ id: "a|assists", club: "a", ask: never });
+    expect(result.current).toEqual({ data: "table of a", status: "loading" });
+    rerender({ id: "b|assists", club: "b", ask: never });
+    expect(result.current.data).toBeNull();
+    rerender({ id: "a|goals2", club: "a", ask: never });
+    act(() => inCareer(2));
+    expect(result.current.data).toBeNull();
+  });
 });

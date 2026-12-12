@@ -3913,7 +3913,8 @@
       "export": {
         "unsupportedType": "Only CSV and text exports can be saved.",
         "tooLarge": "This export is too large to save.",
-        "writeFailed": "The file could not be written. Check the folder and the free space."
+        "writeFailed": "The file could not be written. Check the folder and the free space.",
+        "alreadyExists": "A file with that name already exists and was left as it is. Choose another name."
       }
     },
     "sender": {
@@ -6670,8 +6671,8 @@
         "severalCompetitions": "These matches are of several competitions: choose one of them to compare."
       },
       "within": "Compared within {{competition}}.",
-      "worldwide": "Compared with every recorded {{kind}} club worldwide, not only your competition.",
-      "unidentified": "{{count}} matches were recorded without their competition and are left out of its comparison."
+      "worldwide": "Compared with every recorded club worldwide ({{kind}}), not only your competition.",
+      "unidentified": "Matches recorded without their competition, left out of its comparison: {{count}}."
     },
     "trend": {
       "title": "Recent form",
@@ -6693,7 +6694,7 @@
       "competition": "Competition",
       "shots": "Shots",
       "possession": "Possession",
-      "openReport": "Analysis of the match against {{opponent}} on {{date}}, {{score}}",
+      "openReport": "{{outcome}} {{score}}: analysis of the match against {{opponent}} on {{date}}",
       "shown": "{{shown}} of {{played}} matches listed, the newest first."
     },
     "outcome": {
@@ -6712,7 +6713,7 @@
       "PreseasonTournament": "Preseason tournament"
     },
     "noClub": "Take charge of a club to analyse it.",
-    "sample": "(over {{count}} matches)",
+    "sample": "(matches: {{count}})",
     "section": {
       "team": "Team",
       "players": "Players",
@@ -6721,7 +6722,7 @@
     "benchmark": {
       "label": "Compare with",
       "competition": "The same competition",
-      "worldwide": "Clubs worldwide"
+      "worldwide": "All recorded clubs"
     },
     "rankings": {
       "title": "League rankings",
@@ -6736,7 +6737,7 @@
     },
     "scatter": {
       "title": "Shots and goals",
-      "description": "Shots a match against goals a match for {{count}} clubs, over measured matches. The table below gives every value.",
+      "description": "Shots a match against goals a match, over measured matches. Clubs plotted: {{count}}. The table below gives every value.",
       "xAxis": "Shots a match",
       "yAxis": "Goals a match",
       "empty": "The plot needs at least three clubs with enough measured matches.",
@@ -6806,14 +6807,14 @@
         "notMeasured": "Shots, passes and tackles were not measured in this match; only what was recorded is shown.",
         "shots": "{{home}}: {{homeShots}} shots, {{homeOn}} on target. {{away}}: {{awayShots}} shots, {{awayOn}} on target.",
         "possession": "{{team}} had {{pct}}% of possession.",
-        "moreShotsThanUsual": "{{team}} had {{shots}} shots, above the usual {{usual}} a match.",
-        "fewerShotsThanUsual": "{{team}} had {{shots}} shots, below the usual {{usual}} a match.",
+        "moreShotsThanUsual": "{{team}}, shots: {{shots}}, above the usual {{usual}} a match.",
+        "fewerShotsThanUsual": "{{team}}, shots: {{shots}}, below the usual {{usual}} a match.",
         "conversionAbove": "{{team}} scored from {{rate}}% of shots, above the usual {{usual}}%.",
         "conversionBelow": "{{team}} scored from {{rate}}% of shots, below the usual {{usual}}%.",
         "lateGoals": "{{team}}: goals from the 75th minute on: {{count}}.",
         "redCard": "{{minute}}': {{player}} ({{team}}) was sent off. Goals by the other side afterwards: {{after}}.",
         "injury": "{{minute}}': injury to {{player}} ({{team}}).",
-        "brace": "{{player}} scored {{goals}} for {{team}}.",
+        "brace": "{{player}} ({{team}}), goals: {{goals}}.",
         "standout": "Best mark for {{team}}: {{player}}, rated {{rating}}.",
         "againstShotCount": "{{team}} had clearly more shots on target and still lost. Shot counts say nothing about how good each chance was.",
         "shotCountWithResult": "{{team}}'s advantage in shots on target went with the result.",
@@ -6854,15 +6855,15 @@
         "bluntAttack": "They score only {{value}} a match, {{rank}} of {{of}}: you may be able to push more players forward.",
         "expectLessBall": "They average {{value}}% possession, {{rank}} of {{of}}: be ready to play without the ball.",
         "expectMoreBall": "They average {{value}}% possession, {{rank}} of {{of}}: you may have more of the ball than usual.",
-        "pressLate": "They conceded {{count}} goals from the 75th minute in recent matches: fresh attackers for the end could pay off.",
-        "stayAlertLate": "They scored {{count}} goals from the 75th minute in recent matches: keep fresh legs until the end.",
+        "pressLate": "Goals they conceded from the 75th minute in recent matches: {{count}}. Fresh attackers for the end could pay off.",
+        "stayAlertLate": "Goals they scored from the 75th minute in recent matches: {{count}}. Keep fresh legs until the end.",
         "watchScorer": "{{player}} has {{goals}} of their {{total}} goals this season: plan for that threat.",
         "strongAtHome": "Strong at home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
         "weakAtHome": "They struggle at home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
         "strongAway": "Strong away from home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
         "weakAway": "They struggle away from home: {{wins}} won, {{draws}} drawn, {{losses}} lost.",
-        "littleRecorded": "Only {{matches}} of their matches this season are recorded: too few to advise. Scouting their players would tell you more.",
-        "nothingStandsOut": "Nothing in their {{matches}} recorded matches stands out: play your own game."
+        "littleRecorded": "Matches recorded for them this season: {{matches}}. Too few to advise; scouting their players would tell you more.",
+        "nothingStandsOut": "Nothing stands out in their recorded matches ({{matches}}): play your own game."
       }
     },
     "players": {
@@ -6873,18 +6874,6 @@
         "competition": "The whole competition"
       },
       "allPositions": "All positions",
-      "group": {
-        "goalkeeper": "Goalkeepers",
-        "defender": "Defenders",
-        "midfielder": "Midfielders",
-        "forward": "Forwards"
-      },
-      "groupShort": {
-        "goalkeeper": "GK",
-        "defender": "DEF",
-        "midfielder": "MID",
-        "forward": "FWD"
-      },
       "minMinutes": "Minimum minutes",
       "search": "Search by name",
       "top": "Top contributors",
@@ -6923,7 +6912,8 @@
         "interceptions": "Interceptions",
         "interceptionsPer90": "Interceptions /90",
         "cleanSheets": "Matches without conceding"
-      }
+      },
+      "percentilesColumn": "Percentiles and form"
     },
     "compare": {
       "add": "Add a player to compare",
@@ -6961,7 +6951,8 @@
         "hidden": "Attributes your club has not seen are left unknown.",
         "retired": "A retired player is compared on what was recorded while he played."
       },
-      "open": "Compare"
+      "open": "Compare",
+      "full": "Four players is the most: remove one to add another."
     }
   },
   "export": {

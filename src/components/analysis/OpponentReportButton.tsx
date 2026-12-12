@@ -31,9 +31,9 @@ export default function OpponentReportButton({
           className="max-h-full w-full max-w-3xl overflow-auto rounded-xl p-6"
         >
           <div className="flex flex-col gap-4">
-            <h3 id={titleId} className="font-heading text-heading font-bold text-fg">
+            <h2 id={titleId} className="font-heading text-heading font-bold text-fg">
               {t("analysis.opponent.title")}
-            </h3>
+            </h2>
             <OpponentBriefing teamId={teamId} date={gameState.clock.current_date} names={names} />
             <div className="flex justify-end">
               <Button size="sm" variant="outline" onClick={() => setOpen(false)}>
