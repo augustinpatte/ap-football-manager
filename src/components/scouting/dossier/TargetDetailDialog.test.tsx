@@ -105,6 +105,8 @@ describe("TargetDetailDialog", () => {
     render_(target({ disagreement_not_assessed: true, reports: 2 }));
     expect(screen.getByText("scouting.dossier.disagreementNotAssessed")).toBeInTheDocument();
     expect(screen.queryByText("scouting.dossier.readingsDisagree")).not.toBeInTheDocument();
-    expect(screen.queryByText("scouting.dossier.potentialReadingsDisagree")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("scouting.dossier.potentialReadingsDisagree"),
+    ).not.toBeInTheDocument();
   });
 });
