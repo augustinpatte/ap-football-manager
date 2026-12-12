@@ -173,6 +173,7 @@ export default function ScoutingDossierSection({
           extraRows={compareExtras(comparedTargets, t)}
           // A player removed there is unticked here; one added there is not a dossier target.
           onPlayersChange={(ids) => setCompared((held) => held.filter((id) => ids.includes(id)))}
+          onSelectPlayer={onOpenProfile}
           onClose={() => setComparing(false)}
         />
       )}

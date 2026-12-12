@@ -6639,7 +6639,9 @@
       "conversion": "Goles por tiro",
       "accuracy": "Tiros a puerta por tiro",
       "possession": "Posesión",
-      "passAccuracy": "Precisión de pase"
+      "passAccuracy": "Precisión de pase",
+      "tacklesPerMatch": "Entradas ganadas por partido",
+      "interceptionsPerMatch": "Intercepciones por partido"
     },
     "split": {
       "title": "Local y visitante",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} definió peor de lo habitual: si se repite varios partidos, entrenar el tiro puede ayudar.",
         "createMore": "{{team}} tiró poco: si se repite, revisa el planteamiento ofensivo.",
         "doNotOverreact": "{{team}} perdió con al menos tantos tiros a puerta: analízalo bien antes de cambiar el plan."
-      }
+      },
+      "openTactics": "Abrir táctica"
     },
     "opponent": {
       "title": "Informe del rival",
@@ -6864,7 +6867,9 @@
         "weakAway": "Sufren fuera: {{wins}} victorias, {{draws}} empates, {{losses}} derrotas.",
         "littleRecorded": "Partidos suyos registrados esta temporada: {{matches}}. Muy pocos para aconsejar; ojear a sus jugadores aportará más.",
         "nothingStandsOut": "Nada destaca en sus partidos registrados ({{matches}}): juega tu fútbol."
-      }
+      },
+      "openScouting": "Abrir ojeo",
+      "neutral": "Campo neutral: no cuenta el balance como local de nadie."
     },
     "players": {
       "title": "Rendimiento de jugadores",

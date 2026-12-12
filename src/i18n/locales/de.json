@@ -6639,7 +6639,9 @@
       "conversion": "Tore pro Schuss",
       "accuracy": "Schüsse aufs Tor pro Schuss",
       "possession": "Ballbesitz",
-      "passAccuracy": "Passquote"
+      "passAccuracy": "Passquote",
+      "tacklesPerMatch": "Gewonnene Tacklings pro Spiel",
+      "interceptionsPerMatch": "Abgefangene Bälle pro Spiel"
     },
     "split": {
       "title": "Heim und Auswärts",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} war vor dem Tor schwächer als üblich: Hält das an, kann Abschlusstraining helfen.",
         "createMore": "{{team}} kam kaum zum Abschluss: Wiederholt sich das, prüfe die Offensivausrichtung.",
         "doNotOverreact": "{{team}} verlor bei mindestens gleich vielen Schüssen aufs Tor: Erst genau hinsehen, dann den Plan ändern."
-      }
+      },
+      "openTactics": "Taktik öffnen"
     },
     "opponent": {
       "title": "Gegnerbericht",
@@ -6864,7 +6867,9 @@
         "weakAway": "Auswärtsschwach: {{wins}} Siege, {{draws}} Unentschieden, {{losses}} Niederlagen.",
         "littleRecorded": "Erfasste Spiele von ihnen in dieser Saison: {{matches}}. Zu wenig für Ratschläge; Scouting ihrer Spieler verrät mehr.",
         "nothingStandsOut": "In ihren erfassten Spielen ({{matches}}) sticht nichts heraus: Spiel dein eigenes Spiel."
-      }
+      },
+      "openScouting": "Scouting öffnen",
+      "neutral": "Neutraler Platz: Keine Heimbilanz zählt."
     },
     "players": {
       "title": "Spielerleistungen",

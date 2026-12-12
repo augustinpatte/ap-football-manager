@@ -11,12 +11,14 @@ export default function MatchReviewDialog({
   onClose,
   onSelectTeam,
   onSelectPlayer,
+  onOpenTactics,
 }: {
   fixtureId: string;
   names: AnalysisNames;
   onClose: () => void;
   onSelectTeam?: (clubId: string) => void;
   onSelectPlayer?: (playerId: string) => void;
+  onOpenTactics?: () => void;
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -45,7 +47,19 @@ export default function MatchReviewDialog({
           onSelectTeam={leaving(onSelectTeam)}
           onSelectPlayer={leaving(onSelectPlayer)}
         />
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {onOpenTactics && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                onClose();
+                onOpenTactics();
+              }}
+            >
+              {t("analysis.match.openTactics")}
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={onClose}>
             {t("common.close")}
           </Button>

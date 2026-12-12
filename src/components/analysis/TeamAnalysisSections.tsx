@@ -78,6 +78,11 @@ function DetailRows({ detail, t }: { detail: Detail; t: TranslateFn }) {
     ["accuracy", detail.accuracy === null ? null : ratioPercent(detail.accuracy)],
     ["possession", detail.possession === null ? null : percent(detail.possession)],
     ["passAccuracy", detail.passAccuracy === null ? null : percent(detail.passAccuracy)],
+    ["tacklesPerMatch", detail.tacklesPerMatch === null ? null : figure(detail.tacklesPerMatch)],
+    [
+      "interceptionsPerMatch",
+      detail.interceptionsPerMatch === null ? null : figure(detail.interceptionsPerMatch),
+    ],
   ];
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-body">

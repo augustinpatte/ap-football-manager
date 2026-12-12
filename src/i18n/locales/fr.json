@@ -6639,7 +6639,9 @@
       "conversion": "Buts par tir",
       "accuracy": "Tirs cadrés par tir",
       "possession": "Possession",
-      "passAccuracy": "Précision des passes"
+      "passAccuracy": "Précision des passes",
+      "tacklesPerMatch": "Tacles réussis par match",
+      "interceptionsPerMatch": "Ballons interceptés par match"
     },
     "split": {
       "title": "Domicile et extérieur",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} a été moins efficace que d'habitude : si cela dure plusieurs matchs, travailler la frappe à l'entraînement peut aider.",
         "createMore": "{{team}} a peu tiré : si cela se répète, revoyez l'organisation offensive.",
         "doNotOverreact": "{{team}} a perdu avec au moins autant de tirs cadrés : regardez de près avant de changer le plan."
-      }
+      },
+      "openTactics": "Ouvrir la tactique"
     },
     "opponent": {
       "title": "Rapport sur l'adversaire",
@@ -6864,7 +6867,9 @@
         "weakAway": "En difficulté à l'extérieur : {{wins}} victoires, {{draws}} nuls, {{losses}} défaites.",
         "littleRecorded": "Matchs enregistrés pour eux cette saison : {{matches}}. Trop peu pour conseiller ; superviser leurs joueurs en dirait plus.",
         "nothingStandsOut": "Rien ne ressort de leurs matchs enregistrés ({{matches}}) : jouez votre jeu."
-      }
+      },
+      "openScouting": "Ouvrir le recrutement",
+      "neutral": "Terrain neutre : le bilan à domicile d'aucune équipe ne compte."
     },
     "players": {
       "title": "Performances des joueurs",

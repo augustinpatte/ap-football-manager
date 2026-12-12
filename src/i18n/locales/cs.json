@@ -6639,7 +6639,9 @@
       "conversion": "Góly na střelu",
       "accuracy": "Střely na bránu na střelu",
       "possession": "Držení míče",
-      "passAccuracy": "Přesnost přihrávek"
+      "passAccuracy": "Přesnost přihrávek",
+      "tacklesPerMatch": "Vyhrané skluzy na zápas",
+      "interceptionsPerMatch": "Zachycené míče na zápas"
     },
     "split": {
       "title": "Doma i venku",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}}: slabší zakončení než obvykle; pokud potrvá, pomůže trénink střelby.",
         "createMore": "{{team}}: málo střel; pokud se to zopakuje, zvažte útočné nastavení.",
         "doNotOverreact": "{{team}}: prohra při nejméně stejném počtu střel na branku; než změníte plán, dobře to prověřte."
-      }
+      },
+      "openTactics": "Otevřít taktiku"
     },
     "opponent": {
       "title": "Zpráva o soupeři",
@@ -6864,7 +6867,9 @@
         "weakAway": "Venku se trápí: výhry {{wins}}, remízy {{draws}}, prohry {{losses}}.",
         "littleRecorded": "Zaznamenané zápasy soupeře v této sezoně: {{matches}}. Na rady je to málo; víc prozradí sledování jejich hráčů.",
         "nothingStandsOut": "V jejich zaznamenaných zápasech ({{matches}}) nic nevyčnívá: hrajte svou hru."
-      }
+      },
+      "openScouting": "Otevřít sledování",
+      "neutral": "Neutrální hřiště: domácí bilance neplatí pro nikoho."
     },
     "players": {
       "title": "Výkony hráčů",

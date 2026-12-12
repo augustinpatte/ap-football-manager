@@ -6639,7 +6639,9 @@
       "conversion": "Gol per tiro",
       "accuracy": "Tiri in porta per tiro",
       "possession": "Possesso",
-      "passAccuracy": "Precisione dei passaggi"
+      "passAccuracy": "Precisione dei passaggi",
+      "tacklesPerMatch": "Contrasti vinti a partita",
+      "interceptionsPerMatch": "Intercetti a partita"
     },
     "split": {
       "title": "Casa e trasferta",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} ha concretizzato meno del solito: se dura più partite, lavorare sul tiro può aiutare.",
         "createMore": "{{team}} ha tirato poco: se si ripete, rivedi l'assetto offensivo.",
         "doNotOverreact": "{{team}} ha perso pur con almeno altrettanti tiri in porta: valuta bene prima di cambiare piano."
-      }
+      },
+      "openTactics": "Apri la tattica"
     },
     "opponent": {
       "title": "Rapporto sull'avversario",
@@ -6864,7 +6867,9 @@
         "weakAway": "In difficoltà in trasferta: {{wins}} vittorie, {{draws}} pareggi, {{losses}} sconfitte.",
         "littleRecorded": "Loro partite registrate in stagione: {{matches}}. Troppo poche per dare consigli; osservare i loro giocatori direbbe di più.",
         "nothingStandsOut": "Nelle loro partite registrate ({{matches}}) non spicca nulla: fai il tuo gioco."
-      }
+      },
+      "openScouting": "Apri l'osservazione",
+      "neutral": "Campo neutro: non conta il rendimento interno di nessuno."
     },
     "players": {
       "title": "Rendimento dei giocatori",

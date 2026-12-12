@@ -101,6 +101,8 @@ export interface UpcomingFixture {
   competitionId: string;
   homeTeamId: string;
   awayTeamId: string;
+  /** Played on neither club's ground. */
+  neutral: boolean;
 }
 
 export interface FormMatch {

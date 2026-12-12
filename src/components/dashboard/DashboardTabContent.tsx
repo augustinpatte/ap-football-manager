@@ -166,6 +166,7 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
         gameState={gameState}
         onSelectTeam={onSelectTeam}
         onSelectPlayer={onSelectPlayer}
+        onNavigate={onNavigate}
       />
     );
   } else if (activeTab === "Staff") {

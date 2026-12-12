@@ -5,7 +5,7 @@ import { useKeyedQuery } from "../../hooks/useKeyedQuery";
 import type { ExportDocument } from "../../lib/exports/exportTable";
 import { getOpponentReport, type OpponentReport } from "../../services/analysisService";
 import ExportButtons from "../export/ExportButtons";
-import { Badge, Card, CardBody, CardHeader } from "../ui";
+import { Badge, Button, Card, CardBody, CardHeader } from "../ui";
 import { figure, rankValue } from "./analysis.helpers";
 import { insightText } from "./insightText";
 import {
@@ -28,6 +28,8 @@ interface BriefingProps {
   onSelectTeam?: (clubId: string) => void;
   onSelectPlayer?: (playerId: string) => void;
   onOpenMatch?: (fixtureId: string) => void;
+  /** Offered when too little is recorded to advise: scouting is how to learn more. */
+  onOpenScouting?: () => void;
 }
 
 interface ReportProps extends BriefingProps {
@@ -57,6 +59,7 @@ function header(report: OpponentReport, names: AnalysisNames, t: TranslateFn): s
       }),
     );
   }
+  if (fixture?.neutral) lines.push(t("analysis.opponent.neutral"));
   lines.push(
     t("analysis.opponent.setup", {
       formation: report.formation,
@@ -253,7 +256,7 @@ function Dangers({ report, onSelectPlayer }: ReportProps) {
   );
 }
 
-function Suggestions({ report }: ReportProps) {
+function Suggestions({ report, onOpenScouting }: ReportProps) {
   const { t } = useTranslation();
   const headingId = useId();
   return (
@@ -268,6 +271,13 @@ function Suggestions({ report }: ReportProps) {
           ))}
         </ul>
         <p className="mt-2 text-caption text-fg-muted">{t("analysis.opponent.optional")}</p>
+        {onOpenScouting && report.suggestions.some((s) => s.key === "littleRecorded") && (
+          <div className="mt-2">
+            <Button size="sm" variant="outline" onClick={onOpenScouting}>
+              {t("analysis.opponent.openScouting")}
+            </Button>
+          </div>
+        )}
       </CardBody>
     </Card>
   );

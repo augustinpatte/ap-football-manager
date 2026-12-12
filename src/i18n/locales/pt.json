@@ -6639,7 +6639,9 @@
       "conversion": "Golos por remate",
       "accuracy": "Remates à baliza por remate",
       "possession": "Posse de bola",
-      "passAccuracy": "Precisão de passe"
+      "passAccuracy": "Precisão de passe",
+      "tacklesPerMatch": "Desarmes ganhos por jogo",
+      "interceptionsPerMatch": "Interceções por jogo"
     },
     "split": {
       "title": "Casa e fora",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} finalizou pior do que o habitual: se durar vários jogos, treinar o remate pode ajudar.",
         "createMore": "{{team}} rematou pouco: se se repetir, revê a organização ofensiva.",
         "doNotOverreact": "{{team}} perdeu com pelo menos tantos remates à baliza: analisa bem antes de mudar o plano."
-      }
+      },
+      "openTactics": "Abrir tática"
     },
     "opponent": {
       "title": "Relatório do adversário",
@@ -6864,7 +6867,9 @@
         "weakAway": "Sentem dificuldades fora: {{wins}} vitórias, {{draws}} empates, {{losses}} derrotas.",
         "littleRecorded": "Jogos deles registados esta época: {{matches}}. Poucos para aconselhar; observar os seus jogadores dirá mais.",
         "nothingStandsOut": "Nada se destaca nos jogos registados deles ({{matches}}): joga o teu jogo."
-      }
+      },
+      "openScouting": "Abrir observação",
+      "neutral": "Campo neutro: o registo em casa de nenhuma equipa conta."
     },
     "players": {
       "title": "Desempenho dos jogadores",

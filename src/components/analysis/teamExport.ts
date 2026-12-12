@@ -18,6 +18,8 @@ const SUMMARY_ROWS: Array<[string, (s: Summary) => number | null]> = [
   ["analysis.detail.accuracy", (s) => s.detail.accuracy],
   ["analysis.export.possessionPercent", (s) => s.detail.possession],
   ["analysis.export.passAccuracyPercent", (s) => s.detail.passAccuracy],
+  ["analysis.detail.tacklesPerMatch", (s) => s.detail.tacklesPerMatch],
+  ["analysis.detail.interceptionsPerMatch", (s) => s.detail.interceptionsPerMatch],
 ];
 
 /** What the team screen shows for this question, as an export. */

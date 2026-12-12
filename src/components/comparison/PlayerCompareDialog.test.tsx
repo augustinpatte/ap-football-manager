@@ -5,6 +5,7 @@ import { type ComparedPlayer, comparePlayers } from "../../services/analysisServ
 import { saveExport } from "../../services/exportService";
 import type { GameStateData } from "../../store/gameStore";
 import CompareButton from "./CompareButton";
+import PlayerCompareDialog from "./PlayerCompareDialog";
 
 vi.mock("../../services/analysisService", () => ({ comparePlayers: vi.fn() }));
 vi.mock("../../services/exportService", () => ({ saveExport: vi.fn() }));
@@ -116,5 +117,23 @@ describe("PlayerCompareDialog", () => {
       within(dialog).getByRole("button", { name: "analysis.compare.remove|player=Pavlović" }),
     );
     await waitFor(() => expect(comparePlayers).toHaveBeenLastCalledWith(["other"]));
+  });
+
+  /** Given a comparison opened with somewhere to go, when a name is pressed, then the dialog
+   *  closes and that profile is asked for. */
+  it("leads from a name to that player's profile", async () => {
+    const onSelectPlayer = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <PlayerCompareDialog
+        gameState={game}
+        initialPlayerIds={["own", "other"]}
+        onSelectPlayer={onSelectPlayer}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Bellingham" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onSelectPlayer).toHaveBeenCalledWith("other");
   });
 });

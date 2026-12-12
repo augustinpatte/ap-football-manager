@@ -406,6 +406,7 @@ export default function PlayersSection({
           gameState={gameState}
           initialPlayerIds={compared}
           onPlayersChange={setCompared}
+          onSelectPlayer={onSelectPlayer}
           onClose={() => setComparing(false)}
         />
       )}

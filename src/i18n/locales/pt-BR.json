@@ -6639,7 +6639,9 @@
       "conversion": "Gols por chute",
       "accuracy": "Chutes no gol por chute",
       "possession": "Posse de bola",
-      "passAccuracy": "Precisão de passe"
+      "passAccuracy": "Precisão de passe",
+      "tacklesPerMatch": "Desarmes certos por jogo",
+      "interceptionsPerMatch": "Interceptações por jogo"
     },
     "split": {
       "title": "Casa e fora",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} finalizou pior que o habitual: se durar vários jogos, treinar finalização pode ajudar.",
         "createMore": "{{team}} finalizou pouco: se se repetir, reveja a organização ofensiva.",
         "doNotOverreact": "{{team}} perdeu com pelo menos tantos chutes no gol: analise bem antes de mudar o plano."
-      }
+      },
+      "openTactics": "Abrir tática"
     },
     "opponent": {
       "title": "Relatório do adversário",
@@ -6864,7 +6867,9 @@
         "weakAway": "Sofrem fora de casa: {{wins}} vitórias, {{draws}} empates, {{losses}} derrotas.",
         "littleRecorded": "Jogos deles registrados nesta temporada: {{matches}}. Poucos para aconselhar; observar os jogadores deles dirá mais.",
         "nothingStandsOut": "Nada se destaca nos jogos registrados deles ({{matches}}): jogue o seu jogo."
-      }
+      },
+      "openScouting": "Abrir observação",
+      "neutral": "Campo neutro: o retrospecto em casa de nenhum time conta."
     },
     "players": {
       "title": "Desempenho dos jogadores",

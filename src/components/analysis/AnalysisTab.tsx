@@ -17,6 +17,8 @@ interface AnalysisTabProps {
   gameState: GameStateData;
   onSelectTeam?: (clubId: string) => void;
   onSelectPlayer?: (playerId: string) => void;
+  /** Takes the manager to the screen where something can be done about what he read. */
+  onNavigate?: (tab: string) => void;
 }
 
 /** Which club the opponent section is about: the next one unless another is picked. */
@@ -25,6 +27,7 @@ function OpponentSection({
   onOpenMatch,
   onSelectTeam,
   onSelectPlayer,
+  onNavigate,
 }: AnalysisTabProps & { onOpenMatch: (fixtureId: string) => void }) {
   const { t } = useTranslation();
   const names = useAnalysisNames(gameState);
@@ -56,6 +59,7 @@ function OpponentSection({
         onSelectTeam={onSelectTeam}
         onSelectPlayer={onSelectPlayer}
         onOpenMatch={onOpenMatch}
+        onOpenScouting={onNavigate ? () => onNavigate("Scouting") : undefined}
       />
     </div>
   );
@@ -63,7 +67,7 @@ function OpponentSection({
 
 /** The manager's analysis desk: his club, its players, and the opponent. */
 export default function AnalysisTab(props: AnalysisTabProps) {
-  const { gameState, onSelectTeam, onSelectPlayer } = props;
+  const { gameState, onSelectTeam, onSelectPlayer, onNavigate } = props;
   const { t } = useTranslation();
   const names = useAnalysisNames(gameState);
   const tabsId = useId();
@@ -133,6 +137,7 @@ export default function AnalysisTab(props: AnalysisTabProps) {
           onClose={() => setMatch(null)}
           onSelectTeam={onSelectTeam}
           onSelectPlayer={onSelectPlayer}
+          onOpenTactics={onNavigate ? () => onNavigate("Tactics") : undefined}
         />
       )}
     </div>

@@ -389,4 +389,51 @@ describe("AnalysisTab", () => {
     expect(await screen.findByText("analysis.opponent.none")).toBeInTheDocument();
     expect(getOpponentReport).toHaveBeenCalledWith(undefined);
   });
+
+  /** Given an opponent little is recorded about, then the screen offers scouting and goes there. */
+  it("offers scouting when too little is recorded", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    const summaryOfNone = summary(1, 0);
+    vi.mocked(getOpponentReport).mockResolvedValue({
+      teamId: "rival",
+      fixture: null,
+      asOf: "2026-09-10",
+      form: [],
+      season: summaryOfNone,
+      home: summaryOfNone,
+      away: summaryOfNone,
+      league: null,
+      formation: "4-4-2",
+      playStyle: "Balanced",
+      ranks: [],
+      strengths: [],
+      weaknesses: [],
+      lateGoalsFor: 0,
+      lateGoalsAgainst: 0,
+      timelines: 0,
+      dangers: [],
+      suggestions: [
+        { kind: "suggestion", key: "littleRecorded", params: { matches: "1" }, sample: null },
+      ],
+    });
+    const onNavigate = vi.fn();
+    render(<AnalysisTab gameState={game} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole("tab", { name: "analysis.section.opponent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "analysis.opponent.openScouting" }));
+    expect(onNavigate).toHaveBeenCalledWith("Scouting");
+  });
+
+  /** Given a match analysis opened from the list, then the tactics are one press away. */
+  it("leads from a match analysis to the tactics", async () => {
+    vi.mocked(getTeamAnalysis).mockResolvedValue(analysis());
+    vi.mocked(getMatchAnalysis).mockResolvedValue(null);
+    const onNavigate = vi.fn();
+    render(<AnalysisTab gameState={game} onNavigate={onNavigate} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /analysis\.matches\.openReport.*score=3–0/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "analysis.match.openTactics" }));
+    expect(onNavigate).toHaveBeenCalledWith("Tactics");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

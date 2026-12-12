@@ -6639,7 +6639,9 @@
       "conversion": "Şut başına gol",
       "accuracy": "Şut başına isabetli şut",
       "possession": "Topa sahip olma",
-      "passAccuracy": "Pas isabeti"
+      "passAccuracy": "Pas isabeti",
+      "tacklesPerMatch": "Maç başı kazanılan mücadele",
+      "interceptionsPerMatch": "Maç başı top kesme"
     },
     "split": {
       "title": "İç saha ve deplasman",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} bitiricilikte alışılandan zayıftı: birkaç maç sürerse şut çalışması yardımcı olabilir.",
         "createMore": "{{team}} az şut üretti: tekrarlarsa hücum düzenini gözden geçirin.",
         "doNotOverreact": "{{team}} en az rakibi kadar isabetli şuta rağmen kaybetti: planı değiştirmeden önce iyice inceleyin."
-      }
+      },
+      "openTactics": "Taktiği aç"
     },
     "opponent": {
       "title": "Rakip raporu",
@@ -6864,7 +6867,9 @@
         "weakAway": "Deplasmanda zorlanıyorlar: {{wins}} galibiyet, {{draws}} beraberlik, {{losses}} mağlubiyet.",
         "littleRecorded": "Bu sezon kayıtlı maç sayıları: {{matches}}. Öneri için çok az; oyuncularını izletmek daha fazlasını söyler.",
         "nothingStandsOut": "Kayıtlı maçlarında ({{matches}}) öne çıkan bir şey yok: kendi oyununuzu oynayın."
-      }
+      },
+      "openScouting": "Gözlemciliği aç",
+      "neutral": "Tarafsız saha: hiçbir takımın iç saha karnesi geçerli değil."
     },
     "players": {
       "title": "Oyuncu performansı",

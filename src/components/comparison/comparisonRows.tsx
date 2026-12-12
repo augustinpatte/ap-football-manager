@@ -156,6 +156,15 @@ function seasonRows(t: TranslateFn): CompareRow[] {
     row("minutes", (p) => p.season?.minutes, any),
     row("goals", (p) => p.season?.goals, any),
     row("assists", (p) => p.season?.assists, any),
+    {
+      key: "form",
+      label: t("analysis.players.recentRatings"),
+      section: "season",
+      text: (p) =>
+        p.season && p.season.recentRatings.length > 0
+          ? p.season.recentRatings.map((rating) => rating.toFixed(1)).join(" → ")
+          : null,
+    },
     row("rating", (p) => p.season?.averageRating, regular),
     row("goalsPer90", (p) => p.season?.goalsPer90, regular),
     row("assistsPer90", (p) => p.season?.assistsPer90, regular),

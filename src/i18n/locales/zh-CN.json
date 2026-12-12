@@ -6639,7 +6639,9 @@
       "conversion": "每次射门的进球数",
       "accuracy": "每次射门的射正率",
       "possession": "控球率",
-      "passAccuracy": "传球成功率"
+      "passAccuracy": "传球成功率",
+      "tacklesPerMatch": "场均成功抢断",
+      "interceptionsPerMatch": "场均拦截"
     },
     "split": {
       "title": "主场和客场",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}}的射门效率低于平常：若持续数场，可在训练中加强射门。",
         "createMore": "{{team}}射门偏少：若再次出现，请检视进攻部署。",
         "doNotOverreact": "{{team}}射正不少于对手却输球：调整计划前请仔细分析。"
-      }
+      },
+      "openTactics": "打开战术"
     },
     "opponent": {
       "title": "对手报告",
@@ -6864,7 +6867,9 @@
         "weakAway": "客场低迷：{{wins}} 胜 {{draws}} 平 {{losses}} 负。",
         "littleRecorded": "本赛季记录到他们的比赛场次：{{matches}}。不足以给出建议；考察他们的球员可了解更多。",
         "nothingStandsOut": "他们记录在案的比赛（{{matches}} 场）并无突出之处：踢好自己的足球。"
-      }
+      },
+      "openScouting": "打开球探",
+      "neutral": "中立场地：双方主场战绩均不适用。"
     },
     "players": {
       "title": "球员表现",

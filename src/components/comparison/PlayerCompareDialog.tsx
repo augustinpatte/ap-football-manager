@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useKeyedQuery } from "../../hooks/useKeyedQuery";
 import { type ComparedPlayer, comparePlayers } from "../../services/analysisService";
 import type { GameStateData } from "../../store/gameStore";
-import { StatusNotes, useAnalysisNames } from "../analysis/shared";
+import { LinkName, StatusNotes, useAnalysisNames } from "../analysis/shared";
 import ExportButtons from "../export/ExportButtons";
 import { Button, Dialog } from "../ui";
 import { comparisonExport } from "./comparisonExport";
@@ -32,6 +32,8 @@ interface PlayerCompareDialogProps {
   extraRows?: ExtraRow[];
   /** Told when the players compared change, so a selection behind the dialog follows. */
   onPlayersChange?: (playerIds: string[]) => void;
+  /** Where a player's name leads; the dialog closes first. */
+  onSelectPlayer?: (playerId: string) => void;
   onClose: () => void;
 }
 
@@ -67,7 +69,9 @@ function CompareTable({
   rows,
   extraRows,
   onRemove,
+  onOpen,
 }: {
+  onOpen?: (playerId: string) => void;
   players: ComparedPlayer[];
   rows: CompareRow[];
   extraRows: ExtraRow[];
@@ -85,7 +89,9 @@ function CompareTable({
             </td>
             {players.map((player) => (
               <th key={player.playerId} scope="col" className={HEAD}>
-                {player.name}
+                <LinkName onClick={onOpen ? () => onOpen(player.playerId) : undefined}>
+                  {player.name}
+                </LinkName>
               </th>
             ))}
           </tr>
@@ -157,6 +163,7 @@ export default function PlayerCompareDialog({
   initialPlayerIds,
   extraRows = [],
   onPlayersChange,
+  onSelectPlayer,
   onClose,
 }: PlayerCompareDialogProps) {
   const { t } = useTranslation();
@@ -223,6 +230,14 @@ export default function PlayerCompareDialog({
               players={players}
               rows={rows}
               extraRows={extraRows}
+              onOpen={
+                onSelectPlayer
+                  ? (id) => {
+                      onClose();
+                      onSelectPlayer(id);
+                    }
+                  : undefined
+              }
               onRemove={(id) => {
                 setIds((held) => held.filter((other) => other !== id));
                 // The pressed button goes with its column.

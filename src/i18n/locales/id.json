@@ -6639,7 +6639,9 @@
       "conversion": "Gol per tembakan",
       "accuracy": "Tembakan tepat sasaran per tembakan",
       "possession": "Penguasaan bola",
-      "passAccuracy": "Akurasi umpan"
+      "passAccuracy": "Akurasi umpan",
+      "tacklesPerMatch": "Tekel sukses per laga",
+      "interceptionsPerMatch": "Intersep per laga"
     },
     "split": {
       "title": "Kandang dan tandang",
@@ -6826,7 +6828,8 @@
         "reviewFinishing": "{{team}} kurang tajam dari biasanya: bila berlanjut, latihan menembak bisa membantu.",
         "createMore": "{{team}} sedikit menciptakan tembakan: bila terulang, tinjau pola serangan.",
         "doNotOverreact": "{{team}} kalah meski tembakan tepat sasarannya tidak lebih sedikit: cermati dulu sebelum mengubah rencana."
-      }
+      },
+      "openTactics": "Buka taktik"
     },
     "opponent": {
       "title": "Laporan lawan",
@@ -6864,7 +6867,9 @@
         "weakAway": "Kesulitan saat tandang: {{wins}} menang, {{draws}} seri, {{losses}} kalah.",
         "littleRecorded": "Laga mereka yang tercatat musim ini: {{matches}}. Terlalu sedikit untuk memberi saran; memantau pemainnya akan memberi tahu lebih banyak.",
         "nothingStandsOut": "Tidak ada yang menonjol dari laga mereka yang tercatat ({{matches}}): mainkan gaya Anda sendiri."
-      }
+      },
+      "openScouting": "Buka pemantauan",
+      "neutral": "Tempat netral: rekor kandang kedua tim tidak berlaku."
     },
     "players": {
       "title": "Performa pemain",
