@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Abertura ou fecho da janela de transferências",
     "digestContinue": "Continuar a avançar",
     "digestError": "Erro de simulação",
-    "analysis": "Análise"
+    "analysis": "Análise",
+    "dressingRoom": "Balneário"
   },
   "continueMenu": {
     "goToField": "Ir para o Campo",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Esta exportação é demasiado grande para guardar.",
         "writeFailed": "Não foi possível escrever o ficheiro. Verifica a pasta e o espaço livre.",
         "alreadyExists": "Já existe um ficheiro com esse nome e ficou como estava. Escolhe outro nome."
+      },
+      "dynamics": {
+        "notNewcomer": "Só se pode acolher um recém-chegado.",
+        "alreadyWelcomed": "Este jogador já foi acolhido."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} vitórias por {{club}}",
           "body": "Ganhou {{value}} jogos oficiais ao comando de {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "O ânimo do plantel",
+          "low": "O balneário está em baixo.",
+          "middle": "O ambiente no balneário estabilizou.",
+          "high": "O balneário está eufórico."
+        },
+        "cohesion": {
+          "subject": "A coesão da equipa",
+          "low": "Com várias chegadas recentes, o onze ainda se está a encontrar.",
+          "middle": "A equipa está a voltar a um ritmo estável.",
+          "high": "O onze já se conhece bem."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Dar estas respostas",
     "skip": "Saltar esta",
     "postMatchPrompt": "Fala com os jogadores que participaram ou enfrenta a imprensa. Ambas são opcionais e saltar não custa nada.",
-    "halfTimeNote": "Uma palestra agora muda o estado de espírito do plantel depois do jogo. O motor do jogo não lê a moral, por isso não altera este jogo.",
+    "halfTimeNote": "Uma palestra agora influencia um pouco a segunda parte de quem a ouve e o ânimo depois. Nunca decide o resultado.",
     "preMatchSection": "Antes do jogo",
     "launcher": {
       "review": "Ver o que foi dito",
@@ -6314,6 +6333,11 @@
         "positive": "Reagiu bem",
         "neutral": "Indiferente",
         "negative": "Reagiu mal"
+      },
+      "effect": {
+        "wholeMatch": "Quem o ouviu leva isso para este jogo.",
+        "secondHalf": "Quem o ouviu leva isso para a segunda parte.",
+        "none": "Desta vez não chegou ao jogo."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Somos realistas. A confiança vem do trabalho, jogo a jogo.",
         "demanding": "Quero mais deles. A confiança conquista-se todos os dias."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "A forma como é recebido influencia um pouco o jogo deles.",
+      "halfTimeTalk": "A forma como é recebido influencia um pouco a segunda parte."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Não foi possível guardar.",
     "asOf": "Dados a {{date}}",
     "missing": "Uma célula vazia ou um traço significa não registado ou desconhecido, nunca zero."
+  },
+  "dynamics": {
+    "title": "Balneário",
+    "subtitle": "Como se sente e funciona o plantel, quem tem peso nele e o que precisa de si.",
+    "noClub": "Assuma um clube para ter um balneário.",
+    "failed": "Não foi possível ler o balneário.",
+    "mood": "Ânimo",
+    "cohesion": "Coesão",
+    "moodBand": {
+      "low": "Em baixo",
+      "middle": "Estável",
+      "high": "Em alta"
+    },
+    "cohesionBand": {
+      "low": "Instável",
+      "middle": "Estável",
+      "high": "Entrosada"
+    },
+    "moodNote": "Com base no moral atual do plantel principal.",
+    "eleven": "Onze provável: {{settled}} integrados, {{unsettled}} chegadas recentes.",
+    "partialEvidence": "Ainda é pouco para avaliar: a coesão e o peso partem de uma base neutra.",
+    "hierarchy": "Quem tem peso",
+    "tier": {
+      "leader": "Líderes",
+      "influential": "Jogadores influentes",
+      "established": "Consolidados",
+      "newcomer": "Recém-chegados"
+    },
+    "factor": {
+      "captain": "capitão",
+      "viceCaptain": "subcapitão",
+      "leadership": "líder natural",
+      "teamwork": "joga para a equipa",
+      "longService": "muitos anos no clube",
+      "regular": "joga com regularidade",
+      "experienced": "experiente",
+      "newArrival": "acabou de chegar"
+    },
+    "moraleBand": {
+      "low": "moral em baixo",
+      "middle": "moral estável",
+      "high": "moral em alta"
+    },
+    "outlook": {
+      "lifted": "Confiante",
+      "steady": "Sereno",
+      "flat": "Hesitante"
+    },
+    "newcomers": "Chegadas recentes",
+    "noNewcomers": "Ninguém está em adaptação.",
+    "welcomeHelp": "Uma receção de boas-vindas ajuda a integrar. Uma vez por chegada.",
+    "welcome": "Dar as boas-vindas a {{player}}",
+    "welcomed": "Acolhido",
+    "concerns": "Preocupações por resolver",
+    "noConcerns": "Ninguém tem preocupações por resolver.",
+    "concernHelp": "Um discurso não os resolve: aja ou fale com o jogador.",
+    "concern": {
+      "Contract": "Contrato",
+      "PlayingTime": "Tempo de jogo",
+      "Morale": "Descontente"
+    },
+    "serious": "Grave",
+    "partnerships": "Duplas",
+    "noPartnerships": "Ainda não há duplas: são precisas três titularidades em comum.",
+    "lately": "Ultimamente",
+    "nothingLately": "Nada mudou ultimamente.",
+    "event": {
+      "arrived": "Chegada de {{player}}.",
+      "captainNamed": "{{player}} é o novo capitão.",
+      "concernRaised": "{{player}} manifestou uma preocupação.",
+      "concernSettled": "A preocupação de {{player}} foi resolvida.",
+      "welcomed": "Deu as boas-vindas a {{player}}.",
+      "moodChanged": "Ânimo agora: {{mood}}.",
+      "cohesionChanged": "Coesão agora: {{cohesion}}."
+    },
+    "help": {
+      "title": "Como funciona",
+      "terms": "O moral é como se sente agora. A confiança é o que pensa de si. A coesão é o conhecimento mútuo da equipa. A influência é o seu peso no balneário.",
+      "match": "Um moral muito baixo ou muito alto, um onze instável e as suas palestras mudam, no máximo em poucos por cento, as decisões e a serenidade em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
+    },
+    "evidence": "Jogos do clube registados desde que o jogo os conta: {{count}}.",
+    "newcomerMatches": "Jogos pelo clube: {{count}}",
+    "startsTogether": "Titularidades em comum: {{count}}"
   }
 }

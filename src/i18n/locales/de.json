@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Öffnung oder Deadline des Transferfensters",
     "digestContinue": "Weitermachen",
     "digestError": "Simulationsfehler",
-    "analysis": "Analyse"
+    "analysis": "Analyse",
+    "dressingRoom": "Kabine"
   },
   "continueMenu": {
     "goToField": "Aufs Spielfeld",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Dieser Export ist zu groß zum Speichern.",
         "writeFailed": "Die Datei konnte nicht geschrieben werden. Prüfe den Ordner und den freien Speicher.",
         "alreadyExists": "Eine Datei dieses Namens existiert bereits und blieb unverändert. Wähle einen anderen Namen."
+      },
+      "dynamics": {
+        "notNewcomer": "Nur ein Neuzugang kann begrüßt werden.",
+        "alreadyWelcomed": "Dieser Spieler wurde bereits begrüßt."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} Siege mit {{club}}",
           "body": "Du hast {{value}} Pflichtspiele als Trainer von {{club}} gewonnen."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "Die Stimmung im Kader",
+          "low": "Die Stimmung in der Kabine ist gedrückt.",
+          "middle": "Die Stimmung in der Kabine hat sich eingependelt.",
+          "high": "In der Kabine herrscht Hochstimmung."
+        },
+        "cohesion": {
+          "subject": "Wie die Mannschaft zusammenwächst",
+          "low": "Mehrere Neuzugänge: die Elf muss sich noch finden.",
+          "middle": "Die Mannschaft findet wieder in einen ruhigen Rhythmus.",
+          "high": "Die Elf ist inzwischen gut eingespielt."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Diese Antworten geben",
     "skip": "Überspringen",
     "postMatchPrompt": "Sprich mit den Spielern, die gespielt haben, oder stelle dich der Presse. Beides ist freiwillig, und Überspringen kostet nichts.",
-    "halfTimeNote": "Eine Ansprache jetzt verändert die Stimmung im Kader nach dem Spiel. Die Spiel-Engine liest die Moral nicht, daher ändert sie dieses Spiel nicht.",
+    "halfTimeNote": "Eine Ansprache jetzt prägt die zweite Halbzeit der Zuhörer ein wenig und die Stimmung danach. Das Ergebnis entscheidet sie nie.",
     "preMatchSection": "Vor dem Spiel",
     "launcher": {
       "review": "Ansehen, was gesagt wurde",
@@ -6314,6 +6333,11 @@
         "positive": "Reagierte gut",
         "neutral": "Unbeeindruckt",
         "negative": "Reagierte schlecht"
+      },
+      "effect": {
+        "wholeMatch": "Wer Sie gehört hat, nimmt es mit in dieses Spiel.",
+        "secondHalf": "Wer Sie gehört hat, nimmt es mit in die zweite Halbzeit.",
+        "none": "Diesmal ist es nicht auf dem Platz angekommen."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Wir bleiben realistisch. Selbstvertrauen kommt aus der Arbeit, Spiel für Spiel.",
         "demanding": "Ich will mehr von ihnen. Selbstvertrauen muss jeden Tag verdient werden."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "Wie es ankommt, prägt ihr Spiel ein wenig.",
+      "halfTimeTalk": "Wie es ankommt, prägt ihre zweite Halbzeit ein wenig."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Speichern fehlgeschlagen.",
     "asOf": "Stand: {{date}}",
     "missing": "Leer oder ein Strich heißt nicht erfasst oder unbekannt, nie null."
+  },
+  "dynamics": {
+    "title": "Kabine",
+    "subtitle": "Wie sich Ihr Kader fühlt und zusammenspielt, wer Gewicht hat und wo Sie gefragt sind.",
+    "noClub": "Übernehmen Sie einen Verein, um eine Kabine zu haben.",
+    "failed": "Die Kabine konnte nicht gelesen werden.",
+    "mood": "Stimmung",
+    "cohesion": "Zusammenhalt",
+    "moodBand": {
+      "low": "Gedrückt",
+      "middle": "Stabil",
+      "high": "Glänzend"
+    },
+    "cohesionBand": {
+      "low": "Unruhig",
+      "middle": "Stabil",
+      "high": "Eingespielt"
+    },
+    "moodNote": "Aus der heutigen Moral Ihrer Profis.",
+    "eleven": "Voraussichtliche Elf: {{settled}} eingespielt, {{unsettled}} Neuzugänge.",
+    "partialEvidence": "Noch zu wenig für ein Urteil: Zusammenhalt und Rangordnung starten neutral.",
+    "hierarchy": "Wer Gewicht hat",
+    "tier": {
+      "leader": "Anführer",
+      "influential": "Einflussreiche Spieler",
+      "established": "Etablierte Spieler",
+      "newcomer": "Neuzugänge"
+    },
+    "factor": {
+      "captain": "Kapitän",
+      "viceCaptain": "Vizekapitän",
+      "leadership": "Führungsqualität",
+      "teamwork": "Teamspieler",
+      "longService": "lange Vereinszugehörigkeit",
+      "regular": "spielt regelmäßig",
+      "experienced": "erfahren",
+      "newArrival": "gerade angekommen"
+    },
+    "moraleBand": {
+      "low": "Moral niedrig",
+      "middle": "Moral stabil",
+      "high": "Moral hoch"
+    },
+    "outlook": {
+      "lifted": "Voller Selbstvertrauen",
+      "steady": "Ausgeglichen",
+      "flat": "Verunsichert"
+    },
+    "newcomers": "Neuzugänge",
+    "noNewcomers": "Niemand muss sich noch einleben.",
+    "welcomeHelp": "Ein Willkommen hilft Neuzugängen beim Einleben. Einmal pro Verpflichtung.",
+    "welcome": "{{player}} willkommen heißen",
+    "welcomed": "Begrüßt",
+    "concerns": "Offene Anliegen",
+    "noConcerns": "Niemand hat ein offenes Anliegen.",
+    "concernHelp": "Eine Ansprache löst sie nicht: handeln Sie oder sprechen Sie mit dem Spieler.",
+    "concern": {
+      "Contract": "Vertrag",
+      "PlayingTime": "Spielzeit",
+      "Morale": "Unzufrieden"
+    },
+    "serious": "Ernst",
+    "partnerships": "Eingespielte Paare",
+    "noPartnerships": "Noch keine Paare: dafür sind drei gemeinsame Startelfeinsätze nötig.",
+    "lately": "Zuletzt",
+    "nothingLately": "In letzter Zeit hat sich nichts geändert.",
+    "event": {
+      "arrived": "Neuzugang: {{player}}.",
+      "captainNamed": "{{player}} ist neuer Kapitän.",
+      "concernRaised": "{{player}} hat ein Anliegen vorgebracht.",
+      "concernSettled": "Das Anliegen von {{player}} ist geklärt.",
+      "welcomed": "Sie haben {{player}} willkommen geheißen.",
+      "moodChanged": "Stimmung jetzt: {{mood}}.",
+      "cohesionChanged": "Zusammenhalt jetzt: {{cohesion}}."
+    },
+    "help": {
+      "title": "So funktioniert es",
+      "terms": "Moral ist, wie sich ein Spieler gerade fühlt. Vertrauen ist, was er von Ihnen hält. Zusammenhalt ist, wie gut sich die Elf kennt. Einfluss ist sein Stand in der Kabine.",
+      "match": "Sehr niedrige oder hohe Moral, eine unruhige Elf und Ihre Ansprachen verändern Entscheidungen und Nervenstärke im Spiel um höchstens wenige Prozent. Für alle Vereine gelten dieselben Regeln. Nichts davon entscheidet ein Ergebnis."
+    },
+    "evidence": "Seit Beginn der Erfassung gezählte Vereinsspiele: {{count}}.",
+    "newcomerMatches": "Spiele für den Verein: {{count}}",
+    "startsTogether": "Gemeinsame Starts: {{count}}"
   }
 }

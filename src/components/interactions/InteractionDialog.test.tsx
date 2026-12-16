@@ -36,6 +36,7 @@ const noOutcome = (over: Partial<InteractionOutcome> = {}): InteractionOutcome =
   negative: 3,
   mood: "lifted",
   choices: [],
+  matchEffect: null,
   reactions: [
     { player_id: "p1", player_name: "Ana Perez", band: "positive" },
     { player_id: "p2", player_name: "Bo Larsen", band: "negative" },
@@ -358,5 +359,44 @@ describe("InteractionDialog", () => {
         false,
       ),
     );
+  });
+
+  /**
+   * Given a pre-match talk
+   * Then the dialog says before the words are chosen that they bear on this match, and after
+   *      them that they are carried into it.
+   */
+  it("says what a talk before a match reaches, before and after", async () => {
+    service.getInteractionOffer.mockResolvedValue(
+      offer({ kind: "preMatchTalk", topics: [offer().topics[1]] }),
+    );
+    service.commitInteraction.mockResolvedValue(
+      committed(noOutcome({ kind: "preMatchTalk", matchEffect: "wholeMatch" })),
+    );
+    render(<InteractionDialog target={{ kind: "preMatchTalk" }} onClose={vi.fn()} />);
+
+    expect(await screen.findByText("interaction.effectNote.preMatchTalk")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/focus\.encourage/));
+    fireEvent.click(screen.getByRole("button", { name: "interaction.say" }));
+    expect(await screen.findByText("interaction.results.effect.wholeMatch")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a half-time talk the match could not take
+   * Then the result says it did not reach the match; a meeting says nothing about any match.
+   */
+  it("says when a half-time talk did not reach the match", async () => {
+    service.getInteractionOffer.mockResolvedValue(
+      offer({ kind: "halfTimeTalk", held: noOutcome({ kind: "halfTimeTalk" }) }),
+    );
+    render(<InteractionDialog target={{ kind: "halfTimeTalk" }} onClose={vi.fn()} />);
+    expect(await screen.findByText("interaction.results.effect.none")).toBeInTheDocument();
+  });
+
+  it("says nothing about a match for a meeting", async () => {
+    service.getInteractionOffer.mockResolvedValue(offer({ held: noOutcome() }));
+    render(<InteractionDialog target={{ kind: "teamMeeting" }} onClose={vi.fn()} />);
+    expect(await screen.findByText("interaction.results.mood.lifted")).toBeInTheDocument();
+    expect(screen.queryByText(/interaction\.results\.effect/)).not.toBeInTheDocument();
   });
 });

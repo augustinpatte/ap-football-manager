@@ -145,6 +145,18 @@ export function useLiveMatch<TFinish>(onFinished: (response: TFinish) => void) {
     return () => cancelAnimationFrame(frame);
   }, [status, director, advance]);
 
+  /**
+   * Reads the match again after something changed it outside this screen's orders (a half-time
+   * talk is an engine command): orders are then given on the current revision, and the change is
+   * progress a save would keep.
+   */
+  const resync = useCallback(async () => {
+    await call(async () => {
+      director.ingestSnapshot(await getInteractiveMatchState(director.eventCursor));
+      setUnsaved(true);
+    });
+  }, [call, director, setUnsaved]);
+
   const togglePlay = useCallback(() => {
     setNotice(null);
     if (status === "playing") director.pause();
@@ -234,6 +246,7 @@ export function useLiveMatch<TFinish>(onFinished: (response: TFinish) => void) {
     enqueue,
     markLeaving,
     drawRef,
+    resync,
     togglePlay,
     skipAhead,
     giveOrder,

@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Pembukaan jendela transfer atau hari batas akhir",
     "digestContinue": "Lanjutkan",
     "digestError": "Kesalahan simulasi",
-    "analysis": "Analisis"
+    "analysis": "Analisis",
+    "dressingRoom": "Ruang ganti"
   },
   "continueMenu": {
     "goToField": "Ke Lapangan",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Ekspor ini terlalu besar untuk disimpan.",
         "writeFailed": "Berkas tidak dapat ditulis. Periksa folder dan ruang kosong.",
         "alreadyExists": "Berkas dengan nama itu sudah ada dan tidak diubah. Pilih nama lain."
+      },
+      "dynamics": {
+        "notNewcomer": "Hanya pendatang baru yang bisa disambut.",
+        "alreadyWelcomed": "Pemain ini sudah disambut."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} kemenangan bersama {{club}}",
           "body": "Anda telah memenangkan {{value}} laga kompetitif sebagai pelatih {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "Suasana skuad",
+          "low": "Ruang ganti sedang lesu.",
+          "middle": "Suasana ruang ganti sudah stabil.",
+          "high": "Ruang ganti sedang bersemangat."
+        },
+        "cohesion": {
+          "subject": "Kekompakan tim",
+          "low": "Dengan beberapa pendatang baru, susunan inti masih mencari bentuk.",
+          "middle": "Tim kembali menemukan irama yang stabil.",
+          "high": "Susunan inti kini sudah saling memahami."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Berikan jawaban ini",
     "skip": "Lewati",
     "postMatchPrompt": "Bicaralah dengan pemain yang bermain, atau hadapi media. Keduanya opsional, dan melewatinya tidak berbiaya.",
-    "halfTimeNote": "Pidato sekarang mengubah suasana hati skuad setelah pertandingan. Mesin pertandingan tidak membaca moral, jadi pertandingan ini tidak berubah.",
+    "halfTimeNote": "Pidato sekarang sedikit memengaruhi babak kedua pendengarnya dan suasana setelahnya. Tidak pernah menentukan hasil.",
     "preMatchSection": "Sebelum pertandingan",
     "launcher": {
       "review": "Lihat apa yang dikatakan",
@@ -6314,6 +6333,11 @@
         "positive": "Bereaksi baik",
         "neutral": "Tidak terpengaruh",
         "negative": "Bereaksi buruk"
+      },
+      "effect": {
+        "wholeMatch": "Yang mendengar Anda membawanya ke laga ini.",
+        "secondHalf": "Yang mendengar Anda membawanya ke babak kedua.",
+        "none": "Kali ini tidak sampai ke laga."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Kami tetap realistis. Kepercayaan diri datang dari kerja, pertandingan demi pertandingan.",
         "demanding": "Saya ingin lebih dari mereka. Kepercayaan diri harus diraih setiap hari."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "Cara mereka menerimanya sedikit memengaruhi permainan mereka.",
+      "halfTimeTalk": "Cara mereka menerimanya sedikit memengaruhi babak kedua."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Gagal menyimpan.",
     "asOf": "Data per {{date}}",
     "missing": "Kosong atau tanda hubung berarti tidak tercatat atau tidak diketahui, bukan nol."
+  },
+  "dynamics": {
+    "title": "Ruang ganti",
+    "subtitle": "Bagaimana perasaan dan kekompakan skuad, siapa yang berpengaruh, dan apa yang perlu Anda tangani.",
+    "noClub": "Tangani sebuah klub untuk memiliki ruang ganti.",
+    "failed": "Ruang ganti tidak dapat dibaca.",
+    "mood": "Suasana",
+    "cohesion": "Kekompakan",
+    "moodBand": {
+      "low": "Lesu",
+      "middle": "Stabil",
+      "high": "Tinggi"
+    },
+    "cohesionBand": {
+      "low": "Belum padu",
+      "middle": "Stabil",
+      "high": "Padu"
+    },
+    "moodNote": "Berdasarkan moral skuad senior hari ini.",
+    "eleven": "Perkiraan sebelas: {{settled}} sudah menyatu, {{unsettled}} pendatang baru.",
+    "partialEvidence": "Masih terlalu sedikit untuk menilai: kekompakan dan pengaruh mulai dari netral.",
+    "hierarchy": "Siapa yang berpengaruh",
+    "tier": {
+      "leader": "Pemimpin",
+      "influential": "Pemain berpengaruh",
+      "established": "Sudah mapan",
+      "newcomer": "Pendatang baru"
+    },
+    "factor": {
+      "captain": "kapten",
+      "viceCaptain": "wakil kapten",
+      "leadership": "pemimpin alami",
+      "teamwork": "pemain tim",
+      "longService": "sudah lama di klub",
+      "regular": "sering bermain",
+      "experienced": "berpengalaman",
+      "newArrival": "baru datang"
+    },
+    "moraleBand": {
+      "low": "moral rendah",
+      "middle": "moral stabil",
+      "high": "moral tinggi"
+    },
+    "outlook": {
+      "lifted": "Percaya diri",
+      "steady": "Tenang",
+      "flat": "Ragu"
+    },
+    "newcomers": "Pendatang baru",
+    "noNewcomers": "Tidak ada yang masih beradaptasi.",
+    "welcomeHelp": "Sambutan membantu pemain baru beradaptasi. Sekali per kedatangan.",
+    "welcome": "Sambut {{player}}",
+    "welcomed": "Sudah disambut",
+    "concerns": "Keluhan belum selesai",
+    "noConcerns": "Tidak ada keluhan yang belum selesai.",
+    "concernHelp": "Pidato tidak menyelesaikannya: bertindaklah atau bicara dengan pemainnya.",
+    "concern": {
+      "Contract": "Kontrak",
+      "PlayingTime": "Menit bermain",
+      "Morale": "Tidak puas"
+    },
+    "serious": "Serius",
+    "partnerships": "Duet padu",
+    "noPartnerships": "Belum ada duet: perlu tiga kali sama-sama jadi starter.",
+    "lately": "Baru-baru ini",
+    "nothingLately": "Belum ada perubahan belakangan ini.",
+    "event": {
+      "arrived": "{{player}} bergabung.",
+      "captainNamed": "{{player}} ditunjuk jadi kapten.",
+      "concernRaised": "{{player}} menyampaikan keluhan.",
+      "concernSettled": "Keluhan {{player}} telah selesai.",
+      "welcomed": "Anda menyambut {{player}}.",
+      "moodChanged": "Suasana kini: {{mood}}.",
+      "cohesionChanged": "Kekompakan kini: {{cohesion}}."
+    },
+    "help": {
+      "title": "Cara kerjanya",
+      "terms": "Moral adalah perasaan pemain saat ini. Kepercayaan adalah pandangannya tentang Anda. Kekompakan adalah seberapa tim saling mengenal. Pengaruh adalah kedudukannya di ruang ganti.",
+      "match": "Moral yang sangat rendah atau tinggi, susunan yang belum padu, dan pidato Anda mengubah pengambilan keputusan dan ketenangan pemain di laga, paling banyak beberapa persen. Semua klub mengikuti aturan yang sama. Tidak satu pun menentukan hasil."
+    },
+    "evidence": "Pertandingan klub yang tercatat sejak mulai dihitung: {{count}}.",
+    "newcomerMatches": "Laga untuk klub: {{count}}",
+    "startsTogether": "Starter bersama: {{count}}"
   }
 }

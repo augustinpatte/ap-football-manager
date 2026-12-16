@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Transfer penceresinin açılışı veya kapanışı",
     "digestContinue": "İlerlemeye devam et",
     "digestError": "Simülasyon hatası",
-    "analysis": "Analiz"
+    "analysis": "Analiz",
+    "dressingRoom": "Soyunma odası"
   },
   "continueMenu": {
     "goToField": "Sahaya Çık",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Bu dışa aktarım kaydedilemeyecek kadar büyük.",
         "writeFailed": "Dosya yazılamadı. Klasörü ve boş alanı kontrol edin.",
         "alreadyExists": "Bu adda bir dosya zaten var ve olduğu gibi bırakıldı. Başka bir ad seçin."
+      },
+      "dynamics": {
+        "notNewcomer": "Yalnızca yeni gelen bir oyuncu karşılanabilir.",
+        "alreadyWelcomed": "Bu oyuncu zaten karşılandı."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{club}} ile {{value}} galibiyet",
           "body": "{{club}} başında {{value}} resmî maç kazandınız."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "Takımın morali",
+          "low": "Soyunma odasında moraller düşük.",
+          "middle": "Soyunma odasında hava dengelendi.",
+          "high": "Soyunma odasında moraller çok yüksek."
+        },
+        "cohesion": {
+          "subject": "Takımın uyumu",
+          "low": "Birkaç yeni transferle on bir henüz oturmadı.",
+          "middle": "Takım yeniden dengeli bir ritme kavuşuyor.",
+          "high": "On bir artık birbirini iyi tanıyor."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Bu cevapları ver",
     "skip": "Bunu atla",
     "postMatchPrompt": "Oynayan oyuncularla konuş ya da basınla karşılaş. İkisi de isteğe bağlıdır ve atlamak hiçbir şeye mal olmaz.",
-    "halfTimeNote": "Şimdi yapılan bir konuşma, maçtan sonra kadronun ruh halini değiştirir. Maç motoru morali okumaz, bu yüzden bu maçı değiştirmez.",
+    "halfTimeNote": "Şimdi yapılan konuşma, dinleyenlerin ikinci yarısını ve sonraki moralini biraz etkiler. Sonucu asla belirlemez.",
     "preMatchSection": "Maçtan önce",
     "launcher": {
       "review": "Söylenenleri gör",
@@ -6314,6 +6333,11 @@
         "positive": "İyi tepki verdi",
         "neutral": "Kayıtsız",
         "negative": "Kötü tepki verdi"
+      },
+      "effect": {
+        "wholeMatch": "Sizi dinleyenler bunu bu maça taşıyor.",
+        "secondHalf": "Sizi dinleyenler bunu ikinci yarıya taşıyor.",
+        "none": "Bu kez sahaya yansımadı."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Gerçekçi kalıyoruz. Özgüven işten gelir, maç maç.",
         "demanding": "Onlardan daha fazlasını istiyorum. Özgüven her gün kazanılmalı."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "Nasıl karşılandığı bu maçtaki oyunlarını biraz etkiler.",
+      "halfTimeTalk": "Nasıl karşılandığı ikinci yarıdaki oyunlarını biraz etkiler."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Kaydedilemedi.",
     "asOf": "{{date}} itibarıyla veriler",
     "missing": "Boş hücre veya çizgi kaydedilmemiş ya da bilinmiyor demektir, sıfır değil."
+  },
+  "dynamics": {
+    "title": "Soyunma odası",
+    "subtitle": "Kadronuzun nasıl hissettiği ve birlikte nasıl çalıştığı, kimin söz sahibi olduğu ve sizi neyin beklediği.",
+    "noClub": "Soyunma odası için bir kulübün başına geçin.",
+    "failed": "Soyunma odası okunamadı.",
+    "mood": "Moral",
+    "cohesion": "Uyum",
+    "moodBand": {
+      "low": "Düşük",
+      "middle": "Dengeli",
+      "high": "Yüksek"
+    },
+    "cohesionBand": {
+      "low": "Oturmamış",
+      "middle": "Dengeli",
+      "high": "Oturmuş"
+    },
+    "moodNote": "A takımın bugünkü moraline göre.",
+    "eleven": "Muhtemel on bir: {{settled}} oturmuş, {{unsettled}} yeni transfer.",
+    "partialEvidence": "Henüz yargıya varmak için az: uyum ve ağırlık nötr başlıyor.",
+    "hierarchy": "Kim söz sahibi",
+    "tier": {
+      "leader": "Liderler",
+      "influential": "Etkili oyuncular",
+      "established": "Yerleşik oyuncular",
+      "newcomer": "Yeni gelenler"
+    },
+    "factor": {
+      "captain": "kaptan",
+      "viceCaptain": "yardımcı kaptan",
+      "leadership": "doğal lider",
+      "teamwork": "takım oyuncusu",
+      "longService": "uzun süredir kulüpte",
+      "regular": "düzenli oynuyor",
+      "experienced": "tecrübeli",
+      "newArrival": "yeni geldi"
+    },
+    "moraleBand": {
+      "low": "morali düşük",
+      "middle": "morali dengeli",
+      "high": "morali yüksek"
+    },
+    "outlook": {
+      "lifted": "Özgüvenli",
+      "steady": "Sakin",
+      "flat": "Tedirgin"
+    },
+    "newcomers": "Yeni transferler",
+    "noNewcomers": "Alışma döneminde kimse yok.",
+    "welcomeHelp": "Hoş geldin demek alışmayı kolaylaştırır. Her transferde bir kez.",
+    "welcome": "{{player}} için hoş geldin",
+    "welcomed": "Karşılandı",
+    "concerns": "Çözülmemiş sorunlar",
+    "noConcerns": "Kimsenin çözülmemiş bir sorunu yok.",
+    "concernHelp": "Konuşmalar bunları çözmez: harekete geçin ya da oyuncuyla konuşun.",
+    "concern": {
+      "Contract": "Sözleşme",
+      "PlayingTime": "Oynama süresi",
+      "Morale": "Mutsuz"
+    },
+    "serious": "Ciddi",
+    "partnerships": "Ortaklıklar",
+    "noPartnerships": "Henüz ortaklık yok: birlikte üç kez ilk on birde başlamak gerekir.",
+    "lately": "Son gelişmeler",
+    "nothingLately": "Son zamanlarda bir değişiklik yok.",
+    "event": {
+      "arrived": "{{player}} takıma katıldı.",
+      "captainNamed": "{{player}} kaptan oldu.",
+      "concernRaised": "{{player}} bir sorun dile getirdi.",
+      "concernSettled": "{{player}} adlı oyuncunun sorunu çözüldü.",
+      "welcomed": "{{player}} için hoş geldin dediniz.",
+      "moodChanged": "Moral artık: {{mood}}.",
+      "cohesionChanged": "Uyum artık: {{cohesion}}."
+    },
+    "help": {
+      "title": "Nasıl işliyor",
+      "terms": "Moral, oyuncunun şu anki hissi. Güven, sizin hakkınızdaki düşüncesi. Uyum, takımın birbirini ne kadar tanıdığı. Etki, soyunma odasındaki ağırlığı.",
+      "match": "Çok düşük ya da çok yüksek moral, oturmamış bir on bir ve konuşmalarınız, oyuncuların maçtaki karar ve soğukkanlılığını en fazla birkaç puan etkiler. Kurallar her kulüp için aynıdır. Hiçbiri sonucu belirlemez."
+    },
+    "evidence": "Oyunun kayda başlamasından bu yana sayılan kulüp maçı: {{count}}.",
+    "newcomerMatches": "Kulüpteki maç: {{count}}",
+    "startsTogether": "Birlikte ilk on bir: {{count}}"
   }
 }

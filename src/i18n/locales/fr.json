@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Ouverture ou clôture du mercato",
     "digestContinue": "Continuer l'avance",
     "digestError": "Erreur de simulation",
-    "analysis": "Analyse"
+    "analysis": "Analyse",
+    "dressingRoom": "Vestiaire"
   },
   "continueMenu": {
     "goToField": "Aller sur le Terrain",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Cet export est trop volumineux pour être enregistré.",
         "writeFailed": "Impossible d'écrire le fichier. Vérifiez le dossier et l'espace disponible.",
         "alreadyExists": "Un fichier de ce nom existe déjà et n'a pas été modifié. Choisissez un autre nom."
+      },
+      "dynamics": {
+        "notNewcomer": "Seul un joueur récemment arrivé peut être accueilli.",
+        "alreadyWelcomed": "Ce joueur a déjà été accueilli."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} victoires avec {{club}}",
           "body": "Vous avez gagné {{value}} matchs officiels à la tête de {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "L'humeur du groupe",
+          "low": "Le vestiaire est morose en ce moment.",
+          "middle": "L'humeur du vestiaire s'est stabilisée.",
+          "high": "Le vestiaire est euphorique."
+        },
+        "cohesion": {
+          "subject": "La cohésion de l'équipe",
+          "low": "Plusieurs arrivées récentes : le onze se cherche encore.",
+          "middle": "L'équipe retrouve un rythme stable.",
+          "high": "Le onze se connaît bien désormais."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Donner ces réponses",
     "skip": "Passer",
     "postMatchPrompt": "Parlez aux joueurs qui ont participé ou affrontez la presse. Les deux sont facultatifs et passer ne coûte rien.",
-    "halfTimeNote": "Une causerie maintenant change l'état d'esprit de l'effectif après le match. Le moteur de match ne lit pas le moral : il ne change donc pas ce match.",
+    "halfTimeNote": "Une causerie maintenant influe un peu sur la seconde période de ceux qui l'écoutent, et sur l'humeur du groupe ensuite. Elle ne décide jamais du résultat.",
     "preMatchSection": "Avant le match",
     "launcher": {
       "review": "Voir ce qui a été dit",
@@ -6314,6 +6333,11 @@
         "positive": "A bien réagi",
         "neutral": "Indifférent",
         "negative": "A mal réagi"
+      },
+      "effect": {
+        "wholeMatch": "Ceux qui vous ont entendu l'emportent avec eux dans ce match.",
+        "secondHalf": "Ceux qui vous ont entendu l'emportent avec eux en seconde période.",
+        "none": "Cette fois, rien n'est passé sur le terrain."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Nous restons réalistes. La confiance vient du travail, match après match.",
         "demanding": "J'en veux plus de leur part. La confiance se mérite chaque jour."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "La façon dont c'est reçu influe un peu sur leur match.",
+      "halfTimeTalk": "La façon dont c'est reçu influe un peu sur leur seconde période."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "L'enregistrement a échoué.",
     "asOf": "Chiffres au {{date}}",
     "missing": "Une case vide ou un tiret signifie non enregistré ou inconnu, jamais zéro."
+  },
+  "dynamics": {
+    "title": "Vestiaire",
+    "subtitle": "Comment votre groupe se sent et fonctionne, qui y pèse et ce qui attend votre intervention.",
+    "noClub": "Prenez un club pour avoir un vestiaire.",
+    "failed": "Impossible de lire le vestiaire.",
+    "mood": "Humeur",
+    "cohesion": "Cohésion",
+    "moodBand": {
+      "low": "Basse",
+      "middle": "Stable",
+      "high": "Haute"
+    },
+    "cohesionBand": {
+      "low": "En construction",
+      "middle": "Stable",
+      "high": "Soudée"
+    },
+    "moodNote": "D'après le moral actuel de votre effectif professionnel.",
+    "eleven": "Onze probable : {{settled}} installés, {{unsettled}} arrivées récentes.",
+    "partialEvidence": "Encore trop peu pour juger : la cohésion et l'influence partent d'une base neutre.",
+    "hierarchy": "Qui pèse dans le groupe",
+    "tier": {
+      "leader": "Meneurs",
+      "influential": "Joueurs influents",
+      "established": "Cadres installés",
+      "newcomer": "Nouveaux"
+    },
+    "factor": {
+      "captain": "capitaine",
+      "viceCaptain": "vice-capitaine",
+      "leadership": "leader naturel",
+      "teamwork": "esprit d'équipe",
+      "longService": "ancienneté",
+      "regular": "joue régulièrement",
+      "experienced": "expérimenté",
+      "newArrival": "vient d'arriver"
+    },
+    "moraleBand": {
+      "low": "moral bas",
+      "middle": "moral stable",
+      "high": "moral haut"
+    },
+    "outlook": {
+      "lifted": "En confiance",
+      "steady": "Serein",
+      "flat": "Hésitant"
+    },
+    "newcomers": "Arrivées récentes",
+    "noNewcomers": "Personne n'est en phase d'intégration.",
+    "welcomeHelp": "Un mot d'accueil aide un nouveau à s'intégrer. Une fois par arrivée.",
+    "welcome": "Accueillir {{player}}",
+    "welcomed": "Accueilli",
+    "concerns": "Préoccupations en suspens",
+    "noConcerns": "Personne n'a de préoccupation en suspens.",
+    "concernHelp": "Un discours ne les règle pas : agissez ou parlez au joueur.",
+    "concern": {
+      "Contract": "Contrat",
+      "PlayingTime": "Temps de jeu",
+      "Morale": "Mécontent"
+    },
+    "serious": "Sérieux",
+    "partnerships": "Associations",
+    "noPartnerships": "Aucune association pour l'instant : il faut trois titularisations communes.",
+    "lately": "Dernièrement",
+    "nothingLately": "Rien n'a changé récemment.",
+    "event": {
+      "arrived": "Arrivée de {{player}}.",
+      "captainNamed": "{{player}} : nouveau capitaine.",
+      "concernRaised": "{{player}} a fait part d'une préoccupation.",
+      "concernSettled": "La préoccupation de {{player}} est réglée.",
+      "welcomed": "Vous avez accueilli {{player}}.",
+      "moodChanged": "Humeur désormais : {{mood}}.",
+      "cohesionChanged": "Cohésion désormais : {{cohesion}}."
+    },
+    "help": {
+      "title": "Comment ça marche",
+      "terms": "Le moral est l'état d'esprit du moment. La confiance, ce que le joueur pense de vous. La cohésion, la connaissance mutuelle du groupe. L'influence, son poids dans le vestiaire.",
+      "match": "Un moral très bas ou très haut, un onze en construction et vos causeries modifient un peu la prise de décision et le sang-froid des joueurs, de quelques pour cent au plus. Tous les clubs suivent les mêmes règles. Rien ici ne décide d'un résultat."
+    },
+    "evidence": "Matchs du club comptabilisés depuis que le jeu les enregistre : {{count}}.",
+    "newcomerMatches": "Matchs pour le club : {{count}}",
+    "startsTogether": "Titularisations communes : {{count}}"
   }
 }

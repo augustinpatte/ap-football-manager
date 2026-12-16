@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "转会窗口开启或截止日",
     "digestContinue": "继续推进",
     "digestError": "模拟出错",
-    "analysis": "分析"
+    "analysis": "分析",
+    "dressingRoom": "更衣室"
   },
   "continueMenu": {
     "goToField": "进入球场",
@@ -3923,6 +3924,10 @@
         "tooLarge": "此导出内容过大，无法保存。",
         "writeFailed": "无法写入文件。请检查文件夹和可用空间。",
         "alreadyExists": "已存在同名文件，未作改动。请换一个名称。"
+      },
+      "dynamics": {
+        "notNewcomer": "只能欢迎新近加盟的球员。",
+        "alreadyWelcomed": "已经欢迎过这名球员。"
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "执教 {{club}} {{value}} 场胜利",
           "body": "你执教 {{club}} 已赢得 {{value}} 场正式比赛。"
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "球队士气",
+          "low": "更衣室目前情绪低落。",
+          "middle": "更衣室情绪趋于平稳。",
+          "high": "更衣室士气高涨。"
+        },
+        "cohesion": {
+          "subject": "球队凝聚力",
+          "low": "多名新援加盟，首发阵容仍在磨合。",
+          "middle": "球队正重回平稳节奏。",
+          "high": "首发阵容如今已十分默契。"
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "给出这些回答",
     "skip": "跳过这次",
     "postMatchPrompt": "可以对上场的球员讲话，也可以面对媒体。两者都是可选的，跳过不会有任何代价。",
-    "halfTimeNote": "现在的讲话会改变球队赛后的心情。比赛引擎不读取士气，所以不会改变这场比赛。",
+    "halfTimeNote": "现在的训话会略微影响听众的下半场发挥和赛后心情，但绝不决定结果。",
     "preMatchSection": "赛前",
     "launcher": {
       "review": "查看说过的话",
@@ -6314,6 +6333,11 @@
         "positive": "反应良好",
         "neutral": "无动于衷",
         "negative": "反应不佳"
+      },
+      "effect": {
+        "wholeMatch": "听到你讲话的球员会把它带进这场比赛。",
+        "secondHalf": "听到你讲话的球员会把它带进下半场。",
+        "none": "这次未能影响到比赛。"
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "我们保持现实。信心来自一场一场比赛的努力。",
         "demanding": "我希望他们做得更多。信心需要每天去赢得。"
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "球员的接受情况会略微影响他们本场的发挥。",
+      "halfTimeTalk": "球员的接受情况会略微影响下半场发挥。"
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "保存失败。",
     "asOf": "数据截至 {{date}}",
     "missing": "空白或短横线表示未记录或未知，绝非零。"
+  },
+  "dynamics": {
+    "title": "更衣室",
+    "subtitle": "球队的心情与默契、谁在其中举足轻重，以及哪些事需要你处理。",
+    "noClub": "执教一家俱乐部后才有更衣室。",
+    "failed": "无法读取更衣室数据。",
+    "mood": "士气",
+    "cohesion": "凝聚力",
+    "moodBand": {
+      "low": "低落",
+      "middle": "平稳",
+      "high": "高涨"
+    },
+    "cohesionBand": {
+      "low": "尚在磨合",
+      "middle": "平稳",
+      "high": "默契"
+    },
+    "moodNote": "依据一线队当前的士气。",
+    "eleven": "预计首发：{{settled}} 人已融入，{{unsettled}} 人新近加盟。",
+    "partialEvidence": "数据尚少，凝聚力与地位暂按中性处理。",
+    "hierarchy": "影响力层级",
+    "tier": {
+      "leader": "领袖",
+      "influential": "有影响力的球员",
+      "established": "稳定成员",
+      "newcomer": "新援"
+    },
+    "factor": {
+      "captain": "队长",
+      "viceCaptain": "副队长",
+      "leadership": "天生领袖",
+      "teamwork": "团队型球员",
+      "longService": "效力多年",
+      "regular": "经常出场",
+      "experienced": "经验丰富",
+      "newArrival": "刚刚加盟"
+    },
+    "moraleBand": {
+      "low": "士气低落",
+      "middle": "士气平稳",
+      "high": "士气高昂"
+    },
+    "outlook": {
+      "lifted": "信心十足",
+      "steady": "状态平稳",
+      "flat": "缺乏信心"
+    },
+    "newcomers": "新援",
+    "noNewcomers": "没有球员仍在适应期。",
+    "welcomeHelp": "欢迎仪式有助于新援融入，每次加盟限一次。",
+    "welcome": "欢迎 {{player}}",
+    "welcomed": "已欢迎",
+    "concerns": "未解决的问题",
+    "noConcerns": "没有未解决的问题。",
+    "concernHelp": "开会解决不了这些问题：请采取行动或与球员谈话。",
+    "concern": {
+      "Contract": "合同",
+      "PlayingTime": "出场时间",
+      "Morale": "心存不满"
+    },
+    "serious": "严重",
+    "partnerships": "默契搭档",
+    "noPartnerships": "尚无默契搭档：需共同首发三次。",
+    "lately": "近期动态",
+    "nothingLately": "近期没有变化。",
+    "event": {
+      "arrived": "{{player}} 加盟。",
+      "captainNamed": "{{player}} 被任命为队长。",
+      "concernRaised": "{{player}} 提出了不满。",
+      "concernSettled": "{{player}} 的问题已解决。",
+      "welcomed": "你欢迎了 {{player}}。",
+      "moodChanged": "士气现在：{{mood}}。",
+      "cohesionChanged": "凝聚力现在：{{cohesion}}。"
+    },
+    "help": {
+      "title": "运作方式",
+      "terms": "士气是球员当下的心情；信任是他对你的看法；凝聚力是球队彼此的熟悉程度；影响力是他在更衣室的地位。",
+      "match": "极低或极高的士气、尚未磨合的首发以及你的赛前训话，会影响球员在比赛中的决策与镇定，幅度最多几个百分点。所有俱乐部规则一致，且绝不决定比赛结果。"
+    },
+    "evidence": "开始记录以来统计的俱乐部比赛：{{count}} 场。",
+    "newcomerMatches": "为球队出战场次：{{count}}",
+    "startsTogether": "共同首发次数：{{count}}"
   }
 }

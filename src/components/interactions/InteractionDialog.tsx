@@ -228,6 +228,7 @@ function Results({
         <p className="text-body font-bold text-fg">
           {t(`interaction.results.mood.${outcome.mood}`)}
         </p>
+        <EffectLine outcome={outcome} />
         {outcome.alreadyHeld ? (
           <p className="text-caption text-fg-muted">{t("interaction.results.alreadyHeld")}</p>
         ) : null}
@@ -256,6 +257,18 @@ function Results({
       </ul>
     </div>
   );
+}
+
+/** What the words reach on the pitch: said for a talk before a match or at half time. */
+function EffectLine({ outcome }: { outcome: InteractionOutcome }) {
+  const { t } = useTranslation();
+  if (outcome.matchEffect) {
+    return (
+      <p className="text-body text-fg">{t(`interaction.results.effect.${outcome.matchEffect}`)}</p>
+    );
+  }
+  if (outcome.kind !== "halfTimeTalk") return null;
+  return <p className="text-body text-fg">{t("interaction.results.effect.none")}</p>;
 }
 
 /** The topics (or questions) on offer and the authored words to pick for each. */
@@ -302,6 +315,10 @@ function WordsForm({
             </label>
           ))}
         </fieldset>
+      ) : null}
+
+      {kind === "preMatchTalk" || kind === "halfTimeTalk" ? (
+        <p className="text-caption text-fg-muted">{t(`interaction.effectNote.${kind}`)}</p>
       ) : null}
 
       {(press ? offer.topics : topic ? [topic] : []).map((shown) => (

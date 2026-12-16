@@ -453,6 +453,8 @@ pub fn run() {
             check_blocking_actions,
             commands::interactions::get_interaction_offer,
             commands::interactions::commit_interaction,
+            commands::dynamics::get_dressing_room,
+            commands::dynamics::welcome_newcomer,
             exit_to_menu,
             get_settings,
             save_settings,

@@ -70,6 +70,7 @@ import { failureText } from "../utils/failureText";
 
 const CLUB_TABS = new Set([
   "Squad",
+  "DressingRoom",
   "Tactics",
   "Training",
   "Staff",
@@ -85,6 +86,7 @@ const TAB_TRANSLATION_KEYS: Record<string, string> = {
   Inbox: "dashboard.inbox",
   Manager: "dashboard.manager",
   Squad: "dashboard.squad",
+  DressingRoom: "dashboard.dressingRoom",
   Tactics: "dashboard.tactics",
   Training: "dashboard.training",
   Staff: "dashboard.staff",

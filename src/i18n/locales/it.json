@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Apertura o chiusura della finestra di mercato",
     "digestContinue": "Continua ad avanzare",
     "digestError": "Errore di simulazione",
-    "analysis": "Analisi"
+    "analysis": "Analisi",
+    "dressingRoom": "Spogliatoio"
   },
   "continueMenu": {
     "goToField": "Vai in campo",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Questa esportazione è troppo grande per essere salvata.",
         "writeFailed": "Impossibile scrivere il file. Controlla la cartella e lo spazio libero.",
         "alreadyExists": "Esiste già un file con questo nome ed è rimasto invariato. Scegli un altro nome."
+      },
+      "dynamics": {
+        "notNewcomer": "Si può dare il benvenuto solo a un nuovo arrivato.",
+        "alreadyWelcomed": "Questo giocatore è già stato accolto."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} vittorie con {{club}}",
           "body": "Hai vinto {{value}} partite ufficiali alla guida di {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "L'umore della rosa",
+          "low": "Lo spogliatoio è giù di morale.",
+          "middle": "L'umore dello spogliatoio si è stabilizzato.",
+          "high": "Lo spogliatoio è carico."
+        },
+        "cohesion": {
+          "subject": "La coesione della squadra",
+          "low": "Con diversi nuovi arrivi, l'undici deve ancora trovare l'intesa.",
+          "middle": "La squadra sta ritrovando un ritmo stabile.",
+          "high": "Ormai l'undici si conosce a memoria."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Dai queste risposte",
     "skip": "Salta",
     "postMatchPrompt": "Parla ai giocatori che hanno partecipato o affronta la stampa. Entrambe le cose sono facoltative e saltare non costa nulla.",
-    "halfTimeNote": "Un discorso ora cambia l'umore della rosa dopo la partita. Il motore di gioco non legge il morale, quindi non cambia questa partita.",
+    "halfTimeNote": "Un discorso ora incide un po' sul secondo tempo di chi ascolta e sull'umore successivo. Non decide mai il risultato.",
     "preMatchSection": "Prima della partita",
     "launcher": {
       "review": "Vedi cosa è stato detto",
@@ -6314,6 +6333,11 @@
         "positive": "Ha reagito bene",
         "neutral": "Indifferente",
         "negative": "Ha reagito male"
+      },
+      "effect": {
+        "wholeMatch": "Chi ti ha ascoltato se lo porta in questa partita.",
+        "secondHalf": "Chi ti ha ascoltato se lo porta nel secondo tempo.",
+        "none": "Stavolta non è arrivato in campo."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Restiamo realisti. La fiducia nasce dal lavoro, partita dopo partita.",
         "demanding": "Voglio di più da loro. La fiducia va guadagnata ogni giorno."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "Come verrà accolto inciderà un po' sulla loro partita.",
+      "halfTimeTalk": "Come verrà accolto inciderà un po' sul loro secondo tempo."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Impossibile salvare.",
     "asOf": "Dati aggiornati al {{date}}",
     "missing": "Una casella vuota o un trattino indica non registrato o sconosciuto, mai zero."
+  },
+  "dynamics": {
+    "title": "Spogliatoio",
+    "subtitle": "Come si sente e lavora insieme la rosa, chi vi conta e cosa richiede il tuo intervento.",
+    "noClub": "Assumi la guida di un club per avere uno spogliatoio.",
+    "failed": "Impossibile leggere lo spogliatoio.",
+    "mood": "Umore",
+    "cohesion": "Coesione",
+    "moodBand": {
+      "low": "Basso",
+      "middle": "Stabile",
+      "high": "Alto"
+    },
+    "cohesionBand": {
+      "low": "Instabile",
+      "middle": "Stabile",
+      "high": "Affiatata"
+    },
+    "moodNote": "In base al morale attuale della prima squadra.",
+    "eleven": "Probabile undici: {{settled}} inseriti, {{unsettled}} nuovi arrivi.",
+    "partialEvidence": "Ancora troppo poche per giudicare: coesione e influenza partono da una base neutra.",
+    "hierarchy": "Chi conta nel gruppo",
+    "tier": {
+      "leader": "Leader",
+      "influential": "Giocatori influenti",
+      "established": "Titolari consolidati",
+      "newcomer": "Nuovi arrivi"
+    },
+    "factor": {
+      "captain": "capitano",
+      "viceCaptain": "vice capitano",
+      "leadership": "leader naturale",
+      "teamwork": "uomo squadra",
+      "longService": "militanza lunga",
+      "regular": "gioca con regolarità",
+      "experienced": "esperto",
+      "newArrival": "appena arrivato"
+    },
+    "moraleBand": {
+      "low": "morale basso",
+      "middle": "morale stabile",
+      "high": "morale alto"
+    },
+    "outlook": {
+      "lifted": "Sicuro di sé",
+      "steady": "Sereno",
+      "flat": "Incerto"
+    },
+    "newcomers": "Nuovi arrivi",
+    "noNewcomers": "Nessuno si sta ancora ambientando.",
+    "welcomeHelp": "Un benvenuto aiuta ad ambientarsi. Una volta per arrivo.",
+    "welcome": "Dai il benvenuto a {{player}}",
+    "welcomed": "Accolto",
+    "concerns": "Questioni aperte",
+    "noConcerns": "Nessuno ha questioni aperte.",
+    "concernHelp": "Un discorso non li risolve: intervieni o parla con il giocatore.",
+    "concern": {
+      "Contract": "Contratto",
+      "PlayingTime": "Minutaggio",
+      "Morale": "Scontento"
+    },
+    "serious": "Serio",
+    "partnerships": "Intese",
+    "noPartnerships": "Ancora nessuna intesa: servono tre partite da titolari insieme.",
+    "lately": "Ultimamente",
+    "nothingLately": "Di recente non è cambiato nulla.",
+    "event": {
+      "arrived": "Arrivo di {{player}}.",
+      "captainNamed": "{{player}} è il nuovo capitano.",
+      "concernRaised": "{{player}} ha sollevato una questione.",
+      "concernSettled": "La questione di {{player}} è risolta.",
+      "welcomed": "Hai dato il benvenuto a {{player}}.",
+      "moodChanged": "Umore attuale: {{mood}}.",
+      "cohesionChanged": "Coesione attuale: {{cohesion}}."
+    },
+    "help": {
+      "title": "Come funziona",
+      "terms": "Il morale è come si sente ora. La fiducia è cosa pensa di te. La coesione è quanto si conosce la squadra. L'influenza è il suo peso nello spogliatoio.",
+      "match": "Un morale molto basso o molto alto, un undici non ancora affiatato e i tuoi discorsi modificano di pochi punti percentuali al massimo le decisioni e la freddezza in campo. Le regole valgono per tutti i club. Nulla di questo decide un risultato."
+    },
+    "evidence": "Partite del club registrate da quando il gioco le conta: {{count}}.",
+    "newcomerMatches": "Partite con il club: {{count}}",
+    "startsTogether": "Partite da titolari insieme: {{count}}"
   }
 }

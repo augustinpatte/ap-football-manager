@@ -17,6 +17,7 @@ const ManagersWorldTab = lazy(() => import("../manager/ManagersWorldTab"));
 const TeamsListTab = lazy(() => import("../teams/TeamsListTab"));
 const TournamentsTab = lazy(() => import("../tournaments/TournamentsTab"));
 const AnalysisTab = lazy(() => import("../analysis/AnalysisTab"));
+const DressingRoomTab = lazy(() => import("../dynamics/DressingRoomTab"));
 const ScoutingTab = lazy(() => import("../scouting/ScoutingTab"));
 const YouthAcademyTab = lazy(() => import("../youthAcademy/YouthAcademyTab"));
 const StaffTab = lazy(() => import("../staff/StaffTab"));
@@ -89,6 +90,14 @@ export default function DashboardTabContent({ viewModel }: DashboardTabContentPr
         onSortStateChange={onSquadListSortChange}
         filters={squadListFilters}
         onFiltersChange={onSquadListFiltersChange}
+      />
+    );
+  } else if (activeTab === "DressingRoom") {
+    content = (
+      <DressingRoomTab
+        gameState={gameState}
+        onSelectPlayer={onSelectPlayer}
+        onGameUpdate={onGameUpdate}
       />
     );
   } else if (activeTab === "Tactics") {

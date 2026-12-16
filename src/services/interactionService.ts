@@ -56,6 +56,8 @@ export interface InteractionOutcome {
   mood: Mood;
   choices: Choice[];
   reactions: Reaction[];
+  /** What the words reach on the pitch; `null` for no sporting effect. */
+  matchEffect: "wholeMatch" | "secondHalf" | null;
 }
 
 export interface InteractionOffer {

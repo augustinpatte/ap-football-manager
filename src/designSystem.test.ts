@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 const FINISHED_FOLDERS = [
   "./components/analysis/",
   "./components/comparison/",
+  "./components/dynamics/",
   "./components/export/",
   "./components/ui/",
   // The dashboard shell. The rest of components/dashboard (its modals) joins with them, and these

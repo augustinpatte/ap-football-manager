@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Otevření nebo uzávěrka přestupového okna",
     "digestContinue": "Pokračovat v postupu",
     "digestError": "Chyba simulace",
-    "analysis": "Analýza"
+    "analysis": "Analýza",
+    "dressingRoom": "Kabina"
   },
   "continueMenu": {
     "goToField": "Vstoupit na hřiště",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Tento export je na uložení příliš velký.",
         "writeFailed": "Soubor se nepodařilo zapsat. Zkontrolujte složku a volné místo.",
         "alreadyExists": "Soubor s tímto názvem už existuje a zůstal beze změny. Zvolte jiný název."
+      },
+      "dynamics": {
+        "notNewcomer": "Přivítat lze jen nováčka.",
+        "alreadyWelcomed": "Tento hráč už byl přivítán."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} výher s klubem {{club}}",
           "body": "Pod vaším vedením klub {{club}} vyhrál {{value}} soutěžních zápasů."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "Nálada v kádru",
+          "low": "V kabině teď panuje sklíčená nálada.",
+          "middle": "Nálada v kabině se srovnala.",
+          "high": "V kabině to jen hučí dobrou náladou."
+        },
+        "cohesion": {
+          "subject": "Sehranost týmu",
+          "low": "Kvůli několika posilám se sestava teprve sehrává.",
+          "middle": "Tým se vrací do klidného rytmu.",
+          "high": "Sestava se už dobře zná."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Dát tyto odpovědi",
     "skip": "Přeskočit",
     "postMatchPrompt": "Promluvte si s hráči, kteří hráli, nebo se postavte novinářům. Obojí je nepovinné a přeskočení nic nestojí.",
-    "halfTimeNote": "Proslov teď změní náladu kádru po zápase. Herní engine morálku nečte, takže tento zápas nezmění.",
+    "halfTimeNote": "Proslov teď trochu ovlivní druhý poločas těch, kdo ho slyší, i náladu po zápase. O výsledku nikdy nerozhoduje.",
     "preMatchSection": "Před zápasem",
     "launcher": {
       "review": "Zobrazit, co zaznělo",
@@ -6314,6 +6333,11 @@
         "positive": "Reagoval dobře",
         "neutral": "Bez reakce",
         "negative": "Reagoval špatně"
+      },
+      "effect": {
+        "wholeMatch": "Kdo vás slyšel, vezme si to do zápasu.",
+        "secondHalf": "Kdo vás slyšel, vezme si to do druhého poločasu.",
+        "none": "Tentokrát se to na hřiště nepřeneslo."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Zůstáváme realističtí. Sebevědomí vychází z práce, zápas po zápasu.",
         "demanding": "Chci od nich víc. Sebevědomí se musí získávat každý den."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "Jak to přijmou, trochu ovlivní jejich výkon v zápase.",
+      "halfTimeTalk": "Jak to přijmou, trochu ovlivní druhý poločas."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Nepodařilo se uložit.",
     "asOf": "Údaje k {{date}}",
     "missing": "Prázdné pole či pomlčka znamená nezaznamenáno nebo neznámo, nikdy nulu."
+  },
+  "dynamics": {
+    "title": "Kabina",
+    "subtitle": "Jak se váš kádr cítí a spolupracuje, kdo v něm má váhu a kde vás potřebuje.",
+    "noClub": "Převezměte klub, abyste měli kabinu.",
+    "failed": "Kabinu se nepodařilo načíst.",
+    "mood": "Nálada",
+    "cohesion": "Sehranost",
+    "moodBand": {
+      "low": "Nízká",
+      "middle": "Vyrovnaná",
+      "high": "Výborná"
+    },
+    "cohesionBand": {
+      "low": "Nesehraná",
+      "middle": "Vyrovnaná",
+      "high": "Sehraná"
+    },
+    "moodNote": "Podle dnešní morálky A-týmu.",
+    "eleven": "Pravděpodobná sestava: sehraných {{settled}}, nováčků {{unsettled}}.",
+    "partialEvidence": "Zatím málo na úsudek: sehranost i postavení vycházejí z neutrálu.",
+    "hierarchy": "Kdo má váhu",
+    "tier": {
+      "leader": "Lídři",
+      "influential": "Vlivní hráči",
+      "established": "Zavedení hráči",
+      "newcomer": "Nováčci"
+    },
+    "factor": {
+      "captain": "kapitán",
+      "viceCaptain": "zástupce kapitána",
+      "leadership": "přirozený lídr",
+      "teamwork": "týmový hráč",
+      "longService": "dlouho v klubu",
+      "regular": "hraje pravidelně",
+      "experienced": "zkušený",
+      "newArrival": "nově příchozí"
+    },
+    "moraleBand": {
+      "low": "nízká morálka",
+      "middle": "vyrovnaná morálka",
+      "high": "vysoká morálka"
+    },
+    "outlook": {
+      "lifted": "Sebevědomý",
+      "steady": "V klidu",
+      "flat": "Nejistý"
+    },
+    "newcomers": "Nové posily",
+    "noNewcomers": "Nikdo se teď nezabydluje.",
+    "welcomeHelp": "Přivítání pomáhá nováčkovi zapadnout. Jednou za příchod.",
+    "welcome": "Přivítat: {{player}}",
+    "welcomed": "Přivítán",
+    "concerns": "Nevyřešené obavy",
+    "noConcerns": "Nikdo nemá nevyřešené obavy.",
+    "concernHelp": "Proslov je nevyřeší: jednejte, nebo si s hráčem promluvte.",
+    "concern": {
+      "Contract": "Smlouva",
+      "PlayingTime": "Herní vytížení",
+      "Morale": "Nespokojený"
+    },
+    "serious": "Vážné",
+    "partnerships": "Sehrané dvojice",
+    "noPartnerships": "Zatím žádné dvojice: je potřeba třikrát nastoupit spolu v základu.",
+    "lately": "Poslední dění",
+    "nothingLately": "V poslední době se nic nezměnilo.",
+    "event": {
+      "arrived": "Příchod: {{player}}.",
+      "captainNamed": "{{player}} novým kapitánem.",
+      "concernRaised": "{{player}} vyjádřil obavu.",
+      "concernSettled": "Obava hráče {{player}} byla vyřešena.",
+      "welcomed": "Přivítali jste hráče {{player}}.",
+      "moodChanged": "Nálada je teď: {{mood}}.",
+      "cohesionChanged": "Sehranost je teď: {{cohesion}}."
+    },
+    "help": {
+      "title": "Jak to funguje",
+      "terms": "Morálka je, jak se hráč cítí teď. Důvěra je, co si o vás myslí. Sehranost je, jak se tým zná. Vliv je jeho postavení v kabině.",
+      "match": "Velmi nízká či vysoká morálka, nesehraná sestava a vaše proslovy mění rozhodování a klid hráčů v zápase nejvýše o několik procent. Pravidla platí pro všechny kluby. Nic z toho nerozhoduje o výsledku."
+    },
+    "evidence": "Zaznamenané zápasy klubu od začátku evidence: {{count}}.",
+    "newcomerMatches": "Zápasy za klub: {{count}}",
+    "startsTogether": "Společné starty: {{count}}"
   }
 }

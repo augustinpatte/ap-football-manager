@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Transfer window opening or deadline day",
     "digestContinue": "Keep Going",
     "digestError": "Simulation error",
-    "analysis": "Analysis"
+    "analysis": "Analysis",
+    "dressingRoom": "Dressing room"
   },
   "continueMenu": {
     "goToField": "Go to the Field",
@@ -3923,6 +3924,10 @@
         "tooLarge": "This export is too large to save.",
         "writeFailed": "The file could not be written. Check the folder and the free space.",
         "alreadyExists": "A file with that name already exists and was left as it is. Choose another name."
+      },
+      "dynamics": {
+        "notNewcomer": "Only a recent arrival can be welcomed.",
+        "alreadyWelcomed": "This player has already been welcomed."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} wins in charge of {{club}}",
           "body": "You have won {{value}} competitive matches in charge of {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "The mood of the squad",
+          "low": "The dressing room is downbeat at the moment.",
+          "middle": "The mood in the dressing room has levelled out.",
+          "high": "The dressing room is buzzing."
+        },
+        "cohesion": {
+          "subject": "How the side is gelling",
+          "low": "Several recent arrivals mean the eleven is still finding its feet.",
+          "middle": "The side is settling back into a steady rhythm.",
+          "high": "The eleven know each other well now."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Give these answers",
     "skip": "Skip this one",
     "postMatchPrompt": "Speak to the players who took part, or face the press. Both are optional, and skipping costs nothing.",
-    "halfTimeNote": "A talk now changes how the squad feels after the match. The match engine does not read morale, so it does not change this match.",
+    "halfTimeNote": "A talk now shapes a little how those who hear it play the second half, and how the squad feels afterwards. It never decides the result.",
     "preMatchSection": "Before the match",
     "launcher": {
       "review": "See what was said",
@@ -6314,6 +6333,11 @@
         "positive": "Responded well",
         "neutral": "Unmoved",
         "negative": "Responded badly"
+      },
+      "effect": {
+        "wholeMatch": "Those who heard you carry it into this match.",
+        "secondHalf": "Those who heard you carry it into the second half.",
+        "none": "It did not reach the match this time."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "We stay realistic. Confidence comes from the work, match by match.",
         "demanding": "I want more from them. Confidence has to be earned every day."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "How it lands shapes a little how they play this match.",
+      "halfTimeTalk": "How it lands shapes a little how they play the second half."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "It could not be saved.",
     "asOf": "Figures as of {{date}}",
     "missing": "A blank or dash means not recorded or unknown, never zero."
+  },
+  "dynamics": {
+    "title": "Dressing room",
+    "subtitle": "How your squad feels and works together, who carries weight in it and what needs you.",
+    "noClub": "Take a club to have a dressing room.",
+    "failed": "The dressing room could not be read.",
+    "mood": "Mood",
+    "cohesion": "Cohesion",
+    "moodBand": {
+      "low": "Low",
+      "middle": "Steady",
+      "high": "High"
+    },
+    "cohesionBand": {
+      "low": "Unsettled",
+      "middle": "Steady",
+      "high": "Settled"
+    },
+    "moodNote": "From the morale of your senior squad today.",
+    "eleven": "Likely eleven: {{settled}} settled, {{unsettled}} recent arrivals.",
+    "partialEvidence": "Too few to judge much yet: cohesion and standing start from neutral.",
+    "hierarchy": "Who carries weight",
+    "tier": {
+      "leader": "Leaders",
+      "influential": "Influential players",
+      "established": "Established",
+      "newcomer": "Newcomers"
+    },
+    "factor": {
+      "captain": "captain",
+      "viceCaptain": "vice-captain",
+      "leadership": "natural leader",
+      "teamwork": "team player",
+      "longService": "long service",
+      "regular": "plays regularly",
+      "experienced": "experienced",
+      "newArrival": "just arrived"
+    },
+    "moraleBand": {
+      "low": "morale low",
+      "middle": "morale steady",
+      "high": "morale high"
+    },
+    "outlook": {
+      "lifted": "Confident",
+      "steady": "Steady",
+      "flat": "Uneasy"
+    },
+    "newcomers": "New arrivals",
+    "noNewcomers": "Nobody is still settling in.",
+    "welcomeHelp": "A welcome helps a new player settle. Once per arrival.",
+    "welcome": "Welcome {{player}}",
+    "welcomed": "Welcomed",
+    "concerns": "Unresolved concerns",
+    "noConcerns": "Nobody has an unresolved concern.",
+    "concernHelp": "Words from a meeting do not settle these: act on them or talk to the player.",
+    "concern": {
+      "Contract": "Contract",
+      "PlayingTime": "Playing time",
+      "Morale": "Unhappy"
+    },
+    "serious": "Serious",
+    "partnerships": "Partnerships",
+    "noPartnerships": "No partnership yet: it takes starting together three times.",
+    "lately": "Lately",
+    "nothingLately": "Nothing has changed lately.",
+    "event": {
+      "arrived": "{{player}} arrived.",
+      "captainNamed": "{{player}} was named captain.",
+      "concernRaised": "{{player}} raised a concern.",
+      "concernSettled": "The concern of {{player}} was settled.",
+      "welcomed": "You welcomed {{player}}.",
+      "moodChanged": "Mood is now: {{mood}}.",
+      "cohesionChanged": "Cohesion is now: {{cohesion}}."
+    },
+    "help": {
+      "title": "How this works",
+      "terms": "Morale is how a player feels now. Trust is what the player thinks of you. Cohesion is how well the side knows each other. Influence is a player's standing in the room.",
+      "match": "Very low or very high morale, an unsettled eleven and your team talks change how players decide and keep their composure in a match, by a few percent at most. Every club follows the same rules. Nothing here ever decides a result."
+    },
+    "evidence": "Matches recorded for the club since the game began keeping them: {{count}}.",
+    "newcomerMatches": "Matches for the club: {{count}}",
+    "startsTogether": "Starts together: {{count}}"
   }
 }

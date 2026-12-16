@@ -189,7 +189,8 @@
     "digestEventTransferWindow": "Abertura ou fechamento da janela de transferências",
     "digestContinue": "Continuar avançando",
     "digestError": "Erro de simulação",
-    "analysis": "Análise"
+    "analysis": "Análise",
+    "dressingRoom": "Vestiário"
   },
   "continueMenu": {
     "goToField": "Ir para o Campo",
@@ -3923,6 +3924,10 @@
         "tooLarge": "Esta exportação é grande demais para salvar.",
         "writeFailed": "Não foi possível gravar o arquivo. Verifique a pasta e o espaço livre.",
         "alreadyExists": "Já existe um arquivo com esse nome e ele não foi alterado. Escolha outro nome."
+      },
+      "dynamics": {
+        "notNewcomer": "Só é possível recepcionar um recém-chegado.",
+        "alreadyWelcomed": "Este jogador já foi recepcionado."
       }
     },
     "sender": {
@@ -4677,6 +4682,20 @@
         "managerWinLandmark": {
           "subject": "{{value}} vitórias por {{club}}",
           "body": "Você ganhou {{value}} partidas oficiais no comando de {{club}}."
+        }
+      },
+      "dynamics": {
+        "mood": {
+          "subject": "O ânimo do elenco",
+          "low": "O vestiário está para baixo.",
+          "middle": "O clima no vestiário se estabilizou.",
+          "high": "O vestiário está empolgado."
+        },
+        "cohesion": {
+          "subject": "O entrosamento do time",
+          "low": "Com vários recém-chegados, o time ainda busca entrosamento.",
+          "middle": "O time está voltando a um ritmo estável.",
+          "high": "O time já está bem entrosado."
         }
       }
     },
@@ -6290,7 +6309,7 @@
     "giveAnswers": "Dar essas respostas",
     "skip": "Pular",
     "postMatchPrompt": "Fale com os jogadores que atuaram ou encare a imprensa. As duas coisas são opcionais, e pular não custa nada.",
-    "halfTimeNote": "Uma palestra agora muda o humor do elenco depois do jogo. O motor da partida não lê a moral, então não altera este jogo.",
+    "halfTimeNote": "Uma preleção agora influencia um pouco o segundo tempo de quem ouve e o ânimo depois. Nunca decide o resultado.",
     "preMatchSection": "Antes do jogo",
     "launcher": {
       "review": "Ver o que foi dito",
@@ -6314,6 +6333,11 @@
         "positive": "Reagiu bem",
         "neutral": "Indiferente",
         "negative": "Reagiu mal"
+      },
+      "effect": {
+        "wholeMatch": "Quem ouviu você leva isso para a partida.",
+        "secondHalf": "Quem ouviu você leva isso para o segundo tempo.",
+        "none": "Desta vez não chegou à partida."
       }
     },
     "topic": {
@@ -6485,6 +6509,10 @@
         "cautious": "Somos realistas. A confiança vem do trabalho, jogo a jogo.",
         "demanding": "Quero mais deles. A confiança se conquista todo dia."
       }
+    },
+    "effectNote": {
+      "preMatchTalk": "A forma como for recebido influencia um pouco a partida.",
+      "halfTimeTalk": "A forma como for recebido influencia um pouco o segundo tempo."
     }
   },
   "seasonReview": {
@@ -6980,5 +7008,88 @@
     "saveFailed": "Não foi possível salvar.",
     "asOf": "Dados em {{date}}",
     "missing": "Uma célula vazia ou um traço significa não registrado ou desconhecido, nunca zero."
+  },
+  "dynamics": {
+    "title": "Vestiário",
+    "subtitle": "Como o elenco se sente e funciona, quem tem peso nele e o que precisa de você.",
+    "noClub": "Assuma um clube para ter um vestiário.",
+    "failed": "Não foi possível ler o vestiário.",
+    "mood": "Ânimo",
+    "cohesion": "Entrosamento",
+    "moodBand": {
+      "low": "Baixo",
+      "middle": "Estável",
+      "high": "Em alta"
+    },
+    "cohesionBand": {
+      "low": "Desentrosado",
+      "middle": "Estável",
+      "high": "Entrosado"
+    },
+    "moodNote": "Com base no moral atual do elenco principal.",
+    "eleven": "Time provável: {{settled}} entrosados, {{unsettled}} recém-chegados.",
+    "partialEvidence": "Ainda é pouco para avaliar: o entrosamento e o peso partem de uma base neutra.",
+    "hierarchy": "Quem tem peso",
+    "tier": {
+      "leader": "Líderes",
+      "influential": "Jogadores influentes",
+      "established": "Consolidados",
+      "newcomer": "Recém-chegados"
+    },
+    "factor": {
+      "captain": "capitão",
+      "viceCaptain": "vice-capitão",
+      "leadership": "líder nato",
+      "teamwork": "joga para o time",
+      "longService": "muitos anos no clube",
+      "regular": "joga com regularidade",
+      "experienced": "experiente",
+      "newArrival": "acabou de chegar"
+    },
+    "moraleBand": {
+      "low": "moral baixo",
+      "middle": "moral estável",
+      "high": "moral alto"
+    },
+    "outlook": {
+      "lifted": "Confiante",
+      "steady": "Sereno",
+      "flat": "Inseguro"
+    },
+    "newcomers": "Recém-chegados",
+    "noNewcomers": "Ninguém está em adaptação.",
+    "welcomeHelp": "Uma recepção de boas-vindas ajuda a entrosar. Uma vez por chegada.",
+    "welcome": "Dar boas-vindas a {{player}}",
+    "welcomed": "Recepcionado",
+    "concerns": "Questões pendentes",
+    "noConcerns": "Ninguém tem questões pendentes.",
+    "concernHelp": "Uma preleção não resolve: aja ou converse com o jogador.",
+    "concern": {
+      "Contract": "Contrato",
+      "PlayingTime": "Tempo de jogo",
+      "Morale": "Insatisfeito"
+    },
+    "serious": "Grave",
+    "partnerships": "Parcerias",
+    "noPartnerships": "Ainda não há parcerias: são precisas três titularidades juntos.",
+    "lately": "Ultimamente",
+    "nothingLately": "Nada mudou ultimamente.",
+    "event": {
+      "arrived": "Chegada de {{player}}.",
+      "captainNamed": "{{player}} é o novo capitão.",
+      "concernRaised": "{{player}} levantou uma questão.",
+      "concernSettled": "A questão de {{player}} foi resolvida.",
+      "welcomed": "Você deu boas-vindas a {{player}}.",
+      "moodChanged": "Ânimo agora: {{mood}}.",
+      "cohesionChanged": "Entrosamento agora: {{cohesion}}."
+    },
+    "help": {
+      "title": "Como funciona",
+      "terms": "O moral é como o jogador se sente agora. A confiança é o que pensa de você. O entrosamento é o quanto o time se conhece. A influência é o peso dele no vestiário.",
+      "match": "Um moral muito baixo ou muito alto, um time desentrosado e suas preleções mudam, no máximo em poucos por cento, as decisões e a frieza em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
+    },
+    "evidence": "Partidas do clube registradas desde que o jogo passou a contá-las: {{count}}.",
+    "newcomerMatches": "Partidas pelo clube: {{count}}",
+    "startsTogether": "Jogos juntos como titulares: {{count}}"
   }
 }

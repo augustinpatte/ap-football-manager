@@ -13,6 +13,8 @@ import InteractionDialog from "./InteractionDialog";
 interface InteractionLauncherProps {
   target: InteractionTarget;
   onGameUpdate?: (game: GameStateData) => void;
+  /** Called once an occasion has been held or declined, for a screen that must then re-read. */
+  onHeld?: () => void;
   /** Layout only. */
   className?: string;
 }
@@ -24,6 +26,7 @@ interface InteractionLauncherProps {
 export default function InteractionLauncher({
   target,
   onGameUpdate,
+  onHeld,
   className = "",
 }: InteractionLauncherProps) {
   const { t } = useTranslation();
@@ -68,7 +71,10 @@ export default function InteractionLauncher({
         <InteractionDialog
           target={target}
           onGameUpdate={onGameUpdate}
-          onDone={refresh}
+          onDone={() => {
+            refresh();
+            onHeld?.();
+          }}
           onClose={() => {
             setOpen(false);
             refresh();

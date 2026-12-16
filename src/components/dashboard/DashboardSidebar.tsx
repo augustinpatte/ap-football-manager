@@ -22,6 +22,7 @@ import {
   Newspaper,
   LogOut,
   GraduationCap,
+  HeartHandshake,
   Earth,
   PanelLeftClose,
   PanelLeftOpen,
@@ -122,6 +123,7 @@ export default function DashboardSidebar({
 
   const clubItems: Array<{ icon: JSX.Element; label: string; tab: string }> = [
     { icon: <Users />, label: t("dashboard.squad"), tab: "Squad" },
+    { icon: <HeartHandshake />, label: t("dashboard.dressingRoom"), tab: "DressingRoom" },
     { icon: <Crosshair />, label: t("dashboard.tactics"), tab: "Tactics" },
     { icon: <Dumbbell />, label: t("dashboard.training"), tab: "Training" },
     { icon: <UserCog />, label: t("dashboard.staff"), tab: "Staff" },
