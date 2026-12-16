@@ -116,7 +116,7 @@ fn a_talk_moves_only_those_who_heard_it() {
         &[("a", ReactionBand::Positive), ("b", ReactionBand::Negative)],
     );
     let map = mindsets(&game, &squad, false);
-    assert_eq!((map["a"], map["b"], map["c"]), (50, -50, 0));
+    assert_eq!((map["a"], map["b"], map["c"]), (35, -70, 0));
 }
 
 /// Given the same ledger read for a club the manager does not manage
@@ -154,8 +154,8 @@ fn half_time_words_replace_the_earlier_ones_for_the_second_half() {
     );
     let first = mindsets(&game, &squad, false);
     let second = mindsets(&game, &squad, true);
-    assert_eq!((first["a"], first["b"]), (50, 50));
-    assert_eq!((second["a"], second["b"]), (-50, 50));
+    assert_eq!((first["a"], first["b"]), (35, 35));
+    assert_eq!((second["a"], second["b"]), (-70, 35));
 }
 
 /// Given two recent arrivals in the eleven and nine others

@@ -72,9 +72,9 @@ fn expected(outcome: &Outcome) -> BTreeMap<String, i8> {
         .iter()
         .map(|r| {
             let mindset = match r.band {
-                ReactionBand::Positive => 50,
+                ReactionBand::Positive => 35,
                 ReactionBand::Neutral => 0,
-                ReactionBand::Negative => -50,
+                ReactionBand::Negative => -70,
             };
             (r.player_id.clone(), mindset)
         })

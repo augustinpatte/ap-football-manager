@@ -331,3 +331,104 @@ mod lean_tests {
         assert_eq!(Lean::of(&[Negative, Neutral]), Lean::Against);
     }
 }
+
+/// DYNAMICS27 study 3 (see `docs/validation/squad-dynamics-protocol.md`): what a talk is worth to
+/// a mindset, by the fit of the words, over real generated squads with their leaders' lean. Not a
+/// check: run by hand.
+///
+/// ```text
+/// cargo test --release --lib talk_value_study -- --ignored --nocapture
+/// ```
+#[cfg(test)]
+mod talk_value_study {
+    use super::*;
+    use crate::application::interactions::catalog::{self, Fit, TopicDef};
+    use domain::interactions::InteractionKind;
+    use domain::player::SquadRole;
+    use ofm_core::dynamics::influence;
+    use ofm_core::game::Game;
+    use rand::rngs::StdRng;
+    use rand::SeedableRng;
+    use season_harness::worlds::WorldSpec;
+    use std::collections::BTreeMap;
+
+    /// The mean talk part of one club's seniors hearing `option`, its leaders first.
+    fn club_value(game: &Game, club: &str, topic: &TopicDef, option: usize, seed: u64) -> f64 {
+        let option = &topic.options[option];
+        let leaders = influence::leaders(game, club, game.clock.current_date.date_naive());
+        let mut squad: Vec<&Player> = game
+            .players
+            .iter()
+            .filter(|p| p.squad_role == SquadRole::Senior && p.team_id.as_deref() == Some(club))
+            .collect();
+        squad.sort_by_key(|p| !leaders.contains(&p.id));
+        let mut rng = StdRng::seed_from_u64(seed);
+        let (mut total, mut heard, mut lean) = (0.0, Vec::new(), Lean::None);
+        for player in &squad {
+            let leading = leaders.contains(&player.id);
+            if !leading {
+                lean = Lean::of(&heard);
+            }
+            let mut p = (*player).clone();
+            let band = hear_talk(
+                &mut p,
+                option.tone,
+                topic.mood,
+                option.fit,
+                lean,
+                100,
+                &mut rng,
+            );
+            if leading {
+                heard.push(band);
+            }
+            total += f64::from(ofm_core::dynamics::mindset::talk_part(Some(band)));
+        }
+        total / squad.len().max(1) as f64
+    }
+
+    #[test]
+    #[ignore = "a measurement, not a check"]
+    fn talk_value_by_fit() {
+        let mut by_fit: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
+        for world in 1..=4u64 {
+            let game = WorldSpec::gate(world).build().expect("a world");
+            let clubs: Vec<String> = game.teams.iter().take(40).map(|t| t.id.clone()).collect();
+            for kind in [InteractionKind::PreMatchTalk, InteractionKind::HalfTimeTalk] {
+                for topic in catalog::topics(kind) {
+                    let mut random = 0.0;
+                    for (choice, option) in topic.options.iter().enumerate() {
+                        let fit = match option.fit {
+                            Fit::Apt => "apt",
+                            Fit::Plain => "plain",
+                            Fit::Misjudged => "misjudged",
+                        };
+                        let mean = clubs
+                            .iter()
+                            .enumerate()
+                            .map(|(i, club)| {
+                                club_value(&game, club, topic, choice, world * 1_000_003 + i as u64)
+                            })
+                            .sum::<f64>()
+                            / clubs.len() as f64;
+                        by_fit.entry(fit).or_default().push(mean);
+                        random += mean;
+                    }
+                    by_fit
+                        .entry("random")
+                        .or_default()
+                        .push(random / topic.options.len() as f64);
+                }
+            }
+        }
+        for (fit, means) in by_fit {
+            let mean = means.iter().sum::<f64>() / means.len() as f64;
+            let low = means.iter().copied().fold(f64::MAX, f64::min);
+            let high = means.iter().copied().fold(f64::MIN, f64::max);
+            println!(
+                "{fit:10} mean {mean:+.3} range [{low:+.3}, {high:+.3}] over {} cases",
+                means.len()
+            );
+        }
+    }
+}
