@@ -189,18 +189,16 @@ fn matches_and_time_settle_an_arrival() {
     assert_eq!(side_cohesion("club", &squad, date()), -0.15);
 }
 
-/// Given eight starters with twenty matches for the club, then only seven
-/// Then only the first side is settled.
+/// Given eleven starters long at the club
+/// Then they are settled, and that costs and gives nothing.
 #[test]
-fn a_settled_eleven_needs_eight_long_serving_starters() {
+fn a_settled_eleven_gives_no_bonus() {
     let mut players: Vec<Player> = (0..11).map(|i| player(&format!("p{i}"), 60)).collect();
-    for p in players.iter_mut().take(8) {
-        for _ in 0..20 {
+    for p in &mut players {
+        for _ in 0..30 {
             record_appearance(p, "club");
         }
     }
     let squad: Vec<&Player> = players.iter().collect();
-    assert_eq!(side_cohesion("club", &squad, date()), 0.15);
-    let seven: Vec<&Player> = players.iter().skip(1).collect();
-    assert_eq!(side_cohesion("club", &seven, date()), 0.0);
+    assert_eq!(side_cohesion("club", &squad, date()), 0.0);
 }

@@ -2,8 +2,8 @@
 mod academy_decisions_tests;
 pub mod club;
 pub mod contracts;
-pub mod dynamics;
 pub mod custom_tactics;
+pub mod dynamics;
 pub mod export;
 pub mod fast_forward;
 pub mod finances;

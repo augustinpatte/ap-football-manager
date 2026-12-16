@@ -8,7 +8,7 @@ use chrono::NaiveDate;
 use domain::interactions::{InteractionKind, ReactionBand};
 use domain::player::Player;
 
-use super::familiarity::{SETTLED_FROM, appearances_for, is_unsettled, welcomed_since_arrival};
+use super::familiarity::{is_unsettled, welcomed_since_arrival};
 use super::mindset::{cohesion_part, mindset, morale_part, talk_part};
 use crate::game::Game;
 
@@ -49,11 +49,7 @@ pub fn side_cohesion(club_id: &str, starters: &[&Player], on: NaiveDate) -> f32 
             }
         })
         .sum();
-    let settled = starters
-        .iter()
-        .filter(|p| appearances_for(p, club_id) >= SETTLED_FROM)
-        .count();
-    cohesion_part(unsettled, settled)
+    cohesion_part(unsettled)
 }
 
 /// How each player of the manager's club took the words of `kind` for this match.

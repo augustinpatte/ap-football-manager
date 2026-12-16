@@ -7,7 +7,9 @@ use domain::dynamics::{Band, DynamicsEvent};
 use domain::player::{Player, PlayerIssueCategory, SquadRole};
 use serde::Serialize;
 
-use super::familiarity::{appearances_for, arrival_at, is_unsettled, welcomed_since_arrival};
+use super::familiarity::{
+    SETTLED_FROM, appearances_for, arrival_at, is_unsettled, welcomed_since_arrival,
+};
 use super::influence::{Factor, Standing, Tier, hierarchy};
 use super::match_day::side_cohesion;
 use super::mindset::{MORALE_CALM_HIGH, MORALE_CALM_LOW, morale_part};
@@ -15,6 +17,8 @@ use crate::game::Game;
 
 /// Matches recorded for the club below which the dressing room is read on partial evidence.
 pub const ENOUGH_EVIDENCE: u16 = 5;
+/// Starters who must be settled for the eleven to read as settled.
+const SETTLED_STARTERS: usize = 8;
 /// Partnerships shown.
 const PARTNERSHIPS_SHOWN: usize = 6;
 /// Starts together before two players are shown as a partnership.
@@ -137,12 +141,17 @@ fn likely_eleven<'a>(game: &'a Game, club_id: &'a str) -> Vec<&'a Player> {
     squad
 }
 
-/// The side's cohesion band, from its likely eleven.
+/// The side's cohesion band, from its likely eleven: low while arrivals cost it, high once eight
+/// of them have long played together.
 pub fn cohesion_of(game: &Game, club_id: &str, on: NaiveDate) -> Band {
-    let part = side_cohesion(club_id, &likely_eleven(game, club_id), on);
-    if part < 0.0 {
+    let eleven = likely_eleven(game, club_id);
+    let settled = eleven
+        .iter()
+        .filter(|p| appearances_for(p, club_id) >= SETTLED_FROM)
+        .count();
+    if side_cohesion(club_id, &eleven, on) < 0.0 {
         Band::Low
-    } else if part > 0.0 {
+    } else if settled >= SETTLED_STARTERS {
         Band::High
     } else {
         Band::Middle
@@ -262,7 +271,7 @@ pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
         mood: mood_of(game, club),
         cohesion: cohesion_of(game, club, on),
         unsettled_starters: count(&|p| is_unsettled(p, club, on)),
-        settled_starters: count(&|p| appearances_for(p, club) >= super::familiarity::SETTLED_FROM),
+        settled_starters: count(&|p| appearances_for(p, club) >= SETTLED_FROM),
         members: members(game, hierarchy(game, club, on), cohesion_part),
         partnerships: partnerships(game, club),
         newcomers: newcomers(game, club, on),
