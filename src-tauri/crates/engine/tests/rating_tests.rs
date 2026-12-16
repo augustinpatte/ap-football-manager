@@ -31,6 +31,7 @@ fn player(id: &str, position: Position, skill: u8) -> PlayerData {
         aerial: skill,
         traits: vec![],
         role: PlayerRole::Standard,
+        mindset: 0,
     }
 }
 

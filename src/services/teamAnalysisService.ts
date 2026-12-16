@@ -30,6 +30,8 @@ export interface Detail {
   passesCompleted: number;
   passesAttempted: number;
   tacklesWon: number;
+  /** Measured matches whose engine counted tackles. */
+  tackleMatches: number;
   interceptions: number;
   shotsPerMatch: number | null;
   goalsPerMeasuredMatch: number | null;
@@ -93,8 +95,7 @@ export type RankMetric =
   | "goalsAgainstPerMatch"
   | "pointsPerLeagueMatch"
   | "shotsPerMatch"
-  | "possession"
-  | "passAccuracy";
+  | "possession";
 
 export interface Rank {
   metric: RankMetric;

@@ -85,14 +85,17 @@ function DetailRows({ detail, t }: { detail: Detail; t: TranslateFn }) {
     ],
   ];
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-body">
-      {rows.map(([key, value]) => (
-        <div key={key} className="contents">
-          <dt className="text-fg-muted">{t(`analysis.detail.${key}`)}</dt>
-          <dd className="tabular-nums text-fg">{value ?? t("analysis.notMeasured")}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-body">
+        {rows.map(([key, value]) => (
+          <div key={key} className="contents">
+            <dt className="text-fg-muted">{t(`analysis.detail.${key}`)}</dt>
+            <dd className="tabular-nums text-fg">{value ?? t("analysis.notMeasured")}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-caption text-fg-muted">{t("analysis.passNote")}</p>
+    </>
   );
 }
 

@@ -642,6 +642,7 @@ fn make_player(
             };
             choices[rng.random_range(0..choices.len())]
         },
+        mindset: 0,
     }
 }
 

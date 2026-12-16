@@ -560,6 +560,9 @@ pub struct PlayerMoraleCore {
     /// holds the rest of his morale record, so a save written mid-negotiation reloads intact and
     /// an older save reads it as empty.
     pub free_agent_talks: Vec<crate::free_agent_talk::FreeAgentTalk>,
+    /// How much he has played for the club he is at, as recorded since the game began keeping it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub familiarity: Option<crate::dynamics::ClubFamiliarity>,
 }
 
 impl Default for PlayerMoraleCore {
@@ -573,6 +576,7 @@ impl Default for PlayerMoraleCore {
             renewal_state: None,
             stepping_stone_promise: None,
             free_agent_talks: Vec::new(),
+            familiarity: None,
         }
     }
 }

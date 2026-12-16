@@ -272,6 +272,7 @@ mod empty_squad_tests {
             ovr: 60,
             traits: vec![],
             role: crate::types::PlayerRole::Standard,
+            mindset: 0,
         }
     }
 

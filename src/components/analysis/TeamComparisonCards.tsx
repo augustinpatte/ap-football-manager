@@ -27,7 +27,6 @@ const COLUMNS: Column[] = [
   },
   { key: "shots", value: (c) => c.summary.detail.shotsPerMatch, format: figure },
   { key: "possession", value: (c) => c.summary.detail.possession, format: percent },
-  { key: "passAccuracy", value: (c) => c.summary.detail.passAccuracy, format: percent },
 ];
 
 /** Best first on the column, clubs without the figure last, ties by club id. */

@@ -6967,7 +6967,8 @@
       "open": "Karşılaştır",
       "full": "En fazla dört oyuncu: yenisini eklemek için birini çıkarın.",
       "title": "Oyuncu karşılaştırma"
-    }
+    },
+    "passNote": "Paslar maç motorlarının kaydettiği olaylardır. İki motor bunları çok farklı saydığı için pas hiçbir zaman sıralanmaz."
   },
   "export": {
     "copy": "Kopyala",

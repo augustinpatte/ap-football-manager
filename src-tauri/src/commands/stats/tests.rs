@@ -618,8 +618,10 @@ fn the_profile_and_the_data_hub_rank_the_same_sample_alike() {
     assert_eq!(group.competition_id, "league-1");
     assert_eq!(group.season, 2025);
     assert_eq!(group.peers, 12);
+    // Passing is ranked by neither: the two engines count passes differently.
+    assert_eq!(overview.metrics.passes.percentile, None);
+    assert_eq!(data_hub_percentile(&state, "m-9", "passAccuracy"), None);
     let shared = [
-        (overview.metrics.passes.percentile, "passAccuracy"),
         (overview.metrics.tackles_won.percentile, "tacklesPer90"),
         (
             overview.metrics.interceptions.percentile,

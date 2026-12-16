@@ -3,7 +3,7 @@ use rand::{Rng, RngExt};
 use crate::types::{
     BreakSpeed, CounterPressDuration, DefensiveLine, DefensiveShape, MarkingStyle, MatchConfig,
     PlayStyle, PlayerData, PlayerRole, Position, PressingIntensity, Side, TacticsBuildUpStyle,
-    TacticsConfig, TacticsPitchWidth, Tempo,
+    TacticsConfig, TacticsPitchWidth, Tempo, with_mindset,
 };
 
 // ---------------------------------------------------------------------------
@@ -86,10 +86,10 @@ impl PlayerSnap {
             defending: p.defending,
             positioning: p.positioning,
             vision: p.vision,
-            decisions: p.decisions,
-            composure: p.composure,
+            decisions: with_mindset(p.decisions, p.mindset),
+            composure: with_mindset(p.composure, p.mindset),
             aggression: p.aggression,
-            teamwork: p.teamwork,
+            teamwork: with_mindset(p.teamwork, p.mindset),
             leadership: p.leadership,
             handling: p.handling,
             reflexes: p.reflexes,
@@ -830,6 +830,7 @@ mod phase_modifier_tests {
             aerial: 60,
             traits: vec![],
             role,
+            mindset: 0,
         }
     }
 
@@ -1181,6 +1182,7 @@ mod shot_accuracy_tests {
             aerial: 60,
             traits: vec![],
             role: PlayerRole::Standard,
+            mindset: 0,
         }
     }
 

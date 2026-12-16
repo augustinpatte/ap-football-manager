@@ -6967,7 +6967,8 @@
       "open": "Confronta",
       "full": "Al massimo quattro giocatori: togline uno per aggiungerne un altro.",
       "title": "Confronta giocatori"
-    }
+    },
+    "passNote": "I passaggi sono gli eventi registrati dai motori di partita. I due motori li contano in modo molto diverso, quindi i passaggi non vengono mai classificati."
   },
   "export": {
     "copy": "Copia",

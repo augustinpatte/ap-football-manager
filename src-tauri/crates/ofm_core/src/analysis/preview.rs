@@ -16,7 +16,7 @@ use super::cohort::{self, Benchmark};
 use super::fixtures::{held, late_goals};
 use super::identity::CompetitionIndex;
 use super::insight::{Insight, InsightKind};
-use super::players::{PlayerRow, measured_sides, rows_of};
+use super::players::{Coverage, PlayerRow, rows_of};
 use super::summary::{Summary, summarise};
 use super::team::{self, Direction, Rank, chronological, key_of};
 use super::{CompetitionScope, CurrentEditions, Outcome, outcome_of};
@@ -216,7 +216,6 @@ fn third(rank: &Rank) -> Option<bool> {
 fn dangers(
     game: &Game,
     player_lines: &[PlayerMatchStatsRecord],
-    lines: &[TeamMatchStatsRecord],
     current: &CurrentEditions<'_>,
     (club, before): (&str, &str),
 ) -> Vec<Danger> {
@@ -228,13 +227,8 @@ fn dangers(
                 && CompetitionScope::Competitive.admits(&l.competition)
         })
     };
-    let measured: std::collections::HashSet<(&str, &str)> = theirs()
-        .map(|l| l.season)
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .flat_map(|season| measured_sides(lines, season))
-        .collect();
-    let mut rows = rows_of(game, theirs(), &measured);
+    // Goals and assists need no measured detail.
+    let mut rows = rows_of(game, theirs(), &Coverage::default());
     // Only players still at the club can hurt anyone in this match.
     rows.retain(|r| {
         r.goals + r.assists > 0
@@ -455,7 +449,7 @@ pub fn report_on(
         late_goals_for: late.0,
         late_goals_against: late.1,
         timelines: late.2,
-        dangers: dangers(game, player_lines, lines, &current, (club, &before)),
+        dangers: dangers(game, player_lines, &current, (club, &before)),
         form,
         suggestions: Vec::new(),
     };

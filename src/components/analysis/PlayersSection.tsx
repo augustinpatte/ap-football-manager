@@ -399,6 +399,7 @@ export default function PlayersSection({
               })}
             </p>
             <p>{t("analysis.players.per90Note", { minutes: data.per90MinMinutes })}</p>
+            <p>{t("analysis.passNote")}</p>
             <p>
               {data.cohort
                 ? t("analysis.players.cohort", {

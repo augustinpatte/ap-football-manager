@@ -6967,7 +6967,8 @@
       "open": "Vergleichen",
       "full": "Höchstens vier Spieler: Entferne einen, um einen anderen hinzuzufügen.",
       "title": "Spieler vergleichen"
-    }
+    },
+    "passNote": "Pässe sind die von den Match-Engines erfassten Ereignisse. Die beiden Engines zählen sehr unterschiedlich, daher wird das Passspiel nie eingestuft."
   },
   "export": {
     "copy": "Kopieren",

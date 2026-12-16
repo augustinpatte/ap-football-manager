@@ -429,6 +429,13 @@ pub(super) fn apply_player_consequences(
     super::match_injuries::apply_match_injuries(game, fixture_id, report);
     crate::suspension::settle(game, played.both_clubs, report);
     // Last, and read-only: what the followed club's people did is remembered once per fixture.
+    crate::dynamics::record::record_match(
+        game,
+        fixture_id,
+        (home_team_id, home_club),
+        (away_team_id, away_club),
+        report,
+    );
     crate::career_memory::observe_match(game, fixture_id, report);
 }
 

@@ -9,8 +9,9 @@ use crate::turn::squad::{build_team_with_bench_from, set_piece_takers_among};
 
 use rand_chacha::ChaCha12Rng;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
+use crate::dynamics::match_day::{MatchOccasion, side_mindsets};
 use crate::game::Game;
 use crate::manager_identity::ManagerIdentity;
 use crate::spatial_adapter::{self, MatchSelection, TeamSelection};
@@ -212,6 +213,58 @@ impl LiveMatchSession {
         results
     }
 
+    /// Reads both sides' mindsets again from the career as it stands now: after words heard before
+    /// kick-off (the session was built before them), or at half time for the rest of the match.
+    /// Nothing already played changes; a session past kick-off and not at half time is left alone.
+    pub fn refresh_mindsets(&mut self, game: &Game) {
+        let second_half = match self.match_state.phase() {
+            MatchPhase::PreKickOff => false,
+            MatchPhase::HalfTime => true,
+            _ => return,
+        };
+        let date = game
+            .competitions_in_play()
+            .iter()
+            .find(|c| c.id == self.competition_id)
+            .and_then(|c| c.fixtures.iter().find(|f| f.id == self.fixture_id))
+            .map(|f| occasion_of(game, &self.competition_id, f).date)
+            .unwrap_or_else(|| game.clock.current_date.date_naive());
+        let occasion = MatchOccasion {
+            competition_id: &self.competition_id,
+            fixture_id: &self.fixture_id,
+            date,
+        };
+        let snapshot = self.match_state.snapshot();
+        let mut sides = Vec::new();
+        for (side, club_id, team, bench) in [
+            (
+                Side::Home,
+                &self.home_team_id,
+                &snapshot.home_team,
+                &snapshot.home_bench,
+            ),
+            (
+                Side::Away,
+                &self.away_team_id,
+                &snapshot.away_team,
+                &snapshot.away_bench,
+            ),
+        ] {
+            let club = crate::match_day_eligibility::club_players(&game.players, club_id);
+            let starters = starters_among(team, &club);
+            let squad: Vec<&Player> = starters
+                .iter()
+                .copied()
+                .chain(bench_among(bench, &club))
+                .collect();
+            let map = side_mindsets(game, club_id, &starters, &squad, &occasion, second_half);
+            sides.push((side, map.into_iter().collect()));
+        }
+        for (side, map) in sides {
+            self.match_state.set_mindsets(side, &map);
+        }
+    }
+
     pub fn snapshot(&self) -> MatchSnapshot {
         self.match_state.snapshot()
     }
@@ -347,6 +400,42 @@ fn bench_among<'a>(bench: &[engine::PlayerData], club: &[&'a Player]) -> Vec<&'a
         .collect()
 }
 
+/// The match the mindsets are read for.
+fn occasion_of<'a>(
+    game: &Game,
+    competition_id: &'a str,
+    fixture: &'a domain::league::Fixture,
+) -> MatchOccasion<'a> {
+    MatchOccasion {
+        competition_id,
+        fixture_id: &fixture.id,
+        date: chrono::NaiveDate::parse_from_str(&fixture.date, "%Y-%m-%d")
+            .unwrap_or_else(|_| game.clock.current_date.date_naive()),
+    }
+}
+
+fn squad_mindsets(
+    game: &Game,
+    club_id: &str,
+    selection: &TeamSelection<'_>,
+    occasion: &MatchOccasion<'_>,
+) -> BTreeMap<String, i8> {
+    let squad: Vec<&Player> = selection
+        .starters
+        .iter()
+        .chain(&selection.bench)
+        .copied()
+        .collect();
+    side_mindsets(game, club_id, &selection.starters, &squad, occasion, false)
+}
+
+/// Writes each player's mindset into the engine's copy of a side.
+fn set_mindsets(side: &mut TeamData, bench: &mut [engine::PlayerData], map: &BTreeMap<String, i8>) {
+    for player in side.players.iter_mut().chain(bench) {
+        player.mindset = map.get(&player.id).copied().unwrap_or(0);
+    }
+}
+
 /// Create a live match session for a specific fixture.
 pub fn create_live_match(
     game: &Game,
@@ -389,20 +478,31 @@ pub fn adapt_spatial_fixture(
         .iter()
         .find(|team| team.id == fixture.away_team_id)
         .ok_or(LIVE_MATCH_EMPTY_SQUAD_ERROR)?;
+    let home = TeamSelection {
+        team: home_team,
+        starters: starters_among(&home_xi, &home_club),
+        bench: bench_among(&home_bench, &home_club),
+    };
+    let away = TeamSelection {
+        team: away_team,
+        starters: starters_among(&away_xi, &away_club),
+        bench: bench_among(&away_bench, &away_club),
+    };
+    let occasion = occasion_of(game, &league.id, fixture);
+    let mut mindsets = squad_mindsets(game, &fixture.home_team_id, &home, &occasion);
+    mindsets.extend(squad_mindsets(
+        game,
+        &fixture.away_team_id,
+        &away,
+        &occasion,
+    ));
     spatial_adapter::adapt(MatchSelection {
         fixture,
         game_seed: game.seed,
         neutral_venue: crate::league_phase::is_neutral_venue(league, &fixture.id),
-        home: TeamSelection {
-            team: home_team,
-            starters: starters_among(&home_xi, &home_club),
-            bench: bench_among(&home_bench, &home_club),
-        },
-        away: TeamSelection {
-            team: away_team,
-            starters: starters_among(&away_xi, &away_club),
-            bench: bench_among(&away_bench, &away_club),
-        },
+        home,
+        away,
+        mindsets,
     })
     .map_err(|error| format!("spatial adapter: {error}"))
 }
@@ -450,10 +550,24 @@ fn create_live_match_with(
         }
     };
     let (home_club, away_club) = (club_of(&home_team_id), club_of(&away_team_id));
-    let (home_xi, home_bench) =
+    let (mut home_xi, mut home_bench) =
         build_team_with_bench_from(game, &home_team_id, &home_club, lookups);
-    let (away_xi, away_bench) =
+    let (mut away_xi, mut away_bench) =
         build_team_with_bench_from(game, &away_team_id, &away_club, lookups);
+    let occasion = occasion_of(game, &league.id, fixture);
+    for (club_id, xi, bench, club) in [
+        (&home_team_id, &mut home_xi, &mut home_bench, &home_club),
+        (&away_team_id, &mut away_xi, &mut away_bench, &away_club),
+    ] {
+        let starters = starters_among(xi, club);
+        let squad: Vec<&Player> = starters
+            .iter()
+            .copied()
+            .chain(bench_among(bench, club))
+            .collect();
+        let map = side_mindsets(game, club_id, &starters, &squad, &occasion, false);
+        set_mindsets(xi, bench, &map);
+    }
     let home_starter_ids = starter_ids(&home_xi);
     let away_starter_ids = starter_ids(&away_xi);
     let home_match_roles = game

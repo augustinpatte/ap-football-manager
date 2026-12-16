@@ -144,6 +144,10 @@ pub struct Game {
     /// What the manager has said to his players and the press, so that no occasion pays twice.
     #[serde(default)]
     pub interactions: domain::interactions::InteractionLedger,
+    /// The manager's dressing room: partnerships and what happened in it. Out of the screens' copy;
+    /// the dressing-room screen asks for its own view.
+    #[serde(default)]
+    pub dynamics: domain::dynamics::DynamicsState,
     /// The milestones of the people and clubs the manager follows. Kept out of the copy that goes
     /// to the screens (`into_ui`): a profile asks for one subject's timeline when it opens.
     #[serde(default)]
@@ -303,6 +307,7 @@ impl Game {
         self.career_memory = domain::career_memory::CareerMemory::default();
         self.development = domain::development_history::DevelopmentHistory::default();
         self.season_reviews = domain::season_review::SeasonReviews::default();
+        self.dynamics = domain::dynamics::DynamicsState::default();
         for player in &mut self.players {
             player.elide_history_for_wire();
         }
@@ -353,6 +358,7 @@ impl Game {
             available_staff_market_last_activity_date: None,
             delegation: domain::delegation::DelegationState::default(),
             interactions: domain::interactions::InteractionLedger::default(),
+            dynamics: domain::dynamics::DynamicsState::default(),
             career_memory: domain::career_memory::CareerMemory::default(),
             development: domain::development_history::DevelopmentHistory::default(),
             season_reviews: domain::season_review::SeasonReviews::default(),

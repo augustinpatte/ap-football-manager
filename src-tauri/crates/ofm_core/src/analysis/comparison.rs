@@ -9,7 +9,7 @@ use domain::player::Player;
 use domain::stats::{PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::Serialize;
 
-use super::players::{PlayerRow, measured_sides, rows_of};
+use super::players::{Coverage, PlayerRow, rows_of};
 use super::{CompetitionScope, CurrentEditions};
 use crate::game::Game;
 use crate::player_knowledge::{PlayerKnowledge, player_knowledge};
@@ -209,15 +209,15 @@ pub fn compare(
                 && wanted.iter().any(|id| **id == l.player_id)
         })
         .collect();
-    let mut measured = std::collections::HashSet::new();
+    let mut coverage = Coverage::default();
     for season in lines
         .iter()
         .map(|l| l.season)
         .collect::<std::collections::BTreeSet<_>>()
     {
-        measured.extend(measured_sides(team_lines, season));
+        coverage.add(team_lines, player_lines, season);
     }
-    let mut rows = rows_of(game, lines.into_iter(), &measured);
+    let mut rows = rows_of(game, lines.into_iter(), &coverage);
     let mut row_of = |id: &str| {
         let at = rows.iter().position(|r| r.player_id == id)?;
         Some(rows.swap_remove(at))

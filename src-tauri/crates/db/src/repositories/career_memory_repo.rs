@@ -9,6 +9,7 @@ const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed
 pub const MILESTONES: &str = "milestones";
 pub const DEVELOPMENT: &str = "development";
 pub const SEASON_REVIEWS: &str = "seasonReviews";
+pub const DYNAMICS: &str = "dynamics";
 
 /// Stores one part. Runs in the caller's transaction.
 pub fn replace_part<T: Serialize>(conn: &Connection, part: &str, state: &T) -> Result<(), String> {

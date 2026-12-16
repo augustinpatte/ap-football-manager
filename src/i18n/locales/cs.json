@@ -6967,7 +6967,8 @@
       "open": "Porovnat",
       "full": "Nejvýše čtyři hráči: pro přidání dalšího jednoho odeberte.",
       "title": "Porovnání hráčů"
-    }
+    },
+    "passNote": "Přihrávky jsou události zaznamenané zápasovými enginy. Oba enginy je počítají velmi odlišně, proto se přihrávání nikdy neřadí."
   },
   "export": {
     "copy": "Kopírovat",

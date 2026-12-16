@@ -209,6 +209,7 @@ fn write_game_to_connection(
         career_memory_repo::SEASON_REVIEWS,
         &game.season_reviews,
     )?;
+    career_memory_repo::replace_part(conn, career_memory_repo::DYNAMICS, &game.dynamics)?;
     transfer_obligation_repo::replace_transfer_obligations(conn, &game.transfer_obligations)?;
     retired_player_repo::archive_retired_players(conn, &game.retired_players)?;
     retired_manager_repo::archive_retired_managers(conn, &game.retired_managers)?;
@@ -348,6 +349,7 @@ impl GamePersistenceReader {
         let development = career_memory_repo::load_part(conn, career_memory_repo::DEVELOPMENT)?;
         let season_reviews =
             career_memory_repo::load_part(conn, career_memory_repo::SEASON_REVIEWS)?;
+        let dynamics = career_memory_repo::load_part(conn, career_memory_repo::DYNAMICS)?;
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -452,6 +454,7 @@ impl GamePersistenceReader {
             custom_tactics,
             delegation,
             interactions,
+            dynamics,
             career_memory,
             development,
             season_reviews,

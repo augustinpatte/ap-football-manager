@@ -56,6 +56,7 @@ fn player(id: String, position: Position, rating: u8) -> PlayerData {
         aerial: rating,
         traits: vec![],
         role: PlayerRole::Standard,
+        mindset: 0,
     }
 }
 

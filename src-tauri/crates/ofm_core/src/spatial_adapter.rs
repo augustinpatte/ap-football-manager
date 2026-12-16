@@ -53,6 +53,9 @@ pub struct MatchSelection<'a> {
     pub neutral_venue: bool,
     pub home: TeamSelection<'a>,
     pub away: TeamSelection<'a>,
+    /// Each player's state of mind for this match (see [`crate::dynamics::mindset`]); a player
+    /// not named is neutral.
+    pub mindsets: std::collections::BTreeMap<String, i8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -229,6 +232,13 @@ pub struct Condition {
     pub morale: u8,
     pub sharpness: u8,
     pub niggle: f32,
+    /// Left out when neutral, so a neutral match is the same input, byte for byte, as before.
+    #[serde(skip_serializing_if = "is_neutral")]
+    pub mindset: i8,
+}
+
+fn is_neutral(mindset: &i8) -> bool {
+    *mindset == 0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -295,8 +305,8 @@ pub fn adapt(selection: MatchSelection<'_>) -> Result<AdaptedMatch, AdaptationEr
     }
     let unrepresented_tactics = unrepresented_tactics(&selection);
     let mut defaults = Vec::new();
-    let home = adapt_team(selection.home, &mut defaults)?;
-    let away = adapt_team(selection.away, &mut defaults)?;
+    let home = adapt_team(selection.home, &selection.mindsets, &mut defaults)?;
+    let away = adapt_team(selection.away, &selection.mindsets, &mut defaults)?;
     let mut all_players = HashSet::new();
     for id in home.players.iter().chain(&away.players).map(|p| &p.id) {
         if !all_players.insert(id) {
@@ -373,6 +383,7 @@ fn limit_bench<'a>(
 
 fn adapt_team(
     mut selection: TeamSelection<'_>,
+    mindsets: &std::collections::BTreeMap<String, i8>,
     defaults: &mut Vec<AppliedDefault>,
 ) -> Result<SpatialTeam, AdaptationError> {
     let team = selection.team;
@@ -462,6 +473,7 @@ fn adapt_team(
     {
         players.push(adapt_player(
             player,
+            mindsets.get(&player.id).copied().unwrap_or(0),
             shirts[index],
             lineup
                 .iter()
@@ -505,6 +517,7 @@ fn adapt_team(
 
 fn adapt_player(
     player: &Player,
+    mindset: i8,
     shirt_number: u8,
     is_goalkeeper: bool,
     defaults: &mut Vec<AppliedDefault>,
@@ -601,6 +614,7 @@ fn adapt_player(
             morale: player.morale,
             sharpness: player.fitness,
             niggle: 0.0,
+            mindset,
         },
     })
 }
@@ -1206,6 +1220,7 @@ mod tests {
         neutral_venue: bool,
     ) -> Result<AdaptedMatch, AdaptationError> {
         adapt(MatchSelection {
+            mindsets: Default::default(),
             fixture,
             game_seed: 42,
             neutral_venue,
@@ -1701,6 +1716,7 @@ mod tests {
         let (fixture, home, away, hp, ap) = selection();
         assert!(matches!(
             adapt(MatchSelection {
+                mindsets: Default::default(),
                 fixture: &fixture,
                 game_seed: 1,
                 neutral_venue: false,

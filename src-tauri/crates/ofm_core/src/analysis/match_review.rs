@@ -204,7 +204,8 @@ fn side_of(
             side.possession = Some(line.possession_pct);
             side.passes_completed = Some(line.passes_completed);
             side.passes_attempted = Some(line.passes_attempted);
-            side.tackles_won = Some(line.tackles_won);
+            // Zero tackles by a whole side means the engine counted none, not that nobody tried.
+            side.tackles_won = (line.tackles_won > 0).then_some(line.tackles_won);
             side.interceptions = Some(line.interceptions);
             side.fouls = Some(line.fouls_committed);
         }

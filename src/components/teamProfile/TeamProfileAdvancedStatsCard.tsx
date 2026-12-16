@@ -187,6 +187,7 @@ export default function TeamProfileAdvancedStatsCard({
               secondaryValue={formatRate(overview.metrics.foulsCommitted.perMatch)}
             />
           </div>
+          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t("analysis.passNote")}</p>
         </CardBody>
       )}
     </Card>

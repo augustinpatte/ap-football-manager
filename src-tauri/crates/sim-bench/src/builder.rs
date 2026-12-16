@@ -297,5 +297,6 @@ fn make_player(
         aerial: noise(base, rng),
         traits: vec![],
         role,
+        mindset: 0,
     }
 }

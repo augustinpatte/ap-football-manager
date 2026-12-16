@@ -60,6 +60,7 @@ fn mk(id: &str, pos: Position) -> PlayerData {
         aerial: 70,
         traits: vec![],
         role: PlayerRole::Standard,
+        mindset: 0,
     }
 }
 

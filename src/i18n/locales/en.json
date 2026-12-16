@@ -6967,7 +6967,8 @@
       "open": "Compare",
       "full": "Four players is the most: remove one to add another.",
       "title": "Compare players"
-    }
+    },
+    "passNote": "Passes are the match engines' recorded events. The two engines count them very differently, so passing is never ranked."
   },
   "export": {
     "copy": "Copy",

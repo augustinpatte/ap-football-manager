@@ -67,6 +67,10 @@ impl PlayerStatsTotals {
 pub struct TeamStatsTotals {
     pub team_id: String,
     pub matches_played: u32,
+    /// Matches among them whose engine counted no tackles (the managed 2D engine). Absent in
+    /// totals folded before it was kept, which then count every match.
+    #[serde(default)]
+    pub matches_without_tackles: u32,
     pub goals_for: u32,
     pub goals_against: u32,
     pub possession_total: u32,
@@ -82,6 +86,7 @@ pub struct TeamStatsTotals {
 impl TeamStatsTotals {
     pub fn add(&mut self, record: &TeamMatchStatsRecord) {
         self.matches_played += 1;
+        self.matches_without_tackles += u32::from(record.tackles_won == 0);
         self.goals_for += u32::from(record.goals_for);
         self.goals_against += u32::from(record.goals_against);
         self.possession_total += u32::from(record.possession_pct);

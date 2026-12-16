@@ -15,7 +15,7 @@ pub const MIGRATION_COUNT: usize = MIGRATIONS.len();
 /// **Lowering this is almost always wrong.** A save written by a release with N migrations
 /// reports `user_version = N` and expects every column those migrations added; a build with
 /// fewer can neither open it nor recreate it.
-const EXPECTED_MIGRATION_COUNT: usize = 78;
+const EXPECTED_MIGRATION_COUNT: usize = 79;
 
 // Compile-time rather than a test: adding or removing a migration should fail the build, not
 // merely turn a suite red.
@@ -216,6 +216,8 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("v077_career_memory.sql", include_str!("sql/v077_career_memory.sql")),
     // V78: The competition a recorded match belongs to
     ("v078_match_competition.sql", include_str!("sql/v078_match_competition.sql")),
+    // V79: Matches without tackle counting among a club's folded totals
+    ("v079_dynamics.sql", include_str!("sql/v079_dynamics.sql")),
 ];
 
 /// All migrations for a per-save game database.
@@ -851,6 +853,45 @@ mod tests {
         }
     }
 
+    /// Given a real v078 save with a club's folded totals
+    /// When it is migrated, twice
+    /// Then the totals keep their figures and count no match as lacking tackles, so they average
+    ///      over every match as before.
+    #[test]
+    fn dynamics_v079_upgrades_a_v078_save_keeping_its_totals() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        Migrations::new(
+            MIGRATIONS
+                .iter()
+                .take(78)
+                .map(|(_, sql)| M::up(sql))
+                .collect(),
+        )
+        .to_latest(&mut conn)
+        .unwrap();
+        conn.execute(
+            "INSERT INTO team_stat_totals (team_ref, matches_played, goals_for, goals_against,
+                possession_total, shots, shots_on_target, passes_completed, passes_attempted,
+                tackles_won, interceptions, fouls_committed)
+             VALUES (1, 40, 60, 30, 2200, 500, 200, 900, 1000, 800, 400, 300)",
+            [],
+        )
+        .unwrap();
+
+        for _ in 0..2 {
+            all_migrations().to_latest(&mut conn).unwrap();
+            let row: (u32, u32, u32) = conn
+                .query_row(
+                    "SELECT matches_played, tackles_won, matches_without_tackles
+                     FROM team_stat_totals",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .expect("v079 must add the column to a real v078 save");
+            assert_eq!(row, (40, 800, 0));
+        }
+    }
+
     /// Given a real v048 save, when migrated twice, then the archive table exists and is empty.
     #[test]
     fn edition_archive_v049_upgrades_a_v048_save_without_touching_competitions() {
@@ -1171,6 +1212,7 @@ mod tests {
     ("v076_manager_interactions.sql", 0x2286b159e04a3c65),
     ("v077_career_memory.sql", 0xa1eba713985d19ad),
     ("v078_match_competition.sql", 0x2d1061705086e823),
+    ("v079_dynamics.sql", 0xcb4f8deaf9aa92db),
     ];
 
     /// Given the two feature branches that both first called their migration `v062`

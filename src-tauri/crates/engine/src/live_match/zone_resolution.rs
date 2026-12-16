@@ -612,6 +612,7 @@ mod event_detail_tests {
             aerial: 70,
             traits: vec![],
             role: crate::types::PlayerRole::Standard,
+            mindset: 0,
         }
     }
 

@@ -6967,7 +6967,8 @@
       "open": "Comparar",
       "full": "No máximo quatro jogadores: remova um para adicionar outro.",
       "title": "Comparar jogadores"
-    }
+    },
+    "passNote": "Os passes são os eventos registrados pelos motores de partida. Os dois motores contam de forma muito diferente, por isso o passe nunca é classificado."
   },
   "export": {
     "copy": "Copiar",

@@ -238,7 +238,8 @@ const fn measured(figure: RankedFigure) -> RankedFigure {
     }
 }
 
-const RANKED: [RankedFigure; 6] = [
+/// Passing is not ranked: the two match engines count passes very differently.
+const RANKED: [RankedFigure; 5] = [
     higher("goalsForPerMatch", |s| s.goals_for_per_match),
     RankedFigure {
         metric: "goalsAgainstPerMatch",
@@ -249,7 +250,6 @@ const RANKED: [RankedFigure; 6] = [
     higher("pointsPerLeagueMatch", |s| s.points_per_league_match),
     measured(higher("shotsPerMatch", |s| s.detail.shots_per_match)),
     measured(higher("possession", |s| s.detail.possession)),
-    measured(higher("passAccuracy", |s| s.detail.pass_accuracy)),
 ];
 
 /// Every club of the cohort with at least [`MIN_RANKED_MATCHES`] matches among `lines` (one

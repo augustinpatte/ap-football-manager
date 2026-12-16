@@ -1898,11 +1898,20 @@ mod tests {
             renewal_state: None,
             stepping_stone_promise: None,
             free_agent_talks: Vec::new(),
+            familiarity: Some(domain::dynamics::ClubFamiliarity {
+                club_id: "team-001".into(),
+                appearances: 27,
+                welcomed_on: Some("2027-01-05".into()),
+            }),
         };
 
         upsert_player(db.conn(), &player).unwrap();
         let loaded = load_all_players(db.conn()).unwrap();
 
+        assert_eq!(
+            loaded[0].morale_core.familiarity,
+            player.morale_core.familiarity
+        );
         assert_eq!(loaded[0].morale_core.manager_trust, 63);
         assert_eq!(
             loaded[0]

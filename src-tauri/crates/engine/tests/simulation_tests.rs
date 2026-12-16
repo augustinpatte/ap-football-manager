@@ -35,6 +35,7 @@ fn make_player(id: &str, name: &str, position: Position, skill: u8) -> PlayerDat
         aerial: skill,
         traits: vec![],
         role: PlayerRole::Standard,
+        mindset: 0,
     }
 }
 

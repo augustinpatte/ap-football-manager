@@ -194,6 +194,25 @@ pub struct PlayerData {
 
     #[serde(default)]
     pub role: PlayerRole,
+
+    /// The player's state of mind for this match, -100..=100, decided by the caller; 0 is
+    /// neutral. It scales `decisions`, `composure` and `teamwork` where a player is read to act
+    /// (see [`with_mindset`]). Never serialised: a snapshot of a match shows nobody's state.
+    #[serde(default, skip_serializing)]
+    pub mindset: i8,
+}
+
+/// The largest share a mindset of 100 adds to, and of -100 takes from, a mental attribute.
+pub const MINDSET_SPAN: f64 = 0.08;
+
+/// A mental attribute as the player brings it to this action. A neutral mindset returns the value
+/// untouched, so a match with nobody off neutral is the match as it always was.
+pub fn with_mindset(value: u8, mindset: i8) -> u8 {
+    if mindset == 0 {
+        return value;
+    }
+    let factor = 1.0 + MINDSET_SPAN * f64::from(mindset.clamp(-100, 100)) / 100.0;
+    (f64::from(value) * factor).round().clamp(0.0, 100.0) as u8
 }
 
 fn default_engine_attr() -> u8 {

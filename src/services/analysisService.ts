@@ -63,8 +63,10 @@ export interface PlayerRow {
   averageRating: number | null;
   goals: number;
   assists: number;
-  /** Minutes in measured matches; every figure below is over these. */
+  /** Minutes in measured matches; the shot and interception figures are over these. */
   detailMinutes: number;
+  /** Minutes of matches in which his side recorded tackles. */
+  tackleMinutes: number;
   shots: number | null;
   shotsOnTarget: number | null;
   passesCompleted: number | null;
@@ -72,11 +74,14 @@ export interface PlayerRow {
   passAccuracy: number | null;
   tacklesWon: number | null;
   interceptions: number | null;
+  foulsCommitted: number | null;
   goalsPer90: number | null;
   assistsPer90: number | null;
   shotsPer90: number | null;
   tacklesPer90: number | null;
   interceptionsPer90: number | null;
+  shotsOnTargetPer90: number | null;
+  foulsPer90: number | null;
   cleanSheets: number | null;
   recentRatings: number[];
   percentiles: Percentile[];

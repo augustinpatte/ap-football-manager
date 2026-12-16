@@ -6967,7 +6967,8 @@
       "open": "Bandingkan",
       "full": "Maksimal empat pemain: hapus satu untuk menambah yang lain.",
       "title": "Bandingkan pemain"
-    }
+    },
+    "passNote": "Umpan adalah kejadian yang dicatat mesin pertandingan. Kedua mesin menghitungnya sangat berbeda, sehingga umpan tidak pernah diperingkat."
   },
   "export": {
     "copy": "Salin",

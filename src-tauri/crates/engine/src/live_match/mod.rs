@@ -355,6 +355,26 @@ impl LiveMatchState {
         }
     }
 
+    /// Sets the state of mind of a side's players, on the pitch or on the bench (see
+    /// [`crate::types::PlayerData::mindset`]). From the next action on; what was played is
+    /// unchanged. Not a [`MatchCommand`]: a caller of the match's commands cannot set it.
+    pub fn set_mindsets(&mut self, side: Side, mindsets: &HashMap<String, i8>) {
+        let bench = match side {
+            Side::Home => &mut self.home_bench,
+            Side::Away => &mut self.away_bench,
+        };
+        for player in bench.iter_mut() {
+            if let Some(&mindset) = mindsets.get(&player.id) {
+                player.mindset = mindset;
+            }
+        }
+        for player in self.team_mut(side).players.iter_mut() {
+            if let Some(&mindset) = mindsets.get(&player.id) {
+                player.mindset = mindset;
+            }
+        }
+    }
+
     /// Apply a command (substitution, tactic change, set piece assignment).
     pub fn apply_command(&mut self, cmd: MatchCommand) -> Result<(), String> {
         match cmd {

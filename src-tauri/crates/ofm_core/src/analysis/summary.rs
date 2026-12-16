@@ -19,6 +19,8 @@ pub struct Detail {
     pub passes_completed: u32,
     pub passes_attempted: u32,
     pub tackles_won: u32,
+    /// Measured matches whose engine counted tackles (the managed 2D engine counts none).
+    pub tackle_matches: u32,
     pub interceptions: u32,
     pub shots_per_match: Option<f32>,
     /// Goals scored per measured match, the companion of `shots_per_match`.
@@ -94,6 +96,7 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
             d.passes_completed += u32::from(line.passes_completed);
             d.passes_attempted += u32::from(line.passes_attempted);
             d.tackles_won += u32::from(line.tackles_won);
+            d.tackle_matches += u32::from(line.tackles_won > 0);
             d.interceptions += u32::from(line.interceptions);
             possession_total += u32::from(line.possession_pct);
         }
@@ -108,7 +111,7 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
     d.accuracy = ratio(d.shots_on_target, d.shots);
     d.possession = ratio(possession_total, d.measured_matches);
     d.pass_accuracy = ratio(d.passes_completed * 100, d.passes_attempted);
-    d.tackles_per_match = ratio(d.tackles_won, d.measured_matches);
+    d.tackles_per_match = ratio(d.tackles_won, d.tackle_matches);
     d.interceptions_per_match = ratio(d.interceptions, d.measured_matches);
     s
 }

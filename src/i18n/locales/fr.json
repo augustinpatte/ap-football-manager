@@ -6967,7 +6967,8 @@
       "open": "Comparer",
       "full": "Quatre joueurs au maximum : retirez-en un pour en ajouter un autre.",
       "title": "Comparer des joueurs"
-    }
+    },
+    "passNote": "Les passes sont les événements enregistrés par les moteurs de match. Les deux moteurs les comptent très différemment : la passe n'est donc jamais classée."
   },
   "export": {
     "copy": "Copier",

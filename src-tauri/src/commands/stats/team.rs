@@ -23,6 +23,8 @@ struct TeamAggregate {
     tackles_won: u32,
     interceptions: u32,
     fouls_committed: u32,
+    /// Matches whose engine counted tackles.
+    tackle_matches: u32,
 }
 
 /// What the history holds of a team: the totals folded from seasons whose lines are no longer
@@ -40,6 +42,9 @@ fn aggregate_from_totals(totals: &TeamStatsTotals) -> TeamAggregate {
         tackles_won: totals.tackles_won,
         interceptions: totals.interceptions,
         fouls_committed: totals.fouls_committed,
+        tackle_matches: totals
+            .matches_played
+            .saturating_sub(totals.matches_without_tackles),
     }
 }
 
@@ -69,7 +74,7 @@ fn build_team_overview(aggregate: &TeamAggregate) -> TeamStatsOverviewDto {
             },
             tackles_won: TeamAdvancedMetricDto {
                 total: aggregate.tackles_won,
-                per_match: calculate_average(aggregate.tackles_won, aggregate.matches_played),
+                per_match: calculate_average(aggregate.tackles_won, aggregate.tackle_matches),
             },
             interceptions: TeamAdvancedMetricDto {
                 total: aggregate.interceptions,

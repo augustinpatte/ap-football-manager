@@ -66,8 +66,8 @@ fn insert_totals(conn: &Connection, stats: &StatsState) -> Result<(), String> {
         .prepare(
             "INSERT INTO team_stat_totals (team_ref, matches_played, goals_for, goals_against,
                 possession_total, shots, shots_on_target, passes_completed, passes_attempted,
-                tackles_won, interceptions, fouls_committed)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                tackles_won, interceptions, fouls_committed, matches_without_tackles)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         )
         .map_err(write_error)?;
     for t in &stats.team_totals {
@@ -84,6 +84,7 @@ fn insert_totals(conn: &Connection, stats: &StatsState) -> Result<(), String> {
             t.tackles_won,
             t.interceptions,
             t.fouls_committed,
+            t.matches_without_tackles,
         ])
         .map_err(write_error)?;
     }
@@ -654,7 +655,7 @@ fn load_totals(conn: &Connection, ids: &HashMap<i64, String>) -> Result<LoadedTo
         .prepare(
             "SELECT team_ref, matches_played, goals_for, goals_against, possession_total, shots,
                     shots_on_target, passes_completed, passes_attempted, tackles_won,
-                    interceptions, fouls_committed
+                    interceptions, fouls_committed, matches_without_tackles
              FROM team_stat_totals ORDER BY team_ref",
         )
         .map_err(load_error)?;
@@ -673,6 +674,7 @@ fn load_totals(conn: &Connection, ids: &HashMap<i64, String>) -> Result<LoadedTo
             tackles_won: row.get(9).map_err(load_error)?,
             interceptions: row.get(10).map_err(load_error)?,
             fouls_committed: row.get(11).map_err(load_error)?,
+            matches_without_tackles: row.get(12).map_err(load_error)?,
         });
     }
     let epoch: i64 = conn
@@ -1211,6 +1213,7 @@ mod tests {
         stats.team_totals = vec![TeamStatsTotals {
             team_id: "home".to_string(),
             matches_played: 1,
+            matches_without_tackles: 13,
             goals_for: 2,
             goals_against: 3,
             possession_total: 4,

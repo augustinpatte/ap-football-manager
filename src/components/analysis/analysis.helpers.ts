@@ -23,8 +23,8 @@ export function ratingRun(ratings: number[]): string {
 /** Minutes before a player's rates are worth reading; Rust `PER_90_MIN_MINUTES`. */
 export const RATE_MINUTES = 270;
 
-/** How a ranked figure is written: percentages for the three that are, plain numbers otherwise. */
+/** How a ranked figure is written: a percentage for possession, plain numbers otherwise. */
 export function rankValue(rank: Rank): string {
-  const asPercent: RankMetric[] = ["possession", "passAccuracy"];
+  const asPercent: RankMetric[] = ["possession"];
   return asPercent.includes(rank.metric) ? percent(rank.value) : figure(rank.value);
 }

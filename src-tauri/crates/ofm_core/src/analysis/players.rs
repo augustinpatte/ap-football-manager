@@ -7,8 +7,12 @@
 //! match).
 //!
 //! **Coverage.** Shots, passes, tackles and interceptions are counted only in matches a match engine
-//! measured; `detail_minutes` is what their rates are over. Only recorded performance is shown: no
-//! rating of ability, so nothing here can be sorted into a hidden figure.
+//! measured; `detail_minutes` is what their rates are over. The managed 2D engine records no
+//! per-player passes (in matches played before this build) and no tackles at all, so a side's passes
+//! count only where its player lines hold any, and its tackles only where its team line does
+//! (`tackle_minutes`): an engine's missing counter is not a player who never tried. Pass figures are
+//! the engines' recorded events, which the two engines count very differently, so passing is never
+//! ranked. Only recorded performance is shown: no rating of ability.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -135,6 +139,8 @@ pub struct PlayerRow {
     pub assists: u32,
     /// Minutes in measured matches: what every figure below is over.
     pub detail_minutes: u32,
+    /// Minutes of matches in which his side recorded tackles.
+    pub tackle_minutes: u32,
     pub shots: Option<u32>,
     pub shots_on_target: Option<u32>,
     pub passes_completed: Option<u32>,
@@ -190,15 +196,49 @@ pub fn per_90(count: u32, minutes: u32) -> Option<f32> {
 }
 
 /// The match and side pairs a match engine measured.
-pub(crate) fn measured_sides(
-    team_lines: &[TeamMatchStatsRecord],
-    season: u32,
-) -> HashSet<(&str, &str)> {
-    team_lines
-        .iter()
-        .filter(|l| l.season == season && is_measured(l))
-        .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
-        .collect()
+/// Which sides of a season's matches, as (fixture, club), recorded which counters.
+#[derive(Default)]
+pub(crate) struct Coverage<'a> {
+    measured: HashSet<(&'a str, &'a str)>,
+    passing: HashSet<(&'a str, &'a str)>,
+    tackling: HashSet<(&'a str, &'a str)>,
+}
+
+impl<'a> Coverage<'a> {
+    pub(crate) fn of(
+        team_lines: &'a [TeamMatchStatsRecord],
+        player_lines: &'a [PlayerMatchStatsRecord],
+        season: u32,
+    ) -> Self {
+        let mut coverage = Self::default();
+        coverage.add(team_lines, player_lines, season);
+        coverage
+    }
+
+    pub(crate) fn add(
+        &mut self,
+        team_lines: &'a [TeamMatchStatsRecord],
+        player_lines: &'a [PlayerMatchStatsRecord],
+        season: u32,
+    ) {
+        for line in team_lines.iter().filter(|l| l.season == season) {
+            let side = (line.fixture_id.as_str(), line.team_id.as_str());
+            if is_measured(line) {
+                self.measured.insert(side);
+            }
+            if line.tackles_won > 0 {
+                self.tackling.insert(side);
+            }
+        }
+        let measured = &self.measured;
+        self.passing.extend(
+            player_lines
+                .iter()
+                .filter(|l| l.season == season && l.passes_attempted > 0)
+                .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
+                .filter(|side| measured.contains(side)),
+        );
+    }
 }
 
 #[derive(Default)]
@@ -210,6 +250,8 @@ struct Tally {
     goals: u32,
     assists: u32,
     detail_minutes: u32,
+    passing_minutes: u32,
+    tackle_minutes: u32,
     shots: u32,
     on_target: u32,
     completed: u32,
@@ -221,7 +263,8 @@ struct Tally {
 }
 
 impl Tally {
-    fn add(&mut self, line: &PlayerMatchStatsRecord, measured: bool) {
+    fn add(&mut self, line: &PlayerMatchStatsRecord, coverage: &Coverage<'_>) {
+        let side = (line.fixture_id.as_str(), line.team_id.as_str());
         self.appearances += 1;
         self.minutes += u32::from(line.minutes_played);
         self.goals += u32::from(line.goals);
@@ -236,13 +279,19 @@ impl Tally {
             line.home_goals
         };
         self.clean_sheets += u32::from(conceded == 0 && line.minutes_played >= CLEAN_SHEET_MINUTES);
-        if measured {
+        if coverage.passing.contains(&side) {
+            self.passing_minutes += u32::from(line.minutes_played);
+            self.completed += u32::from(line.passes_completed);
+            self.attempted += u32::from(line.passes_attempted);
+        }
+        if coverage.tackling.contains(&side) {
+            self.tackle_minutes += u32::from(line.minutes_played);
+            self.tackles += u32::from(line.tackles_won);
+        }
+        if coverage.measured.contains(&side) {
             self.detail_minutes += u32::from(line.minutes_played);
             self.shots += u32::from(line.shots);
             self.on_target += u32::from(line.shots_on_target);
-            self.completed += u32::from(line.passes_completed);
-            self.attempted += u32::from(line.passes_attempted);
-            self.tackles += u32::from(line.tackles_won);
             self.interceptions += u32::from(line.interceptions);
             self.fouls += u32::from(line.fouls_committed);
         }
@@ -262,6 +311,8 @@ impl Tally {
         });
         let recent = self.ratings.len().saturating_sub(RECENT_RATINGS);
         let measured = |figure: u32| (self.detail_minutes > 0).then_some(figure);
+        let passed = |figure: u32| (self.passing_minutes > 0).then_some(figure);
+        let tackled = |figure: u32| (self.tackle_minutes > 0).then_some(figure);
         let position = person.map(|p| p.group);
         PlayerRow {
             player_id: player_id.to_string(),
@@ -276,12 +327,13 @@ impl Tally {
             goals: self.goals,
             assists: self.assists,
             detail_minutes: self.detail_minutes,
+            tackle_minutes: self.tackle_minutes,
             shots: measured(self.shots),
             shots_on_target: measured(self.on_target),
-            passes_completed: measured(self.completed),
-            passes_attempted: measured(self.attempted),
+            passes_completed: passed(self.completed),
+            passes_attempted: passed(self.attempted),
             pass_accuracy: ratio(self.completed * 100, self.attempted),
-            tackles_won: measured(self.tackles),
+            tackles_won: tackled(self.tackles),
             interceptions: measured(self.interceptions),
             fouls_committed: measured(self.fouls),
             goals_per_90: per_90(self.goals, self.minutes),
@@ -289,7 +341,7 @@ impl Tally {
             shots_per_90: per_90(self.shots, self.detail_minutes),
             shots_on_target_per_90: per_90(self.on_target, self.detail_minutes),
             fouls_per_90: per_90(self.fouls, self.detail_minutes),
-            tackles_per_90: per_90(self.tackles, self.detail_minutes),
+            tackles_per_90: per_90(self.tackles, self.tackle_minutes),
             interceptions_per_90: per_90(self.interceptions, self.detail_minutes),
             clean_sheets: (position == Some(PositionGroup::Goalkeeper))
                 .then_some(self.clean_sheets),
@@ -338,15 +390,14 @@ fn people(game: &Game) -> HashMap<&str, Person<'_>> {
 pub(crate) fn rows_of<'a>(
     game: &Game,
     lines: impl Iterator<Item = &'a PlayerMatchStatsRecord>,
-    measured: &HashSet<(&str, &str)>,
+    coverage: &Coverage<'_>,
 ) -> Vec<PlayerRow> {
     let mut tallies: BTreeMap<&str, Tally> = BTreeMap::new();
     for line in lines {
-        let side = (line.fixture_id.as_str(), line.team_id.as_str());
         tallies
             .entry(line.player_id.as_str())
             .or_default()
-            .add(line, measured.contains(&side));
+            .add(line, coverage);
     }
     let people = people(game);
     tallies
@@ -358,7 +409,8 @@ pub(crate) fn rows_of<'a>(
 struct PeerFigure {
     metric: &'static str,
     value: fn(&PlayerRow) -> Option<f32>,
-    detail: bool,
+    /// The minutes his figure is over: all of them, or those in which it was recorded.
+    minutes: fn(&PlayerRow) -> u32,
     direction: Direction,
 }
 
@@ -366,7 +418,7 @@ const fn figure(metric: &'static str, value: fn(&PlayerRow) -> Option<f32>) -> P
     PeerFigure {
         metric,
         value,
-        detail: false,
+        minutes: |r| r.minutes,
         direction: Direction::HigherIsBetter,
     }
 }
@@ -375,7 +427,7 @@ const fn detailed(metric: &'static str, value: fn(&PlayerRow) -> Option<f32>) ->
     PeerFigure {
         metric,
         value,
-        detail: true,
+        minutes: |r| r.detail_minutes,
         direction: Direction::HigherIsBetter,
     }
 }
@@ -385,8 +437,10 @@ const GOALS: PeerFigure = figure("goalsPer90", |r| r.goals_per_90);
 const ASSISTS: PeerFigure = figure("assistsPer90", |r| r.assists_per_90);
 const SHOTS: PeerFigure = detailed("shotsPer90", |r| r.shots_per_90);
 const ON_TARGET: PeerFigure = detailed("shotsOnTargetPer90", |r| r.shots_on_target_per_90);
-const PASSING: PeerFigure = detailed("passAccuracy", |r| r.pass_accuracy);
-const TACKLES: PeerFigure = detailed("tacklesPer90", |r| r.tackles_per_90);
+const TACKLES: PeerFigure = PeerFigure {
+    minutes: |r| r.tackle_minutes,
+    ..detailed("tacklesPer90", |r| r.tackles_per_90)
+};
 const INTERCEPTIONS: PeerFigure = detailed("interceptionsPer90", |r| r.interceptions_per_90);
 const FOULS: PeerFigure = PeerFigure {
     direction: Direction::LowerIsBetter,
@@ -396,20 +450,20 @@ const FOULS: PeerFigure = PeerFigure {
 /// The figures the Data Hub ranks a player of each position on.
 fn figures_of(group: PositionGroup) -> &'static [PeerFigure] {
     match group {
-        PositionGroup::Goalkeeper => &[RATING, PASSING],
-        PositionGroup::Defender => &[RATING, TACKLES, INTERCEPTIONS, PASSING],
-        PositionGroup::Midfielder => &[RATING, ASSISTS, PASSING, TACKLES, INTERCEPTIONS, GOALS],
+        PositionGroup::Goalkeeper => &[RATING],
+        PositionGroup::Defender => &[RATING, TACKLES, INTERCEPTIONS],
+        PositionGroup::Midfielder => &[RATING, ASSISTS, TACKLES, INTERCEPTIONS, GOALS],
         PositionGroup::Forward => &[RATING, GOALS, ASSISTS, SHOTS],
     }
 }
 
 /// The figures the profile card ranks, whatever the position: what that card shows.
-const PROFILE_FIGURES: &[PeerFigure] = &[SHOTS, ON_TARGET, PASSING, TACKLES, INTERCEPTIONS, FOULS];
+const PROFILE_FIGURES: &[PeerFigure] = &[SHOTS, ON_TARGET, TACKLES, INTERCEPTIONS, FOULS];
 
-fn eligible_peer(row: &PlayerRow, group: PositionGroup, detail: bool) -> bool {
+fn eligible_peer(row: &PlayerRow, group: PositionGroup, figure: &PeerFigure) -> bool {
     row.position == Some(group)
         && row.minutes >= percentile::MIN_MINUTES
-        && (!detail || row.detail_minutes >= percentile::MIN_MINUTES)
+        && (figure.minutes)(row) >= percentile::MIN_MINUTES
 }
 
 fn percentiles_of(
@@ -425,12 +479,12 @@ fn percentiles_of(
     };
     figures
         .iter()
-        .filter(|f| eligible_peer(ours, group, f.detail))
+        .filter(|f| eligible_peer(ours, group, f))
         .filter_map(|f| {
             let value = (f.value)(ours)?;
             let peers: Vec<f32> = cohort
                 .iter()
-                .filter(|r| eligible_peer(r, group, f.detail))
+                .filter(|r| eligible_peer(r, group, f))
                 .filter_map(f.value)
                 .collect();
             Some(Percentile {
@@ -466,14 +520,14 @@ pub fn standing_of(
             && matches!(l.competition, FixtureCompetition::League)
             && index.resolve(key_of(l)) == Some(competition_id)
     });
-    let measured = measured_sides(team_lines, season);
-    let peers = rows_of(game, lines, &measured);
+    let coverage = Coverage::of(team_lines, player_lines, season);
+    let peers = rows_of(game, lines, &coverage);
     let mut row = peers.iter().find(|r| r.player_id == player_id)?.clone();
     row.percentiles = percentiles_of(&row, &peers, PROFILE_FIGURES);
     let ranked = row.position.map_or(0, |group| {
         peers
             .iter()
-            .filter(|r| eligible_peer(r, group, true))
+            .filter(|r| eligible_peer(r, group, &SHOTS))
             .count() as u32
     });
     Some(Standing { row, peers: ranked })
@@ -631,7 +685,7 @@ pub fn analyse(
     let season_lines: Vec<&PlayerMatchStatsRecord> =
         player_lines.iter().filter(|l| l.season == season).collect();
     let selection = select(&season_lines, index, query);
-    let measured = measured_sides(team_lines, season);
+    let coverage = Coverage::of(team_lines, player_lines, season);
     let matches: HashSet<&str> = selection
         .lines
         .iter()
@@ -640,13 +694,17 @@ pub fn analyse(
     let measured_matches = selection
         .lines
         .iter()
-        .filter(|l| measured.contains(&(l.fixture_id.as_str(), l.team_id.as_str())))
+        .filter(|l| {
+            coverage
+                .measured
+                .contains(&(l.fixture_id.as_str(), l.team_id.as_str()))
+        })
         .map(|l| l.fixture_id.as_str())
         .collect::<HashSet<_>>()
         .len();
 
     let needle = fold_needle(query.search.trim());
-    let mut rows = rows_of(game, selection.lines.iter().copied(), &measured);
+    let mut rows = rows_of(game, selection.lines.iter().copied(), &coverage);
     rows.retain(|r| {
         r.minutes >= query.min_minutes
             && query.position.is_none_or(|p| r.position == Some(p))
@@ -667,7 +725,7 @@ pub fn analyse(
                 .iter()
                 .copied()
                 .filter(|l| cohort.admits(&l.competition, index.resolve(key_of(l)))),
-            &measured,
+            &coverage,
         );
         for row in &mut rows {
             row.percentiles = percentiles_of(row, &peers, figures_of_row(row));

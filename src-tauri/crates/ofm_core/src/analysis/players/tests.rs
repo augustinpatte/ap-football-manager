@@ -188,6 +188,33 @@ fn unmeasured_minutes_dilute_nothing() {
     assert_eq!((answer.matches, answer.measured_matches), (2, 1));
 }
 
+/// Given a match by the managed 2D engine, which counts no tackle and no per-player pass, after a
+/// classic one
+/// Then those figures are over the classic match alone, while shots are over both: an engine's
+///   missing counter is not a player who never tried.
+#[test]
+fn a_counter_an_engine_does_not_keep_dilutes_nothing() {
+    let game = game_with(vec![player("both", Position::CenterBack)]);
+    let mut managed = line("both", "club", 2);
+    managed.tackles_won = 0;
+    managed.passes_attempted = 0;
+    managed.passes_completed = 0;
+    let lines = [line("both", "club", 1), managed];
+    let mut managed_team = team_line("club", 2, false);
+    managed_team.tackles_won = 0;
+    let answer = run(
+        &game,
+        &lines,
+        &[team_line("club", 1, false), managed_team],
+        &ask("club"),
+    );
+    let row = &answer.rows[0];
+    assert_eq!((row.detail_minutes, row.tackle_minutes), (180, 90));
+    assert_eq!(row.tackles_won, Some(3));
+    assert_eq!(row.shots, Some(4));
+    assert_eq!(row.passes_attempted, Some(10));
+}
+
 /// Given a player with less than the per-90 minimum and one with more
 /// Then only the second has rates.
 #[test]

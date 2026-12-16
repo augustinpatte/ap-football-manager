@@ -41,6 +41,7 @@ pub mod delegated_renewals;
 pub mod development;
 pub mod development_history;
 pub mod division_move;
+pub mod dynamics;
 pub mod edition_archive;
 pub mod end_of_season;
 pub mod external_registry;

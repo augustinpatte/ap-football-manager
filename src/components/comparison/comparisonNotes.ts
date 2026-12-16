@@ -19,6 +19,9 @@ export function comparisonNotes(players: ComparedPlayer[], t: TranslateFn): stri
   if (players.some((p) => !p.attributes)) {
     notes.push(t("analysis.compare.note.hidden"));
   }
+  if (players.some((p) => p.season?.passesAttempted != null)) {
+    notes.push(t("analysis.passNote"));
+  }
   if (players.some((p) => p.retired)) {
     notes.push(t("analysis.compare.note.retired"));
   }

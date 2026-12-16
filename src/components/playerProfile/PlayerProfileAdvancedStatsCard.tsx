@@ -120,6 +120,7 @@ function ScopeNote({ summary, t }: PlayerProfileAdvancedStatsCardProps) {
           })}
         </p>
       )}
+      <p>{t("analysis.passNote")}</p>
     </div>
   );
 }

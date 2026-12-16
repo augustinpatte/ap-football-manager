@@ -1105,6 +1105,7 @@ fn to_engine_player(
         aerial: p.attributes.aerial,
         traits: p.traits.iter().map(|t| format!("{:?}", t)).collect(),
         role,
+        mindset: 0,
     }
 }
 
