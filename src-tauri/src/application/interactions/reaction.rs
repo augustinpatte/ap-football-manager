@@ -81,16 +81,51 @@ fn band_of(delta: i16) -> ReactionBand {
     }
 }
 
+/// How the dressing room's leaders took it, on balance: the others lean a little the same way.
+/// One pass only: the leaders hear it first and nobody's lean reaches them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum Lean {
+    #[default]
+    None,
+    With,
+    Against,
+}
+
+impl Lean {
+    /// The balance of the leaders' reactions.
+    pub(super) fn of(leaders: &[ReactionBand]) -> Self {
+        let balance: i32 = leaders
+            .iter()
+            .map(|band| match band {
+                ReactionBand::Positive => 1,
+                ReactionBand::Neutral => 0,
+                ReactionBand::Negative => -1,
+            })
+            .sum();
+        match balance {
+            0 => Self::None,
+            1.. => Self::With,
+            _ => Self::Against,
+        }
+    }
+}
+
 /// One player hears a talk. Returns how he took it.
 pub(super) fn hear_talk(
     player: &mut Player,
     tone: &str,
     mood: &str,
     fit: Fit,
+    lean: Lean,
     stack_percent: i32,
     rng: &mut impl rand::Rng,
 ) -> ReactionBand {
     let mut weights = build_team_talk_weights(player, tone, mood);
+    match lean {
+        Lean::With => weights.mild_positive += 1,
+        Lean::Against => weights.mild_negative += 1,
+        Lean::None => {}
+    }
     match fit {
         Fit::Apt => {
             weights.strong_positive += 1;
@@ -220,5 +255,79 @@ mod tests {
     fn stacking_only_ever_reduces() {
         let shares: Vec<i32> = (0..5).map(stacking_percent).collect();
         assert_eq!(shares, vec![100, 75, 50, 25, 25]);
+    }
+}
+
+#[cfg(test)]
+mod lean_tests {
+    use super::*;
+    use domain::player::{PlayerAttributes, Position};
+    use rand::rngs::StdRng;
+    use rand::SeedableRng;
+
+    fn player() -> Player {
+        let mut p = Player::new(
+            "p".into(),
+            "p".into(),
+            "p".into(),
+            "1996-01-01".into(),
+            "England".into(),
+            Position::CentralMidfielder,
+            PlayerAttributes {
+                pace: 60,
+                stamina: 60,
+                strength: 60,
+                agility: 60,
+                passing: 60,
+                shooting: 60,
+                tackling: 60,
+                dribbling: 60,
+                defending: 60,
+                positioning: 60,
+                vision: 60,
+                decisions: 60,
+                composure: 60,
+                aggression: 50,
+                teamwork: 60,
+                leadership: 50,
+                handling: 20,
+                reflexes: 20,
+                aerial: 60,
+            },
+        );
+        p.morale = 60;
+        p
+    }
+
+    /// Good receptions out of 2,000 seeded ones of the same words under `lean`.
+    fn good(lean: Lean) -> usize {
+        (0..2_000)
+            .filter(|&seed| {
+                let mut rng = StdRng::seed_from_u64(seed);
+                let mut p = player();
+                hear_talk(&mut p, "calm", "drawing", Fit::Plain, lean, 100, &mut rng)
+                    == ReactionBand::Positive
+            })
+            .count()
+    }
+
+    /// Given leaders who took it well, then badly, then neither
+    /// Then the others take it a little better, then worse, than without them.
+    #[test]
+    fn the_leaders_lean_moves_the_odds_the_same_way_and_only_a_little() {
+        let (with, none, against) = (good(Lean::With), good(Lean::None), good(Lean::Against));
+        assert!(with > none && none > against, "{with} {none} {against}");
+        assert!(with - none < 300, "a lean, not a decision: {with} {none}");
+    }
+
+    /// Given the leaders' reactions
+    /// Then the lean is their balance.
+    #[test]
+    fn the_lean_is_the_balance_of_the_leaders() {
+        use ReactionBand::{Negative, Neutral, Positive};
+        assert_eq!(Lean::of(&[]), Lean::None);
+        assert_eq!(Lean::of(&[Positive, Negative, Neutral]), Lean::None);
+        assert_eq!(Lean::of(&[Positive, Positive, Negative]), Lean::With);
+        assert_eq!(Lean::of(&[Negative, Neutral]), Lean::Against);
     }
 }

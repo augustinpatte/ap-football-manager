@@ -30,6 +30,7 @@ use domain::interactions::{
     Choice, InteractionKind, InteractionRecord, MatchEffect, Reaction, ReactionBand,
     STACKING_WINDOW_DAYS,
 };
+use ofm_core::dynamics::influence;
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 use serde::{Deserialize, Serialize};
@@ -424,12 +425,31 @@ fn hold_talk(
     };
     let mut reactions = Vec::new();
     let mut moved: i32 = 0;
-    for id in &occasion.audience {
-        let Some(player) = game.players.iter_mut().find(|p| &p.id == id) else {
+    let leaders = game
+        .manager
+        .team_id
+        .as_deref()
+        .map(|club| influence::leaders(game, club, game.clock.current_date.date_naive()))
+        .unwrap_or_default();
+    // The leaders hear it first; the others lean the way the leaders took it.
+    let (first, rest): (Vec<&String>, Vec<&String>) = occasion
+        .audience
+        .iter()
+        .partition(|id| leaders.contains(id));
+    let mut leading = Vec::new();
+    let mut lean = reaction::Lean::None;
+    for (position, id) in first.iter().chain(&rest).enumerate() {
+        if position == first.len() {
+            lean = reaction::Lean::of(&leading);
+        }
+        let Some(player) = game.players.iter_mut().find(|p| &&p.id == id) else {
             continue;
         };
         let before = i32::from(player.morale);
-        let band = reaction::hear_talk(player, option.tone, def.mood, option.fit, stack, rng);
+        let band = reaction::hear_talk(player, option.tone, def.mood, option.fit, lean, stack, rng);
+        if position < first.len() {
+            leading.push(band);
+        }
         moved += i32::from(player.morale) - before;
         reactions.push(Reaction {
             player_id: player.id.clone(),
