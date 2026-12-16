@@ -84,6 +84,7 @@ fn talk(game: &mut Game, kind: InteractionKind, heard: &[(&str, ReactionBand)]) 
             })
             .collect(),
         mood: 0,
+        match_effect: None,
     });
 }
 

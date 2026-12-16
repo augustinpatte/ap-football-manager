@@ -1,0 +1,275 @@
+//! The manager's dressing room, as the facts show it: mood, cohesion and how much evidence backs
+//! them, standing, partnerships, arrivals, grievances and what happened lately. Only ever the
+//! manager's own club; no other club's state is read out of this module.
+
+use chrono::NaiveDate;
+use domain::dynamics::{Band, DynamicsEvent};
+use domain::player::{Player, PlayerIssueCategory, SquadRole};
+use serde::Serialize;
+
+use super::familiarity::{appearances_for, arrival_at, is_unsettled, welcomed_since_arrival};
+use super::influence::{Factor, Standing, Tier, hierarchy};
+use super::match_day::side_cohesion;
+use super::mindset::{MORALE_CALM_HIGH, MORALE_CALM_LOW, morale_part};
+use crate::game::Game;
+
+/// Matches recorded for the club below which the dressing room is read on partial evidence.
+pub const ENOUGH_EVIDENCE: u16 = 5;
+/// Partnerships shown.
+const PARTNERSHIPS_SHOWN: usize = 6;
+/// Starts together before two players are shown as a partnership.
+const PARTNERSHIP_FROM: u16 = 3;
+
+/// How a player's state of mind will bear on his next match, from morale and the side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Outlook {
+    Lifted,
+    Steady,
+    Flat,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Member {
+    pub player_id: String,
+    pub name: String,
+    pub tier: Tier,
+    pub factors: Vec<Factor>,
+    pub morale: Band,
+    pub outlook: Outlook,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartnershipView {
+    pub first_id: String,
+    pub first_name: String,
+    pub second_id: String,
+    pub second_name: String,
+    pub starts: u16,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Newcomer {
+    pub player_id: String,
+    pub name: String,
+    pub arrived_on: Option<String>,
+    pub appearances: u16,
+    pub welcomed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Concern {
+    pub player_id: String,
+    pub name: String,
+    pub category: PlayerIssueCategory,
+    pub serious: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DressingRoom {
+    pub club_id: String,
+    pub matches_recorded: u16,
+    pub partial_evidence: bool,
+    pub mood: Band,
+    pub cohesion: Band,
+    pub unsettled_starters: u16,
+    pub settled_starters: u16,
+    pub members: Vec<Member>,
+    pub partnerships: Vec<PartnershipView>,
+    pub newcomers: Vec<Newcomer>,
+    pub concerns: Vec<Concern>,
+    pub events: Vec<DynamicsEvent>,
+}
+
+fn seniors<'a>(game: &'a Game, club_id: &'a str) -> impl Iterator<Item = &'a Player> {
+    game.players
+        .iter()
+        .filter(move |p| p.team_id.as_deref() == Some(club_id) && p.squad_role == SquadRole::Senior)
+}
+
+fn morale_band(morale: u8) -> Band {
+    if morale < MORALE_CALM_LOW {
+        Band::Low
+    } else if morale > MORALE_CALM_HIGH {
+        Band::High
+    } else {
+        Band::Middle
+    }
+}
+
+/// The senior squad's mood, by its mean morale.
+pub fn mood_of(game: &Game, club_id: &str) -> Band {
+    let (sum, count) =
+        seniors(game, club_id).fold((0u32, 0u32), |(s, c), p| (s + u32::from(p.morale), c + 1));
+    if count == 0 {
+        return Band::Middle;
+    }
+    match sum / count {
+        0..50 => Band::Low,
+        50..=75 => Band::Middle,
+        _ => Band::High,
+    }
+}
+
+/// The eleven the manager is likeliest to name: his saved one, topped up with the seniors who have
+/// played most for the club.
+fn likely_eleven<'a>(game: &'a Game, club_id: &'a str) -> Vec<&'a Player> {
+    let saved = game
+        .teams
+        .iter()
+        .find(|t| t.id == club_id)
+        .map(|t| t.starting_xi_ids.as_slice())
+        .unwrap_or_default();
+    let mut squad: Vec<&Player> = seniors(game, club_id).collect();
+    squad.sort_by(|a, b| {
+        let named = |p: &Player| saved.iter().any(|id| *id == p.id);
+        named(b)
+            .cmp(&named(a))
+            .then_with(|| appearances_for(b, club_id).cmp(&appearances_for(a, club_id)))
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    squad.truncate(11);
+    squad
+}
+
+/// The side's cohesion band, from its likely eleven.
+pub fn cohesion_of(game: &Game, club_id: &str, on: NaiveDate) -> Band {
+    let part = side_cohesion(club_id, &likely_eleven(game, club_id), on);
+    if part < 0.0 {
+        Band::Low
+    } else if part > 0.0 {
+        Band::High
+    } else {
+        Band::Middle
+    }
+}
+
+fn outlook(morale: u8, cohesion: f32) -> Outlook {
+    let part = morale_part(morale) + cohesion;
+    if part > 0.05 {
+        Outlook::Lifted
+    } else if part < -0.05 {
+        Outlook::Flat
+    } else {
+        Outlook::Steady
+    }
+}
+
+fn members(game: &Game, standings: Vec<Standing>, cohesion: f32) -> Vec<Member> {
+    standings
+        .into_iter()
+        .filter_map(|s| {
+            let player = game.players.iter().find(|p| p.id == s.player_id)?;
+            Some(Member {
+                player_id: s.player_id,
+                name: player.match_name.clone(),
+                tier: s.tier,
+                factors: s.factors,
+                morale: morale_band(player.morale),
+                outlook: outlook(player.morale, cohesion),
+            })
+        })
+        .collect()
+}
+
+fn partnerships(game: &Game, club_id: &str) -> Vec<PartnershipView> {
+    if game.dynamics.club_id != club_id {
+        return Vec::new();
+    }
+    let name = |id: &str| {
+        seniors(game, club_id)
+            .find(|p| p.id == id)
+            .map(|p| p.match_name.clone())
+    };
+    let mut pairs: Vec<PartnershipView> = game
+        .dynamics
+        .partnerships
+        .iter()
+        .filter(|p| p.starts >= PARTNERSHIP_FROM)
+        .filter_map(|p| {
+            Some(PartnershipView {
+                first_id: p.first.clone(),
+                first_name: name(&p.first)?,
+                second_id: p.second.clone(),
+                second_name: name(&p.second)?,
+                starts: p.starts,
+            })
+        })
+        .collect();
+    pairs.sort_by(|a, b| {
+        b.starts
+            .cmp(&a.starts)
+            .then_with(|| a.first_id.cmp(&b.first_id))
+            .then_with(|| a.second_id.cmp(&b.second_id))
+    });
+    pairs.truncate(PARTNERSHIPS_SHOWN);
+    pairs
+}
+
+fn newcomers(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Newcomer> {
+    seniors(game, club_id)
+        .filter(|p| is_unsettled(p, club_id, on))
+        .map(|p| Newcomer {
+            player_id: p.id.clone(),
+            name: p.match_name.clone(),
+            arrived_on: arrival_at(p, club_id).map(|d| d.format("%Y-%m-%d").to_string()),
+            appearances: appearances_for(p, club_id),
+            welcomed: welcomed_since_arrival(p, club_id),
+        })
+        .collect()
+}
+
+fn concerns(game: &Game, club_id: &str) -> Vec<Concern> {
+    seniors(game, club_id)
+        .filter_map(|p| {
+            let issue = p.morale_core.unresolved_issue.as_ref()?;
+            Some(Concern {
+                player_id: p.id.clone(),
+                name: p.match_name.clone(),
+                category: issue.category.clone(),
+                serious: issue.severity >= 50,
+            })
+        })
+        .collect()
+}
+
+/// The manager's dressing room; `None` without a club.
+pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
+    let club = game.manager.team_id.as_deref()?;
+    let on = game.clock.current_date.date_naive();
+    let eleven = likely_eleven(game, club);
+    let cohesion_part = side_cohesion(club, &eleven, on);
+    let matches_recorded = seniors(game, club)
+        .map(|p| appearances_for(p, club))
+        .max()
+        .unwrap_or(0);
+    let count = |test: &dyn Fn(&Player) -> bool| eleven.iter().filter(|p| test(p)).count() as u16;
+    let mut events: Vec<DynamicsEvent> = if game.dynamics.club_id == club {
+        game.dynamics.events.clone()
+    } else {
+        Vec::new()
+    };
+    events.reverse();
+    Some(DressingRoom {
+        club_id: club.to_string(),
+        matches_recorded,
+        partial_evidence: matches_recorded < ENOUGH_EVIDENCE,
+        mood: mood_of(game, club),
+        cohesion: cohesion_of(game, club, on),
+        unsettled_starters: count(&|p| is_unsettled(p, club, on)),
+        settled_starters: count(&|p| appearances_for(p, club) >= super::familiarity::SETTLED_FROM),
+        members: members(game, hierarchy(game, club, on), cohesion_part),
+        partnerships: partnerships(game, club),
+        newcomers: newcomers(game, club, on),
+        concerns: concerns(game, club),
+        events,
+    })
+}
+
+#[cfg(test)]
+mod tests;

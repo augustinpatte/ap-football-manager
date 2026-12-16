@@ -225,6 +225,7 @@ fn execute_firing(game: &mut Game) {
     game.manager
         .ensure_open_career_entry(&team_id, &team_name, &today);
     game.manager.fire(&today);
+    crate::dynamics::manager_left(game, &team_id);
 
     // Send dismissal message (unique ID so it doesn't collide with a future firing at another club)
     let msg = InboxMessage::new(

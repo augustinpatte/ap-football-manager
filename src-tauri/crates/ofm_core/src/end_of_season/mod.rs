@@ -1207,6 +1207,7 @@ pub fn advance_to_next_season(game: &mut Game) -> Result<EndOfSeasonSummary, Str
     if !is_season_complete(game) {
         return Err("be.error.seasonNotComplete".to_string());
     }
+    game.dynamics.age_partnerships();
 
     let summary = process_end_of_season(game);
     crate::firing::check_manager_firing(game);

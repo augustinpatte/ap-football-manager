@@ -111,6 +111,9 @@ pub fn hire_manager(game: &mut Game, team_id: &str, date: &str) -> Result<String
     let manager_id = game.manager.id.clone();
     let manager_name = game.manager.full_name();
 
+    if let Some(left) = game.manager.team_id.clone() {
+        crate::dynamics::manager_left(game, &left);
+    }
     // Assign manager to team
     game.manager.hire(team_id.to_string());
     if let Some(team) = game.teams.iter_mut().find(|t| t.id == team_id) {

@@ -1,0 +1,59 @@
+use domain::dynamics::Band;
+use domain::player::{PlayerIssue, PlayerIssueCategory};
+
+use super::*;
+use crate::dynamics::testkit::{arrived, game, played, player};
+
+/// Given a squad with a grievance, a newcomer and a partnership at the manager's club
+/// When the dressing room is read
+/// Then each shows with its facts, and reading it changes nothing.
+#[test]
+fn the_room_shows_recorded_facts_and_changes_nothing() {
+    let mut aggrieved = played(player("a", 40), 6);
+    aggrieved.morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::PlayingTime,
+        severity: 75,
+    });
+    let mut game = game(vec![
+        aggrieved,
+        played(player("b", 60), 6),
+        arrived(player("n", 60), "2027-02-01"),
+    ]);
+    game.dynamics.follow("club");
+    for _ in 0..3 {
+        game.dynamics.record_eleven(&["a".into(), "b".into()]);
+    }
+    let before = serde_json::to_string(&game).unwrap();
+
+    let room = dressing_room(&game).expect("a room");
+
+    assert_eq!(serde_json::to_string(&game).unwrap(), before);
+    assert_eq!(room.members.len(), 3);
+    assert!(!room.partial_evidence);
+    assert_eq!(room.matches_recorded, 6);
+    assert_eq!(room.concerns.len(), 1);
+    assert!(room.concerns[0].serious);
+    assert_eq!(room.newcomers[0].player_id, "n");
+    assert_eq!(room.partnerships.len(), 1);
+    assert_eq!(room.partnerships[0].starts, 3);
+}
+
+/// Given a career just begun
+/// Then the evidence is partial and nothing is invented: neutral cohesion, no partnerships.
+#[test]
+fn a_new_career_reads_as_partial_evidence() {
+    let game = game(vec![player("a", 60), player("b", 60)]);
+    let room = dressing_room(&game).expect("a room");
+    assert!(room.partial_evidence);
+    assert_eq!((room.mood, room.cohesion), (Band::Middle, Band::Middle));
+    assert!(room.partnerships.is_empty() && room.newcomers.is_empty());
+}
+
+/// Given no club
+/// Then there is no room to read.
+#[test]
+fn an_unemployed_manager_has_no_room() {
+    let mut game = game(vec![player("a", 60)]);
+    game.manager.fire("2027-02-22");
+    assert!(dressing_room(&game).is_none());
+}
