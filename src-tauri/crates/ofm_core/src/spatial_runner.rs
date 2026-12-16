@@ -686,7 +686,7 @@ pub(crate) mod tests {
             .chain(&snapshot.away_bench)
             .map(|player| player.mindset)
             .collect();
-        assert_eq!(mindsets, vec![25; 28]);
+        assert_eq!(mindsets, vec![15; 28]);
     }
 
     /// Given both clubs in the highest morale
@@ -698,7 +698,7 @@ pub(crate) mod tests {
             .expect("the fixture adapts");
         for side in [&adapted.input.home, &adapted.input.away] {
             assert_eq!(side.players.len(), 14);
-            assert!(side.players.iter().all(|p| p.condition.mindset == 25));
+            assert!(side.players.iter().all(|p| p.condition.mindset == 15));
         }
     }
 

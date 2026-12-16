@@ -192,12 +192,26 @@ fn play_interactive_match(state: &StateManager) {
     finish_interactive_match_internal(state).expect("the match is finalised");
 }
 
+/// The journey is about the season's bookkeeping, not about the board's verdict on a season the
+/// assistant played for him: whether this seeded club does well enough to keep its manager is the
+/// world's doing (any change to results or to the market re-rolls it), and a sacking would leave
+/// the rest of the scenario meaningless, a season included that never counts as complete.
+fn keep_the_board_content(state: &StateManager) {
+    mutate_active_game(state, |game| {
+        game.manager.satisfaction = 90;
+        game.manager.fan_approval = 90;
+        Ok(())
+    })
+    .expect("the board is content");
+}
+
 /// Plays days in `delegate` mode until the season is complete.
 fn play_season_delegated(state: &StateManager) {
     for day in 1..=DAY_GUARD {
         if state.get_game(is_season_complete).expect("an active game") {
             return;
         }
+        keep_the_board_content(state);
         advance_time_with_mode(state, "delegate")
             .unwrap_or_else(|error| panic!("day {day} of the season failed: {error}"));
     }
@@ -1285,16 +1299,7 @@ fn the_whole_alpha_journey_runs_in_one_career() {
     let finished = session.game();
     assert_no_duplicate_bookkeeping(&finished, "end of season");
     session.save_close_and_reopen();
-    // The journey is about the season's bookkeeping, not about the board's verdict on a season the
-    // assistant played for him: whether this seeded club finished high enough to keep its manager
-    // is the world's doing (any change to the market re-rolls it, and a sacking made the rest of
-    // the scenario meaningless), so the board is content going into the review.
-    mutate_active_game(&session.state, |game| {
-        game.manager.satisfaction = 90;
-        game.manager.fan_approval = 90;
-        Ok(())
-    })
-    .expect("the board is content");
+    keep_the_board_content(&session.state);
     advance_to_next_season_internal(&session.state).expect("the season rolls over");
     let next = session.game();
     assert!(next.manager.team_id.is_some(), "the manager was dismissed");

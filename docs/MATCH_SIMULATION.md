@@ -207,7 +207,7 @@ Each player brings a *mindset* to a match, -100 to 100, 0 neutral: a match-only 
 
 | Part | Range | From |
 |---|---|---|
-| Morale | -0.25 to +0.25 | nothing between 45 and 80; full at 15 and 100 |
+| Morale | -0.15 to +0.15 | nothing between 45 and 80; full at 15 and 100 |
 | Cohesion (the whole side) | -0.45 to 0 | recent arrivals in the eleven who have played fewer than 8 matches (within 150 days; a welcome halves one) |
 | Words heard | -0.70 to +0.35 | the manager's pre-match talk, replaced by the half-time talk for the second half |
 

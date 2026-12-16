@@ -7,13 +7,14 @@
 //!
 //! | part | range | from |
 //! |---|---|---|
-//! | morale | -0.25..=+0.25 | nothing between [`MORALE_CALM_LOW`] and [`MORALE_CALM_HIGH`]; -0.25 at 15 or less, +0.25 at 100 |
+//! | morale | -0.15..=+0.15 | nothing between [`MORALE_CALM_LOW`] and [`MORALE_CALM_HIGH`]; -0.15 at 15 or less, +0.15 at 100 |
 //! | cohesion (the whole side alike) | -0.45..=0 | unsettled arrivals in the eleven |
 //! | the words heard for this match | -0.70..=+0.35 | how he took the latest talk (before, or at half time) |
 //!
-//! Morale and cohesion were set by the DYNAMICS27 study: a larger morale part, or a bonus for a
-//! settled eleven, fed a winning side's mood back into its football (more goals, more blowouts, a
-//! wider table); see `docs/validation/squad-dynamics-and-match-psychology.md`.
+//! Morale and cohesion were set by the DYNAMICS27 study. A larger morale part, or a bonus for a
+//! settled eleven, fed results back into themselves: three seasons showed more goals and a wider
+//! table, and at 0.25 ten seasons showed morale sinking (a weaker mind loses, losing lowers
+//! morale); see `docs/validation/squad-dynamics-and-match-psychology.md`.
 //!
 //! The sum is held to -1..=+1. Manager trust is deliberately not here: it already shapes how
 //! words are taken, and counting it again would be counting it twice.
@@ -26,7 +27,7 @@ pub const MORALE_CALM_HIGH: u8 = 80;
 /// At this morale or less the morale part is at its lowest.
 const MORALE_LOWEST: f32 = 15.0;
 /// The most the morale part moves a mindset.
-const MORALE_WEIGHT: f32 = 0.25;
+const MORALE_WEIGHT: f32 = 0.15;
 /// What a talk taken well, or badly, is worth for the match it was given for. Words are received
 /// well about twice as often as badly, so a bad reception weighs twice a good one: picking words
 /// at random is worth nothing on average (DYNAMICS27 study 3), and only fitting words help.
@@ -35,7 +36,7 @@ const TALK_BAD: f32 = 0.70;
 /// What each unsettled arrival beyond the first takes from a side, and the most they take.
 const UNSETTLED_EACH: f32 = 0.15;
 const UNSETTLED_MOST: f32 = 0.45;
-/// -0.25..=+0.25.
+/// -0.15..=+0.15.
 pub fn morale_part(morale: u8) -> f32 {
     let morale = f32::from(morale.min(100));
     let (low, high) = (f32::from(MORALE_CALM_LOW), f32::from(MORALE_CALM_HIGH));
@@ -88,14 +89,14 @@ mod tests {
     }
 
     /// Given the ends of morale
-    /// Then each is worth a quarter of a mindset, and nothing beyond.
+    /// Then each is worth fifteen hundredths of a mindset, and nothing beyond.
     #[test]
-    fn morale_is_bounded_at_a_quarter_each_way() {
-        assert_eq!(morale_part(100), 0.25);
-        assert_eq!(morale_part(15), -0.25);
-        assert_eq!(morale_part(0), -0.25);
-        assert!(morale_part(30) < 0.0 && morale_part(30) > -0.25);
-        assert!(morale_part(90) > 0.0 && morale_part(90) < 0.25);
+    fn morale_is_bounded_each_way() {
+        assert_eq!(morale_part(100), 0.15);
+        assert_eq!(morale_part(15), -0.15);
+        assert_eq!(morale_part(0), -0.15);
+        assert!(morale_part(30) < 0.0 && morale_part(30) > -0.15);
+        assert!(morale_part(90) > 0.0 && morale_part(90) < 0.15);
     }
 
     /// Given a side of many new faces
@@ -121,6 +122,6 @@ mod tests {
             cohesion_part(11.0),
             talk_part(Some(ReactionBand::Negative)),
         );
-        assert_eq!((up, down), (60, -100));
+        assert_eq!((up, down), (50, -100));
     }
 }

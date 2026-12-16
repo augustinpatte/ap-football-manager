@@ -367,5 +367,5 @@ fn a_change_to_the_eleven_is_read_into_the_session() {
     )
     .expect("swapped");
 
-    assert!(classic_mindsets(&state).values().all(|m| *m == 25));
+    assert!(classic_mindsets(&state).values().all(|m| *m == 15));
 }
