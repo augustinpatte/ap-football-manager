@@ -89,3 +89,20 @@ advantage); apt words are worth more than misjudged ones.
 Development: world seeds 1..8 (study 2) and fixture worlds 1..4 (study 1). Holdout: world seeds
 901..908 (study 2) and fixture worlds 951..954 (study 1), unread until the model is frozen and then
 run once.
+
+## Amendment: the long horizon (written after the holdout)
+
+The three-season study passed, but ten seasons of the imported world, seeds 1 to 8 paired against
+`c64204f2`, showed a slow drift: the share of senior players below 45 morale +4.8 points
+[+1.7, +7.9] and matches won by three or more +1.2 points [+0.3, +2.0] at the tenth season. A weaker
+mind loses more, and losing lowers morale. This protocol had no long-horizon study, which was its
+gap.
+
+Criteria, written before any variant was run: the 95 % interval of the seed-paired difference
+(candidate minus `c64204f2`, ten seasons of the imported world) lies inside the margin, both at the
+tenth season and as the mean of the ten, for the share of morale below 45 (±5 points), above 80
+(±5 points), matches won by three or more (±1.5 points), goals per match (±0.10) and the spread of
+league points (±8 %). Development seeds 1 to 8; variants: D, morale weight 0.25 to 0.15; E, lower
+edge of the calm band 45 to 35. Among variants that pass, the one with the smaller change in the low
+morale share. The chosen model is then read once on seeds 9 to 16, and the three-season study once
+more on fresh generated seeds 965 to 996.
