@@ -1,7 +1,7 @@
 //! The one rule the list searches share for matching typed text. Case is ignored for every
-//! letter (`Á`/`á`, `Ø`/`ø`, Cyrillic), and a few letters that a keyboard without them cannot type
-//! count as their plain form: the Turkish `İ` and `ı` as `i`, the Greek final `ς` as `σ`, and `ß`
-//! as `ss`. Accents are NOT ignored: `alvarez` does not find `Álvarez`.
+//! letter (`Á`/`á`, `Ø`/`ø`, Cyrillic), and so are the marks a keyboard without them cannot type:
+//! Latin accents (`alvarez` finds `Álvarez`, `odegaard` finds `Ødegaard`), the Turkish `İ` and `ı`
+//! as `i`, the Greek final `ς` as `σ`, and `ß` as `ss`.
 
 /// The letters of `text` as a search reads them: lowercased, with the combining dot above (what
 /// `İ` leaves behind once lowercased) dropped, and the folds above applied. The same iterator reads
@@ -12,6 +12,23 @@ fn folded(text: &str) -> impl Iterator<Item = char> + Clone + '_ {
         .filter(|letter| *letter != '\u{307}')
         .flat_map(|letter| {
             let (first, second) = match letter {
+                'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => ('a', None),
+                'ç' | 'ć' | 'č' => ('c', None),
+                'ď' | 'đ' => ('d', None),
+                'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => ('e', None),
+                'ğ' => ('g', None),
+                'ì' | 'í' | 'î' | 'ï' | 'ī' | 'į' => ('i', None),
+                'ł' | 'ľ' | 'ĺ' => ('l', None),
+                'ñ' | 'ń' | 'ň' | 'ņ' => ('n', None),
+                'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => ('o', None),
+                'ř' | 'ŕ' => ('r', None),
+                'ś' | 'š' | 'ş' | 'ș' => ('s', None),
+                'ť' | 'ţ' | 'ț' => ('t', None),
+                'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => ('u', None),
+                'ý' | 'ÿ' => ('y', None),
+                'ź' | 'ż' | 'ž' => ('z', None),
+                'æ' => ('a', Some('e')),
+                'œ' => ('o', Some('e')),
                 'ς' => ('σ', None),
                 'ı' => ('i', None),
                 'ß' => ('s', Some('s')),
@@ -105,5 +122,22 @@ mod tests {
     fn an_empty_needle_is_in_everything() {
         assert!(contains_folded("anything", ""));
         assert!(contains_folded("", ""));
+    }
+
+    /// Given names with Latin accents, typed on a keyboard without them
+    /// Then they are found, and the accented typing finds them too.
+    #[test]
+    fn latin_accents_do_not_keep_a_name_from_being_found() {
+        assert!(contains_folded(
+            "Julián Álvarez",
+            &fold_needle("julian alvarez")
+        ));
+        assert!(contains_folded("Martin Ødegaard", &fold_needle("odegaard")));
+        assert!(contains_folded(
+            "Łukasz Fabiański",
+            &fold_needle("lukasz fabianski")
+        ));
+        assert!(contains_folded("Julian Alvarez", &fold_needle("Álvarez")));
+        assert!(!contains_folded("Julián Álvarez", &fold_needle("alvares")));
     }
 }
