@@ -401,6 +401,11 @@ function interactionOffer(kind: string): unknown {
   }
 }
 
+const MATCH_EFFECTS: Record<string, "wholeMatch" | "secondHalf"> = {
+  preMatchTalk: "wholeMatch",
+  halfTimeTalk: "secondHalf",
+};
+
 function heldOutcome(kind: string, skipped: boolean): unknown {
   const reactions = NAMES.map((player_name, index) => ({
     player_id: `p${index}`,
@@ -418,6 +423,7 @@ function heldOutcome(kind: string, skipped: boolean): unknown {
     mood: "steady",
     choices: [],
     reactions: skipped ? [] : reactions,
+    matchEffect: skipped ? null : (MATCH_EFFECTS[kind] ?? null),
   };
 }
 

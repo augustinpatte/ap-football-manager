@@ -30,11 +30,17 @@ declare global {
 function matchAnswerHandlers(search: string): CommandHandlers {
   const source = new URLSearchParams(search).get("postMatchSrc");
   if (!source) return {};
+  const answer = () =>
+    fetch(source).then((response) =>
+      response.ok ? response.json() : Promise.reject(new Error(String(response.status))),
+    );
+  // The same export carries what the analysis buttons around that match ask.
+  const analysis = (command: string) => () =>
+    answer().then((exported) => exported.harnessAnalysis?.[command] ?? null);
   return {
-    simulate_spatial_match: () =>
-      fetch(source).then((response) =>
-        response.ok ? response.json() : Promise.reject(new Error(String(response.status))),
-      ),
+    simulate_spatial_match: answer,
+    get_opponent_report: analysis("get_opponent_report"),
+    get_match_analysis: analysis("get_match_analysis"),
   };
 }
 
@@ -67,6 +73,14 @@ function savedCareerHandlers(saved: SavedCareerAnswers | null): CommandHandlers 
         query.benchmark === "worldwide" ? "get_team_analysis:worldwide" : "get_team_analysis",
       );
     },
+    get_dressing_room: () => answer("get_dressing_room"),
+    get_player_stats_overview: (args) => answer(`get_player_stats_overview:${args.playerId}`),
+    get_interaction_offer: (args) => answer(`get_interaction_offer:${args.kind}`),
+    commit_interaction: (args) => ({
+      outcome: answer(`commit_interaction:${args.kind}`),
+      changed: true,
+      game: saved.gameState,
+    }),
     get_player_statistics: (args) => {
       const query = args.query as { limit: number };
       return answer(query.limit === 3 ? "get_player_statistics:top" : "get_player_statistics");

@@ -285,7 +285,30 @@ fn export_a_real_post_match_answer_of_the_harness_career() {
         crate::application::live_match::finish_spatial_match(&state, prepared.report.clone())
             .expect("the match is finalised");
     let answer = super::spatial_match::SpatialMatchResponse::of(prepared.report, finalized.game);
-    std::fs::write(out, serde_json::to_string(&answer).expect("json")).expect("written");
+    // What the two analysis buttons around this match ask: the report on the opponent before it
+    // and the analysis of it afterwards.
+    let opponent = answer
+        .game
+        .competitions
+        .iter()
+        .flat_map(|competition| &competition.fixtures)
+        .find(|fixture| fixture.id == fixture_id)
+        .map(|fixture| {
+            if fixture.home_team_id == club {
+                fixture.away_team_id.clone()
+            } else {
+                fixture.home_team_id.clone()
+            }
+        })
+        .expect("the played fixture");
+    let mut written = serde_json::to_value(&answer).expect("json");
+    written["harnessAnalysis"] = serde_json::json!({
+        "get_opponent_report": super::stats::get_opponent_report_internal(&state, Some(&opponent))
+            .expect("an opponent report"),
+        "get_match_analysis": super::stats::get_match_analysis_internal(&state, &fixture_id)
+            .expect("a match analysis"),
+    });
+    std::fs::write(out, written.to_string()).expect("written");
 }
 
 /// ANALYTICS26: what the analysis screens receive for a real saved career, so the page harness can
@@ -400,6 +423,37 @@ fn export_the_analysis_answers_of_a_saved_career() {
     read("compare_players", &|| {
         json(&stats::compare_players_internal(&state, &compared).expect("ok"))
     });
+    // DYNAMICS27: the dressing room, the profile's standing and a team meeting.
+    read("get_dressing_room", &|| {
+        json(&crate::commands::dynamics::get_dressing_room_internal(&state).expect("ok"))
+    });
+    for id in &compared {
+        read(&format!("get_player_stats_overview:{id}"), &|| {
+            json(&stats::get_player_stats_overview_internal(&state, id).expect("ok"))
+        });
+    }
+    let meeting = crate::application::interactions::Request {
+        kind: domain::interactions::InteractionKind::TeamMeeting,
+        competition_id: None,
+        fixture_id: None,
+    };
+    read("get_interaction_offer:teamMeeting", &|| {
+        json(&crate::application::interactions::offer(&state, &meeting).expect("ok"))
+    });
+    let offered = crate::application::interactions::offer(&state, &meeting).expect("ok");
+    if let Some(topic) = offered.topics.first() {
+        let choice = domain::interactions::Choice {
+            topic: topic.id.clone(),
+            option: topic.options[0].clone(),
+        };
+        let (outcome, _) =
+            crate::application::interactions::commit(&state, &meeting, &[choice], false)
+                .expect("held");
+        answers.insert(
+            "commit_interaction:teamMeeting".to_string(),
+            serde_json::to_value(outcome).expect("json"),
+        );
+    }
     let document = serde_json::json!({ "gameState": wire, "answers": answers });
     std::fs::write(out, serde_json::to_string(&document).expect("json")).expect("written");
 }

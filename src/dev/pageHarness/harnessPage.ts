@@ -25,6 +25,7 @@ export const HARNESS_PAGES = {
   manager: "Manager",
   // With real volumes through `answersSrc`; the fixture career has played no match.
   analysis: "Analysis",
+  dressingRoom: "DressingRoom",
 } as const;
 /** Pages that are routes of their own (no dashboard around them), mounted at their own path. */
 export const ROUTE_PAGES = {
