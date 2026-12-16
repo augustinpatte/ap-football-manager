@@ -1066,6 +1066,95 @@ mod tests {
         );
     }
 
+    fn half_time_talk(state: &StateManager) -> crate::application::interactions::Outcome {
+        use crate::application::interactions::{commit, offer, Request};
+        use domain::interactions::{Choice, InteractionKind};
+        let request = Request {
+            kind: InteractionKind::HalfTimeTalk,
+            competition_id: None,
+            fixture_id: None,
+        };
+        let offered = offer(state, &request).expect("offer");
+        let topic = offered.topics.first().expect("a topic");
+        let choice = Choice {
+            topic: topic.id.clone(),
+            option: topic.options[0].clone(),
+        };
+        commit(state, &request, &[choice], false).expect("held").0
+    }
+
+    fn final_events(state: &StateManager) -> Vec<KeyEvent> {
+        to_full_time(state);
+        state
+            .with_interactive_match(|m| m.events_since(0).0)
+            .expect("a match")
+    }
+
+    /// Given a half-time talk in a managed match, saved and reloaded at the break
+    /// When both the original and the reloaded match play to full time
+    /// Then they are the same match, the reloaded one still carries the words, and the record says
+    ///      they reached the second half.
+    #[test]
+    fn a_half_time_talk_survives_a_save_and_reload() {
+        let directory = TempDir::new().expect("dir");
+        let (state, mut saves, save_id) = career_mid_match(&directory);
+        to_halftime(&state);
+        let outcome = half_time_talk(&state);
+        assert_eq!(
+            outcome.match_effect,
+            Some(domain::interactions::MatchEffect::SecondHalf)
+        );
+        crate::application::saving::persist_active_game(&state, &mut saves).expect("save");
+
+        let resumed = reload(&mut saves, &save_id);
+
+        assert!(resumed.take_restore_notice().is_none());
+        assert_eq!(
+            resumed
+                .get_game(|g| g.interactions.records.last().and_then(|r| r.match_effect))
+                .flatten(),
+            Some(domain::interactions::MatchEffect::SecondHalf)
+        );
+        assert_eq!(final_events(&resumed), final_events(&state));
+    }
+
+    /// Given a half-time talk that loses the race with play resuming
+    /// Then it is refused and no command reaches the match.
+    #[test]
+    fn a_half_time_talk_that_arrives_after_play_resumes_reaches_nobody() {
+        use crate::application::interactions::{commit_after, offer, Request};
+        use domain::interactions::{Choice, InteractionKind};
+        let state = fresh_state();
+        begin(&state);
+        to_halftime(&state);
+        let request = Request {
+            kind: InteractionKind::HalfTimeTalk,
+            competition_id: None,
+            fixture_id: None,
+        };
+        let offered = offer(&state, &request).expect("offer");
+        let topic = offered.topics.first().expect("a topic");
+        let choice = Choice {
+            topic: topic.id.clone(),
+            option: topic.options[0].clone(),
+        };
+
+        let result = commit_after(&state, &request, &[choice], false, || {
+            advance(&state, AdvanceTarget::ForMinutes(1));
+        });
+
+        assert!(result.is_err(), "accepted after play resumed: {result:?}");
+        let commands = state
+            .with_interactive_match(|m| {
+                m.command_log()
+                    .iter()
+                    .filter(|e| e.envelope.command.name() == "set_mindset")
+                    .count()
+            })
+            .expect("a match");
+        assert_eq!(commands, 0);
+    }
+
     /// Given a match 20 minutes in with an accepted order,
     /// When the player saves and returns to the menu, then reloads the career,
     /// Then the menu path cleared the live state, the same match resumes with the order in force,

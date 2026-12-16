@@ -1126,13 +1126,47 @@ mod tests {
             skipped: true,
             reactions: vec![],
             mood: 0,
-            match_effect: None,
+            match_effect: Some(domain::interactions::MatchEffect::SecondHalf),
         });
 
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
         let loaded = GamePersistenceReader::read_game(&db).unwrap();
 
         assert_eq!(loaded.interactions, game.interactions);
+    }
+
+    /// Given a dressing room with partnerships, events, bands and announced arrivals
+    /// When the game is written and read back through the whole game path
+    /// Then it is exactly as it was, and the screens' copy carries none of it.
+    #[test]
+    fn the_dressing_room_survives_the_production_save_and_load() {
+        use domain::dynamics::{Band, DynamicsEvent, DynamicsEventKind};
+
+        let db = GameDatabase::open_in_memory().unwrap();
+        let mut game = sample_game_with_clock(2032, 18);
+        game.dynamics.follow("club-9");
+        game.dynamics.record_eleven(&["p1".into(), "p2".into()]);
+        game.dynamics.record(DynamicsEvent {
+            date: "2032-07-18".into(),
+            kind: DynamicsEventKind::MoodChanged,
+            player_id: None,
+            player_name: None,
+            band: Some(Band::Low),
+        });
+        game.dynamics.mood = Some(Band::Low);
+        game.dynamics.cohesion = Some(Band::High);
+        game.dynamics.captain_id = Some("p1".into());
+        game.dynamics.concerned = vec!["p2".into()];
+        game.dynamics.announced_arrivals = vec!["p3|2032-07-01".into()];
+
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(loaded.dynamics, game.dynamics);
+        assert_eq!(
+            loaded.into_ui().dynamics,
+            domain::dynamics::DynamicsState::default()
+        );
     }
 
     /// Given a game whose career memory follows a player, with a tally, an open injury and a

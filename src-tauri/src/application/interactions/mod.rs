@@ -278,7 +278,7 @@ pub fn commit(
 /// [`commit`] with a hook that runs after the request has been received and before the game is
 /// locked: where another thread (play resuming, a second submission) could get in. Tests use it to
 /// make that interleaving deterministic; nothing else passes one.
-fn commit_after(
+pub(crate) fn commit_after(
     state: &StateManager,
     request: &Request,
     choices: &[Choice],
