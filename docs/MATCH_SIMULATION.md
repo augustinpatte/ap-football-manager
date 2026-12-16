@@ -199,6 +199,22 @@ The home team receives a configurable multiplier (default **1.08**, i.e. 8% boos
 
 ---
 
+## Mindset (dressing-room psychology)
+
+Each player brings a *mindset* to a match, -100 to 100, 0 neutral: a match-only input that never changes an attribute, a rating, condition, fitness, value or injury risk. It scales `decisions`, `composure` and (classic engine) `teamwork` by up to 8 % at the extremes, wherever the player is read to act (`engine::with_mindset`; the 2D engine applies the same span to decisions and composure after fatigue). Neutral is exactly the match without it.
+
+`ofm_core::dynamics::mindset` computes it for every club alike:
+
+| Part | Range | From |
+|---|---|---|
+| Morale | -0.25 to +0.25 | nothing between 45 and 80; full at 15 and 100 |
+| Cohesion (the whole side) | -0.45 to 0 | recent arrivals in the eleven who have played fewer than 8 matches (within 150 days; a welcome halves one) |
+| Words heard | -0.70 to +0.35 | the manager's pre-match talk, replaced by the half-time talk for the second half |
+
+The classic engine gets it at kick-off and again at half time; the 2D engine gets it in its input and, at half time, as a journaled command that replays identically. Matches of the dormant world (settled by scoreline) have none. Measured effects: [squad-dynamics-and-match-psychology.md](validation/squad-dynamics-and-match-psychology.md).
+
+---
+
 ## Player Traits
 
 Traits are computed from a player's attributes and position (see `domain::player::compute_traits()`). The engine uses trait names as strings and applies multiplicative bonuses in 7 contexts:

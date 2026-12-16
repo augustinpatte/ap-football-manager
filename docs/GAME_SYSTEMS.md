@@ -9,6 +9,7 @@ This document describes the major gameplay systems in OpenFoot Manager beyond ma
 - [Turn Processing](#turn-processing)
 - [Training System](#training-system)
 - [Staff System](#staff-system)
+- [Dressing Room](#dressing-room)
 - [Player Traits](#player-traits)
 - [League & Schedule](#league--schedule)
 - [Inbox Messages](#inbox-messages)
@@ -223,6 +224,14 @@ Computed per team before each training session:
 - **Release**: Removes the staff member from the team (becomes unattached again).
 
 The world generates 12 unattached free-agent staff at game start, plus 4 staff per team (AssistantManager, Coach, Scout, Physio).
+
+---
+
+## Dressing Room
+
+The dressing room (beside Squad) keeps apart five things: **morale** (how a player feels now), **trust** (what he thinks of the manager), **cohesion** (how well the side knows each other), **influence** (his standing in the room) and **partnerships** (recorded starts together). Nothing is invented: influence comes from the armband, leadership, teamwork, recorded tenure and matches played for the club; a new arrival is a newcomer whatever his attributes. Appearances are counted from the day the game began counting them, so an older save reads as neutral.
+
+The manager can hold a team meeting, talk before and during a match, and welcome a recent arrival once. A Monday look records what changed and writes to the inbox only when the squad's mood or cohesion moves to another band. A manager who leaves a club takes his promises with him. How morale, cohesion and words bear on a match: [MATCH_SIMULATION.md](MATCH_SIMULATION.md#mindset-dressing-room-psychology).
 
 ---
 
