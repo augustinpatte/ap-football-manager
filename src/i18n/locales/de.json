@@ -2091,7 +2091,6 @@
     "percentile": "Perzentil",
     "detailNotRecorded": "Detaillierte Spielstatistiken werden für im Hintergrund gespielte Spiele nicht erfasst.",
     "percentileUnavailable": "Perzentil nicht verfügbar",
-    "percentileGroup": "Vergleich mit: {{position}} in {{league}}",
     "recentMatches": "Letzte Spiele",
     "recentMatchesScore": "Ergebnis",
     "recentMatchesGoalsAssists": "T / V",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Monatliche Messwerte der gewählten Größen, neueste zuerst",
       "date": "Datum",
       "arrivalMarker": "zum Verein gekommen"
+    },
+    "percentileScope": "{{group}} in {{league}} in dieser Saison: {{peers}} Spieler haben die für eine Einstufung nötigen {{minutes}} Minuten. Zahlen und Perzentile gelten nur für diesen Wettbewerb.",
+    "careerLine": "Karriere: {{value}}",
+    "noPercentile": {
+      "noLeague": "Keine Liga zum Vergleich: Es werden Karrierewerte ohne Perzentile angezeigt.",
+      "noMatches": "In dieser Ligasaison ist noch kein Spiel erfasst: Es werden Karrierewerte ohne Perzentile angezeigt.",
+      "notMeasured": "Kein Perzentil: In diesen Spielen wurden keine Schüsse, Pässe oder Zweikämpfe erfasst.",
+      "tooFewMinutes": "Noch kein Perzentil: Für eine Einstufung sind {{minutes}} Minuten nötig.",
+      "tooFewPeers": "Kein Perzentil: Weniger als zehn Spieler dieser Position haben die nötigen Minuten."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Letzte Noten",
       "noRatings": "keine Note erfasst",
       "noPercentiles": "Kein Perzentil: zu wenige Minuten oder zu wenige Spieler dieser Position.",
-      "percentile": "{{metric}}: {{value}} (über {{percentile}} % von {{peers}})",
+      "percentile": "{{metric}}: {{value}} · Perzentil {{percentile}} unter {{peers}} Spielern, diesen mitgezählt",
       "column": {
         "name": "Spieler",
         "position": "Position",

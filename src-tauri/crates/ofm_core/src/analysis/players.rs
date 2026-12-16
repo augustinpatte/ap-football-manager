@@ -20,15 +20,15 @@ use serde::{Deserialize, Serialize};
 
 use super::cohort::{self, Benchmark, Cohort, NoStanding};
 use super::identity::{CompetitionIndex, LineKey};
+use super::percentile::{self, Direction};
 use super::{CompetitionScope, is_measured, ratio, rounded};
 use crate::game::Game;
 use crate::slices::search_text::{contains_folded, fold_needle};
 
 /// Minutes before a rate per 90 minutes is given: a shorter spell says more about the spell.
 pub const PER_90_MIN_MINUTES: u32 = 270;
-/// Minutes, and players with them, before a percentile is given.
-pub const PERCENTILE_MIN_MINUTES: u32 = 450;
-pub const PERCENTILE_MIN_PEERS: usize = 10;
+/// Minutes, and players with them, before a percentile is given (see [`percentile`]).
+pub const PERCENTILE_MIN_MINUTES: u32 = percentile::MIN_MINUTES;
 /// Minutes on the pitch for a match without conceding to be a goalkeeper's.
 const CLEAN_SHEET_MINUTES: u8 = 60;
 /// Ratings shown as recent form, newest last.
@@ -142,9 +142,12 @@ pub struct PlayerRow {
     pub pass_accuracy: Option<f32>,
     pub tackles_won: Option<u32>,
     pub interceptions: Option<u32>,
+    pub fouls_committed: Option<u32>,
     pub goals_per_90: Option<f32>,
     pub assists_per_90: Option<f32>,
     pub shots_per_90: Option<f32>,
+    pub shots_on_target_per_90: Option<f32>,
+    pub fouls_per_90: Option<f32>,
     pub tackles_per_90: Option<f32>,
     pub interceptions_per_90: Option<f32>,
     /// Matches of 60 minutes or more in which his side conceded nothing (goalkeepers only).
@@ -181,7 +184,8 @@ fn key_of(line: &PlayerMatchStatsRecord) -> LineKey<'_> {
     }
 }
 
-fn per_90(count: u32, minutes: u32) -> Option<f32> {
+/// A rate per 90 minutes, under the one minimum every screen uses.
+pub fn per_90(count: u32, minutes: u32) -> Option<f32> {
     (minutes >= PER_90_MIN_MINUTES).then(|| rounded(f64::from(count) * 90.0 / f64::from(minutes)))
 }
 
@@ -212,6 +216,7 @@ struct Tally {
     attempted: u32,
     tackles: u32,
     interceptions: u32,
+    fouls: u32,
     clean_sheets: u32,
 }
 
@@ -239,6 +244,7 @@ impl Tally {
             self.attempted += u32::from(line.passes_attempted);
             self.tackles += u32::from(line.tackles_won);
             self.interceptions += u32::from(line.interceptions);
+            self.fouls += u32::from(line.fouls_committed);
         }
     }
 
@@ -277,9 +283,12 @@ impl Tally {
             pass_accuracy: ratio(self.completed * 100, self.attempted),
             tackles_won: measured(self.tackles),
             interceptions: measured(self.interceptions),
+            fouls_committed: measured(self.fouls),
             goals_per_90: per_90(self.goals, self.minutes),
             assists_per_90: per_90(self.assists, self.minutes),
             shots_per_90: per_90(self.shots, self.detail_minutes),
+            shots_on_target_per_90: per_90(self.on_target, self.detail_minutes),
+            fouls_per_90: per_90(self.fouls, self.detail_minutes),
             tackles_per_90: per_90(self.tackles, self.detail_minutes),
             interceptions_per_90: per_90(self.interceptions, self.detail_minutes),
             clean_sheets: (position == Some(PositionGroup::Goalkeeper))
@@ -349,8 +358,8 @@ pub(crate) fn rows_of<'a>(
 struct PeerFigure {
     metric: &'static str,
     value: fn(&PlayerRow) -> Option<f32>,
-    /// Over measured minutes rather than all of them.
     detail: bool,
+    direction: Direction,
 }
 
 const fn figure(metric: &'static str, value: fn(&PlayerRow) -> Option<f32>) -> PeerFigure {
@@ -358,6 +367,7 @@ const fn figure(metric: &'static str, value: fn(&PlayerRow) -> Option<f32>) -> P
         metric,
         value,
         detail: false,
+        direction: Direction::HigherIsBetter,
     }
 }
 
@@ -366,6 +376,7 @@ const fn detailed(metric: &'static str, value: fn(&PlayerRow) -> Option<f32>) ->
         metric,
         value,
         detail: true,
+        direction: Direction::HigherIsBetter,
     }
 }
 
@@ -373,11 +384,16 @@ const RATING: PeerFigure = figure("rating", |r| r.average_rating);
 const GOALS: PeerFigure = figure("goalsPer90", |r| r.goals_per_90);
 const ASSISTS: PeerFigure = figure("assistsPer90", |r| r.assists_per_90);
 const SHOTS: PeerFigure = detailed("shotsPer90", |r| r.shots_per_90);
+const ON_TARGET: PeerFigure = detailed("shotsOnTargetPer90", |r| r.shots_on_target_per_90);
 const PASSING: PeerFigure = detailed("passAccuracy", |r| r.pass_accuracy);
 const TACKLES: PeerFigure = detailed("tacklesPer90", |r| r.tackles_per_90);
 const INTERCEPTIONS: PeerFigure = detailed("interceptionsPer90", |r| r.interceptions_per_90);
+const FOULS: PeerFigure = PeerFigure {
+    direction: Direction::LowerIsBetter,
+    ..detailed("foulsPer90", |r| r.fouls_per_90)
+};
 
-/// What a position is judged on: a goalkeeper is never ranked on goals, nor a forward on passing.
+/// The figures the Data Hub ranks a player of each position on.
 fn figures_of(group: PositionGroup) -> &'static [PeerFigure] {
     match group {
         PositionGroup::Goalkeeper => &[RATING, PASSING],
@@ -387,41 +403,84 @@ fn figures_of(group: PositionGroup) -> &'static [PeerFigure] {
     }
 }
 
-fn percentiles_of(row: &PlayerRow, cohort: &[PlayerRow]) -> Vec<Percentile> {
+/// The figures the profile card ranks, whatever the position: what that card shows.
+const PROFILE_FIGURES: &[PeerFigure] = &[SHOTS, ON_TARGET, PASSING, TACKLES, INTERCEPTIONS, FOULS];
+
+fn eligible_peer(row: &PlayerRow, group: PositionGroup, detail: bool) -> bool {
+    row.position == Some(group)
+        && row.minutes >= percentile::MIN_MINUTES
+        && (!detail || row.detail_minutes >= percentile::MIN_MINUTES)
+}
+
+fn percentiles_of(
+    row: &PlayerRow,
+    cohort: &[PlayerRow],
+    figures: &[PeerFigure],
+) -> Vec<Percentile> {
     let Some(group) = row.position else {
         return Vec::new();
     };
     let Some(ours) = cohort.iter().find(|r| r.player_id == row.player_id) else {
         return Vec::new();
     };
-    let eligible = |r: &PlayerRow, detail: bool| {
-        r.position == Some(group)
-            && r.minutes >= PERCENTILE_MIN_MINUTES
-            && (!detail || r.detail_minutes >= PERCENTILE_MIN_MINUTES)
-    };
-    figures_of(group)
+    figures
         .iter()
-        .filter(|f| eligible(ours, f.detail))
+        .filter(|f| eligible_peer(ours, group, f.detail))
         .filter_map(|f| {
             let value = (f.value)(ours)?;
             let peers: Vec<f32> = cohort
                 .iter()
-                .filter(|r| eligible(r, f.detail))
+                .filter(|r| eligible_peer(r, group, f.detail))
                 .filter_map(f.value)
                 .collect();
-            if peers.len() < PERCENTILE_MIN_PEERS {
-                return None;
-            }
-            let below = peers.iter().filter(|p| **p < value).count() as f32;
-            let level = peers.iter().filter(|p| **p == value).count() as f32;
             Some(Percentile {
                 metric: f.metric.to_string(),
                 value,
-                percentile: ((below + level / 2.0) * 100.0 / peers.len() as f32).round() as u8,
+                percentile: percentile::midrank(&peers, value, f.direction)?,
                 peers: peers.len() as u32,
             })
         })
         .collect()
+}
+
+/// A player's season in one competition edition and where it stands among his position there: the
+/// same population and the same percentiles as the Data Hub's players table for that competition.
+pub struct Standing {
+    pub row: PlayerRow,
+    /// Players of his position with the minutes to be ranked, himself included when he has them.
+    pub peers: u32,
+}
+
+/// `None` when he has no recorded match in that edition.
+pub fn standing_of(
+    game: &Game,
+    player_lines: &[PlayerMatchStatsRecord],
+    team_lines: &[TeamMatchStatsRecord],
+    index: &CompetitionIndex,
+    player_id: &str,
+    competition_id: &str,
+    season: u32,
+) -> Option<Standing> {
+    let lines = player_lines.iter().filter(|l| {
+        l.season == season
+            && matches!(l.competition, FixtureCompetition::League)
+            && index.resolve(key_of(l)) == Some(competition_id)
+    });
+    let measured = measured_sides(team_lines, season);
+    let peers = rows_of(game, lines, &measured);
+    let mut row = peers.iter().find(|r| r.player_id == player_id)?.clone();
+    row.percentiles = percentiles_of(&row, &peers, PROFILE_FIGURES);
+    let ranked = row.position.map_or(0, |group| {
+        peers
+            .iter()
+            .filter(|r| eligible_peer(r, group, true))
+            .count() as u32
+    });
+    Some(Standing { row, peers: ranked })
+}
+
+fn figures_of_row(row: &PlayerRow) -> &'static [PeerFigure] {
+    row.position.map_or(&[], figures_of)
 }
 
 fn by_sort_key(key: SortKey, a: &PlayerRow, b: &PlayerRow) -> Ordering {
@@ -611,7 +670,7 @@ pub fn analyse(
             &measured,
         );
         for row in &mut rows {
-            row.percentiles = percentiles_of(row, &peers);
+            row.percentiles = percentiles_of(row, &peers, figures_of_row(row));
         }
     }
     let (cohort, no_cohort) = match selection.cohort {

@@ -7,9 +7,35 @@ use domain::league::{
 use domain::player::{
     PlayerIssue, PlayerIssueCategory, PlayerPromiseKind, Position as DomainPosition,
 };
-use domain::stats::{PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord};
+use domain::stats::{PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord, is_dismissal};
 
-fn compact_team_stats(stats: &engine::TeamStats, possession_pct: u8) -> CompactTeamMatchStats {
+/// The players a side had sent off: the timeline's sendings-off, once each, and never fewer than
+/// the engine's own red-card total (which leaves a second yellow out in the classic engine).
+fn dismissals_of(report: &engine::MatchReport, side: engine::Side) -> u8 {
+    let sent_off: std::collections::BTreeSet<Option<&str>> = report
+        .events
+        .iter()
+        .filter(|event| {
+            event.side == side
+                && matches!(
+                    event.event_type,
+                    engine::EventType::RedCard | engine::EventType::SecondYellow
+                )
+        })
+        .map(|event| event.player_id.as_deref())
+        .collect();
+    let reported = match side {
+        engine::Side::Home => report.home_stats.red_cards,
+        engine::Side::Away => report.away_stats.red_cards,
+    };
+    reported.max(u8::try_from(sent_off.len()).unwrap_or(u8::MAX))
+}
+
+fn compact_team_stats(
+    stats: &engine::TeamStats,
+    possession_pct: u8,
+    dismissals: u8,
+) -> CompactTeamMatchStats {
     CompactTeamMatchStats {
         possession_pct,
         shots: stats.shots,
@@ -17,7 +43,7 @@ fn compact_team_stats(stats: &engine::TeamStats, possession_pct: u8) -> CompactT
         fouls: stats.fouls,
         corners: stats.corners,
         yellow_cards: stats.yellow_cards,
-        red_cards: stats.red_cards,
+        red_cards: dismissals,
     }
 }
 
@@ -57,8 +83,16 @@ fn compact_match_report(report: &engine::MatchReport, keep_ratings: bool) -> Com
     CompactMatchReport {
         total_minutes: report.total_minutes,
         extra_time_played: Some(report.extra_time_played),
-        home_stats: compact_team_stats(&report.home_stats, home_possession_pct),
-        away_stats: compact_team_stats(&report.away_stats, away_possession_pct),
+        home_stats: compact_team_stats(
+            &report.home_stats,
+            home_possession_pct,
+            dismissals_of(report, engine::Side::Home),
+        ),
+        away_stats: compact_team_stats(
+            &report.away_stats,
+            away_possession_pct,
+            dismissals_of(report, engine::Side::Away),
+        ),
         events,
         player_ratings: if keep_ratings {
             report
@@ -483,7 +517,7 @@ fn build_stats_state_capture(
                 interceptions: stats.interceptions,
                 fouls_committed: stats.fouls_committed,
                 yellow_cards: stats.yellow_cards,
-                red_cards: stats.red_cards,
+                red_cards: u8::from(is_dismissal(stats.yellow_cards, stats.red_cards)),
                 rating: stats.rating,
             })
         })
@@ -513,7 +547,7 @@ fn build_stats_state_capture(
             interceptions: report.home_stats.interceptions,
             fouls_committed: report.home_stats.fouls,
             yellow_cards: report.home_stats.yellow_cards,
-            red_cards: report.home_stats.red_cards,
+            red_cards: dismissals_of(report, engine::Side::Home),
         },
         TeamMatchStatsRecord {
             fixture_id: fixture.id.clone(),
@@ -538,7 +572,7 @@ fn build_stats_state_capture(
             interceptions: report.away_stats.interceptions,
             fouls_committed: report.away_stats.fouls,
             yellow_cards: report.away_stats.yellow_cards,
-            red_cards: report.away_stats.red_cards,
+            red_cards: dismissals_of(report, engine::Side::Away),
         },
     ];
 
@@ -579,7 +613,7 @@ fn apply_player_stats(
             player.stats.goals += ps.goals as u32;
             player.stats.assists += ps.assists as u32;
             player.stats.yellow_cards += ps.yellow_cards as u32;
-            player.stats.red_cards += ps.red_cards as u32;
+            player.stats.red_cards += u32::from(is_dismissal(ps.yellow_cards, ps.red_cards));
             player.stats.minutes_played += ps.minutes_played as u32;
             if detailed {
                 player.stats.detail_minutes_played += ps.minutes_played as u32;
@@ -1434,6 +1468,71 @@ mod tests {
             banned(&game, "home-6"),
             2,
             "served one, the new one-match ban is shorter"
+        );
+    }
+
+    /// Given a second yellow as the classic engine records it (two yellows, no red) and a
+    /// straight red, with the engine's own team total counting only the red
+    /// When the match is finalised, and finalised again
+    /// Then both are dismissals once each: in the season totals, the stored lines and the stored
+    /// report, with the yellows unchanged.
+    #[test]
+    fn a_second_yellow_and_a_red_are_both_recorded_as_dismissals_once() {
+        let mut game = match_game();
+        let mut stats = with_yellow("home-5", 2);
+        let red = PlayerMatchStats {
+            red_cards: 1,
+            minutes_played: 90,
+            ..PlayerMatchStats::default()
+        };
+        stats.insert("home-6".into(), red);
+        let mut match_report = report(stats);
+        match_report.home_stats.red_cards = 1;
+        match_report.events = vec![
+            sending_off(70, engine::EventType::SecondYellow, "home-5"),
+            sending_off(80, engine::EventType::RedCard, "home-6"),
+        ];
+        let mut recorded = Vec::new();
+        for _ in 0..2 {
+            apply_match_report_with_capture(
+                &mut game,
+                0,
+                "home",
+                "away",
+                &match_report,
+                &mut |capture| recorded.push(capture),
+            );
+        }
+
+        let total = |id: &str| {
+            let player = game.players.iter().find(|p| p.id == id).unwrap();
+            (player.stats.yellow_cards, player.stats.red_cards)
+        };
+        assert_eq!(total("home-5"), (2, 1));
+        assert_eq!(total("home-6"), (0, 1));
+        assert_eq!(
+            recorded.len(),
+            1,
+            "a finalised fixture records nothing again"
+        );
+        let line = |id: &str| {
+            recorded[0]
+                .player_matches
+                .iter()
+                .find(|l| l.player_id == id)
+                .map(|l| (l.yellow_cards, l.red_cards))
+        };
+        assert_eq!(line("home-5"), Some((2, 1)));
+        assert_eq!(line("home-6"), Some((0, 1)));
+        assert_eq!(recorded[0].team_matches[0].red_cards, 2);
+        let stored = game.league.as_ref().unwrap().fixtures[0]
+            .result
+            .as_ref()
+            .and_then(|r| r.report.as_ref())
+            .expect("a stored report");
+        assert_eq!(
+            (stored.home_stats.red_cards, stored.away_stats.red_cards),
+            (2, 0)
         );
     }
 

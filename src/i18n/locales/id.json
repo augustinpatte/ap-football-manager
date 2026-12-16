@@ -2091,7 +2091,6 @@
     "percentile": "Persentil",
     "detailNotRecorded": "Statistik pertandingan terperinci tidak dicatat untuk pertandingan yang dimainkan di latar belakang.",
     "percentileUnavailable": "Persentil tidak tersedia",
-    "percentileGroup": "Dibandingkan dengan: {{position}} di {{league}}",
     "recentMatches": "Pertandingan Terakhir",
     "recentMatchesScore": "Skor",
     "recentMatchesGoalsAssists": "G / A",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Catatan bulanan untuk nilai terpilih, terbaru dulu",
       "date": "Tanggal",
       "arrivalMarker": "bergabung dengan klub"
+    },
+    "percentileScope": "{{group}} di {{league}} musim ini: {{peers}} pemain sudah mencapai {{minutes}} menit yang diperlukan untuk diperingkat. Angka dan persentil hanya mencakup kompetisi itu.",
+    "careerLine": "Karier: {{value}}",
+    "noPercentile": {
+      "noLeague": "Tidak ada liga pembanding: total karier ditampilkan tanpa persentil.",
+      "noMatches": "Belum ada pertandingan liga musim ini yang tercatat: total karier ditampilkan tanpa persentil.",
+      "notMeasured": "Tanpa persentil: pertandingan ini tidak mencatat tembakan, umpan, atau tekel.",
+      "tooFewMinutes": "Belum ada persentil: butuh {{minutes}} menit untuk diperingkat.",
+      "tooFewPeers": "Tanpa persentil: kurang dari sepuluh pemain di posisi ini memiliki menit yang cukup."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Nilai terakhir",
       "noRatings": "belum ada nilai",
       "noPercentiles": "Tanpa persentil: menit terlalu sedikit, atau pemain seposisi terlalu sedikit.",
-      "percentile": "{{metric}}: {{value}} (di atas {{percentile}}% dari {{peers}})",
+      "percentile": "{{metric}}: {{value}} · persentil {{percentile}} dari {{peers}} pemain, termasuk pemain ini",
       "column": {
         "name": "Pemain",
         "position": "Posisi",

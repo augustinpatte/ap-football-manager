@@ -4,12 +4,14 @@ use domain::manager::Manager;
 use domain::player::{Player, PlayerAttributes, PlayerSeasonStats, Position};
 use domain::stats::{PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord};
 use domain::team::Team;
+use ofm_core::analysis::players::{PlayerStatsQuery, Population};
 use ofm_core::clock::GameClock;
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 
+use super::analysis::get_player_statistics_internal;
+use super::dto::NoPercentile;
 use super::player::{get_player_match_history_internal, get_player_stats_overview_internal};
-use super::shared::{percentile_rank, AdvancedStat, StatDirection};
 use super::team::{get_team_match_history_internal, get_team_stats_overview_internal};
 
 fn default_attrs() -> PlayerAttributes {
@@ -258,277 +260,9 @@ fn sample_team_stats_state() -> StatsState {
     }
 }
 
-#[test]
-fn get_player_stats_overview_aggregates_history_and_uses_exact_position_cohorts() {
-    let mut player = make_player("player-1", "team-1", Position::Striker);
-    player.stats = PlayerSeasonStats {
-        appearances: 1,
-        goals: 1,
-        assists: 1,
-        clean_sheets: 0,
-        yellow_cards: 0,
-        red_cards: 0,
-        avg_rating: 7.0,
-        rated_appearances: 1,
-        minutes_played: 90,
-        shots: 2,
-        shots_on_target: 1,
-        passes_completed: 10,
-        passes_attempted: 12,
-        tackles_won: 1,
-        interceptions: 0,
-        fouls_committed: 1,
-        ..Default::default()
-    };
-    let peer_a = make_player("player-2", "team-1", Position::Striker);
-    let peer_b = make_player("player-3", "team-1", Position::Striker);
-    let broad_bucket_peer = make_player("player-4", "team-1", Position::Forward);
-
-    let state = StateManager::new();
-    state.set_game(make_game(vec![player, peer_a, peer_b, broad_bucket_peer]));
-    state.set_stats_state(StatsState {
-        player_matches: vec![
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-a".to_string(),
-                season: 2025,
-                matchday: 1,
-                date: "2025-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-1".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-1".to_string(),
-                away_team_id: "team-2".to_string(),
-                home_goals: 2,
-                away_goals: 0,
-                minutes_played: 90,
-                goals: 1,
-                assists: 1,
-                shots: 6,
-                shots_on_target: 3,
-                passes_completed: 25,
-                passes_attempted: 30,
-                tackles_won: 4,
-                interceptions: 2,
-                fouls_committed: 1,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 8.1,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-b".to_string(),
-                season: 2026,
-                matchday: 1,
-                date: "2026-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-1".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-2".to_string(),
-                away_team_id: "team-1".to_string(),
-                home_goals: 1,
-                away_goals: 3,
-                minutes_played: 90,
-                goals: 2,
-                assists: 0,
-                shots: 4,
-                shots_on_target: 2,
-                passes_completed: 20,
-                passes_attempted: 25,
-                tackles_won: 2,
-                interceptions: 1,
-                fouls_committed: 2,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 8.4,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-peer-a-1".to_string(),
-                season: 2025,
-                matchday: 1,
-                date: "2025-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-2".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-1".to_string(),
-                away_team_id: "team-2".to_string(),
-                home_goals: 1,
-                away_goals: 0,
-                minutes_played: 90,
-                goals: 0,
-                assists: 0,
-                shots: 2,
-                shots_on_target: 1,
-                passes_completed: 18,
-                passes_attempted: 24,
-                tackles_won: 1,
-                interceptions: 1,
-                fouls_committed: 1,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 6.9,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-peer-a-2".to_string(),
-                season: 2026,
-                matchday: 1,
-                date: "2026-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-2".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-2".to_string(),
-                away_team_id: "team-1".to_string(),
-                home_goals: 1,
-                away_goals: 1,
-                minutes_played: 90,
-                goals: 1,
-                assists: 0,
-                shots: 3,
-                shots_on_target: 1,
-                passes_completed: 20,
-                passes_attempted: 28,
-                tackles_won: 2,
-                interceptions: 1,
-                fouls_committed: 2,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 7.1,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-peer-b-1".to_string(),
-                season: 2025,
-                matchday: 1,
-                date: "2025-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-3".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-1".to_string(),
-                away_team_id: "team-2".to_string(),
-                home_goals: 0,
-                away_goals: 0,
-                minutes_played: 90,
-                goals: 0,
-                assists: 0,
-                shots: 3,
-                shots_on_target: 1,
-                passes_completed: 19,
-                passes_attempted: 24,
-                tackles_won: 2,
-                interceptions: 1,
-                fouls_committed: 1,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 7.0,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-peer-b-2".to_string(),
-                season: 2026,
-                matchday: 1,
-                date: "2026-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-3".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-2".to_string(),
-                away_team_id: "team-1".to_string(),
-                home_goals: 0,
-                away_goals: 1,
-                minutes_played: 90,
-                goals: 0,
-                assists: 0,
-                shots: 4,
-                shots_on_target: 2,
-                passes_completed: 18,
-                passes_attempted: 22,
-                tackles_won: 1,
-                interceptions: 1,
-                fouls_committed: 1,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 7.2,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-forward-only-1".to_string(),
-                season: 2025,
-                matchday: 1,
-                date: "2025-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-4".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-1".to_string(),
-                away_team_id: "team-2".to_string(),
-                home_goals: 1,
-                away_goals: 1,
-                minutes_played: 90,
-                goals: 0,
-                assists: 0,
-                shots: 30,
-                shots_on_target: 12,
-                passes_completed: 40,
-                passes_attempted: 45,
-                tackles_won: 1,
-                interceptions: 0,
-                fouls_committed: 2,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 7.3,
-            },
-            PlayerMatchStatsRecord {
-                fixture_id: "fixture-forward-only-2".to_string(),
-                season: 2026,
-                matchday: 1,
-                date: "2026-08-01".to_string(),
-                competition: FixtureCompetition::League,
-                competition_id: String::new(),
-                player_id: "player-4".to_string(),
-                team_id: "team-1".to_string(),
-                opponent_team_id: "team-2".to_string(),
-                home_team_id: "team-2".to_string(),
-                away_team_id: "team-1".to_string(),
-                home_goals: 0,
-                away_goals: 1,
-                minutes_played: 90,
-                goals: 0,
-                assists: 0,
-                shots: 30,
-                shots_on_target: 14,
-                passes_completed: 42,
-                passes_attempted: 48,
-                tackles_won: 1,
-                interceptions: 0,
-                fouls_committed: 2,
-                yellow_cards: 0,
-                red_cards: 0,
-                rating: 7.4,
-            },
-        ],
-        team_matches: vec![],
-        ..Default::default()
-    });
-
-    let overview = get_player_stats_overview_internal(&state, "player-1").unwrap();
-
-    assert!(overview.percentile_eligible);
-    assert_eq!(overview.metrics.shots.total, 10);
-    assert_eq!(overview.metrics.shots.per90, Some(5.0));
-    assert_eq!(overview.metrics.shots.percentile, Some(100));
-    assert_eq!(overview.metrics.passes.completed, 45);
-    assert_eq!(overview.metrics.passes.attempted, 55);
-    assert_eq!(overview.metrics.passes.accuracy, Some(81.8));
-    assert_eq!(overview.metrics.passes.percentile, Some(100));
-}
-
+/// Given a save with no match lines, only the season totals a player carries
+/// When his card is read
+/// Then his totals and rates are shown and no percentile is offered.
 #[test]
 fn get_player_stats_overview_falls_back_to_current_season_totals_for_legacy_saves() {
     let mut player = make_player("player-1", "team-1", Position::Striker);
@@ -551,57 +285,18 @@ fn get_player_stats_overview_falls_back_to_current_season_totals_for_legacy_save
         fouls_committed: 5,
         ..Default::default()
     };
-    let mut peer_a = make_player("player-2", "team-1", Position::Striker);
-    peer_a.stats = PlayerSeasonStats {
-        appearances: 10,
-        goals: 2,
-        assists: 2,
-        clean_sheets: 0,
-        yellow_cards: 0,
-        red_cards: 0,
-        avg_rating: 7.0,
-        rated_appearances: 1,
-        minutes_played: 450,
-        shots: 10,
-        shots_on_target: 5,
-        passes_completed: 70,
-        passes_attempted: 100,
-        tackles_won: 6,
-        interceptions: 4,
-        fouls_committed: 3,
-        ..Default::default()
-    };
-    let mut peer_b = make_player("player-3", "team-1", Position::Striker);
-    peer_b.stats = PlayerSeasonStats {
-        appearances: 10,
-        goals: 3,
-        assists: 2,
-        clean_sheets: 0,
-        yellow_cards: 0,
-        red_cards: 0,
-        avg_rating: 7.0,
-        rated_appearances: 1,
-        minutes_played: 450,
-        shots: 15,
-        shots_on_target: 8,
-        passes_completed: 75,
-        passes_attempted: 100,
-        tackles_won: 7,
-        interceptions: 5,
-        fouls_committed: 4,
-        ..Default::default()
-    };
-
     let state = StateManager::new();
-    state.set_game(make_game(vec![player, peer_a, peer_b]));
+    state.set_game(make_game(vec![player]));
 
     let overview = get_player_stats_overview_internal(&state, "player-1").unwrap();
 
-    assert!(overview.percentile_eligible);
+    // Totals of every competition together are not a competition's sample: no ranking is made up.
+    assert!(!overview.percentile_eligible);
+    assert_eq!(overview.no_percentile, Some(NoPercentile::NoMatches));
     assert_eq!(overview.metrics.shots.total, 20);
     assert_eq!(overview.metrics.shots.per90, Some(4.0));
     assert_eq!(overview.metrics.passes.accuracy, Some(80.0));
-    assert_eq!(overview.metrics.shots.percentile, Some(100));
+    assert_eq!(overview.metrics.shots.percentile, None);
 }
 
 /// Given a player of a club in the dormant tier, whose season is 2,700 minutes, four goals and
@@ -819,128 +514,276 @@ fn get_team_match_history_returns_empty_when_stats_state_is_missing() {
     assert!(history.is_empty());
 }
 
-fn with_stats(mut player: Player, shots: u32, fouls: u32) -> Player {
-    player.stats = PlayerSeasonStats {
-        appearances: 10,
-        minutes_played: 900,
+/// One league match of a player: the competition named on the line, as lines written since v078 do.
+fn league_line(player: &str, competition: &str, shots: u8, fouls: u8) -> PlayerMatchStatsRecord {
+    PlayerMatchStatsRecord {
+        fixture_id: format!("{competition}-{player}"),
+        season: 2025,
+        competition_id: competition.to_string(),
+        player_id: player.to_string(),
+        minutes_played: 90,
         shots,
+        shots_on_target: shots / 2,
+        passes_completed: 30 + shots,
+        passes_attempted: 50,
+        tackles_won: shots % 4,
+        interceptions: shots % 3,
         fouls_committed: fouls,
-        ..Default::default()
-    };
-    player
-}
-
-fn overview_of(game: Game, player_id: &str) -> super::dto::PlayerStatsOverviewDto {
-    let state = StateManager::new();
-    state.set_game(game);
-    get_player_stats_overview_internal(&state, player_id).expect("an overview")
-}
-
-/// Given a striker in the second division, with strikers in the first division who shoot far less
-/// When his shooting percentile is read
-/// Then it is measured against strikers of his own league only, and the answer names that league
-#[test]
-fn the_peer_group_is_the_players_own_league() {
-    let players = vec![
-        with_stats(make_player("target", "team-3", Position::Striker), 20, 0),
-        with_stats(make_player("own-low", "team-3", Position::Striker), 10, 0),
-        with_stats(make_player("own-high", "team-4", Position::Striker), 30, 0),
-        with_stats(make_player("far-1", "team-1", Position::Striker), 5, 0),
-        with_stats(make_player("far-2", "team-2", Position::Striker), 5, 0),
-        with_stats(make_player("far-3", "team-1", Position::Striker), 5, 0),
-        with_stats(
-            make_player("other-position", "team-3", Position::Midfielder),
-            1,
-            0,
-        ),
-    ];
-    let mut game = make_game(players);
-    game.competitions
-        .push(league("league-2", &["team-3", "team-4"]));
-
-    let overview = overview_of(game, "target");
-
-    let group = overview.peer_group.expect("a peer group");
-    assert_eq!(group.competition_id, "league-2");
-    assert_eq!(group.position, "Striker");
-    // 2 of the 3 league-2 strikers shoot no more than he does. Against the whole world it
-    // would be 5 of 6.
-    assert_eq!(overview.metrics.shots.percentile, Some(67));
-}
-
-/// Given two midfielders in one league, one with 10 fouls and one with 40 (and a third in between)
-/// When their fouls percentiles are read
-/// Then the player with fewer fouls has the higher percentile
-#[test]
-fn fewer_fouls_rank_higher() {
-    let players = vec![
-        with_stats(make_player("clean", "team-1", Position::Midfielder), 0, 10),
-        with_stats(
-            make_player("middling", "team-1", Position::Midfielder),
-            0,
-            25,
-        ),
-        with_stats(make_player("dirty", "team-2", Position::Midfielder), 0, 40),
-    ];
-
-    let clean = overview_of(make_game(players.clone()), "clean");
-    let dirty = overview_of(make_game(players), "dirty");
-
-    assert_eq!(clean.metrics.fouls_committed.percentile, Some(100));
-    assert_eq!(dirty.metrics.fouls_committed.percentile, Some(33));
-}
-
-/// Given the stats that carry a percentile
-/// When each one's direction is asked
-/// Then fouls are the only stat where lower is better, from the one definition the backend ranks by
-#[test]
-fn every_stat_declares_its_direction() {
-    for stat in AdvancedStat::ALL {
-        let expected = if stat == AdvancedStat::FoulsCommitted {
-            StatDirection::LowerIsBetter
-        } else {
-            StatDirection::HigherIsBetter
-        };
-        assert_eq!(stat.direction(), expected, "{stat:?}");
+        ..sample_stats_state().player_matches[0].clone()
     }
 }
 
-/// Given the same peer values and a player in the middle
-/// When ranked in each direction
-/// Then higher-is-better counts the peers at or below him, and lower-is-better those at or above
-#[test]
-fn the_rank_follows_the_stat_direction() {
-    let values = [1.0, 2.0, 3.0, 4.0];
+/// Five matches of each `(player, shots, fouls)`, so that everyone has the 450 minutes, with the
+/// team lines that mark each match as measured.
+fn season_of(competition: &str, players: &[(&str, u8, u8)]) -> StatsState {
+    let mut stats = StatsState::default();
+    for (id, shots, fouls) in players {
+        for matchday in 1..=5u32 {
+            let mut line = league_line(id, competition, *shots, *fouls);
+            line.matchday = matchday;
+            line.fixture_id = format!("{competition}-{id}-{matchday}");
+            stats.team_matches.push(TeamMatchStatsRecord {
+                fixture_id: line.fixture_id.clone(),
+                season: 2025,
+                competition_id: competition.to_string(),
+                team_id: line.team_id.clone(),
+                shots: 12,
+                ..sample_team_stats_state().team_matches[0].clone()
+            });
+            stats.player_matches.push(line);
+        }
+    }
+    stats
+}
 
+/// Twelve midfielders of `league-1`, `m-0` shooting least and `m-11` most.
+fn midfielders() -> (Vec<Player>, StatsState) {
+    let ids: Vec<String> = (0..12).map(|i| format!("m-{i}")).collect();
+    let players = ids
+        .iter()
+        .map(|id| make_player(id, "team-1", Position::CentralMidfielder))
+        .collect();
+    let season: Vec<(&str, u8, u8)> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, id)| (id.as_str(), i as u8, 11 - i as u8))
+        .collect();
+    let mut game_season = season_of("league-1", &season);
+    for line in &mut game_season.player_matches {
+        line.team_id = "team-1".to_string();
+    }
+    (players, game_season)
+}
+
+fn state_of(players: Vec<Player>, stats: StatsState) -> StateManager {
+    let mut game = make_game(players);
+    game.competitions[0].season = 2025;
+    let state = StateManager::new();
+    state.set_game(game);
+    state.set_stats_state(stats);
+    state
+}
+
+fn data_hub_percentile(state: &StateManager, player: &str, metric: &str) -> Option<u32> {
+    let statistics = get_player_statistics_internal(
+        state,
+        &PlayerStatsQuery {
+            team_id: "team-1".to_string(),
+            population: Population::Competition,
+            season: Some(2025),
+            competition_id: Some("league-1".to_string()),
+            ..PlayerStatsQuery::default()
+        },
+    )
+    .expect("statistics")
+    .expect("rows");
+    let row = statistics.rows.iter().find(|r| r.player_id == player)?;
+    row.percentiles
+        .iter()
+        .find(|p| p.metric == metric)
+        .map(|p| u32::from(p.percentile))
+}
+
+/// Given a midfielder ranked in his league this season
+/// When his profile card and the Data Hub's table of that competition are read
+/// Then every figure both show has the same percentile, among the same number of peers.
+#[test]
+fn the_profile_and_the_data_hub_rank_the_same_sample_alike() {
+    let (players, stats) = midfielders();
+    let state = state_of(players, stats);
+
+    let overview = get_player_stats_overview_internal(&state, "m-9").unwrap();
+
+    let group = overview.peer_group.expect("a peer group");
+    assert_eq!(group.competition_id, "league-1");
+    assert_eq!(group.season, 2025);
+    assert_eq!(group.peers, 12);
+    let shared = [
+        (overview.metrics.passes.percentile, "passAccuracy"),
+        (overview.metrics.tackles_won.percentile, "tacklesPer90"),
+        (
+            overview.metrics.interceptions.percentile,
+            "interceptionsPer90",
+        ),
+    ];
+    for (profile, metric) in shared {
+        assert_eq!(
+            profile,
+            data_hub_percentile(&state, "m-9", metric),
+            "{metric}"
+        );
+        assert!(profile.is_some(), "{metric}");
+    }
+}
+
+/// Given matches of his in a cup, in an earlier season and in another league
+/// When his card is read
+/// Then none of them is in the ranked figures: they are another sample, held in the career totals.
+#[test]
+fn another_competition_or_season_is_not_the_same_sample() {
+    let (players, mut stats) = midfielders();
+    let alone =
+        get_player_stats_overview_internal(&state_of(players.clone(), stats.clone()), "m-9")
+            .unwrap();
+    let extra = |change: &dyn Fn(&mut PlayerMatchStatsRecord), id: &str| {
+        let mut line = league_line("m-9", "league-1", 40, 0);
+        line.fixture_id = id.to_string();
+        change(&mut line);
+        line
+    };
+    stats
+        .player_matches
+        .push(extra(&|l| l.competition = FixtureCompetition::Cup, "cup"));
+    stats
+        .player_matches
+        .push(extra(&|l| l.season = 2024, "past"));
+    stats.player_matches.push(extra(
+        &|l| l.competition_id = "league-9".to_string(),
+        "abroad",
+    ));
+
+    let with_others = get_player_stats_overview_internal(&state_of(players, stats), "m-9").unwrap();
+
+    assert_eq!(with_others.metrics, alone.metrics);
     assert_eq!(
-        percentile_rank(&values, Some(3.0), StatDirection::HigherIsBetter),
-        Some(75)
+        with_others.career.expect("career").shots,
+        alone.career.expect("career").shots + 3 * 40
     );
-    assert_eq!(
-        percentile_rank(&values, Some(3.0), StatDirection::LowerIsBetter),
-        Some(50)
-    );
+}
+
+/// Given a ranked league, and then one peer who moves abroad and another who retires
+/// When the subject's card is read again
+/// Then the peers and every percentile are unchanged: the sample is the matches that were played.
+#[test]
+fn a_transfer_or_a_retirement_changes_no_past_denominator() {
+    let (players, stats) = midfielders();
+    let before =
+        get_player_stats_overview_internal(&state_of(players.clone(), stats.clone()), "m-9")
+            .unwrap();
+
+    let mut game = make_game(players);
+    game.competitions[0].season = 2025;
+    game.players
+        .iter_mut()
+        .find(|p| p.id == "m-2")
+        .unwrap()
+        .team_id = Some("elsewhere".to_string());
+    let mut retiring = game.players.iter().find(|p| p.id == "m-3").unwrap().clone();
+    retiring.retired = true;
+    game.players.retain(|p| p.id != "m-3");
+    game.retired_players
+        .push(domain::retired_player::RetiredPlayer::from_player(
+            &retiring,
+            "2025-06-30",
+            2025,
+        ));
+    let state = StateManager::new();
+    state.set_game(game);
+    state.set_stats_state(stats);
+
+    let after = get_player_stats_overview_internal(&state, "m-9").unwrap();
+
+    assert_eq!(after.peer_group.map(|g| g.peers), Some(12));
+    assert_eq!(after.metrics, before.metrics);
+}
+
+/// Given nine players of his position with the minutes
+/// Then there is no percentile and the card says why; the tenth gives it one.
+#[test]
+fn a_ranking_needs_ten_peers_and_says_when_it_has_too_few() {
+    let (mut players, mut stats) = midfielders();
+    players.truncate(9);
+    stats
+        .player_matches
+        .retain(|l| players.iter().any(|p| p.id == l.player_id));
+
+    let overview = get_player_stats_overview_internal(&state_of(players, stats), "m-8").unwrap();
+
+    assert!(!overview.percentile_eligible);
+    assert_eq!(overview.no_percentile, Some(NoPercentile::TooFewPeers));
+    assert_eq!(overview.metrics.shots.percentile, None);
+    assert!(overview.metrics.shots.total > 0, "his own figures stay");
+}
+
+/// Given a midfielder with the fewest fouls and one with the most
+/// Then the cleaner one ranks higher.
+#[test]
+fn fewer_fouls_rank_higher() {
+    let (players, stats) = midfielders();
+    let state = state_of(players, stats);
+
+    let clean = get_player_stats_overview_internal(&state, "m-11").unwrap();
+    let dirty = get_player_stats_overview_internal(&state, "m-0").unwrap();
+
+    assert_eq!(clean.metrics.fouls_committed.percentile, Some(96));
+    assert_eq!(dirty.metrics.fouls_committed.percentile, Some(4));
 }
 
 /// Given a player at no club
 /// When his overview is read
-/// Then there is no peer group and no percentile, rather than a ranking against strangers
+/// Then there is no peer group and no percentile, rather than a ranking against strangers, and his
+/// career totals are shown.
 #[test]
 fn a_player_without_a_league_has_no_percentiles() {
-    let mut free_agent = with_stats(make_player("free", "team-1", Position::Striker), 20, 0);
-    free_agent.team_id = None;
-    let players = vec![
-        free_agent,
-        with_stats(make_player("a", "team-1", Position::Striker), 10, 0),
-        with_stats(make_player("b", "team-1", Position::Striker), 30, 0),
-        with_stats(make_player("c", "team-1", Position::Striker), 5, 0),
-    ];
+    let (mut players, stats) = midfielders();
+    players[9].team_id = None;
 
-    let overview = overview_of(make_game(players), "free");
+    let overview = get_player_stats_overview_internal(&state_of(players, stats), "m-9").unwrap();
 
     assert!(overview.peer_group.is_none());
+    assert_eq!(overview.no_percentile, Some(NoPercentile::NoLeague));
     assert!(!overview.percentile_eligible);
+    assert_eq!(overview.metrics.shots.total, 45);
     assert_eq!(overview.metrics.shots.percentile, None);
+}
+
+/// Given lines of a second yellow as each engine records it, and a single booking
+/// When the player's match history is read
+/// Then each second yellow is a sending-off and the booking is not.
+#[test]
+fn a_second_yellow_in_the_match_history_is_a_dismissal() {
+    let mut stats = StatsState::default();
+    for (fixture, yellow, red) in [("classic", 2u8, 0u8), ("m12", 2, 1), ("booked", 1, 0)] {
+        let mut line = league_line("player-1", "league-1", 1, 1);
+        line.fixture_id = fixture.to_string();
+        line.yellow_cards = yellow;
+        line.red_cards = red;
+        stats.player_matches.push(line);
+    }
+    let state = StateManager::new();
+    state.set_stats_state(stats);
+
+    let history = get_player_match_history_internal(&state, "player-1", None).unwrap();
+
+    let reds = |fixture: &str| {
+        history
+            .iter()
+            .find(|h| h.fixture_id == fixture)
+            .map(|h| h.red_cards)
+    };
+    assert_eq!(reds("classic"), Some(1));
+    assert_eq!(reds("m12"), Some(1));
+    assert_eq!(reds("booked"), Some(0));
 }
 
 fn state_with_player_one_on_the_roster_or_archived(archived: bool) -> StateManager {
@@ -983,6 +826,7 @@ fn an_archived_retiree_has_totals_and_rates_but_no_peer_group() {
     .unwrap();
 
     assert!(on_roster.metrics.shots.total > 0);
+    assert_eq!(archived.no_percentile, Some(NoPercentile::NoLeague));
     assert_eq!(archived.metrics.shots.total, on_roster.metrics.shots.total);
     assert_eq!(archived.metrics.shots.per90, on_roster.metrics.shots.per90);
     assert!(archived.peer_group.is_none());

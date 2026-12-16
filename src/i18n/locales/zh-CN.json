@@ -2091,7 +2091,6 @@
     "percentile": "百分位",
     "detailNotRecorded": "后台进行的比赛不会记录详细的比赛统计数据。",
     "percentileUnavailable": "百分位不可用",
-    "percentileGroup": "对比对象：{{league}} 的{{position}}",
     "recentMatches": "近期比赛",
     "recentMatchesScore": "比分",
     "recentMatchesGoalsAssists": "进 / 助",
@@ -2248,6 +2247,15 @@
       "tableCaption": "所选数值的每月记录，最新在前",
       "date": "日期",
       "arrivalMarker": "加入俱乐部"
+    },
+    "percentileScope": "本赛季{{league}}的{{group}}：有 {{peers}} 名球员达到排名所需的 {{minutes}} 分钟。数据与百分位仅涵盖该赛事。",
+    "careerLine": "生涯：{{value}}",
+    "noPercentile": {
+      "noLeague": "没有可比较的联赛：显示生涯总计，不含百分位。",
+      "noMatches": "本赛季联赛尚无比赛记录：显示生涯总计，不含百分位。",
+      "notMeasured": "无百分位：这些比赛未记录射门、传球或抢断。",
+      "tooFewMinutes": "暂无百分位：需出场 {{minutes}} 分钟才能参与排名。",
+      "tooFewPeers": "无百分位：该位置达到所需出场时间的球员不足 10 人。"
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "近期评分",
       "noRatings": "暂无评分",
       "noPercentiles": "暂无百分位：出场时间或同位置球员不足。",
-      "percentile": "{{metric}}：{{value}}（高于 {{peers}} 人中的 {{percentile}}%）",
+      "percentile": "{{metric}}：{{value}} · 在 {{peers}} 名球员（含本人）中位于第 {{percentile}} 百分位",
       "column": {
         "name": "球员",
         "position": "位置",

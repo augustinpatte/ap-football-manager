@@ -1,3 +1,4 @@
+import type { PositionGroup } from "../../services/analysisService";
 import type { PlayerData, TeamData } from "../../store/gameStore";
 import type { TOptions } from "i18next";
 import { weeklyWageAmount } from "../../lib/finance";
@@ -20,19 +21,45 @@ interface PlayerAdvancedPassMetric {
   percentile: number | null;
 }
 
-/** Who the percentiles compare the player with; the backend names it. */
+/** The competition edition and position the figures are read in; the backend names them. */
 export interface PercentilePeerGroup {
   competitionId: string;
   competitionName: string;
   competitionNameKey: string | null;
   countryId: string | null;
-  /** A `Position` name such as `Striker`. */
-  position: string;
+  season: number;
+  position: PositionGroup | null;
+  /** Players of that group with the minutes to be ranked, this one included when he has them. */
+  peers: number;
+  minutesRequired: number;
+}
+
+export type NoPercentile =
+  | "noLeague"
+  | "noMatches"
+  | "notMeasured"
+  | "tooFewMinutes"
+  | "tooFewPeers";
+
+export interface PlayerCareerTotals {
+  minutes: number;
+  shots: number;
+  shotsOnTarget: number;
+  passesCompleted: number;
+  passesAttempted: number;
+  tacklesWon: number;
+  interceptions: number;
+  foulsCommitted: number;
 }
 
 export interface PlayerAdvancedStatsSummary {
   percentileEligible: boolean;
+  /** Why no percentile is given; absent in the squad-data fallback. */
+  noPercentile?: NoPercentile | null;
+  /** Set when the metrics are this season's in that competition, else they are career totals. */
   peerGroup: PercentilePeerGroup | null;
+  /** Every recorded match, when the metrics are the season's. */
+  career?: PlayerCareerTotals | null;
   /** Decided by the backend; the squad-data fallback cannot know it. */
   seasonRatingRated: boolean;
   /**

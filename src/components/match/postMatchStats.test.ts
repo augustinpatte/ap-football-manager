@@ -112,6 +112,48 @@ describe("resolveMatchStatistics", () => {
   });
 
   /**
+   * Given two different players sent off, one by a second yellow and one by a straight red
+   * Then the timeline counts two dismissals.
+   */
+  it("counts every dismissal, however it came", () => {
+    const stats = resolveMatchStatistics({
+      report: null,
+      events: [
+        event("SecondYellow", "Home", { player_id: "p1" }),
+        event("RedCard", "Home", { player_id: "p2" }),
+      ],
+      eventsAreComplete: true,
+    });
+    expect(stats.home.redCards).toBe(2);
+  });
+
+  /**
+   * Given a report stored with no red card in its totals, though its timeline sends a man off on a
+   * second yellow
+   * Then the figure is the dismissal the timeline records.
+   */
+  it("reads a second-yellow dismissal an old report left out of its total", () => {
+    const stored = report();
+    const stats = resolveMatchStatistics({
+      report: {
+        ...stored,
+        events: [
+          {
+            minute: 70,
+            event_type: "SecondYellow",
+            side: "Home",
+            player_id: "p1",
+            secondary_player_id: null,
+          },
+        ],
+      },
+      events: [],
+      eventsAreComplete: false,
+    });
+    expect(stats.home.redCards).toBe(1);
+  });
+
+  /**
    * Given neither a stored report nor a complete timeline
    * When the statistics are resolved
    * Then nothing is invented: every figure is unavailable, not zero.

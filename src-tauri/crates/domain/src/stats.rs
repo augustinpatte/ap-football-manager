@@ -249,6 +249,14 @@ impl StatsState {
     }
 }
 
+/// Whether one player's cards in one match sent him off: a red card, or a second yellow. The two
+/// engines record a second yellow differently (one also counts a red, one only two yellows), and
+/// lines already saved keep whichever it was, so the dismissal is read from both counters. Only
+/// meaningful for a single match: two yellows of a season's total send nobody off.
+pub fn is_dismissal(yellow_cards: u8, red_cards: u8) -> bool {
+    red_cards > 0 || yellow_cards >= 2
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PlayerMatchStatsRecord {
     pub fixture_id: String,
@@ -391,6 +399,18 @@ mod tests {
 
     fn all(ids: &[&str]) -> HashSet<String> {
         ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    /// Given each way a match can end for a player's cards
+    /// Then a red card or a second yellow is a dismissal, and one yellow is not.
+    #[test]
+    fn a_red_or_a_second_yellow_is_a_dismissal() {
+        assert!(!is_dismissal(0, 0));
+        assert!(!is_dismissal(1, 0));
+        assert!(is_dismissal(2, 0), "classic second yellow");
+        assert!(is_dismissal(2, 1), "M12 second yellow");
+        assert!(is_dismissal(0, 1), "straight red");
+        assert!(is_dismissal(1, 1), "a booking, then a straight red");
     }
 
     /// Given ten seasons of match lines appended season by season,

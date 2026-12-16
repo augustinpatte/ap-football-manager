@@ -28,30 +28,63 @@ pub struct PlayerStatsOverviewMetricsDto {
     pub fouls_committed: PlayerAdvancedMetricDto,
 }
 
-/// The league and position a player's percentiles are measured within.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+/// The competition edition and position the figures and their percentiles are read in.
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PeerGroupDto {
     pub competition_id: String,
     pub competition_name: String,
     pub competition_name_key: Option<String>,
     pub country_id: Option<String>,
-    /// The natural position the peers share, as `Position`'s name (e.g. `Striker`).
-    pub position: String,
+    pub season: u32,
+    /// The broad position group, as the Data Hub groups players.
+    pub position: Option<ofm_core::analysis::players::PositionGroup>,
+    /// Players of that group with the minutes to be ranked, this one included.
+    pub peers: u32,
+    pub minutes_required: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+/// Why no percentile is given, as a key the screen words.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum NoPercentile {
+    NoLeague,
+    NoMatches,
+    NotMeasured,
+    TooFewMinutes,
+    TooFewPeers,
+}
+
+/// Every recorded match, at every club: shown beside the season's figures, never ranked.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerCareerTotalsDto {
+    pub minutes: u32,
+    pub shots: u32,
+    pub shots_on_target: u32,
+    pub passes_completed: u32,
+    pub passes_attempted: u32,
+    pub tackles_won: u32,
+    pub interceptions: u32,
+    pub fouls_committed: u32,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerStatsOverviewDto {
     pub percentile_eligible: bool,
-    /// Who the percentiles compare the player with; `None` when the player has no league.
+    pub no_percentile: Option<NoPercentile>,
+    /// `Some` when `metrics` are this season's in that competition; `None` when they are the
+    /// career's and no standing is given.
     pub peer_group: Option<PeerGroupDto>,
     pub season_rating_rated: bool,
-    /// Whether any minute of the player's season had its shots, passes and tackles recorded.
-    /// False for a player of a club in the dormant tier, whose lightweight matches record goals,
-    /// cards and minutes only: the metrics below are then empty, not zero.
+    /// Whether any minute of the figures had its shots, passes and tackles recorded. False for a
+    /// player of a club in the dormant tier, whose lightweight matches record goals, cards and
+    /// minutes only: the metrics below are then empty, not zero.
     pub detail_recorded: bool,
     pub metrics: PlayerStatsOverviewMetricsDto,
+    /// The career totals, when `metrics` are the season's.
+    pub career: Option<PlayerCareerTotalsDto>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

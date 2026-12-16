@@ -60,11 +60,12 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
   });
 
   /**
-   * Given the backend names a striker's group as the second division
+   * Given the backend names this season's forwards of the second division as the group
    * When the card renders
-   * Then the screen says which group the percentiles compare with
+   * Then it says which players, which competition and how many the percentiles compare with,
+   *      and shows the career totals beside the season's
    */
-  it("states the league and position the percentiles are measured within", () => {
+  it("states the sample the percentiles are measured in, beside the career totals", () => {
     render(
       <PlayerProfileAdvancedStatsCard
         summary={{
@@ -74,25 +75,49 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
             competitionName: "Second Division",
             competitionNameKey: null,
             countryId: null,
-            position: "Striker",
+            season: 2026,
+            position: "forward",
+            peers: 34,
+            minutesRequired: 450,
+          },
+          career: {
+            minutes: 5_000,
+            shots: 140,
+            shotsOnTarget: 60,
+            passesCompleted: 900,
+            passesAttempted: 1_100,
+            tacklesWon: 40,
+            interceptions: 30,
+            foulsCommitted: 25,
           },
         }}
         t={i18n.t}
       />,
     );
 
-    expect(screen.getByText("Compared with: Striker in Second Division")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Forwards in Second Division this season: 34 players have the 450/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Career: 140")).toBeInTheDocument();
+    expect(screen.getByText("Career: 900 / 1100")).toBeInTheDocument();
   });
 
   /**
-   * Given the backend gives no peer group (a player with no league)
+   * Given the backend refuses a percentile because the league has no recorded match yet
    * When the card renders
-   * Then no group line is shown
+   * Then it says why, names no comparison group and shows no career line
    */
-  it("shows no group line without a peer group", () => {
-    render(<PlayerProfileAdvancedStatsCard summary={SUMMARY} t={i18n.t} />);
+  it("says why there is no percentile", () => {
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={{ ...SUMMARY, noPercentile: "noMatches" }}
+        t={i18n.t}
+      />,
+    );
 
-    expect(screen.queryByText(/Compared with/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No match recorded in this season's league yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/players have the/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Career:/)).not.toBeInTheDocument();
   });
 
   /**

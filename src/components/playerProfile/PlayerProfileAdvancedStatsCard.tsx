@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { competitionDisplayName } from "../../lib/competitionName";
 import { formatOrdinal } from "../../lib/ordinal";
+import { positionGroupKey } from "../analysis/positionKeys";
 import { Card, CardBody, CardHeader } from "../ui";
 import PlayerProfileStatCard from "./PlayerProfileStatCard";
 import type { PlayerAdvancedStatsSummary } from "./PlayerProfile.helpers";
@@ -41,6 +42,7 @@ function AdvancedStatCard({
   percentile,
   percentileLabel,
   percentileUnavailableLabel,
+  careerLine,
 }: {
   label: string;
   primaryValue: string;
@@ -49,6 +51,7 @@ function AdvancedStatCard({
   percentile: number | null;
   percentileLabel: string;
   percentileUnavailableLabel: string;
+  careerLine: string | null;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -76,7 +79,48 @@ function AdvancedStatCard({
           </span>
         </span>
       </div>
+      {careerLine && (
+        <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
+          {careerLine}
+        </p>
+      )}
     </PlayerProfileStatCard>
+  );
+}
+
+/** Which matches the figures are, who they are ranked against, or why they are not ranked. */
+function ScopeNote({ summary, t }: PlayerProfileAdvancedStatsCardProps) {
+  const group = summary.peerGroup;
+  const league =
+    group &&
+    competitionDisplayName(
+      {
+        name: group.competitionName,
+        name_key: group.competitionNameKey,
+        country_id: group.countryId,
+      },
+      t,
+    );
+  return (
+    <div className="mb-3 flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+      {group?.position && (
+        <p>
+          {t("playerProfile.percentileScope", {
+            group: t(positionGroupKey(group.position)),
+            league,
+            peers: group.peers,
+            minutes: group.minutesRequired,
+          })}
+        </p>
+      )}
+      {summary.noPercentile && (
+        <p>
+          {t(`playerProfile.noPercentile.${summary.noPercentile}`, {
+            minutes: group?.minutesRequired,
+          })}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -107,6 +151,7 @@ export default function PlayerProfileAdvancedStatsCard({
     ),
   };
 
+  const career = summary.career;
   const rows = [
     {
       id: "shots",
@@ -115,6 +160,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.shots.per90),
       percentile: summary.metrics.shots.percentile,
+      career: career?.shots,
     },
     {
       id: "shotsOnTarget",
@@ -123,6 +169,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.shotsOnTarget.per90),
       percentile: summary.metrics.shotsOnTarget.percentile,
+      career: career?.shotsOnTarget,
     },
     {
       id: "passes",
@@ -131,6 +178,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.passAccuracy,
       secondaryValue: formatPercentage(summary.metrics.passes.accuracy),
       percentile: summary.metrics.passes.percentile,
+      career: career && `${career.passesCompleted} / ${career.passesAttempted}`,
     },
     {
       id: "tacklesWon",
@@ -139,6 +187,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.tacklesWon.per90),
       percentile: summary.metrics.tacklesWon.percentile,
+      career: career?.tacklesWon,
     },
     {
       id: "interceptions",
@@ -147,6 +196,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.interceptions.per90),
       percentile: summary.metrics.interceptions.percentile,
+      career: career?.interceptions,
     },
     {
       id: "foulsCommitted",
@@ -155,6 +205,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.foulsCommitted.per90),
       percentile: summary.metrics.foulsCommitted.percentile,
+      career: career?.foulsCommitted,
     },
   ];
 
@@ -182,21 +233,7 @@ export default function PlayerProfileAdvancedStatsCard({
             {labels.detailNotRecorded}
           </p>
         )}
-        {summary.peerGroup && (
-          <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-            {t("playerProfile.percentileGroup", {
-              position: t(`common.positions.${summary.peerGroup.position}`),
-              league: competitionDisplayName(
-                {
-                  name: summary.peerGroup.competitionName,
-                  name_key: summary.peerGroup.competitionNameKey,
-                  country_id: summary.peerGroup.countryId,
-                },
-                t,
-              ),
-            })}
-          </p>
-        )}
+        <ScopeNote summary={summary} t={t} />
         <div
           aria-describedby={summary.detailRecorded ? undefined : "advanced-stats-not-recorded"}
           className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:auto-rows-fr"
@@ -211,6 +248,11 @@ export default function PlayerProfileAdvancedStatsCard({
               percentile={row.percentile}
               percentileLabel={labels.percentile}
               percentileUnavailableLabel={labels.percentileUnavailable}
+              careerLine={
+                row.career === undefined || row.career === null
+                  ? null
+                  : t("playerProfile.careerLine", { value: row.career })
+              }
             />
           ))}
         </div>

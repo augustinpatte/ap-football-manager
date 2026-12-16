@@ -2091,7 +2091,6 @@
     "percentile": "Percentil",
     "detailNotRecorded": "Las estadísticas detalladas no se registran en los partidos jugados en segundo plano.",
     "percentileUnavailable": "Percentil no disponible",
-    "percentileGroup": "Comparado con: {{position}} en {{league}}",
     "recentMatches": "Partidos recientes",
     "recentMatchesScore": "Marcador",
     "recentMatchesGoalsAssists": "G / A",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Lecturas mensuales de los valores elegidos, la más reciente primero",
       "date": "Fecha",
       "arrivalMarker": "llegó al club"
+    },
+    "percentileScope": "{{group}} en {{league}} esta temporada: {{peers}} jugadores tienen los {{minutes}} minutos necesarios para figurar en la comparación. Las cifras y percentiles solo cubren esa competición.",
+    "careerLine": "Carrera: {{value}}",
+    "noPercentile": {
+      "noLeague": "No hay liga con la que comparar: se muestran los totales de la carrera, sin percentiles.",
+      "noMatches": "Aún no hay partidos de liga registrados esta temporada: se muestran los totales de la carrera, sin percentiles.",
+      "notMeasured": "Sin percentil: estos partidos no registraron tiros, pases ni entradas.",
+      "tooFewMinutes": "Aún sin percentil: se necesitan {{minutes}} minutos para figurar en la comparación.",
+      "tooFewPeers": "Sin percentil: menos de diez jugadores de esta posición tienen los minutos necesarios."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Últimas notas",
       "noRatings": "sin notas registradas",
       "noPercentiles": "Sin percentil: pocos minutos o pocos jugadores en la posición.",
-      "percentile": "{{metric}}: {{value}} (por encima del {{percentile}} % de {{peers}})",
+      "percentile": "{{metric}}: {{value}} · percentil {{percentile}} de {{peers}} jugadores, incluido este",
       "column": {
         "name": "Jugador",
         "position": "Posición",

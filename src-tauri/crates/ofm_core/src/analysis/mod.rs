@@ -12,6 +12,7 @@ pub(crate) mod fixtures;
 pub mod identity;
 pub mod insight;
 pub mod match_review;
+pub mod percentile;
 pub mod players;
 pub mod preview;
 pub mod summary;

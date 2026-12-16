@@ -2091,7 +2091,6 @@
     "percentile": "Percentil",
     "detailNotRecorded": "Podrobné statistiky se u zápasů odehraných na pozadí nezaznamenávají.",
     "percentileUnavailable": "Percentil není k dispozici",
-    "percentileGroup": "Porovnání s: {{position}} v {{league}}",
     "recentMatches": "Nedávné zápasy",
     "recentMatchesScore": "Skóre",
     "recentMatchesGoalsAssists": "G / A",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Měsíční měření vybraných hodnot, nejnovější první",
       "date": "Datum",
       "arrivalMarker": "přišel do klubu"
+    },
+    "percentileScope": "{{group}} v soutěži {{league}} v této sezóně: potřebných {{minutes}} minut pro zařazení má hráčů: {{peers}}. Čísla a percentily platí jen pro tuto soutěž.",
+    "careerLine": "Kariéra: {{value}}",
+    "noPercentile": {
+      "noLeague": "Není liga pro srovnání: zobrazeny jsou kariérní součty bez percentilů.",
+      "noMatches": "V této ligové sezóně zatím není zaznamenaný žádný zápas: zobrazeny jsou kariérní součty bez percentilů.",
+      "notMeasured": "Bez percentilu: v těchto zápasech se nezaznamenávaly střely, přihrávky ani zákroky.",
+      "tooFewMinutes": "Zatím bez percentilu: pro zařazení je potřeba {{minutes}} minut.",
+      "tooFewPeers": "Bez percentilu: potřebné minuty má méně než deset hráčů na tomto postu."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Poslední známky",
       "noRatings": "bez zaznamenané známky",
       "noPercentiles": "Bez percentilu: málo minut nebo málo hráčů na postu.",
-      "percentile": "{{metric}}: {{value}} (lépe než {{percentile}} % z {{peers}})",
+      "percentile": "{{metric}}: {{value}} · percentil {{percentile}}, hráčů celkem: {{peers}}, včetně tohoto",
       "column": {
         "name": "Hráč",
         "position": "Post",

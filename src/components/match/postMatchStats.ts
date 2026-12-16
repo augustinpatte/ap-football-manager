@@ -58,7 +58,22 @@ function isOwnGoal(event: MatchEvent): boolean {
   return Boolean(event.detail && "OwnGoal" in event.detail);
 }
 
-/** The engine report's own accumulation rule (`engine/src/report.rs`), for one side of a timeline. */
+/**
+ * The players a timeline sends off, once each: a red card or a second yellow. The same rule the
+ * backend records a dismissal by (`turn::post_match::dismissals_of`).
+ */
+function countDismissals(events: { event_type: string; player_id: string | null }[]): number {
+  return new Set(
+    events
+      .filter((e) => e.event_type === "RedCard" || e.event_type === "SecondYellow")
+      .map((e) => e.player_id),
+  ).size;
+}
+
+/**
+ * The engine report's own accumulation rule (`engine/src/report.rs`), for one side of a timeline,
+ * except that a red card total counts every dismissal.
+ */
 export function countTimeline(events: MatchEvent[], side: "Home" | "Away"): TeamStatLine {
   const own = events.filter((event) => event.side === side);
   const count = (matches: (event: MatchEvent) => boolean) => own.filter(matches).length;
@@ -68,18 +83,24 @@ export function countTimeline(events: MatchEvent[], side: "Home" | "Away"): Team
     fouls: count((e) => e.event_type === "Foul"),
     corners: count((e) => e.event_type === "Corner"),
     yellowCards: count((e) => e.event_type === "YellowCard" || e.event_type === "SecondYellow"),
-    redCards: count((e) => e.event_type === "RedCard"),
+    redCards: countDismissals(own),
   };
 }
 
-function fromReportStats(stats: CompactMatchReportData["home_stats"]): TeamStatLine {
+/**
+ * A report stored before dismissals were counted left a second yellow out of its red-card total, so
+ * its own card events are read beside the total.
+ */
+function fromReportStats(report: CompactMatchReportData, side: "Home" | "Away"): TeamStatLine {
+  const stats = side === "Home" ? report.home_stats : report.away_stats;
+  const sentOff = countDismissals((report.events ?? []).filter((e) => e.side === side));
   return {
     shots: stats.shots,
     shotsOnTarget: stats.shots_on_target,
     fouls: stats.fouls,
     corners: stats.corners,
     yellowCards: stats.yellow_cards,
-    redCards: stats.red_cards,
+    redCards: Math.max(stats.red_cards, sentOff),
   };
 }
 
@@ -92,8 +113,8 @@ export function resolveMatchStatistics(input: StatisticsInput): MatchStatistics 
   if (input.report) {
     return {
       source: "report",
-      home: fromReportStats(input.report.home_stats),
-      away: fromReportStats(input.report.away_stats),
+      home: fromReportStats(input.report, "Home"),
+      away: fromReportStats(input.report, "Away"),
     };
   }
   if (input.eventsAreComplete) {

@@ -2091,7 +2091,6 @@
     "percentile": "Yüzdelik Dilim",
     "detailNotRecorded": "Arka planda oynanan maçlar için ayrıntılı istatistikler kaydedilmez.",
     "percentileUnavailable": "Yüzdelik dilim mevcut değil",
-    "percentileGroup": "Karşılaştırma: {{league}} içinde {{position}}",
     "recentMatches": "Son Maçlar",
     "recentMatchesScore": "Skor",
     "recentMatchesGoalsAssists": "G / A",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Seçilen değerlerin aylık ölçümleri, en yeni önce",
       "date": "Tarih",
       "arrivalMarker": "kulübe katıldı"
+    },
+    "percentileScope": "Bu sezon {{league}} – {{group}}: sıralamaya girmek için gereken {{minutes}} dakikayı {{peers}} oyuncu doldurdu. Rakamlar ve yüzdelikler yalnızca bu organizasyonu kapsar.",
+    "careerLine": "Kariyer: {{value}}",
+    "noPercentile": {
+      "noLeague": "Karşılaştırılacak lig yok: kariyer toplamları yüzdelik olmadan gösteriliyor.",
+      "noMatches": "Bu sezon ligde henüz kayıtlı maç yok: kariyer toplamları yüzdelik olmadan gösteriliyor.",
+      "notMeasured": "Yüzdelik yok: bu maçlarda şut, pas veya müdahale kaydedilmedi.",
+      "tooFewMinutes": "Henüz yüzdelik yok: sıralamaya girmek için {{minutes}} dakika gerekiyor.",
+      "tooFewPeers": "Yüzdelik yok: bu mevkide gereken süreyi dolduran on oyuncu bile yok."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Son notlar",
       "noRatings": "kayıtlı not yok",
       "noPercentiles": "Yüzdelik yok: dakika az veya aynı mevkide yeterli oyuncu yok.",
-      "percentile": "{{metric}}: {{value}} ({{peers}} oyuncunun %{{percentile}} kadarından yüksek)",
+      "percentile": "{{metric}}: {{value}} · {{peers}} oyuncu arasında (bu oyuncu dahil) yüzdelik {{percentile}}",
       "column": {
         "name": "Oyuncu",
         "position": "Mevki",

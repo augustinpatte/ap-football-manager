@@ -2091,7 +2091,6 @@
     "percentile": "Percentile",
     "detailNotRecorded": "Detailed match statistics are not recorded for matches played in the background.",
     "percentileUnavailable": "Percentile unavailable",
-    "percentileGroup": "Compared with: {{position}} in {{league}}",
     "recentMatches": "Recent Matches",
     "recentMatchesScore": "Score",
     "recentMatchesGoalsAssists": "G / A",
@@ -2248,6 +2247,15 @@
       "tableCaption": "Monthly readings of the selected values, newest first",
       "date": "Reading date",
       "arrivalMarker": "joined the club"
+    },
+    "percentileScope": "{{group}} in {{league}} this season: {{peers}} players have the {{minutes}} minutes needed to be ranked. Figures and percentiles cover that competition only.",
+    "careerLine": "Career: {{value}}",
+    "noPercentile": {
+      "noLeague": "No league to be compared in: career totals are shown, without percentiles.",
+      "noMatches": "No match recorded in this season's league yet: career totals are shown, without percentiles.",
+      "notMeasured": "No percentile: these matches did not record shots, passes or tackles.",
+      "tooFewMinutes": "No percentile yet: it takes {{minutes}} minutes to be ranked.",
+      "tooFewPeers": "No percentile: fewer than ten players of this position have the minutes needed."
     }
   },
   "teamProfile": {
@@ -6894,7 +6902,7 @@
       "recentRatings": "Last ratings",
       "noRatings": "no rating recorded",
       "noPercentiles": "No percentile: too few minutes, or too few players of the position to compare with.",
-      "percentile": "{{metric}}: {{value}} (above {{percentile}}% of {{peers}})",
+      "percentile": "{{metric}}: {{value}} · percentile {{percentile}} of {{peers}} players, this one included",
       "column": {
         "name": "Player",
         "position": "Position",
