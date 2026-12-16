@@ -40,9 +40,11 @@ use apfm_match_lab::sim::SimulationConfig;
 use apfm_match_lab::sim::motion::MotionConfig;
 use apfm_match_lab::sim::session::{
     Actor, Advance, AdvanceOptions, CommandEnvelope, MatchCommand, MatchSession, Outcome,
-    SessionCheckpoint, SessionView,
+    PlayerMindset, SessionCheckpoint, SessionView,
 };
+use chrono::NaiveDate;
 use domain::delegation::Duty;
+use domain::player::Player;
 use domain::team::{PressingIntensity, Tempo};
 use engine::MatchReport;
 use serde::{Deserialize, Serialize};
@@ -53,6 +55,7 @@ use self::plan::{
     FormationShape, PlanError, TacticalChange, TacticalPlan, commands_between, formation_shapes,
     supported_formations,
 };
+use crate::dynamics::match_day::{MatchOccasion, side_mindsets};
 use crate::game::Game;
 use crate::spatial_runner::{self, SpatialRunError};
 
@@ -571,6 +574,88 @@ impl InteractiveMatch {
         };
         self.orders.insert(command.command_id, receipt.clone());
         Ok(receipt)
+    }
+
+    /// The mindsets of the manager's side for the rest of the match, read from the career as it
+    /// stands now (his half-time words included), for those still in the dressing room.
+    pub fn second_half_mindsets(&self, game: &Game) -> Option<BTreeMap<String, i8>> {
+        let side = self.user_side?;
+        let view = self.session()?.view();
+        let team = if side == Side::Home {
+            &view.home
+        } else {
+            &view.away
+        };
+        let club_id = if side == Side::Home {
+            &self.input.home.id.0
+        } else {
+            &self.input.away.id.0
+        };
+        let find = |id: &str| game.players.iter().find(|p| p.id == id);
+        let starters: Vec<&Player> = team.on_pitch.iter().filter_map(|p| find(&p.id.0)).collect();
+        let squad: Vec<&Player> = starters
+            .iter()
+            .copied()
+            .chain(team.bench.iter().filter_map(|p| find(&p.id.0)))
+            .collect();
+        let date = game
+            .competitions_in_play()
+            .iter()
+            .find(|c| c.id == self.identity.competition_id)
+            .and_then(|c| c.fixtures.iter().find(|f| f.id == self.identity.fixture_id))
+            .and_then(|f| NaiveDate::parse_from_str(&f.date, "%Y-%m-%d").ok())
+            .unwrap_or_else(|| game.clock.current_date.date_naive());
+        let occasion = MatchOccasion {
+            competition_id: &self.identity.competition_id,
+            fixture_id: &self.identity.fixture_id,
+            date,
+        };
+        Some(side_mindsets(
+            game, club_id, &starters, &squad, &occasion, true,
+        ))
+    }
+
+    /// Puts the manager's side into this state of mind from the current tick on, as one journaled
+    /// engine command that a reload replays. Only the application's half-time talk calls it; no
+    /// order of [`UserOrder`] can reach it, so a screen never sends a figure.
+    pub fn set_mindsets(
+        &mut self,
+        command_id: &str,
+        mindsets: &BTreeMap<String, i8>,
+    ) -> Result<(), InteractiveError> {
+        let side = self.user_side.ok_or(InteractiveError::NotYourMatch)?;
+        let session = self.playing()?;
+        let view = session.view();
+        let team = if side == Side::Home {
+            &view.home
+        } else {
+            &view.away
+        };
+        let players: Vec<PlayerMindset> = team
+            .on_pitch
+            .iter()
+            .chain(team.bench.iter())
+            .filter_map(|p| {
+                mindsets.get(&p.id.0).map(|&mindset| PlayerMindset {
+                    player: p.id.clone(),
+                    mindset,
+                })
+            })
+            .collect();
+        let receipt = session.submit(CommandEnvelope {
+            session_id: session.id().to_string(),
+            command_id: command_id.to_string(),
+            actor: Actor {
+                id: MANAGER_ACTOR.to_string(),
+                side,
+            },
+            expected_revision: session.revision(),
+            command: MatchCommand::SetMindset { players },
+        });
+        match receipt.outcome {
+            Outcome::Rejected(why) => Err(InteractiveError::Engine(why.code().to_string())),
+            _ => Ok(()),
+        }
     }
 
     /// Sends one order to the engine as its M12 commands, all or nothing.

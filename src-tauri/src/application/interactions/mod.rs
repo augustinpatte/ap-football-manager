@@ -9,12 +9,14 @@
 //! the screen or reloading a save cannot draw a second reaction from the same occasion.
 //!
 //! What it does, and does not: words move a player's morale and, rarely, his trust, on the scale
-//! in [`reaction`]. They do not reach the match engine (it takes no morale), and they never
-//! rewrite a result.
+//! in [`reaction`]. A talk before a match, or at half time, also shapes how those who heard it play
+//! it (see [`match_effect`] and `ofm_core::dynamics::mindset`), a small, bounded, match-only
+//! effect. Nothing else reaches the pitch, and nothing rewrites a result.
 
 mod catalog;
 mod context;
 mod live;
+mod match_effect;
 mod plan;
 mod press;
 mod reaction;
@@ -25,7 +27,8 @@ use std::collections::BTreeMap;
 
 use chrono::{Duration, NaiveDate};
 use domain::interactions::{
-    Choice, InteractionKind, InteractionRecord, Reaction, ReactionBand, STACKING_WINDOW_DAYS,
+    Choice, InteractionKind, InteractionRecord, MatchEffect, Reaction, ReactionBand,
+    STACKING_WINDOW_DAYS,
 };
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
@@ -85,6 +88,8 @@ pub struct Outcome {
     pub mood: Mood,
     pub choices: Vec<Choice>,
     pub reactions: Vec<Reaction>,
+    /// What the words reach on the pitch, if anything.
+    pub match_effect: Option<MatchEffect>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -123,6 +128,7 @@ fn outcome_of(record: &InteractionRecord, already_held: bool) -> Outcome {
         mood: mood_of(i16::from(record.mood)),
         choices: record.choices.clone(),
         reactions: record.reactions.clone(),
+        match_effect: record.match_effect,
     }
 }
 
@@ -283,7 +289,12 @@ fn commit_after(
         .update_game_when(
             |game| {
                 let live = read_live(state, game);
-                commit_in(game, live.as_ref(), request, choices, skip)
+                let mut result = commit_in(game, live.as_ref(), request, choices, skip);
+                // Inside the same lock as the words: the match takes them now or not at all.
+                if let Ok((outcome, true)) = &mut result {
+                    match_effect::reach_the_pitch(state, game, outcome);
+                }
+                result
             },
             |result| matches!(result, Ok((_, true))),
         )
@@ -326,6 +337,7 @@ pub(crate) fn commit_in(
             skipped: true,
             reactions: Vec::new(),
             mood: 0,
+            match_effect: None,
         };
         let outcome = outcome_of(&record, false);
         // Backing out of a meeting uses nothing up: only an occasion of a match is closed by it.
@@ -362,6 +374,7 @@ pub(crate) fn commit_in(
         skipped: false,
         reactions,
         mood,
+        match_effect: None,
     };
     let outcome = outcome_of(&record, false);
     game.interactions.record(record);

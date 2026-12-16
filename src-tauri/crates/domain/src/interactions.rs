@@ -83,6 +83,17 @@ pub struct Choice {
     pub option: String,
 }
 
+/// The part of a match a talk reaches on the pitch. Absent for occasions that are about no match
+/// still to be played, and for every record written before talks reached the pitch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MatchEffect {
+    /// The words were heard before kick-off and shape the whole match.
+    WholeMatch,
+    /// The words were heard at half time and shape the second half.
+    SecondHalf,
+}
+
 /// One occasion on which the manager spoke, or was asked to and chose not to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InteractionRecord {
@@ -113,6 +124,9 @@ pub struct InteractionRecord {
     /// it, rounded). Shown as a word, never as this figure.
     #[serde(default)]
     pub mood: i8,
+    /// What the words reach on the pitch; `None` for no sporting effect.
+    #[serde(default)]
+    pub match_effect: Option<MatchEffect>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -190,6 +204,7 @@ mod tests {
             skipped,
             reactions: vec![],
             mood: 0,
+            match_effect: None,
         }
     }
 

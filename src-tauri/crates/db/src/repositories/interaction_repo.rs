@@ -66,6 +66,7 @@ mod tests {
                 band: ReactionBand::Negative,
             }],
             mood: -2,
+            match_effect: Some(domain::interactions::MatchEffect::SecondHalf),
         });
         ledger.record(InteractionRecord {
             key: "preTalk:c1:f1".into(),
@@ -77,6 +78,7 @@ mod tests {
             skipped: true,
             reactions: vec![],
             mood: 0,
+            match_effect: None,
         });
 
         replace_interactions(db.conn(), &ledger).expect("saves");

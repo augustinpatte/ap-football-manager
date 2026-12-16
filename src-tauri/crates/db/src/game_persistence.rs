@@ -1114,6 +1114,7 @@ mod tests {
                 band: ReactionBand::Positive,
             }],
             mood: 2,
+            match_effect: None,
         });
         game.interactions.record(InteractionRecord {
             key: "halfTalk:league1:fix9".into(),
@@ -1125,6 +1126,7 @@ mod tests {
             skipped: true,
             reactions: vec![],
             mood: 0,
+            match_effect: None,
         });
 
         GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();

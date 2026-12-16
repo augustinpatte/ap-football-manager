@@ -352,6 +352,7 @@ fn a_meeting_recorded_before_clubs_were_kept_still_stands_for_its_day() {
             skipped: false,
             reactions: vec![],
             mood: 1,
+            match_effect: None,
         });
     let before = morale(&game);
 
@@ -485,6 +486,7 @@ fn legacy_meeting(date: &str) -> domain::interactions::InteractionRecord {
         skipped: false,
         reactions: vec![],
         mood: 0,
+        match_effect: None,
     }
 }
 
@@ -1107,6 +1109,7 @@ fn stacking_interactions_does_not_farm_morale() {
                         skipped: false,
                         reactions: vec![],
                         mood: 0,
+                        match_effect: None,
                     });
             }
             let before: i32 = game.players.iter().map(|p| i32::from(p.morale)).sum();
