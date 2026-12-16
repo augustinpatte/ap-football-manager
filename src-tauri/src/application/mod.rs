@@ -1,4 +1,6 @@
 pub(crate) mod career;
+#[cfg(test)]
+mod dynamics_career;
 pub mod fast_forward;
 pub mod interactions;
 pub mod interactive_match;

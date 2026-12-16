@@ -7,7 +7,7 @@
 
 use engine::{MatchReport, TeamStats};
 use ofm_core::live_match_manager::{self, MatchMode};
-use ofm_core::spatial_match_projection::{SpatialEventKind, SpatialSide};
+use ofm_core::spatial_match_projection::SpatialEventKind;
 use ofm_core::spatial_runner;
 use season_harness::worlds::WorldSpec;
 
@@ -124,16 +124,11 @@ fn main() -> Result<(), String> {
                 let adapted = live_match_manager::adapt_spatial_fixture(&game, index)?;
                 let decoded = spatial_runner::simulate(&adapted).map_err(|e| e.to_string())?;
                 for event in &decoded.result.events {
-                    let side = if event.side == SpatialSide::Home {
-                        1.0
-                    } else {
-                        1.0
-                    };
                     match event.kind {
                         SpatialEventKind::PassCompleted { .. }
-                        | SpatialEventKind::PassFailed { .. } => m12_events.0 += side,
-                        SpatialEventKind::Tackle { .. } => m12_events.1 += side,
-                        SpatialEventKind::Interception { .. } => m12_events.2 += side,
+                        | SpatialEventKind::PassFailed { .. } => m12_events.0 += 1.0,
+                        SpatialEventKind::Tackle { .. } => m12_events.1 += 1.0,
+                        SpatialEventKind::Interception { .. } => m12_events.2 += 1.0,
                         _ => {}
                     }
                 }

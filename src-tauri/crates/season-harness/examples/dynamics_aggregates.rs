@@ -3,7 +3,7 @@
 //! are compared seed by seed (see `docs/validation/squad-dynamics-protocol.md`).
 //!
 //! ```text
-//! cargo run --release -p season-harness --example dynamics_aggregates -- <seed> <seasons>
+//! cargo run --release -p season-harness --example dynamics_aggregates -- <seed> <seasons> [fm24 club]
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -199,7 +199,14 @@ fn main() {
             .unwrap_or(default)
     };
     let (seed, seasons) = (arg(1, 1), arg(2, 3) as u32);
-    let mut game = WorldSpec::gate(seed).build().expect("the world builds");
+    // A third argument names a club of the installed FM24 world (`APFM_WORLD_JSON`) to manage.
+    let mut game = match std::env::args().nth(3) {
+        Some(club) => {
+            let world = season_harness::fm24::world_path_from_env().expect("APFM_WORLD_JSON");
+            season_harness::fm24::build_fm24_career(&world, &club, seed).expect("fm24 career")
+        }
+        None => WorldSpec::gate(seed).build().expect("the world builds"),
+    };
     let mut watch = Watch {
         invariants: Invariants::new(&game),
         started: Instant::now(),
