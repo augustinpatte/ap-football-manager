@@ -1835,3 +1835,23 @@ mod through_the_save_and_the_rollover {
         );
     }
 }
+
+/// Given a captain listed last in the squad
+/// When the manager holds a meeting
+/// Then the captain, one of the leaders, hears it first.
+#[test]
+fn the_leaders_are_heard_before_the_others() {
+    let mut game = three_defeats();
+    game.teams[0].match_roles.captain = Some("p15".into());
+
+    let (outcome, _) = commit_in(
+        &mut game,
+        None,
+        &request(InteractionKind::TeamMeeting),
+        &pick("poorRun", "believe"),
+        false,
+    )
+    .expect("held");
+
+    assert_eq!(outcome.reactions[0].player_id, "p15");
+}

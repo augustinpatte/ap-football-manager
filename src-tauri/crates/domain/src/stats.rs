@@ -514,4 +514,22 @@ mod tests {
             before
         );
     }
+
+    /// Given a measured match in which the engine counted no tackle
+    /// When it joins a side's totals
+    /// Then the totals remember it, so that a tackle average can leave it out.
+    #[test]
+    fn totals_remember_a_match_without_counted_tackles() {
+        let mut record = team_line("club", 2026, 1);
+        record.tackles_won = 0;
+        let mut totals = TeamStatsTotals::default();
+
+        totals.add(&record);
+        totals.add(&team_line("club", 2026, 2));
+
+        assert_eq!(
+            (totals.matches_played, totals.matches_without_tackles),
+            (2, 1)
+        );
+    }
 }

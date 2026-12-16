@@ -2766,3 +2766,19 @@ fn messages_not_duplicated() {
         "Should not duplicate new_season message"
     );
 }
+
+/// Given two players with ten starts together
+/// When the season rolls over
+/// Then what they built is halved: a partnership fades unless it goes on playing.
+#[test]
+fn partnerships_fade_at_the_rollover() {
+    let mut game = make_completed_season_game();
+    game.dynamics.follow("team1");
+    for _ in 0..10 {
+        game.dynamics.record_eleven(&["a".into(), "b".into()]);
+    }
+
+    advance_to_next_season(&mut game).expect("the season is complete");
+
+    assert_eq!(game.dynamics.partnerships[0].starts, 5);
+}

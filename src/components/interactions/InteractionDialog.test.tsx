@@ -376,6 +376,9 @@ describe("InteractionDialog", () => {
     render(<InteractionDialog target={{ kind: "preMatchTalk" }} onClose={vi.fn()} />);
 
     expect(await screen.findByText("interaction.effectNote.preMatchTalk")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "interaction.topic.preMatchTalk.focus" })).toHaveAccessibleDescription(
+      "interaction.effectNote.preMatchTalk",
+    );
     fireEvent.click(screen.getByLabelText(/focus\.encourage/));
     fireEvent.click(screen.getByRole("button", { name: "interaction.say" }));
     expect(await screen.findByText("interaction.results.effect.wholeMatch")).toBeInTheDocument();
@@ -393,6 +396,10 @@ describe("InteractionDialog", () => {
     expect(await screen.findByText("interaction.results.effect.none")).toBeInTheDocument();
   });
 
+  /**
+   * Given a team meeting already held
+   * Then its result speaks of no match
+   */
   it("says nothing about a match for a meeting", async () => {
     service.getInteractionOffer.mockResolvedValue(offer({ held: noOutcome() }));
     render(<InteractionDialog target={{ kind: "teamMeeting" }} onClose={vi.fn()} />);

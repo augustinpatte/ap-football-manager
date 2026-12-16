@@ -40,3 +40,31 @@ pub fn welcome_newcomer_internal(state: &StateManager, player_id: &str) -> Resul
         ofm_core::dynamics::actions::welcome(game, player_id).map_err(str::to_string)
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Given no active career
+    /// When a welcome is asked for
+    /// Then it is refused rather than answered as if it were done.
+    #[test]
+    fn a_welcome_without_a_career_is_refused() {
+        assert!(welcome_newcomer_internal(&StateManager::new(), "p1").is_err());
+    }
+
+    /// Given a player who is not a newcomer
+    /// When a welcome is asked for
+    /// Then it is refused with the reason's key.
+    #[test]
+    fn a_welcome_for_somebody_settled_is_refused_with_its_reason() {
+        let state = StateManager::new();
+        state.set_game(crate::commands::spatial_match::tests::game_with_spatial_fixture());
+        assert_eq!(
+            welcome_newcomer_internal(&state, "home-p1")
+                .err()
+                .as_deref(),
+            Some(ofm_core::dynamics::actions::NOT_A_NEWCOMER)
+        );
+    }
+}

@@ -155,7 +155,8 @@ function snapshot(): InteractiveSnapshot {
         period: second ? "second_half" : "first_half",
         phase: s.finished
           ? "full_time"
-          : s.clockMs === HALF_MS && !second
+          : // At the break, until the second half is played: what the engine reports there.
+            s.clockMs === HALF_MS
             ? "half_time"
             : "in_play",
         paused: false,

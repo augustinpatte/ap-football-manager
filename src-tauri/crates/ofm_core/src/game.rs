@@ -773,4 +773,18 @@ mod tests {
             "with a competition to mirror, the stale legacy copy is replaced"
         );
     }
+
+    /// Given a career whose dressing room holds a memory
+    /// When the copy for the screen is made
+    /// Then the memory is left out, and named among the long memories every other copy leaves out.
+    #[test]
+    fn the_dressing_room_memory_stays_off_the_wire() {
+        let mut game = game_with_only_a_legacy_league();
+        game.dynamics.follow("team1");
+
+        let screen = game.into_ui();
+
+        assert!(screen.dynamics.club_id.is_empty());
+        assert!(LONG_MEMORY_FIELDS.contains(&"dynamics"));
+    }
 }

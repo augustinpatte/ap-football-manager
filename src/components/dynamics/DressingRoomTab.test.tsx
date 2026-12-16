@@ -9,7 +9,11 @@ import DressingRoomTab from "./DressingRoomTab";
 const service = vi.hoisted(() => ({ getDressingRoom: vi.fn(), welcomeNewcomer: vi.fn() }));
 vi.mock("../../services/dynamicsService", () => service);
 vi.mock("../interactions/InteractionLauncher", () => ({
-  default: () => <button type="button">team meeting launcher</button>,
+  default: ({ onHeld }: { onHeld?: () => void }) => (
+    <button type="button" onClick={onHeld}>
+      team meeting launcher
+    </button>
+  ),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -156,6 +160,22 @@ describe("DressingRoomTab", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("alreadyWelcomed");
     expect(onGameUpdate).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given the room on screen
+   * When the manager holds a team meeting from it
+   * Then the room is read again: the meeting moved what it shows
+   */
+  it("reads the room again after a meeting", async () => {
+    service.getDressingRoom.mockResolvedValue(room());
+    show();
+    await screen.findByText("dynamics.moodBand.low");
+    expect(service.getDressingRoom).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "team meeting launcher" }));
+
+    await waitFor(() => expect(service.getDressingRoom).toHaveBeenCalledTimes(2));
   });
 
   /**

@@ -649,3 +649,16 @@ fn a_chosen_competition_is_comparable_whatever_the_scope_says() {
     .unwrap();
     assert_eq!(rank_of(&analysis, "goalsForPerMatch"), (1, 2));
 }
+
+/// Given two measured matches, in one of which the engine counted no tackle at all
+/// Then tackles per match are read over the other alone.
+#[test]
+fn a_match_without_counted_tackles_is_left_out_of_the_tackle_figure() {
+    let mut all = records(vec![Line::new("a", 1, (1, 0)), Line::new("a", 2, (1, 0))]);
+    all[1].tackles_won = 0;
+
+    let summary = analyse(&all, &query("a")).expect("an analysis").summary;
+
+    assert_eq!(summary.detail.measured_matches, 2);
+    assert_eq!(summary.detail.tackles_per_match, Some(12.0));
+}

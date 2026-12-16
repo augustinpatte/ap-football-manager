@@ -1249,6 +1249,29 @@ mod tests {
         assert_eq!(morales(&unrated), morales(&neutral));
     }
 
+    /// Given a finished match of the manager's club
+    /// When the report is applied
+    /// Then each player who played has one more appearance for the club on record.
+    #[test]
+    fn a_finalised_match_is_counted_towards_familiarity() {
+        let mut game = match_game();
+        let stats = HashMap::from([(
+            "home-0".to_string(),
+            PlayerMatchStats {
+                minutes_played: 90,
+                ..Default::default()
+            },
+        )]);
+
+        apply_match_report(&mut game, 0, "home", "away", &report(stats));
+
+        let played = |id: &str| {
+            let player = game.players.iter().find(|p| p.id == id).unwrap();
+            crate::dynamics::familiarity::appearances_for(player, "home")
+        };
+        assert_eq!((played("home-0"), played("home-1")), (1, 0));
+    }
+
     /// How much more the same match costs `home-12`'s morale with these cards than with none.
     fn morale_cost_of_cards(yellow_cards: u8, red_cards: u8) -> i16 {
         let game = match_game();

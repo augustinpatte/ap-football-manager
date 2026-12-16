@@ -656,6 +656,63 @@ pub(crate) mod tests {
         }
     }
 
+    fn with_morale(morale: u8) -> Game {
+        let mut game = game_with_substitutes(3);
+        for player in &mut game.players {
+            player.morale = morale;
+        }
+        game
+    }
+
+    /// Given both clubs in the highest morale
+    /// When a classic match is kicked off, whoever plays or watches it
+    /// Then every player of both elevens and benches carries it into the engine.
+    #[test]
+    fn a_classic_kick_off_takes_each_sides_state_of_mind() {
+        let session = crate::live_match_manager::create_live_match(
+            &with_morale(100),
+            0,
+            crate::live_match_manager::MatchMode::Instant,
+            false,
+        )
+        .expect("kick off");
+        let snapshot = session.snapshot();
+        let mindsets: Vec<i8> = snapshot
+            .home_team
+            .players
+            .iter()
+            .chain(&snapshot.away_team.players)
+            .chain(&snapshot.home_bench)
+            .chain(&snapshot.away_bench)
+            .map(|player| player.mindset)
+            .collect();
+        assert_eq!(mindsets, vec![25; 28]);
+    }
+
+    /// Given both clubs in the highest morale
+    /// When the match is adapted for the 2D engine
+    /// Then every player of both sides carries it in his match condition.
+    #[test]
+    fn the_2d_input_carries_each_players_state_of_mind() {
+        let adapted = crate::live_match_manager::adapt_spatial_fixture(&with_morale(100), 0)
+            .expect("the fixture adapts");
+        for side in [&adapted.input.home, &adapted.input.away] {
+            assert_eq!(side.players.len(), 14);
+            assert!(side.players.iter().all(|p| p.condition.mindset == 25));
+        }
+    }
+
+    /// Given nobody off neutral
+    /// When the match is adapted for the 2D engine
+    /// Then its input says nothing about a state of mind, as it did before there was one.
+    #[test]
+    fn a_neutral_2d_input_is_written_as_it_always_was() {
+        let adapted = crate::live_match_manager::adapt_spatial_fixture(&with_morale(70), 0)
+            .expect("the fixture adapts");
+        let written = serde_json::to_string(&adapted.input).expect("json");
+        assert!(!written.contains("mindset"));
+    }
+
     /// Given the same game adapted twice
     /// When the bench is trimmed
     /// Then both calls name the same twelve in the same order.

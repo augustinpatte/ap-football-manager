@@ -1084,3 +1084,43 @@ fn the_one_shot_engine_does_not_score_more_in_a_world_of_better_players() {
         "{strong:.2} goals a match at 80 against {modest:.2} at 60 (ratio {ratio:.2})"
     );
 }
+
+/// Given an attribute of 80
+/// When it is brought to an action with each state of mind
+/// Then a neutral one returns it untouched and the two ends move it by eight per cent, no further.
+#[test]
+fn a_mindset_moves_a_mental_attribute_by_eight_per_cent_at_most() {
+    let brought = |mindset| ::engine::types::with_mindset(80, mindset);
+    assert_eq!(
+        (brought(0), brought(100), brought(-100), brought(127)),
+        (80, 86, 74, 86)
+    );
+}
+
+/// Given the same two sides and the same seed
+/// When the home side is in the best state of mind, and then in the worst
+/// Then the two matches are not the same match: the engine reads the state of mind.
+#[test]
+fn the_engine_plays_a_different_match_for_a_different_state_of_mind() {
+    let away = make_team("away", "Away", 70, PlayStyle::Balanced);
+    let played_with = |mindset: i8| {
+        let mut home = make_team("home", "Home", 70, PlayStyle::Balanced);
+        for player in &mut home.players {
+            player.mindset = mindset;
+        }
+        let report = simulate_with_rng(&home, &away, &MatchConfig::default(), &mut seeded_rng(7));
+        format!("{:?}", report.events)
+    };
+    assert_ne!(played_with(100), played_with(-100));
+}
+
+/// Given a player with a state of mind
+/// When he is serialised, as a snapshot of a match is
+/// Then it is not in what is written: no screen is shown anybody's state.
+#[test]
+fn a_serialised_player_shows_no_state_of_mind() {
+    let mut player = make_player("p1", "Test", Position::Forward, 70);
+    player.mindset = 40;
+    let written = serde_json::to_value(&player).expect("json");
+    assert!(written.get("mindset").is_none(), "{written}");
+}

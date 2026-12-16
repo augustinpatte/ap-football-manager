@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use domain::interactions::{InteractionKind, MatchEffect, ReactionBand};
+use engine::{MatchCommand, MatchPhase, Side};
 use ofm_core::interactive_match::{AdvanceRequest, AdvanceTarget, StopReason};
 use ofm_core::state::StateManager;
 
@@ -10,7 +11,7 @@ use crate::application::interactions::{commit, offer, Offer, Outcome, Request};
 use crate::application::interactive_match::{
     advance_interactive_match_internal, start_interactive_match_internal,
 };
-use crate::application::live_match::start_live_match_with_identity;
+use crate::application::live_match::{apply_match_command, start_live_match_with_identity};
 use crate::commands::spatial_match::tests::game_with_spatial_fixture;
 use domain::interactions::Choice;
 
@@ -191,4 +192,180 @@ fn a_meeting_reaches_no_pitch() {
     state.set_game(game_with_spatial_fixture());
     let outcome = talk(&state, InteractionKind::TeamMeeting);
     assert_eq!(outcome.match_effect, None);
+}
+
+/// The state of mind the last journaled command gave each player of the managed match.
+fn commanded_mindsets(state: &StateManager) -> BTreeMap<String, i8> {
+    let command = state
+        .with_interactive_match(|m| {
+            m.command_log()
+                .iter()
+                .rev()
+                .find(|e| e.envelope.command.name() == "set_mindset")
+                .map(|e| serde_json::to_value(&e.envelope.command).expect("json"))
+        })
+        .expect("a managed match")
+        .expect("a mindset command");
+    fn players(value: &serde_json::Value) -> Option<&Vec<serde_json::Value>> {
+        let object = value.as_object()?;
+        object
+            .get("players")
+            .and_then(|p| p.as_array())
+            .or_else(|| object.values().find_map(players))
+    }
+    players(&command)
+        .expect("the players named")
+        .iter()
+        .map(|entry| {
+            (
+                entry["player"].as_str().expect("an id").to_string(),
+                i8::try_from(entry["mindset"].as_i64().expect("a figure")).expect("in range"),
+            )
+        })
+        .collect()
+}
+
+fn play_classic_until(state: &StateManager, phase: MatchPhase) {
+    state
+        .with_live_match(|session| {
+            for _ in 0..200 {
+                if session.match_state.phase() == phase {
+                    return;
+                }
+                session.step();
+            }
+            panic!("never reached {phase:?}");
+        })
+        .expect("a session");
+}
+
+fn set_home_morale(state: &StateManager, morale: u8) {
+    state.update_game(|game| {
+        for player in &mut game.players {
+            if player.team_id.as_deref() == Some("home") {
+                player.morale = morale;
+            }
+        }
+    });
+}
+
+/// Given a managed 2D match at half time
+/// When the manager talks
+/// Then the command puts each of his players under the words as he took them.
+#[test]
+fn the_half_time_command_carries_how_each_player_took_the_words() {
+    let state = fresh();
+    start_interactive_match_internal(&state).expect("interactive");
+    to_half_time(&state);
+
+    let outcome = talk(&state, InteractionKind::HalfTimeTalk);
+
+    let heard = expected(&outcome);
+    assert!(
+        heard.values().any(|m| *m != 0),
+        "somebody reacted: {heard:?}"
+    );
+    let commanded = commanded_mindsets(&state);
+    for (id, mindset) in &heard {
+        assert_eq!(commanded.get(id), Some(mindset), "{id}");
+    }
+}
+
+/// Given a classic match at half time
+/// When the manager talks
+/// Then the session's players take the words for the second half, and the record says so.
+#[test]
+fn a_half_time_talk_reaches_the_classic_session() {
+    let state = fresh();
+    play_classic_until(&state, MatchPhase::HalfTime);
+
+    let outcome = talk(&state, InteractionKind::HalfTimeTalk);
+
+    assert_eq!(outcome.match_effect, Some(MatchEffect::SecondHalf));
+    let heard = expected(&outcome);
+    let played = classic_mindsets(&state);
+    assert!(
+        heard.values().any(|m| *m != 0),
+        "somebody reacted: {heard:?}"
+    );
+    for (id, mindset) in &heard {
+        assert_eq!(played.get(id), Some(mindset), "{id}");
+    }
+}
+
+/// Given a classic match whose second half has begun by the time the words are carried to it
+/// When they are
+/// Then nothing claims they reached the pitch.
+#[test]
+fn words_that_arrive_after_play_resumed_claim_nothing() {
+    let state = fresh();
+    let mut outcome = talk(&state, InteractionKind::PreMatchTalk);
+    play_classic_until(&state, MatchPhase::SecondHalf);
+    outcome.kind = InteractionKind::HalfTimeTalk;
+    outcome.match_effect = None;
+
+    state.update_game(|game| super::reach_the_pitch(&state, game, &mut outcome));
+
+    assert_eq!(outcome.match_effect, None);
+    let recorded = state
+        .get_game(|g| g.interactions.records.last().and_then(|r| r.match_effect))
+        .flatten();
+    assert_eq!(
+        recorded,
+        Some(MatchEffect::WholeMatch),
+        "the record is untouched"
+    );
+}
+
+/// Given a classic session built before the squad's morale changed
+/// When the manager then answers the press before the match
+/// Then the session reads the squad again.
+#[test]
+fn pre_match_questions_are_read_into_the_session() {
+    let state = fresh();
+    set_home_morale(&state, 100);
+    let asked = request(InteractionKind::PreMatchPress);
+    let choices: Vec<Choice> = offer(&state, &asked)
+        .expect("an offer")
+        .topics
+        .iter()
+        .map(|topic| Choice {
+            topic: topic.id.clone(),
+            option: topic.options[0].clone(),
+        })
+        .collect();
+
+    commit(&state, &asked, &choices, false).expect("answered");
+
+    assert!(classic_mindsets(&state).values().any(|m| *m > 0));
+}
+
+/// Given a classic session built before the squad's morale changed
+/// When the manager changes his eleven before kick-off
+/// Then the session reads the squad again.
+#[test]
+fn a_change_to_the_eleven_is_read_into_the_session() {
+    let state = fresh();
+    set_home_morale(&state, 100);
+    let (off, on) = state
+        .with_live_match(|session| {
+            let snapshot = session.snapshot();
+            (
+                snapshot.home_team.players[10].id.clone(),
+                snapshot.home_bench[0].id.clone(),
+            )
+        })
+        .expect("a session");
+
+    apply_match_command(
+        &state,
+        MatchCommand::PreMatchSwap {
+            side: Side::Home,
+            player_off_id: off,
+            player_on_id: on,
+        },
+    )
+    .expect("swapped");
+
+    assert!(classic_mindsets(&state).values().all(|m| *m == 25));
 }

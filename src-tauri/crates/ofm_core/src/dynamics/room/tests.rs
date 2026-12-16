@@ -57,3 +57,65 @@ fn an_unemployed_manager_has_no_room() {
     game.manager.fire("2027-02-22");
     assert!(dressing_room(&game).is_none());
 }
+
+/// Given a grievance of middling weight
+/// Then it is shown as a concern and not as a serious one.
+#[test]
+fn a_middling_grievance_is_not_called_serious() {
+    let mut aggrieved = player("a", 60);
+    aggrieved.morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::PlayingTime,
+        severity: 60,
+    });
+    let room = dressing_room(&game(vec![aggrieved])).expect("a room");
+    assert_eq!(room.concerns.len(), 1);
+    assert!(!room.concerns[0].serious);
+}
+
+/// Given two recent arrivals too weak to be picked
+/// Then cohesion is that of the likely eleven, which they are not part of.
+#[test]
+fn cohesion_is_read_from_the_likely_eleven_not_the_whole_squad() {
+    let mut players: Vec<_> = (0..16)
+        .map(|i| played(player(&format!("p{i:02}"), 60), 6))
+        .collect();
+    for id in ["new1", "new2"] {
+        let mut arrival = arrived(player(id, 60), "2027-02-01");
+        arrival.attributes = crate::test_support::uniform_attributes(20);
+        arrival.ovr = 20;
+        players.push(arrival);
+    }
+    let room = dressing_room(&game(players)).expect("a room");
+    assert_eq!(room.newcomers.len(), 2);
+    assert_eq!(room.cohesion, Band::Middle);
+}
+
+/// Given a retired senior still on the books
+/// Then the room does not count him among its members.
+#[test]
+fn a_retired_player_is_not_in_the_room() {
+    let mut gone = player("gone", 60);
+    gone.retired = true;
+    let room = dressing_room(&game(vec![player("a", 60), gone])).expect("a room");
+    assert_eq!(room.members.len(), 1);
+}
+
+/// Given partnerships and events recorded at another club
+/// Then the room of this one shows neither.
+#[test]
+fn what_was_recorded_at_another_club_is_not_shown() {
+    let mut game = game(vec![player("a", 60), player("b", 60)]);
+    game.dynamics.follow("old");
+    for _ in 0..3 {
+        game.dynamics.record_eleven(&["a".into(), "b".into()]);
+    }
+    game.dynamics.record(domain::dynamics::DynamicsEvent {
+        date: "2027-01-01".into(),
+        kind: domain::dynamics::DynamicsEventKind::Welcomed,
+        player_id: Some("a".into()),
+        player_name: Some("A".into()),
+        band: None,
+    });
+    let room = dressing_room(&game).expect("a room");
+    assert!(room.partnerships.is_empty() && room.events.is_empty());
+}

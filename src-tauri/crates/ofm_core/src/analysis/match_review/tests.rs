@@ -399,3 +399,20 @@ fn only_a_talk_that_reached_the_match_is_mentioned() {
     );
     assert!(!review.insights.iter().any(|i| i.key == "talkAtHalfTime"));
 }
+
+/// Given a side for which the engine counted no tackle
+/// Then its tackles are not measured, and the other side's are given.
+#[test]
+fn a_side_without_counted_tackles_reads_as_not_measured() {
+    let (game, mut lines) = game(true);
+    lines
+        .iter_mut()
+        .find(|l| l.fixture_id == "match" && l.team_id == "mine")
+        .expect("our line")
+        .tackles_won = 0;
+
+    let review = review_of(&game, &lines, &[], "match").expect("a review");
+
+    assert_eq!(review.home.tackles_won, None);
+    assert_eq!(review.away.tackles_won, Some(10));
+}

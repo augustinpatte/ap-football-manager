@@ -58,3 +58,18 @@ fn a_deleted_note_is_not_sent_again() {
 
     assert!(game.messages.is_empty());
 }
+
+/// Given a career with a club
+/// When a week of days is played
+/// Then the dressing room was looked at: the weekly note is part of the turn.
+#[test]
+fn a_week_of_play_looks_at_the_dressing_room() {
+    let mut game = game(vec![player("a", 60), player("b", 60)]);
+    assert!(game.dynamics.club_id.is_empty());
+
+    for _ in 0..7 {
+        crate::turn::process_day(&mut game);
+    }
+
+    assert_eq!(game.dynamics.club_id, "club");
+}

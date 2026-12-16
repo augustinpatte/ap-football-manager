@@ -944,3 +944,55 @@ fn folded_seasons_change_nothing_a_screen_shows() {
 
     assert_eq!(read(played_out), read(kept_all));
 }
+
+/// Given a midfielder one minute short of the 450 the ranking asks
+/// When his card and a peer's are read
+/// Then he has no percentile, for too few minutes, and is not counted among the peers either.
+#[test]
+fn a_player_a_minute_short_is_neither_ranked_nor_counted() {
+    let (players, mut stats) = midfielders();
+    stats
+        .player_matches
+        .iter_mut()
+        .find(|l| l.player_id == "m-0")
+        .expect("a line")
+        .minutes_played = 89;
+    let state = state_of(players, stats);
+
+    let short = get_player_stats_overview_internal(&state, "m-0").unwrap();
+    let peer = get_player_stats_overview_internal(&state, "m-9").unwrap();
+
+    assert_eq!(short.no_percentile, Some(NoPercentile::TooFewMinutes));
+    assert_eq!(short.metrics.shots.percentile, None);
+    assert_eq!(peer.peer_group.map(|g| g.peers), Some(11));
+}
+
+/// Given a midfielder none of whose matches had their detail recorded
+/// Then his card says it was not measured, not that he played too little.
+#[test]
+fn an_unmeasured_player_is_told_apart_from_a_short_one() {
+    let (players, mut stats) = midfielders();
+    let his: Vec<String> = stats
+        .player_matches
+        .iter()
+        .filter(|l| l.player_id == "m-0")
+        .map(|l| l.fixture_id.clone())
+        .collect();
+    for line in stats
+        .team_matches
+        .iter_mut()
+        .filter(|l| his.contains(&l.fixture_id))
+    {
+        line.shots = 0;
+        line.shots_on_target = 0;
+        line.passes_completed = 0;
+        line.passes_attempted = 0;
+        line.tackles_won = 0;
+        line.interceptions = 0;
+        line.fouls_committed = 0;
+    }
+
+    let overview = get_player_stats_overview_internal(&state_of(players, stats), "m-0").unwrap();
+
+    assert_eq!(overview.no_percentile, Some(NoPercentile::NotMeasured));
+}
