@@ -6,6 +6,7 @@
 //! A figure nobody measured is absent, never zero, and the answer says which parts the match's
 //! record holds.
 
+use domain::interactions::{InteractionKind, ReactionBand};
 use domain::league::{CompactMatchReport, Fixture};
 use domain::stats::{PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::Serialize;
@@ -548,6 +549,35 @@ fn suggestions(review: &MatchReview, observed: &[Insight]) -> Vec<Insight> {
     .collect()
 }
 
+/// What the manager's words reached in this match, from the ledger: only a talk recorded as
+/// reaching the pitch is mentioned, so a match played before talks did has nothing added to it.
+fn talk_observations(game: &Game, competition_id: &str, fixture_id: &str) -> Vec<Insight> {
+    let Some(club) = game.manager.team_id.as_deref() else {
+        return Vec::new();
+    };
+    [
+        (InteractionKind::PreMatchTalk, "talkBefore"),
+        (InteractionKind::HalfTimeTalk, "talkAtHalfTime"),
+    ]
+    .into_iter()
+    .filter_map(|(kind, key)| {
+        let record = game.interactions.find_for(
+            &format!("{}:{competition_id}:{fixture_id}", kind.tag()),
+            club,
+        )?;
+        record.match_effect?;
+        let count = |band| record.reactions.iter().filter(|r| r.band == band).count();
+        Some(observation(
+            key,
+            [
+                ("positive", count(ReactionBand::Positive)),
+                ("negative", count(ReactionBand::Negative)),
+            ],
+        ))
+    })
+    .collect()
+}
+
 fn insights(review: &MatchReview) -> Vec<Insight> {
     let mut observed = Vec::new();
     if !review.measured {
@@ -649,6 +679,11 @@ pub fn review_of(
     let manager_home = club
         .filter(|c| *c == header.home_id || *c == header.away_id)
         .map(|c| c == header.home_id);
+    let talks = if manager_home.is_some() {
+        talk_observations(game, &header.competition_id, fixture_id)
+    } else {
+        Vec::new()
+    };
     let mut review = MatchReview {
         fixture_id: fixture_id.to_string(),
         date: header.date,
@@ -663,7 +698,7 @@ pub fn review_of(
         moments,
         insights: Vec::new(),
     };
-    review.insights = insights(&review);
+    review.insights = talks.into_iter().chain(insights(&review)).collect();
     Some(review)
 }
 

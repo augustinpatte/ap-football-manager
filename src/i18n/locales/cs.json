@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}}: zranění v zápase, před dalším zkontrolujte kondici a náhrady.",
         "reviewFinishing": "{{team}}: slabší zakončení než obvykle; pokud potrvá, pomůže trénink střelby.",
         "createMore": "{{team}}: málo střel; pokud se to zopakuje, zvažte útočné nastavení.",
-        "doNotOverreact": "{{team}}: prohra při nejméně stejném počtu střel na branku; než změníte plán, dobře to prověřte."
+        "doNotOverreact": "{{team}}: prohra při nejméně stejném počtu střel na branku; než změníte plán, dobře to prověřte.",
+        "talkBefore": "Váš předzápasový proslov přijalo dobře hráčů: {{positive}}, špatně: {{negative}}. Trochu ovlivnil jejich hru, ne sám o sobě výsledek.",
+        "talkAtHalfTime": "Váš poločasový proslov přijalo dobře hráčů: {{positive}}, špatně: {{negative}}. Trochu ovlivnil jejich druhý poločas."
       },
       "openTactics": "Otevřít taktiku"
     },

@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}}出现伤病：下场比赛前请检查体能与替补人选。",
         "reviewFinishing": "{{team}}的射门效率低于平常：若持续数场，可在训练中加强射门。",
         "createMore": "{{team}}射门偏少：若再次出现，请检视进攻部署。",
-        "doNotOverreact": "{{team}}射正不少于对手却输球：调整计划前请仔细分析。"
+        "doNotOverreact": "{{team}}射正不少于对手却输球：调整计划前请仔细分析。",
+        "talkBefore": "赛前训话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的发挥，但不能单独决定结果。",
+        "talkAtHalfTime": "中场训话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的下半场发挥。"
       },
       "openTactics": "打开战术"
     },

@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} ha avuto un infortunio: controlla condizione e alternative prima della prossima gara.",
         "reviewFinishing": "{{team}} ha concretizzato meno del solito: se dura più partite, lavorare sul tiro può aiutare.",
         "createMore": "{{team}} ha tirato poco: se si ripete, rivedi l'assetto offensivo.",
-        "doNotOverreact": "{{team}} ha perso pur con almeno altrettanti tiri in porta: valuta bene prima di cambiare piano."
+        "doNotOverreact": "{{team}} ha perso pur con almeno altrettanti tiri in porta: valuta bene prima di cambiare piano.",
+        "talkBefore": "Il tuo discorso pre-partita è stato accolto bene da {{positive}} giocatori e male da {{negative}}. Ha inciso un po' sul loro gioco, non da solo sul risultato.",
+        "talkAtHalfTime": "Il tuo discorso all'intervallo è stato accolto bene da {{positive}} giocatori e male da {{negative}}. Ha inciso un po' sul loro secondo tempo."
       },
       "openTactics": "Apri la tattica"
     },

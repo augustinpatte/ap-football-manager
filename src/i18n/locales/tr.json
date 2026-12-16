@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} takımında sakatlık oldu: sıradaki maçtan önce kondisyonu ve yedekleri kontrol edin.",
         "reviewFinishing": "{{team}} bitiricilikte alışılandan zayıftı: birkaç maç sürerse şut çalışması yardımcı olabilir.",
         "createMore": "{{team}} az şut üretti: tekrarlarsa hücum düzenini gözden geçirin.",
-        "doNotOverreact": "{{team}} en az rakibi kadar isabetli şuta rağmen kaybetti: planı değiştirmeden önce iyice inceleyin."
+        "doNotOverreact": "{{team}} en az rakibi kadar isabetli şuta rağmen kaybetti: planı değiştirmeden önce iyice inceleyin.",
+        "talkBefore": "Maç öncesi konuşmanız {{positive}} oyuncuda iyi, {{negative}} oyuncuda kötü karşılandı. Oyunlarını biraz etkiledi, sonucu tek başına değil.",
+        "talkAtHalfTime": "Devre arası konuşmanız {{positive}} oyuncuda iyi, {{negative}} oyuncuda kötü karşılandı. İkinci yarılarını biraz etkiledi."
       },
       "openTactics": "Taktiği aç"
     },

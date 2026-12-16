@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} hatte eine Verletzung: Prüfe Fitness und Alternativen vor dem nächsten Spiel.",
         "reviewFinishing": "{{team}} war vor dem Tor schwächer als üblich: Hält das an, kann Abschlusstraining helfen.",
         "createMore": "{{team}} kam kaum zum Abschluss: Wiederholt sich das, prüfe die Offensivausrichtung.",
-        "doNotOverreact": "{{team}} verlor bei mindestens gleich vielen Schüssen aufs Tor: Erst genau hinsehen, dann den Plan ändern."
+        "doNotOverreact": "{{team}} verlor bei mindestens gleich vielen Schüssen aufs Tor: Erst genau hinsehen, dann den Plan ändern.",
+        "talkBefore": "Ihre Ansprache vor dem Spiel kam bei {{positive}} Spielern gut und bei {{negative}} schlecht an. Sie wirkte ein wenig auf ihr Spiel, entschied aber nicht allein das Ergebnis.",
+        "talkAtHalfTime": "Ihre Halbzeitansprache kam bei {{positive}} Spielern gut und bei {{negative}} schlecht an. Sie wirkte ein wenig auf ihre zweite Halbzeit."
       },
       "openTactics": "Taktik öffnen"
     },

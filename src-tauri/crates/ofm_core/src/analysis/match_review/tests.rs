@@ -332,3 +332,57 @@ fn a_match_known_only_from_its_lines_keeps_home_and_away() {
     assert_eq!((review.home.goals, review.away.goals), (1, 3));
     assert_eq!(review.timeline, Timeline::None);
 }
+
+/// Given a talk before this match recorded as reaching it, and one recorded before talks reached
+/// any pitch
+/// Then only the first is mentioned, with how it was taken, and nothing about the result.
+#[test]
+fn only_a_talk_that_reached_the_match_is_mentioned() {
+    use domain::interactions::{
+        InteractionKind, InteractionRecord, MatchEffect, Reaction, ReactionBand,
+    };
+    let (mut game, lines) = game(true);
+    let competition = game.competitions[0].id.clone();
+    let record = |kind: InteractionKind, effect| InteractionRecord {
+        key: format!("{}:{competition}:match", kind.tag()),
+        club_id: "mine".into(),
+        kind,
+        date: "2026-09-01".into(),
+        trigger: String::new(),
+        choices: vec![],
+        skipped: false,
+        reactions: [
+            ReactionBand::Positive,
+            ReactionBand::Positive,
+            ReactionBand::Negative,
+        ]
+        .into_iter()
+        .map(|band| Reaction {
+            player_id: "m1".into(),
+            player_name: "M1".into(),
+            band,
+        })
+        .collect(),
+        mood: 0,
+        match_effect: effect,
+    };
+    game.interactions.record(record(
+        InteractionKind::PreMatchTalk,
+        Some(MatchEffect::WholeMatch),
+    ));
+    game.interactions
+        .record(record(InteractionKind::HalfTimeTalk, None));
+
+    let review = review_of(&game, &lines, &[], "match").unwrap();
+
+    let first = &review.insights[0];
+    assert_eq!(first.key, "talkBefore");
+    assert_eq!(
+        (
+            first.params["positive"].as_str(),
+            first.params["negative"].as_str()
+        ),
+        ("2", "1")
+    );
+    assert!(!review.insights.iter().any(|i| i.key == "talkAtHalfTime"));
+}

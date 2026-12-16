@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} teve um lesionado: verifique a condição e as opções antes do próximo jogo.",
         "reviewFinishing": "{{team}} finalizou pior que o habitual: se durar vários jogos, treinar finalização pode ajudar.",
         "createMore": "{{team}} finalizou pouco: se se repetir, reveja a organização ofensiva.",
-        "doNotOverreact": "{{team}} perdeu com pelo menos tantos chutes no gol: analise bem antes de mudar o plano."
+        "doNotOverreact": "{{team}} perdeu com pelo menos tantos chutes no gol: analise bem antes de mudar o plano.",
+        "talkBefore": "Sua preleção foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no jogo deles, não sozinha no resultado.",
+        "talkAtHalfTime": "Sua conversa no intervalo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no segundo tempo deles."
       },
       "openTactics": "Abrir tática"
     },

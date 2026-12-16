@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} mengalami cedera: periksa kebugaran dan pelapis sebelum laga berikutnya.",
         "reviewFinishing": "{{team}} kurang tajam dari biasanya: bila berlanjut, latihan menembak bisa membantu.",
         "createMore": "{{team}} sedikit menciptakan tembakan: bila terulang, tinjau pola serangan.",
-        "doNotOverreact": "{{team}} kalah meski tembakan tepat sasarannya tidak lebih sedikit: cermati dulu sebelum mengubah rencana."
+        "doNotOverreact": "{{team}} kalah meski tembakan tepat sasarannya tidak lebih sedikit: cermati dulu sebelum mengubah rencana.",
+        "talkBefore": "Pidato pralaga Anda diterima baik oleh {{positive}} pemain dan buruk oleh {{negative}}. Sedikit memengaruhi permainan mereka, bukan hasilnya dengan sendirinya.",
+        "talkAtHalfTime": "Pidato jeda Anda diterima baik oleh {{positive}} pemain dan buruk oleh {{negative}}. Sedikit memengaruhi babak kedua mereka."
       },
       "openTactics": "Buka taktik"
     },

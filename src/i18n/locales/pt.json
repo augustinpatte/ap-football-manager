@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} teve um lesionado: verifica a condição e as alternativas antes do próximo jogo.",
         "reviewFinishing": "{{team}} finalizou pior do que o habitual: se durar vários jogos, treinar o remate pode ajudar.",
         "createMore": "{{team}} rematou pouco: se se repetir, revê a organização ofensiva.",
-        "doNotOverreact": "{{team}} perdeu com pelo menos tantos remates à baliza: analisa bem antes de mudar o plano."
+        "doNotOverreact": "{{team}} perdeu com pelo menos tantos remates à baliza: analisa bem antes de mudar o plano.",
+        "talkBefore": "A sua palestra antes do jogo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no jogo deles, não sozinha no resultado.",
+        "talkAtHalfTime": "A sua palestra ao intervalo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco na segunda parte deles."
       },
       "openTactics": "Abrir tática"
     },

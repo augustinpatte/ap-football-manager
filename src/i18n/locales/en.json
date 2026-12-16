@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} had an injury: check fitness and cover before the next match.",
         "reviewFinishing": "{{team}} finished below the usual: if it lasts several matches, shooting work in training may help.",
         "createMore": "{{team}} created few shots: if it repeats, look at the attacking setup.",
-        "doNotOverreact": "{{team}} lost with at least as many shots on target: look closely before changing the plan."
+        "doNotOverreact": "{{team}} lost with at least as many shots on target: look closely before changing the plan.",
+        "talkBefore": "Your pre-match talk was taken well by {{positive}} players and badly by {{negative}}. It bore on how they played, a little, not on the result by itself.",
+        "talkAtHalfTime": "Your half-time talk was taken well by {{positive}} players and badly by {{negative}}. It bore on their second half, a little."
       },
       "openTactics": "Open tactics"
     },

@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} a eu un blessé : vérifiez la forme et les remplaçants avant le prochain match.",
         "reviewFinishing": "{{team}} a été moins efficace que d'habitude : si cela dure plusieurs matchs, travailler la frappe à l'entraînement peut aider.",
         "createMore": "{{team}} a peu tiré : si cela se répète, revoyez l'organisation offensive.",
-        "doNotOverreact": "{{team}} a perdu avec au moins autant de tirs cadrés : regardez de près avant de changer le plan."
+        "doNotOverreact": "{{team}} a perdu avec au moins autant de tirs cadrés : regardez de près avant de changer le plan.",
+        "talkBefore": "Votre causerie d'avant-match a été bien reçue par {{positive}} joueurs et mal par {{negative}}. Elle a un peu pesé sur leur jeu, sans décider du résultat à elle seule.",
+        "talkAtHalfTime": "Votre causerie à la mi-temps a été bien reçue par {{positive}} joueurs et mal par {{negative}}. Elle a un peu pesé sur leur seconde période."
       },
       "openTactics": "Ouvrir la tactique"
     },

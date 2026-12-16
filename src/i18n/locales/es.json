@@ -6863,7 +6863,9 @@
         "checkFitness": "{{team}} tuvo un lesionado: revisa el físico y los recambios antes del próximo partido.",
         "reviewFinishing": "{{team}} definió peor de lo habitual: si se repite varios partidos, entrenar el tiro puede ayudar.",
         "createMore": "{{team}} tiró poco: si se repite, revisa el planteamiento ofensivo.",
-        "doNotOverreact": "{{team}} perdió con al menos tantos tiros a puerta: analízalo bien antes de cambiar el plan."
+        "doNotOverreact": "{{team}} perdió con al menos tantos tiros a puerta: analízalo bien antes de cambiar el plan.",
+        "talkBefore": "Tu charla previa fue bien recibida por {{positive}} jugadores y mal por {{negative}}. Influyó un poco en su juego, no en el resultado por sí sola.",
+        "talkAtHalfTime": "Tu charla del descanso fue bien recibida por {{positive}} jugadores y mal por {{negative}}. Influyó un poco en su segundo tiempo."
       },
       "openTactics": "Abrir táctica"
     },
