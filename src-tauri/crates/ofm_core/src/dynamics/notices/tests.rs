@@ -42,3 +42,19 @@ fn an_arrival_is_noted_once() {
     assert_eq!(kinds(&game), vec![DynamicsEventKind::Arrived]);
     assert!(game.messages.is_empty());
 }
+
+/// Given the note deleted from the inbox
+/// Then the same day's look does not send it again.
+#[test]
+fn a_deleted_note_is_not_sent_again() {
+    let mut game = game(vec![player("a", 60)]);
+    weekly_look(&mut game);
+    game.players[0].morale = 30;
+    weekly_look(&mut game);
+    game.messages.clear();
+    game.dynamics.mood = Some(domain::dynamics::Band::Middle);
+
+    weekly_look(&mut game);
+
+    assert!(game.messages.is_empty());
+}

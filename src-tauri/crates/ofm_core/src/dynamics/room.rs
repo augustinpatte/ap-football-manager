@@ -4,15 +4,16 @@
 
 use chrono::NaiveDate;
 use domain::dynamics::{Band, DynamicsEvent};
-use domain::player::{Player, PlayerIssueCategory, SquadRole};
+use domain::player::{Player, PlayerIssueCategory, SERIOUS_GRIEVANCE_SEVERITY};
 use serde::Serialize;
 
 use super::familiarity::{
-    SETTLED_FROM, appearances_for, arrival_at, is_unsettled, welcomed_since_arrival,
+    SETTLED_FROM, appearances_for, arrival_at, is_unsettled, tracked_since, welcomed_since_arrival,
 };
 use super::influence::{Factor, Standing, Tier, hierarchy};
 use super::match_day::side_cohesion;
 use super::mindset::{MORALE_CALM_HIGH, MORALE_CALM_LOW, morale_part};
+use super::seniors;
 use crate::game::Game;
 
 /// Matches recorded for the club below which the dressing room is read on partial evidence.
@@ -90,12 +91,6 @@ pub struct DressingRoom {
     pub events: Vec<DynamicsEvent>,
 }
 
-fn seniors<'a>(game: &'a Game, club_id: &'a str) -> impl Iterator<Item = &'a Player> {
-    game.players
-        .iter()
-        .filter(move |p| p.team_id.as_deref() == Some(club_id) && p.squad_role == SquadRole::Senior)
-}
-
 fn morale_band(morale: u8) -> Band {
     if morale < MORALE_CALM_LOW {
         Band::Low
@@ -120,36 +115,25 @@ pub fn mood_of(game: &Game, club_id: &str) -> Band {
     }
 }
 
-/// The eleven the manager is likeliest to name: his saved one, topped up with the seniors who have
-/// played most for the club.
-fn likely_eleven<'a>(game: &'a Game, club_id: &'a str) -> Vec<&'a Player> {
-    let saved = game
-        .teams
+/// The eleven the next match would field if nothing changed: the engine's own selection, so the
+/// screen reads cohesion from the players the match would.
+fn expected_eleven<'a>(game: &'a Game, club_id: &str) -> Vec<&'a Player> {
+    let (side, _) = crate::turn::squad::build_team_with_bench(game, club_id);
+    side.players
         .iter()
-        .find(|t| t.id == club_id)
-        .map(|t| t.starting_xi_ids.as_slice())
-        .unwrap_or_default();
-    let mut squad: Vec<&Player> = seniors(game, club_id).collect();
-    squad.sort_by(|a, b| {
-        let named = |p: &Player| saved.iter().any(|id| *id == p.id);
-        named(b)
-            .cmp(&named(a))
-            .then_with(|| appearances_for(b, club_id).cmp(&appearances_for(a, club_id)))
-            .then_with(|| a.id.cmp(&b.id))
-    });
-    squad.truncate(11);
-    squad
+        .filter_map(|starter| game.players.iter().find(|p| p.id == starter.id))
+        .collect()
 }
 
 /// The side's cohesion band, from its likely eleven: low while arrivals cost it, high once eight
 /// of them have long played together.
 pub fn cohesion_of(game: &Game, club_id: &str, on: NaiveDate) -> Band {
-    let eleven = likely_eleven(game, club_id);
+    let eleven = expected_eleven(game, club_id);
     let settled = eleven
         .iter()
         .filter(|p| appearances_for(p, club_id) >= SETTLED_FROM)
         .count();
-    if side_cohesion(club_id, &eleven, on) < 0.0 {
+    if side_cohesion(club_id, &eleven, on, tracked_since(game)) < 0.0 {
         Band::Low
     } else if settled >= SETTLED_STARTERS {
         Band::High
@@ -222,7 +206,7 @@ fn partnerships(game: &Game, club_id: &str) -> Vec<PartnershipView> {
 
 fn newcomers(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Newcomer> {
     seniors(game, club_id)
-        .filter(|p| is_unsettled(p, club_id, on))
+        .filter(|p| is_unsettled(p, club_id, on, tracked_since(game)))
         .map(|p| Newcomer {
             player_id: p.id.clone(),
             name: p.match_name.clone(),
@@ -241,7 +225,7 @@ fn concerns(game: &Game, club_id: &str) -> Vec<Concern> {
                 player_id: p.id.clone(),
                 name: p.match_name.clone(),
                 category: issue.category.clone(),
-                serious: issue.severity >= 50,
+                serious: issue.severity >= SERIOUS_GRIEVANCE_SEVERITY,
             })
         })
         .collect()
@@ -251,8 +235,9 @@ fn concerns(game: &Game, club_id: &str) -> Vec<Concern> {
 pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
     let club = game.manager.team_id.as_deref()?;
     let on = game.clock.current_date.date_naive();
-    let eleven = likely_eleven(game, club);
-    let cohesion_part = side_cohesion(club, &eleven, on);
+    let since = tracked_since(game);
+    let eleven = expected_eleven(game, club);
+    let cohesion_part = side_cohesion(club, &eleven, on, since);
     let matches_recorded = seniors(game, club)
         .map(|p| appearances_for(p, club))
         .max()
@@ -270,7 +255,7 @@ pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
         partial_evidence: matches_recorded < ENOUGH_EVIDENCE,
         mood: mood_of(game, club),
         cohesion: cohesion_of(game, club, on),
-        unsettled_starters: count(&|p| is_unsettled(p, club, on)),
+        unsettled_starters: count(&|p| is_unsettled(p, club, on, since)),
         settled_starters: count(&|p| appearances_for(p, club) >= SETTLED_FROM),
         members: members(game, hierarchy(game, club, on), cohesion_part),
         partnerships: partnerships(game, club),

@@ -3,8 +3,9 @@
 use domain::dynamics::{DynamicsEvent, DynamicsEventKind};
 use domain::player::SquadRole;
 
-use super::familiarity::{familiarity_mut, is_unsettled, welcomed_since_arrival};
+use super::familiarity::{familiarity_mut, is_unsettled, tracked_since, welcomed_since_arrival};
 use crate::game::Game;
+use crate::player_events::capped_by_unresolved_issue;
 
 /// The small lift a welcome gives, once per arrival; a serious grievance allows none.
 pub const WELCOME_MORALE: u8 = 2;
@@ -18,6 +19,7 @@ pub const ALREADY_WELCOMED: &str = "be.error.dynamics.alreadyWelcomed";
 pub fn welcome(game: &mut Game, player_id: &str) -> Result<(), &'static str> {
     let club = game.manager.team_id.clone().ok_or(NOT_A_NEWCOMER)?;
     let today = game.clock.current_date.date_naive();
+    let since = tracked_since(game);
     let player = game
         .players
         .iter_mut()
@@ -25,7 +27,7 @@ pub fn welcome(game: &mut Game, player_id: &str) -> Result<(), &'static str> {
         .filter(|p| {
             p.team_id.as_deref() == Some(club.as_str())
                 && p.squad_role == SquadRole::Senior
-                && is_unsettled(p, &club, today)
+                && is_unsettled(p, &club, today, since)
         })
         .ok_or(NOT_A_NEWCOMER)?;
     if welcomed_since_arrival(player, &club) {
@@ -33,14 +35,8 @@ pub fn welcome(game: &mut Game, player_id: &str) -> Result<(), &'static str> {
     }
     let date = today.format("%Y-%m-%d").to_string();
     familiarity_mut(player, &club).welcomed_on = Some(date.clone());
-    let grievance = player
-        .morale_core
-        .unresolved_issue
-        .as_ref()
-        .is_some_and(|issue| issue.severity >= 75);
-    if !grievance {
-        player.morale = player.morale.saturating_add(WELCOME_MORALE).min(100);
-    }
+    let lift = capped_by_unresolved_issue(WELCOME_MORALE as i8, player).max(0) as u8;
+    player.morale = player.morale.saturating_add(lift).min(100);
     let name = player.match_name.clone();
     game.dynamics.follow(&club);
     game.dynamics.record(DynamicsEvent {

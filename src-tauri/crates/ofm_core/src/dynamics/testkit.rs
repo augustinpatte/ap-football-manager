@@ -1,7 +1,6 @@
 //! One small dressing room for the dynamics tests.
 
 use chrono::{TimeZone, Utc};
-use domain::contract_ledger::MovementLedger;
 use domain::manager::Manager;
 use domain::player::{Player, PlayerMovementEntry, PlayerMovementKind, Position};
 use domain::team::Team;
@@ -39,7 +38,7 @@ pub(super) fn arrived(mut player: Player, on: &str) -> Player {
         contract: None,
         release_reason: None,
     };
-    player.movement_history = MovementLedger::restore(vec![entry], None, None, 0);
+    player.record_movement(entry).expect("an arrival");
     player
 }
 
@@ -70,5 +69,7 @@ pub(super) fn game(players: Vec<Player>) -> Game {
         10_000,
     );
     let clock = GameClock::new(Utc.with_ymd_and_hms(2027, 2, 22, 12, 0, 0).unwrap());
-    Game::new(clock, manager, vec![team], players, vec![], vec![])
+    let mut game = Game::new(clock, manager, vec![team], players, vec![], vec![]);
+    game.dynamics.tracking_since = "2026-07-01".into();
+    game
 }

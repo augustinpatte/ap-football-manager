@@ -2249,7 +2249,7 @@
       "date": "Datum",
       "arrivalMarker": "zum Verein gekommen"
     },
-    "percentileScope": "{{group}} in {{league}} in dieser Saison: {{peers}} Spieler haben die für eine Einstufung nötigen {{minutes}} Minuten. Zahlen und Perzentile gelten nur für diesen Wettbewerb.",
+    "percentileScope": "{{league}}, {{group}}, diese Saison. Spieler mit den für eine Einstufung nötigen {{minutes}} Minuten: {{peers}}. Zahlen und Perzentile gelten nur für diesen Wettbewerb.",
     "careerLine": "Karriere: {{value}}",
     "noPercentile": {
       "noLeague": "Keine Liga zum Vergleich: Es werden Karrierewerte ohne Perzentile angezeigt.",
@@ -6335,8 +6335,8 @@
         "negative": "Reagierte schlecht"
       },
       "effect": {
-        "wholeMatch": "Wer Sie gehört hat, nimmt es mit in dieses Spiel.",
-        "secondHalf": "Wer Sie gehört hat, nimmt es mit in die zweite Halbzeit.",
+        "wholeMatch": "Wer dich gehört hat, nimmt es mit in dieses Spiel.",
+        "secondHalf": "Wer dich gehört hat, nimmt es mit in die zweite Halbzeit.",
         "none": "Diesmal ist es nicht auf dem Platz angekommen."
       }
     },
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} war vor dem Tor schwächer als üblich: Hält das an, kann Abschlusstraining helfen.",
         "createMore": "{{team}} kam kaum zum Abschluss: Wiederholt sich das, prüfe die Offensivausrichtung.",
         "doNotOverreact": "{{team}} verlor bei mindestens gleich vielen Schüssen aufs Tor: Erst genau hinsehen, dann den Plan ändern.",
-        "talkBefore": "Ihre Ansprache vor dem Spiel kam bei {{positive}} Spielern gut und bei {{negative}} schlecht an. Sie wirkte ein wenig auf ihr Spiel, entschied aber nicht allein das Ergebnis.",
-        "talkAtHalfTime": "Ihre Halbzeitansprache kam bei {{positive}} Spielern gut und bei {{negative}} schlecht an. Sie wirkte ein wenig auf ihre zweite Halbzeit."
+        "talkBefore": "Deine Ansprache vor dem Spiel (gut angekommen: {{positive}}, schlecht: {{negative}}). Sie wirkte ein wenig auf ihr Spiel, entschied aber nicht allein das Ergebnis.",
+        "talkAtHalfTime": "Deine Halbzeitansprache (gut angekommen: {{positive}}, schlecht: {{negative}}). Sie wirkte ein wenig auf ihre zweite Halbzeit."
       },
       "openTactics": "Taktik öffnen"
     },
@@ -7013,8 +7013,8 @@
   },
   "dynamics": {
     "title": "Kabine",
-    "subtitle": "Wie sich Ihr Kader fühlt und zusammenspielt, wer Gewicht hat und wo Sie gefragt sind.",
-    "noClub": "Übernehmen Sie einen Verein, um eine Kabine zu haben.",
+    "subtitle": "Wie sich dein Kader fühlt und zusammenspielt, wer Gewicht hat und wo du gefragt bist.",
+    "noClub": "Übernimm einen Verein, um eine Kabine zu haben.",
     "failed": "Die Kabine konnte nicht gelesen werden.",
     "mood": "Stimmung",
     "cohesion": "Zusammenhalt",
@@ -7028,8 +7028,8 @@
       "middle": "Stabil",
       "high": "Eingespielt"
     },
-    "moodNote": "Aus der heutigen Moral Ihrer Profis.",
-    "eleven": "Voraussichtliche Elf: {{settled}} eingespielt, {{unsettled}} Neuzugänge.",
+    "moodNote": "Aus der heutigen Moral deiner Profis.",
+    "eleven": "Voraussichtliche Elf (eingespielt: {{settled}}, Neuzugänge: {{unsettled}}).",
     "partialEvidence": "Noch zu wenig für ein Urteil: Zusammenhalt und Rangordnung starten neutral.",
     "hierarchy": "Wer Gewicht hat",
     "tier": {
@@ -7065,7 +7065,7 @@
     "welcomed": "Begrüßt",
     "concerns": "Offene Anliegen",
     "noConcerns": "Niemand hat ein offenes Anliegen.",
-    "concernHelp": "Eine Ansprache löst sie nicht: handeln Sie oder sprechen Sie mit dem Spieler.",
+    "concernHelp": "Eine Ansprache löst sie nicht: Handle oder sprich mit dem Spieler.",
     "concern": {
       "Contract": "Vertrag",
       "PlayingTime": "Spielzeit",
@@ -7073,7 +7073,7 @@
     },
     "serious": "Ernst",
     "partnerships": "Eingespielte Paare",
-    "noPartnerships": "Noch keine Paare: dafür sind drei gemeinsame Startelfeinsätze nötig.",
+    "noPartnerships": "Noch keine Paare: Dafür sind drei gemeinsame Startelfeinsätze nötig.",
     "lately": "Zuletzt",
     "nothingLately": "In letzter Zeit hat sich nichts geändert.",
     "event": {
@@ -7081,17 +7081,18 @@
       "captainNamed": "{{player}} ist neuer Kapitän.",
       "concernRaised": "{{player}} hat ein Anliegen vorgebracht.",
       "concernSettled": "Das Anliegen von {{player}} ist geklärt.",
-      "welcomed": "Sie haben {{player}} willkommen geheißen.",
+      "welcomed": "Du hast {{player}} willkommen geheißen.",
       "moodChanged": "Stimmung jetzt: {{mood}}.",
       "cohesionChanged": "Zusammenhalt jetzt: {{cohesion}}."
     },
     "help": {
       "title": "So funktioniert es",
-      "terms": "Moral ist, wie sich ein Spieler gerade fühlt. Vertrauen ist, was er von Ihnen hält. Zusammenhalt ist, wie gut sich die Elf kennt. Einfluss ist sein Stand in der Kabine.",
-      "match": "Sehr niedrige oder hohe Moral, eine unruhige Elf und Ihre Ansprachen verändern Entscheidungen und Nervenstärke im Spiel um höchstens wenige Prozent. Für alle Vereine gelten dieselben Regeln. Nichts davon entscheidet ein Ergebnis."
+      "terms": "Moral ist, wie sich ein Spieler gerade fühlt. Vertrauen ist, was er von dir hält. Zusammenhalt ist, wie gut sich die Elf kennt. Einfluss ist sein Stand in der Kabine.",
+      "match": "Sehr niedrige oder hohe Moral, eine unruhige Elf und deine Ansprachen verändern Entscheidungen und Nervenstärke im Spiel um höchstens wenige Prozent. Für alle Vereine gelten dieselben Regeln. Nichts davon entscheidet ein Ergebnis."
     },
     "evidence": "Seit Beginn der Erfassung gezählte Vereinsspiele: {{count}}.",
     "newcomerMatches": "Spiele für den Verein: {{count}}",
-    "startsTogether": "Gemeinsame Starts: {{count}}"
+    "startsTogether": "Gemeinsame Starts: {{count}}",
+    "outlookLabel": "Nächstes Spiel: {{outlook}}"
   }
 }

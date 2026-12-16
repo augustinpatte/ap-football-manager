@@ -7,12 +7,18 @@ use domain::league::{
 use domain::player::{
     PlayerIssue, PlayerIssueCategory, PlayerPromiseKind, Position as DomainPosition,
 };
-use domain::stats::{PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord, is_dismissal};
+use domain::stats::{
+    PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord, dismissal_total, is_dismissal,
+};
 
-/// The players a side had sent off: the timeline's sendings-off, once each, and never fewer than
-/// the engine's own red-card total (which leaves a second yellow out in the classic engine).
+/// The players a side had sent off, by the timeline and the engine's own total (which leaves a
+/// second yellow out in the classic engine).
 fn dismissals_of(report: &engine::MatchReport, side: engine::Side) -> u8 {
-    let sent_off: std::collections::BTreeSet<Option<&str>> = report
+    let reported = match side {
+        engine::Side::Home => report.home_stats.red_cards,
+        engine::Side::Away => report.away_stats.red_cards,
+    };
+    let sent_off = report
         .events
         .iter()
         .filter(|event| {
@@ -22,13 +28,8 @@ fn dismissals_of(report: &engine::MatchReport, side: engine::Side) -> u8 {
                     engine::EventType::RedCard | engine::EventType::SecondYellow
                 )
         })
-        .map(|event| event.player_id.as_deref())
-        .collect();
-    let reported = match side {
-        engine::Side::Home => report.home_stats.red_cards,
-        engine::Side::Away => report.away_stats.red_cards,
-    };
-    reported.max(u8::try_from(sent_off.len()).unwrap_or(u8::MAX))
+        .map(|event| event.player_id.as_deref());
+    dismissal_total(reported, sent_off)
 }
 
 fn compact_team_stats(
@@ -761,7 +762,8 @@ fn update_post_match_morale(
             // Assists boost morale
             individual_delta += ps.assists as i16 * 2;
             // Red card tanks morale
-            if ps.red_cards > 0 {
+            // A second yellow is a sending-off too, however the engine counted it.
+            if is_dismissal(ps.yellow_cards, ps.red_cards) {
                 individual_delta -= 8;
             }
             // Unavailable ratings contribute no morale modifier.
@@ -1245,6 +1247,46 @@ mod tests {
         match_report.player_stats.get_mut("home-12").unwrap().rating = 6.8;
         settle_morale(&mut neutral, &match_report);
         assert_eq!(morales(&unrated), morales(&neutral));
+    }
+
+    /// How much more the same match costs `home-12`'s morale with these cards than with none.
+    fn morale_cost_of_cards(yellow_cards: u8, red_cards: u8) -> i16 {
+        let game = match_game();
+        let morale_with = |yellow_cards, red_cards| {
+            let mut played = game.clone();
+            let stats = PlayerMatchStats {
+                minutes_played: 90,
+                yellow_cards,
+                red_cards,
+                ..Default::default()
+            };
+            settle_morale(
+                &mut played,
+                &report(HashMap::from([("home-12".into(), stats)])),
+            );
+            i16::from(
+                played
+                    .players
+                    .iter()
+                    .find(|player| player.id == "home-12")
+                    .unwrap()
+                    .morale,
+            )
+        };
+        morale_with(0, 0) - morale_with(yellow_cards, red_cards)
+    }
+
+    /// Given a player booked twice, whom the classic engine reports with no red card, when morale is
+    /// applied, then he loses what any dismissed player loses.
+    #[test]
+    fn a_second_yellow_costs_the_morale_a_sending_off_does() {
+        assert_eq!(morale_cost_of_cards(2, 0), 8);
+    }
+
+    /// Given a player booked once, when morale is applied, then the booking costs him nothing.
+    #[test]
+    fn a_single_booking_costs_no_morale() {
+        assert_eq!(morale_cost_of_cards(1, 0), 0);
     }
 
     /// Given an empty report, when morale is applied, then missing entries are equivalent to unrated entries.

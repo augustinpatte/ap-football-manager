@@ -79,14 +79,19 @@ pub struct DynamicsState {
     pub concerned: Vec<String>,
     /// Arrivals already announced, as `player_id|date`.
     pub announced_arrivals: Vec<String>,
+    /// `YYYY-MM-DD` the game began counting appearances in this career. An arrival before it is
+    /// not read as new: what he has played since was not counted. It outlives a club change.
+    pub tracking_since: String,
 }
 
 impl DynamicsState {
-    /// Starts afresh for `club_id` when what is held belongs to another club.
+    /// Starts afresh for `club_id` when what is held belongs to another club; the day counting
+    /// began is the career's, not the club's.
     pub fn follow(&mut self, club_id: &str) {
         if self.club_id != club_id {
             *self = Self {
                 club_id: club_id.to_string(),
+                tracking_since: std::mem::take(&mut self.tracking_since),
                 ..Self::default()
             };
         }
@@ -187,7 +192,10 @@ mod tests {
     /// Then nothing of the old one is carried over.
     #[test]
     fn a_new_club_starts_afresh() {
-        let mut state = DynamicsState::default();
+        let mut state = DynamicsState {
+            tracking_since: "2026-07-01".into(),
+            ..DynamicsState::default()
+        };
         state.follow("a");
         state.record_eleven(&ids(2));
         state.mood = Some(Band::Low);
@@ -198,6 +206,7 @@ mod tests {
             state,
             DynamicsState {
                 club_id: "b".into(),
+                tracking_since: "2026-07-01".into(),
                 ..DynamicsState::default()
             }
         );

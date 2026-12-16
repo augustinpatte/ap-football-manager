@@ -13,6 +13,10 @@ fn date() -> NaiveDate {
     NaiveDate::from_ymd_opt(2027, 2, 20).unwrap()
 }
 
+fn since() -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, 7, 1).unwrap()
+}
+
 fn occasion() -> MatchOccasion<'static> {
     MatchOccasion {
         competition_id: "league",
@@ -63,7 +67,9 @@ fn game(manager_club: &str) -> Game {
     );
     manager.hire(manager_club.into());
     let clock = GameClock::new(Utc.with_ymd_and_hms(2027, 2, 20, 12, 0, 0).unwrap());
-    Game::new(clock, manager, vec![], vec![], vec![], vec![])
+    let mut game = Game::new(clock, manager, vec![], vec![], vec![], vec![]);
+    game.dynamics.tracking_since = "2026-07-01".into();
+    game
 }
 
 fn talk(game: &mut Game, kind: InteractionKind, heard: &[(&str, ReactionBand)]) {
@@ -186,7 +192,7 @@ fn matches_and_time_settle_an_arrival() {
     let fresh = arrived(player("c", 60), "2027-01-10");
     let fresher = arrived(player("d", 60), "2027-01-10");
     let squad = [&played, &old, &fresh, &fresher];
-    assert_eq!(side_cohesion("club", &squad, date()), -0.15);
+    assert_eq!(side_cohesion("club", &squad, date(), Some(since())), -0.15);
 }
 
 /// Given eleven starters long at the club
@@ -200,5 +206,22 @@ fn a_settled_eleven_gives_no_bonus() {
         }
     }
     let squad: Vec<&Player> = players.iter().collect();
-    assert_eq!(side_cohesion("club", &squad, date()), 0.0);
+    assert_eq!(side_cohesion("club", &squad, date(), Some(since())), 0.0);
+}
+
+/// Given a save from before appearances were counted, stamped the day it was read, with arrivals
+/// months earlier who have since played unrecorded matches
+/// Then none of them is read as new: the side is neutral.
+#[test]
+fn arrivals_from_before_counting_began_are_not_new() {
+    let players = [
+        arrived(player("a", 60), "2027-01-05"),
+        arrived(player("b", 60), "2027-01-05"),
+        arrived(player("c", 60), "2027-01-05"),
+    ];
+    let squad: Vec<&Player> = players.iter().collect();
+    let mut game = game("club");
+    assert_eq!(mindsets(&game, &squad, false)["a"], -30);
+    game.dynamics.tracking_since = "2027-02-20".into();
+    assert_eq!(mindsets(&game, &squad, false)["a"], 0);
 }

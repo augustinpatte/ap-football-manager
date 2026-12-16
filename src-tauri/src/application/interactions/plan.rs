@@ -334,7 +334,7 @@ fn pre_match(
     let situation = context::pre_match_topic(gap);
     let opponent_name = game.team_name_or_id(&opponent);
     let kind = request.kind;
-    let key = format!("{}:{}:{}", kind.tag(), fixture.competition_id, fixture.id);
+    let key = kind.match_key(&fixture.competition_id, &fixture.id);
     let topics = if kind == InteractionKind::PreMatchTalk {
         talk_topic(
             kind,
@@ -454,12 +454,7 @@ fn half_time(
             .collect(),
     );
     Ok(Occasion {
-        key: format!(
-            "{}:{}:{}",
-            InteractionKind::HalfTimeTalk.tag(),
-            fixture.competition_id,
-            fixture.id
-        ),
+        key: InteractionKind::HalfTimeTalk.match_key(&fixture.competition_id, &fixture.id),
         kind: InteractionKind::HalfTimeTalk,
         today: today_of(game),
         trigger: fixture.id.clone(),
@@ -562,7 +557,7 @@ fn post_match(
         sorted(ratings.keys().cloned().collect())
     };
     Ok(Occasion {
-        key: format!("{}:{}:{}", kind.tag(), fixture.competition_id, fixture.id),
+        key: kind.match_key(&fixture.competition_id, &fixture.id),
         kind,
         today,
         trigger: fixture.id.clone(),

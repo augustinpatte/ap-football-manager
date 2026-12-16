@@ -8,7 +8,7 @@ use chrono::NaiveDate;
 use domain::interactions::{InteractionKind, ReactionBand};
 use domain::player::Player;
 
-use super::familiarity::{is_unsettled, welcomed_since_arrival};
+use super::familiarity::{is_unsettled, tracked_since, welcomed_since_arrival};
 use super::mindset::{cohesion_part, mindset, morale_part, talk_part};
 use crate::game::Game;
 
@@ -20,10 +20,27 @@ pub struct MatchOccasion<'a> {
     pub date: NaiveDate,
 }
 
-impl MatchOccasion<'_> {
+impl<'a> MatchOccasion<'a> {
+    /// The occasion of one fixture of the career, dated as the fixture is, or today where it
+    /// cannot be found.
+    pub fn for_fixture(game: &Game, competition_id: &'a str, fixture_id: &'a str) -> Self {
+        let date = game
+            .competitions_in_play()
+            .iter()
+            .find(|c| c.id == competition_id)
+            .and_then(|c| c.fixtures.iter().find(|f| f.id == fixture_id))
+            .and_then(|f| NaiveDate::parse_from_str(&f.date, "%Y-%m-%d").ok())
+            .unwrap_or_else(|| game.clock.current_date.date_naive());
+        Self {
+            competition_id,
+            fixture_id,
+            date,
+        }
+    }
+
     /// The ledger key of the talk of `kind` for this match, the interaction plan's own.
     fn key(&self, kind: InteractionKind) -> String {
-        format!("{}:{}:{}", kind.tag(), self.competition_id, self.fixture_id)
+        kind.match_key(self.competition_id, self.fixture_id)
     }
 }
 
@@ -36,11 +53,16 @@ pub struct MindsetParts {
     pub mindset: i8,
 }
 
-/// The side's cohesion part, from its starting eleven.
-pub fn side_cohesion(club_id: &str, starters: &[&Player], on: NaiveDate) -> f32 {
+/// The side's cohesion part, from its starting eleven; `since` is when counting began.
+pub fn side_cohesion(
+    club_id: &str,
+    starters: &[&Player],
+    on: NaiveDate,
+    since: Option<NaiveDate>,
+) -> f32 {
     let unsettled: f32 = starters
         .iter()
-        .filter(|p| is_unsettled(p, club_id, on))
+        .filter(|p| is_unsettled(p, club_id, on, since))
         .map(|p| {
             if welcomed_since_arrival(p, club_id) {
                 0.5
@@ -85,7 +107,7 @@ pub fn side_parts(
     occasion: &MatchOccasion<'_>,
     second_half: bool,
 ) -> BTreeMap<String, MindsetParts> {
-    let cohesion = side_cohesion(club_id, starters, occasion.date);
+    let cohesion = side_cohesion(club_id, starters, occasion.date, tracked_since(game));
     let before = heard(game, club_id, occasion, InteractionKind::PreMatchTalk);
     let at_half = if second_half {
         heard(game, club_id, occasion, InteractionKind::HalfTimeTalk)

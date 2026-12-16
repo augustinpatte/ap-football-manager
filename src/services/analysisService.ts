@@ -196,6 +196,8 @@ export interface MatchReview {
   fixtureId: string;
   date: string;
   competitionId: string;
+  /** The kind of match: a friendly belongs to no competition of the world. */
+  competition: string;
   extraTime: boolean;
   home: SideFigures;
   away: SideFigures;

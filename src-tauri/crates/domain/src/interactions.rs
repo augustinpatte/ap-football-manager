@@ -46,6 +46,11 @@ impl InteractionKind {
         )
     }
 
+    /// The stable identity of an occasion of this kind about one match.
+    pub fn match_key(self, competition_id: &str, fixture_id: &str) -> String {
+        format!("{}:{competition_id}:{fixture_id}", self.tag())
+    }
+
     /// The word in an occasion's stable identity.
     pub fn tag(self) -> &'static str {
         match self {

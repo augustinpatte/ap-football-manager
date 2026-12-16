@@ -96,7 +96,7 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
     );
 
     expect(
-      screen.getByText(/^Forwards in Second Division this season: 34 players have the 450/),
+      screen.getByText(/^Forwards in Second Division this season\. Players with the 450 minutes/),
     ).toBeInTheDocument();
     expect(screen.getByText("Career: 140")).toBeInTheDocument();
     expect(screen.getByText("Career: 900 / 1100")).toBeInTheDocument();
@@ -145,6 +145,41 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
     expect(screen.getByText(DETAIL_NOT_RECORDED)).toBeInTheDocument();
     expect(screen.queryByText("0")).not.toBeInTheDocument();
     expect(screen.queryByText("0 / 0")).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given a player whose other detail was recorded but whose passes were not (the 2D engine
+   * named no passer)
+   * When the card renders
+   * Then the passes read as absent, for the season and the career, not as none attempted
+   */
+  it("shows passes that were not recorded as absent, not as zero", () => {
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={{
+          ...SUMMARY,
+          metrics: {
+            ...SUMMARY.metrics,
+            passes: { completed: 0, attempted: 0, accuracy: null, percentile: null },
+          },
+          career: {
+            minutes: 900,
+            shots: 20,
+            shotsOnTarget: 10,
+            passesCompleted: 0,
+            passesAttempted: 0,
+            tacklesWon: 9,
+            interceptions: 6,
+            foulsCommitted: 5,
+          },
+        }}
+        t={i18n.t}
+      />,
+    );
+
+    expect(screen.queryByText("0 / 0")).not.toBeInTheDocument();
+    expect(screen.queryByText("Career: 0 / 0")).not.toBeInTheDocument();
+    expect(screen.getByText("Career: 20")).toBeInTheDocument();
   });
 
   /**

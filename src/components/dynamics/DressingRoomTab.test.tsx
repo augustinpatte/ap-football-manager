@@ -120,13 +120,24 @@ describe("DressingRoomTab", () => {
     const onGameUpdate = vi.fn();
     show(vi.fn(), onGameUpdate);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: 'dynamics.welcome {"player":"Ned New"}' }),
-    );
+    const button = await screen.findByRole("button", {
+      name: 'dynamics.welcome {"player":"Ned New"}',
+    });
+    button.focus();
+    fireEvent.click(button);
 
     await waitFor(() => expect(onGameUpdate).toHaveBeenCalledWith({ id: "game-after" }));
     expect(service.welcomeNewcomer).toHaveBeenCalledWith("new");
+    // The button stays, keeps the focus and says it is done; a second press asks nothing.
+    const done = screen.getByRole("button", { name: "dynamics.welcomed" });
+    expect(done).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(done);
+    expect(service.welcomeNewcomer).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      'dynamics.event.welcomed {"player":"Ned New"}',
+    );
     await waitFor(() => expect(service.getDressingRoom).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("button", { name: "dynamics.welcomed" })).toHaveFocus();
   });
 
   /**

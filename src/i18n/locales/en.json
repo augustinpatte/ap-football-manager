@@ -2249,7 +2249,7 @@
       "date": "Reading date",
       "arrivalMarker": "joined the club"
     },
-    "percentileScope": "{{group}} in {{league}} this season: {{peers}} players have the {{minutes}} minutes needed to be ranked. Figures and percentiles cover that competition only.",
+    "percentileScope": "{{group}} in {{league}} this season. Players with the {{minutes}} minutes needed to be ranked: {{peers}}. Figures and percentiles cover that competition only.",
     "careerLine": "Career: {{value}}",
     "noPercentile": {
       "noLeague": "No league to be compared in: career totals are shown, without percentiles.",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} finished below the usual: if it lasts several matches, shooting work in training may help.",
         "createMore": "{{team}} created few shots: if it repeats, look at the attacking setup.",
         "doNotOverreact": "{{team}} lost with at least as many shots on target: look closely before changing the plan.",
-        "talkBefore": "Your pre-match talk was taken well by {{positive}} players and badly by {{negative}}. It bore on how they played, a little, not on the result by itself.",
-        "talkAtHalfTime": "Your half-time talk was taken well by {{positive}} players and badly by {{negative}}. It bore on their second half, a little."
+        "talkBefore": "Your pre-match talk (taken well: {{positive}}, taken badly: {{negative}}). It bore on how they played, a little, not on the result by itself.",
+        "talkAtHalfTime": "Your half-time talk (taken well: {{positive}}, taken badly: {{negative}}). It bore on their second half, a little."
       },
       "openTactics": "Open tactics"
     },
@@ -7029,7 +7029,7 @@
       "high": "Settled"
     },
     "moodNote": "From the morale of your senior squad today.",
-    "eleven": "Likely eleven: {{settled}} settled, {{unsettled}} recent arrivals.",
+    "eleven": "Likely eleven (settled: {{settled}}, recent arrivals: {{unsettled}}).",
     "partialEvidence": "Too few to judge much yet: cohesion and standing start from neutral.",
     "hierarchy": "Who carries weight",
     "tier": {
@@ -7092,6 +7092,7 @@
     },
     "evidence": "Matches recorded for the club since the game began keeping them: {{count}}.",
     "newcomerMatches": "Matches for the club: {{count}}",
-    "startsTogether": "Starts together: {{count}}"
+    "startsTogether": "Starts together: {{count}}",
+    "outlookLabel": "Next match: {{outlook}}"
   }
 }

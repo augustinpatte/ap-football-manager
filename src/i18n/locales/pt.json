@@ -2249,7 +2249,7 @@
       "date": "Data",
       "arrivalMarker": "chegou ao clube"
     },
-    "percentileScope": "{{group}} na {{league}} nesta época: {{peers}} jogadores têm os {{minutes}} minutos necessários para serem classificados. Os valores e percentis abrangem apenas essa competição.",
+    "percentileScope": "{{group}} ({{league}}), nesta época. Jogadores com os {{minutes}} minutos necessários para serem classificados: {{peers}}. Os valores e percentis abrangem apenas essa competição.",
     "careerLine": "Carreira: {{value}}",
     "noPercentile": {
       "noLeague": "Sem liga para comparação: são mostrados os totais da carreira, sem percentis.",
@@ -6335,8 +6335,8 @@
         "negative": "Reagiu mal"
       },
       "effect": {
-        "wholeMatch": "Quem o ouviu leva isso para este jogo.",
-        "secondHalf": "Quem o ouviu leva isso para a segunda parte.",
+        "wholeMatch": "Quem te ouviu leva isso para este jogo.",
+        "secondHalf": "Quem te ouviu leva isso para a segunda parte.",
         "none": "Desta vez não chegou ao jogo."
       }
     },
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} finalizou pior do que o habitual: se durar vários jogos, treinar o remate pode ajudar.",
         "createMore": "{{team}} rematou pouco: se se repetir, revê a organização ofensiva.",
         "doNotOverreact": "{{team}} perdeu com pelo menos tantos remates à baliza: analisa bem antes de mudar o plano.",
-        "talkBefore": "A sua palestra antes do jogo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no jogo deles, não sozinha no resultado.",
-        "talkAtHalfTime": "A sua palestra ao intervalo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco na segunda parte deles."
+        "talkBefore": "A tua palestra antes do jogo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco no jogo deles, não sozinha no resultado.",
+        "talkAtHalfTime": "A tua palestra ao intervalo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco na segunda parte deles."
       },
       "openTactics": "Abrir tática"
     },
@@ -7013,8 +7013,8 @@
   },
   "dynamics": {
     "title": "Balneário",
-    "subtitle": "Como se sente e funciona o plantel, quem tem peso nele e o que precisa de si.",
-    "noClub": "Assuma um clube para ter um balneário.",
+    "subtitle": "Como se sente e funciona o teu plantel, quem tem peso nele e o que precisa de ti.",
+    "noClub": "Assume um clube para teres um balneário.",
     "failed": "Não foi possível ler o balneário.",
     "mood": "Ânimo",
     "cohesion": "Coesão",
@@ -7029,7 +7029,7 @@
       "high": "Entrosada"
     },
     "moodNote": "Com base no moral atual do plantel principal.",
-    "eleven": "Onze provável: {{settled}} integrados, {{unsettled}} chegadas recentes.",
+    "eleven": "Onze provável (integrados: {{settled}}, chegadas recentes: {{unsettled}}).",
     "partialEvidence": "Ainda é pouco para avaliar: a coesão e o peso partem de uma base neutra.",
     "hierarchy": "Quem tem peso",
     "tier": {
@@ -7065,7 +7065,7 @@
     "welcomed": "Acolhido",
     "concerns": "Preocupações por resolver",
     "noConcerns": "Ninguém tem preocupações por resolver.",
-    "concernHelp": "Um discurso não os resolve: aja ou fale com o jogador.",
+    "concernHelp": "Um discurso não as resolve: age ou fala com o jogador.",
     "concern": {
       "Contract": "Contrato",
       "PlayingTime": "Tempo de jogo",
@@ -7081,17 +7081,18 @@
       "captainNamed": "{{player}} é o novo capitão.",
       "concernRaised": "{{player}} manifestou uma preocupação.",
       "concernSettled": "A preocupação de {{player}} foi resolvida.",
-      "welcomed": "Deu as boas-vindas a {{player}}.",
+      "welcomed": "Deste as boas-vindas a {{player}}.",
       "moodChanged": "Ânimo agora: {{mood}}.",
       "cohesionChanged": "Coesão agora: {{cohesion}}."
     },
     "help": {
       "title": "Como funciona",
-      "terms": "O moral é como se sente agora. A confiança é o que pensa de si. A coesão é o conhecimento mútuo da equipa. A influência é o seu peso no balneário.",
-      "match": "Um moral muito baixo ou muito alto, um onze instável e as suas palestras mudam, no máximo em poucos por cento, as decisões e a serenidade em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
+      "terms": "O moral é como se sente agora. A confiança é o que pensa de ti. A coesão é o conhecimento mútuo da equipa. A influência é o seu peso no balneário.",
+      "match": "Um moral muito baixo ou muito alto, um onze instável e as tuas palestras mudam, no máximo em poucos por cento, as decisões e a serenidade em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
     },
     "evidence": "Jogos do clube registados desde que o jogo os conta: {{count}}.",
     "newcomerMatches": "Jogos pelo clube: {{count}}",
-    "startsTogether": "Titularidades em comum: {{count}}"
+    "startsTogether": "Titularidades em comum: {{count}}",
+    "outlookLabel": "Próximo jogo: {{outlook}}"
   }
 }

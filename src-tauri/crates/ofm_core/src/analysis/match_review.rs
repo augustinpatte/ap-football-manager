@@ -7,7 +7,7 @@
 //! record holds.
 
 use domain::interactions::{InteractionKind, ReactionBand};
-use domain::league::{CompactMatchReport, Fixture};
+use domain::league::{CompactMatchReport, Fixture, FixtureCompetition};
 use domain::stats::{PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::Serialize;
 
@@ -96,6 +96,8 @@ pub struct MatchReview {
     pub fixture_id: String,
     pub date: String,
     pub competition_id: String,
+    /// The kind of match: a friendly belongs to no competition the world holds.
+    pub competition: FixtureCompetition,
     pub extra_time: bool,
     pub home: SideFigures,
     pub away: SideFigures,
@@ -206,7 +208,7 @@ fn side_of(
             side.passes_completed = Some(line.passes_completed);
             side.passes_attempted = Some(line.passes_attempted);
             // Zero tackles by a whole side means the engine counted none, not that nobody tried.
-            side.tackles_won = (line.tackles_won > 0).then_some(line.tackles_won);
+            side.tackles_won = line.counts_tackles().then_some(line.tackles_won);
             side.interceptions = Some(line.interceptions);
             side.fouls = Some(line.fouls_committed);
         }
@@ -217,13 +219,13 @@ fn side_of(
 /// The reported red-card total leaves out a second yellow, which the timeline beside it shows as a
 /// sending-off: the figure counts whoever the timeline sends off, once each.
 fn count_dismissals(side: &mut SideFigures, moments: &[Moment], home: bool) {
-    let sent_off: std::collections::BTreeSet<Option<&str>> = moments
+    let sent_off = moments
         .iter()
         .filter(|m| m.home == home && matches!(m.event.as_str(), "RedCard" | "SecondYellow"))
-        .map(|m| m.player_id.as_deref())
-        .collect();
-    let sent_off = u8::try_from(sent_off.len()).unwrap_or(u8::MAX);
-    side.red_cards = side.red_cards.map(|reported| reported.max(sent_off));
+        .map(|m| m.player_id.as_deref());
+    side.red_cards = side
+        .red_cards
+        .map(|reported| domain::stats::dismissal_total(reported, sent_off));
 }
 
 fn moments_of(game: &Game, records: &Records<'_>) -> (Timeline, Vec<Moment>) {
@@ -561,10 +563,9 @@ fn talk_observations(game: &Game, competition_id: &str, fixture_id: &str) -> Vec
     ]
     .into_iter()
     .filter_map(|(kind, key)| {
-        let record = game.interactions.find_for(
-            &format!("{}:{competition_id}:{fixture_id}", kind.tag()),
-            club,
-        )?;
+        let record = game
+            .interactions
+            .find_for(&kind.match_key(competition_id, fixture_id), club)?;
         record.match_effect?;
         let count = |band| record.reactions.iter().filter(|r| r.band == band).count();
         Some(observation(
@@ -595,6 +596,7 @@ struct Header {
     date: String,
     season: Option<u32>,
     competition_id: String,
+    competition: FixtureCompetition,
     home_id: String,
     away_id: String,
     score: (u8, u8),
@@ -611,6 +613,7 @@ fn header_of(records: &Records<'_>) -> Option<Header> {
             date: fixture.date.clone(),
             season: line.map(|l| l.season),
             competition_id: fixture.competition_id.clone(),
+            competition: fixture.competition.clone(),
             home_id: fixture.home_team_id.clone(),
             away_id: fixture.away_team_id.clone(),
             score: (result.home_goals, result.away_goals),
@@ -628,6 +631,7 @@ fn header_of(records: &Records<'_>) -> Option<Header> {
         date: line.date.clone(),
         season: Some(line.season),
         competition_id: line.competition_id.clone(),
+        competition: line.competition.clone(),
         home_id: line.home_team_id.clone(),
         away_id: line.away_team_id.clone(),
         score,
@@ -688,6 +692,7 @@ pub fn review_of(
         fixture_id: fixture_id.to_string(),
         date: header.date,
         competition_id: header.competition_id,
+        competition: header.competition,
         extra_time: records.report().is_some_and(|r| r.went_to_extra_time()),
         measured: home.shots.is_some() && away.shots.is_some(),
         marks: marks_of(game, &records, &header.home_id),

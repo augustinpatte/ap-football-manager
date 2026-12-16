@@ -24,22 +24,10 @@ fn find_player_or_retiree(game: &Game, player_id: &str) -> Option<Player> {
         .or_else(|| ofm_core::retirees::find_retiree(game, player_id))
 }
 
-/// Totals with no competition to rank them in.
-struct Totals {
-    minutes: u32,
-    shots: u32,
-    shots_on_target: u32,
-    passes_completed: u32,
-    passes_attempted: u32,
-    tackles_won: u32,
-    interceptions: u32,
-    fouls_committed: u32,
-}
-
 /// What the history holds of a player: the totals folded from seasons whose lines are no longer
 /// kept, plus every line still kept (see `domain::stats::StatsState::player_history_totals`).
-fn totals_from_history(totals: &PlayerStatsTotals) -> Totals {
-    Totals {
+fn totals_from_history(totals: &PlayerStatsTotals) -> PlayerCareerTotalsDto {
+    PlayerCareerTotalsDto {
         minutes: totals.minutes_played,
         shots: totals.shots,
         shots_on_target: totals.shots_on_target,
@@ -54,10 +42,10 @@ fn totals_from_history(totals: &PlayerStatsTotals) -> Totals {
 /// The minutes counted are the detailed ones: the season's shots, passes and tackles cover only
 /// those, so a rate over all minutes would credit a dormant club's players with zeros they did not
 /// earn. A save from before the count existed is backfilled here as it is on load.
-fn totals_from_season_stats(stats: &PlayerSeasonStats) -> Totals {
+fn totals_from_season_stats(stats: &PlayerSeasonStats) -> PlayerCareerTotalsDto {
     let mut stats = stats.clone();
     stats.backfill_detail_minutes();
-    Totals {
+    PlayerCareerTotalsDto {
         minutes: stats.detail_minutes_played,
         shots: stats.shots,
         shots_on_target: stats.shots_on_target,
@@ -77,7 +65,7 @@ fn unranked(total: u32, minutes: u32) -> PlayerAdvancedMetricDto {
     }
 }
 
-fn unranked_metrics(totals: &Totals) -> PlayerStatsOverviewMetricsDto {
+fn unranked_metrics(totals: &PlayerCareerTotalsDto) -> PlayerStatsOverviewMetricsDto {
     let per = |total| unranked(total, totals.minutes);
     PlayerStatsOverviewMetricsDto {
         shots: per(totals.shots),
@@ -202,16 +190,7 @@ fn overview_of(
             season_rating_rated,
             detail_recorded: standing.row.detail_minutes > 0,
             metrics: ranked_metrics(&standing.row),
-            career: Some(PlayerCareerTotalsDto {
-                minutes: career.minutes,
-                shots: career.shots,
-                shots_on_target: career.shots_on_target,
-                passes_completed: career.passes_completed,
-                passes_attempted: career.passes_attempted,
-                tackles_won: career.tackles_won,
-                interceptions: career.interceptions,
-                fouls_committed: career.fouls_committed,
-            }),
+            career: Some(career),
         },
         Err(why) => PlayerStatsOverviewDto {
             percentile_eligible: false,

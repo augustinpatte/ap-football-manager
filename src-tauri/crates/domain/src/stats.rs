@@ -86,7 +86,7 @@ pub struct TeamStatsTotals {
 impl TeamStatsTotals {
     pub fn add(&mut self, record: &TeamMatchStatsRecord) {
         self.matches_played += 1;
-        self.matches_without_tackles += u32::from(record.tackles_won == 0);
+        self.matches_without_tackles += u32::from(!record.counts_tackles());
         self.goals_for += u32::from(record.goals_for);
         self.goals_against += u32::from(record.goals_against);
         self.possession_total += u32::from(record.possession_pct);
@@ -262,6 +262,13 @@ pub fn is_dismissal(yellow_cards: u8, red_cards: u8) -> bool {
     red_cards > 0 || yellow_cards >= 2
 }
 
+/// A side's dismissals in one match: the players its timeline sends off (a red card or a second
+/// yellow), once each, and never fewer than the engine's own red-card total.
+pub fn dismissal_total<'a>(reported: u8, sent_off: impl Iterator<Item = Option<&'a str>>) -> u8 {
+    let players: std::collections::BTreeSet<Option<&str>> = sent_off.collect();
+    reported.max(u8::try_from(players.len()).unwrap_or(u8::MAX))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PlayerMatchStatsRecord {
     pub fixture_id: String,
@@ -320,6 +327,14 @@ pub struct TeamMatchStatsRecord {
     pub fouls_committed: u16,
     pub yellow_cards: u8,
     pub red_cards: u8,
+}
+
+impl TeamMatchStatsRecord {
+    /// Whether the match engine counted tackles: the managed 2D engine counts none, and a whole
+    /// side tackling nobody in a match is not a measurement.
+    pub fn counts_tackles(&self) -> bool {
+        self.tackles_won > 0
+    }
 }
 
 #[cfg(test)]

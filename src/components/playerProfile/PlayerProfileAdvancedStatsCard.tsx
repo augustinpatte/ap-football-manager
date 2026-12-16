@@ -34,6 +34,10 @@ function formatPercentage(value: number | null): string {
   return Number.isInteger(value) ? `${value}%` : `${value.toFixed(1)}%`;
 }
 
+function formatPasses(completed: number, attempted: number): string {
+  return attempted > 0 ? `${completed} / ${attempted}` : "-";
+}
+
 function AdvancedStatCard({
   label,
   primaryValue,
@@ -79,11 +83,7 @@ function AdvancedStatCard({
           </span>
         </span>
       </div>
-      {careerLine && (
-        <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
-          {careerLine}
-        </p>
-      )}
+      {careerLine && <p className="mt-1 text-caption text-fg-muted tabular-nums">{careerLine}</p>}
     </PlayerProfileStatCard>
   );
 }
@@ -102,7 +102,7 @@ function ScopeNote({ summary, t }: PlayerProfileAdvancedStatsCardProps) {
       t,
     );
   return (
-    <div className="mb-3 flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+    <div className="mb-3 flex flex-col gap-1 text-caption text-fg-muted">
       {group?.position && (
         <p>
           {t("playerProfile.percentileScope", {
@@ -175,11 +175,18 @@ export default function PlayerProfileAdvancedStatsCard({
     {
       id: "passes",
       label: labels.passes,
-      primaryValue: `${summary.metrics.passes.completed} / ${summary.metrics.passes.attempted}`,
+      // No attempt at all means the passes were not recorded (the 2D engine named no passer),
+      // which a "0 / 0" would report as a player who never passed.
+      primaryValue: formatPasses(
+        summary.metrics.passes.completed,
+        summary.metrics.passes.attempted,
+      ),
       secondaryLabel: labels.passAccuracy,
       secondaryValue: formatPercentage(summary.metrics.passes.accuracy),
       percentile: summary.metrics.passes.percentile,
-      career: career && `${career.passesCompleted} / ${career.passesAttempted}`,
+      career: career?.passesAttempted
+        ? formatPasses(career.passesCompleted, career.passesAttempted)
+        : null,
     },
     {
       id: "tacklesWon",

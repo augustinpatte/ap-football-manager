@@ -63,6 +63,7 @@ const review: MatchReview = {
   fixtureId: "f1",
   date: "2026-09-19",
   competitionId: "L1",
+  competition: "League",
   extraTime: false,
   home: side("mine", "Bayern", 1, false),
   away: side("them", "Dortmund", 3, false),
@@ -143,6 +144,21 @@ describe("match-day analysis", () => {
     expect(within(dialog).getByText(/analysis\.sample\|count=6/)).toBeInTheDocument();
     expect(within(dialog).getAllByText("analysis.notMeasured").length).toBe(22);
     expect(within(dialog).getByText("analysis.match.goalsOnly")).toBeInTheDocument();
+  });
+
+  /** Given a friendly, which belongs to no competition of the world, when its analysis is opened,
+   *  then it is named a friendly rather than a competition that no longer exists. */
+  it("names a friendly as one", async () => {
+    vi.mocked(getMatchAnalysis).mockResolvedValue({
+      ...review,
+      competition: "Friendly",
+      competitionId: "",
+    });
+    render(<MatchAnalysisButton gameState={game} fixtureId="f1" />);
+    fireEvent.click(screen.getByRole("button", { name: "analysis.match.title" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/analysis\.kind\.Friendly/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/analysis\.competition\.past/)).not.toBeInTheDocument();
   });
 
   /** Given the opponent of today's match, when the report is opened, then it is asked for that

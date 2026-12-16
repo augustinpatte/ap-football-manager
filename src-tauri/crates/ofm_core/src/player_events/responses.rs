@@ -4,6 +4,7 @@ use domain::player::{
     ContractExitIntent, ContractRenewalState, Player, PlayerPromise, PlayerPromiseKind,
     RecentTreatmentMemory, RenewalSessionOutcome, RenewalSessionStatus,
 };
+use domain::player::{GRIEVANCE_SEVERITY, SERIOUS_GRIEVANCE_SEVERITY};
 use rand::RngExt;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -352,7 +353,7 @@ fn reduced_by_recent_treatment(delta: i8, player: &Player, action_key: &str) -> 
     reduced.max(0) as i8
 }
 
-fn capped_by_unresolved_issue(delta: i8, player: &Player) -> i8 {
+pub(crate) fn capped_by_unresolved_issue(delta: i8, player: &Player) -> i8 {
     let Some(issue) = player.morale_core.unresolved_issue.as_ref() else {
         return delta;
     };
@@ -361,11 +362,11 @@ fn capped_by_unresolved_issue(delta: i8, player: &Player) -> i8 {
         return delta;
     }
 
-    if issue.severity >= 75 {
+    if issue.severity >= SERIOUS_GRIEVANCE_SEVERITY {
         return 0;
     }
 
-    if issue.severity >= 50 {
+    if issue.severity >= GRIEVANCE_SEVERITY {
         return ((i16::from(delta) + 1) / 2).max(1) as i8;
     }
 

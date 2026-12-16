@@ -294,6 +294,8 @@ function WordsForm({
   const { t } = useTranslation();
   const press = isPress(kind);
   const topic: TopicOffer | undefined = offer.topics.find((candidate) => candidate.id === topicId);
+  const effectId = useId();
+  const reachesThePitch = kind === "preMatchTalk" || kind === "halfTimeTalk";
   return (
     <div className="mt-4 flex flex-col gap-4">
       {!press && offer.topics.length > 1 ? (
@@ -317,12 +319,18 @@ function WordsForm({
         </fieldset>
       ) : null}
 
-      {kind === "preMatchTalk" || kind === "halfTimeTalk" ? (
-        <p className="text-caption text-fg-muted">{t(`interaction.effectNote.${kind}`)}</p>
+      {reachesThePitch ? (
+        <p id={effectId} className="text-caption text-fg-muted">
+          {t(`interaction.effectNote.${kind}`)}
+        </p>
       ) : null}
 
       {(press ? offer.topics : topic ? [topic] : []).map((shown) => (
-        <fieldset key={shown.id} className="flex flex-col gap-2">
+        <fieldset
+          key={shown.id}
+          aria-describedby={reachesThePitch ? effectId : undefined}
+          className="flex flex-col gap-2"
+        >
           <legend className="text-body font-bold text-fg">
             {press
               ? t(questionKey(kind, shown), shown.params)

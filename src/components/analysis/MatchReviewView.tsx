@@ -50,12 +50,19 @@ function momentText(moment: Moment, t: TranslateFn): string {
   return `${t(`analysis.match.event.${moment.event}`)} · ${player}${own}${other}`;
 }
 
+/** The competition the match was part of; a friendly is part of none. */
+function matchKind(review: MatchReview, names: AnalysisNames, t: TranslateFn): string {
+  return review.competition === "Friendly"
+    ? t("analysis.kind.Friendly")
+    : names.competition(review.competitionId);
+}
+
 /** The analysis as an export: score, figures, timeline and the statements, each with its kind. */
 function reviewExport(review: MatchReview, names: AnalysisNames, t: TranslateFn): ExportDocument {
   return {
     title: score(review),
     notes: [
-      `${names.date(review.date)} · ${names.competition(review.competitionId)}`,
+      `${names.date(review.date)} · ${matchKind(review, names, t)}`,
       review.measured ? t("analysis.match.measured") : t("analysis.match.insight.notMeasured"),
       t("export.missing"),
     ],
@@ -211,7 +218,7 @@ export default function MatchReviewView(props: ViewProps) {
       <div>
         <p className="font-heading text-heading font-bold text-fg">{score(review)}</p>
         <p className="text-caption text-fg-muted">
-          {names.date(review.date)} · {names.competition(review.competitionId)}
+          {names.date(review.date)} · {matchKind(review, names, t)}
           {review.extraTime ? ` · ${t("analysis.match.extraTime")}` : ""}
         </p>
       </div>

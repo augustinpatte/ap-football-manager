@@ -16,6 +16,18 @@ use std::collections::{HashMap, HashSet};
 // Domain → Engine conversion with starting XI / bench split
 // ---------------------------------------------------------------------------
 
+/// Writes each player's mindset into the engine's copy of a side: the part of the bridge that
+/// carries the dressing room ([`crate::dynamics`]) into a match. A player not named is neutral.
+pub(crate) fn apply_mindsets(
+    side: &mut TeamData,
+    bench: &mut [PlayerData],
+    mindsets: &std::collections::BTreeMap<String, i8>,
+) {
+    for player in side.players.iter_mut().chain(bench) {
+        player.mindset = mindsets.get(&player.id).copied().unwrap_or(0);
+    }
+}
+
 pub(crate) fn build_team_with_bench(game: &Game, team_id: &str) -> (TeamData, Vec<PlayerData>) {
     let club = crate::match_day_eligibility::club_players(&game.players, team_id);
     build_team_with_bench_from(game, team_id, &club, None)

@@ -226,7 +226,7 @@ impl<'a> Coverage<'a> {
             if is_measured(line) {
                 self.measured.insert(side);
             }
-            if line.tackles_won > 0 {
+            if line.counts_tackles() {
                 self.tackling.insert(side);
             }
         }

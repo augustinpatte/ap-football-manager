@@ -7061,7 +7061,7 @@
     "newcomers": "Yeni transferler",
     "noNewcomers": "Alışma döneminde kimse yok.",
     "welcomeHelp": "Hoş geldin demek alışmayı kolaylaştırır. Her transferde bir kez.",
-    "welcome": "{{player}} için hoş geldin",
+    "welcome": "{{player}} adlı oyuncuyu karşıla",
     "welcomed": "Karşılandı",
     "concerns": "Çözülmemiş sorunlar",
     "noConcerns": "Kimsenin çözülmemiş bir sorunu yok.",
@@ -7081,17 +7081,18 @@
       "captainNamed": "{{player}} kaptan oldu.",
       "concernRaised": "{{player}} bir sorun dile getirdi.",
       "concernSettled": "{{player}} adlı oyuncunun sorunu çözüldü.",
-      "welcomed": "{{player}} için hoş geldin dediniz.",
+      "welcomed": "{{player}} adlı oyuncuyu karşıladınız.",
       "moodChanged": "Moral artık: {{mood}}.",
       "cohesionChanged": "Uyum artık: {{cohesion}}."
     },
     "help": {
       "title": "Nasıl işliyor",
       "terms": "Moral, oyuncunun şu anki hissi. Güven, sizin hakkınızdaki düşüncesi. Uyum, takımın birbirini ne kadar tanıdığı. Etki, soyunma odasındaki ağırlığı.",
-      "match": "Çok düşük ya da çok yüksek moral, oturmamış bir on bir ve konuşmalarınız, oyuncuların maçtaki karar ve soğukkanlılığını en fazla birkaç puan etkiler. Kurallar her kulüp için aynıdır. Hiçbiri sonucu belirlemez."
+      "match": "Çok düşük ya da çok yüksek moral, oturmamış bir on bir ve konuşmalarınız, oyuncuların maçtaki karar ve soğukkanlılığını en fazla yüzde birkaç oranında etkiler. Kurallar her kulüp için aynıdır. Hiçbiri sonucu belirlemez."
     },
     "evidence": "Oyunun kayda başlamasından bu yana sayılan kulüp maçı: {{count}}.",
     "newcomerMatches": "Kulüpteki maç: {{count}}",
-    "startsTogether": "Birlikte ilk on bir: {{count}}"
+    "startsTogether": "Birlikte ilk on bir: {{count}}",
+    "outlookLabel": "Sonraki maç: {{outlook}}"
   }
 }

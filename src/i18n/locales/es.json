@@ -2249,7 +2249,7 @@
       "date": "Fecha",
       "arrivalMarker": "llegó al club"
     },
-    "percentileScope": "{{group}} en {{league}} esta temporada: {{peers}} jugadores tienen los {{minutes}} minutos necesarios para figurar en la comparación. Las cifras y percentiles solo cubren esa competición.",
+    "percentileScope": "{{group}} en {{league}} esta temporada. Jugadores con los {{minutes}} minutos necesarios para figurar en la comparación: {{peers}}. Las cifras y percentiles solo cubren esa competición.",
     "careerLine": "Carrera: {{value}}",
     "noPercentile": {
       "noLeague": "No hay liga con la que comparar: se muestran los totales de la carrera, sin percentiles.",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} definió peor de lo habitual: si se repite varios partidos, entrenar el tiro puede ayudar.",
         "createMore": "{{team}} tiró poco: si se repite, revisa el planteamiento ofensivo.",
         "doNotOverreact": "{{team}} perdió con al menos tantos tiros a puerta: analízalo bien antes de cambiar el plan.",
-        "talkBefore": "Tu charla previa fue bien recibida por {{positive}} jugadores y mal por {{negative}}. Influyó un poco en su juego, no en el resultado por sí sola.",
-        "talkAtHalfTime": "Tu charla del descanso fue bien recibida por {{positive}} jugadores y mal por {{negative}}. Influyó un poco en su segundo tiempo."
+        "talkBefore": "Tu charla previa (bien recibida: {{positive}}, mal recibida: {{negative}}). Influyó un poco en su juego, no en el resultado por sí sola.",
+        "talkAtHalfTime": "Tu charla del descanso (bien recibida: {{positive}}, mal recibida: {{negative}}). Influyó un poco en su segundo tiempo."
       },
       "openTactics": "Abrir táctica"
     },
@@ -7029,7 +7029,7 @@
       "high": "Compenetrada"
     },
     "moodNote": "Según la moral actual de la primera plantilla.",
-    "eleven": "Once probable: {{settled}} asentados, {{unsettled}} recién llegados.",
+    "eleven": "Once probable (asentados: {{settled}}, recién llegados: {{unsettled}}).",
     "partialEvidence": "Aún es poco para juzgar: la cohesión y el peso parten de una base neutral.",
     "hierarchy": "Quién pesa en el grupo",
     "tier": {
@@ -7065,7 +7065,7 @@
     "welcomed": "Bienvenida dada",
     "concerns": "Inquietudes pendientes",
     "noConcerns": "Nadie tiene inquietudes pendientes.",
-    "concernHelp": "Una charla no los resuelve: actúa o habla con el jugador.",
+    "concernHelp": "Una charla no las resuelve: actúa o habla con el jugador.",
     "concern": {
       "Contract": "Contrato",
       "PlayingTime": "Minutos",
@@ -7092,6 +7092,7 @@
     },
     "evidence": "Partidos del club registrados desde que el juego los cuenta: {{count}}.",
     "newcomerMatches": "Partidos con el club: {{count}}",
-    "startsTogether": "Titularidades juntos: {{count}}"
+    "startsTogether": "Titularidades juntos: {{count}}",
+    "outlookLabel": "Próximo partido: {{outlook}}"
   }
 }

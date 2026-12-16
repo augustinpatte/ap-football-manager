@@ -292,7 +292,8 @@ pub struct Game {
 /// The serialised names of the fields [`Game::into_ui`] empties: the career's long memories, which
 /// a screen asks for by key when it needs them. Any other copy sent to a screen leaves out the same
 /// names, so the list lives here beside the code that empties them.
-pub const LONG_MEMORY_FIELDS: [&str; 3] = ["career_memory", "development", "season_reviews"];
+pub const LONG_MEMORY_FIELDS: [&str; 4] =
+    ["career_memory", "development", "season_reviews", "dynamics"];
 
 impl Game {
     /// The copy that goes to the screen: every player without the season-by-season
@@ -332,6 +333,10 @@ impl Game {
     ) -> Self {
         let manager_id = manager.id.clone();
         let managers = vec![manager.clone()];
+        let dynamics = domain::dynamics::DynamicsState {
+            tracking_since: clock.current_date.format("%Y-%m-%d").to_string(),
+            ..domain::dynamics::DynamicsState::default()
+        };
         let mut game = Self {
             clock,
             manager,
@@ -358,7 +363,7 @@ impl Game {
             available_staff_market_last_activity_date: None,
             delegation: domain::delegation::DelegationState::default(),
             interactions: domain::interactions::InteractionLedger::default(),
-            dynamics: domain::dynamics::DynamicsState::default(),
+            dynamics,
             career_memory: domain::career_memory::CareerMemory::default(),
             development: domain::development_history::DevelopmentHistory::default(),
             season_reviews: domain::season_review::SeasonReviews::default(),

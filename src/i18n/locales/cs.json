@@ -7081,7 +7081,7 @@
       "captainNamed": "{{player}} novým kapitánem.",
       "concernRaised": "{{player}} vyjádřil obavu.",
       "concernSettled": "Obava hráče {{player}} byla vyřešena.",
-      "welcomed": "Přivítali jste hráče {{player}}.",
+      "welcomed": "{{player}}: přivítání proběhlo.",
       "moodChanged": "Nálada je teď: {{mood}}.",
       "cohesionChanged": "Sehranost je teď: {{cohesion}}."
     },
@@ -7092,6 +7092,7 @@
     },
     "evidence": "Zaznamenané zápasy klubu od začátku evidence: {{count}}.",
     "newcomerMatches": "Zápasy za klub: {{count}}",
-    "startsTogether": "Společné starty: {{count}}"
+    "startsTogether": "Společné starty: {{count}}",
+    "outlookLabel": "Příští zápas: {{outlook}}"
   }
 }

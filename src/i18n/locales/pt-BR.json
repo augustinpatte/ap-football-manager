@@ -2249,7 +2249,7 @@
       "date": "Data",
       "arrivalMarker": "chegou ao clube"
     },
-    "percentileScope": "{{group}} na {{league}} nesta temporada: {{peers}} jogadores têm os {{minutes}} minutos necessários para serem classificados. Os números e percentis cobrem apenas essa competição.",
+    "percentileScope": "{{group}} ({{league}}), nesta temporada. Jogadores com os {{minutes}} minutos necessários para serem classificados: {{peers}}. Os números e percentis cobrem apenas essa competição.",
     "careerLine": "Carreira: {{value}}",
     "noPercentile": {
       "noLeague": "Sem liga para comparação: são mostrados os totais da carreira, sem percentis.",
@@ -6309,7 +6309,7 @@
     "giveAnswers": "Dar essas respostas",
     "skip": "Pular",
     "postMatchPrompt": "Fale com os jogadores que atuaram ou encare a imprensa. As duas coisas são opcionais, e pular não custa nada.",
-    "halfTimeNote": "Uma preleção agora influencia um pouco o segundo tempo de quem ouve e o ânimo depois. Nunca decide o resultado.",
+    "halfTimeNote": "Uma palestra agora influencia um pouco o segundo tempo de quem ouve e o ânimo depois. Nunca decide o resultado.",
     "preMatchSection": "Antes do jogo",
     "launcher": {
       "review": "Ver o que foi dito",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} finalizou pior que o habitual: se durar vários jogos, treinar finalização pode ajudar.",
         "createMore": "{{team}} finalizou pouco: se se repetir, reveja a organização ofensiva.",
         "doNotOverreact": "{{team}} perdeu com pelo menos tantos chutes no gol: analise bem antes de mudar o plano.",
-        "talkBefore": "Sua preleção foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no jogo deles, não sozinha no resultado.",
-        "talkAtHalfTime": "Sua conversa no intervalo foi bem recebida por {{positive}} jogadores e mal por {{negative}}. Pesou um pouco no segundo tempo deles."
+        "talkBefore": "Sua palestra antes do jogo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco no jogo deles, não sozinha no resultado.",
+        "talkAtHalfTime": "Sua palestra no intervalo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco no segundo tempo deles."
       },
       "openTactics": "Abrir tática"
     },
@@ -7029,7 +7029,7 @@
       "high": "Entrosado"
     },
     "moodNote": "Com base no moral atual do elenco principal.",
-    "eleven": "Time provável: {{settled}} entrosados, {{unsettled}} recém-chegados.",
+    "eleven": "Time provável (entrosados: {{settled}}, recém-chegados: {{unsettled}}).",
     "partialEvidence": "Ainda é pouco para avaliar: o entrosamento e o peso partem de uma base neutra.",
     "hierarchy": "Quem tem peso",
     "tier": {
@@ -7065,7 +7065,7 @@
     "welcomed": "Recepcionado",
     "concerns": "Questões pendentes",
     "noConcerns": "Ninguém tem questões pendentes.",
-    "concernHelp": "Uma preleção não resolve: aja ou converse com o jogador.",
+    "concernHelp": "Uma palestra não resolve: aja ou converse com o jogador.",
     "concern": {
       "Contract": "Contrato",
       "PlayingTime": "Tempo de jogo",
@@ -7088,10 +7088,11 @@
     "help": {
       "title": "Como funciona",
       "terms": "O moral é como o jogador se sente agora. A confiança é o que pensa de você. O entrosamento é o quanto o time se conhece. A influência é o peso dele no vestiário.",
-      "match": "Um moral muito baixo ou muito alto, um time desentrosado e suas preleções mudam, no máximo em poucos por cento, as decisões e a frieza em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
+      "match": "Um moral muito baixo ou muito alto, um time desentrosado e suas palestras mudam, no máximo em poucos por cento, as decisões e a frieza em campo. Todos os clubes seguem as mesmas regras. Nada aqui decide um resultado."
     },
     "evidence": "Partidas do clube registradas desde que o jogo passou a contá-las: {{count}}.",
     "newcomerMatches": "Partidas pelo clube: {{count}}",
-    "startsTogether": "Jogos juntos como titulares: {{count}}"
+    "startsTogether": "Jogos juntos como titulares: {{count}}",
+    "outlookLabel": "Próximo jogo: {{outlook}}"
   }
 }

@@ -30,3 +30,15 @@ pub(crate) fn manager_left(game: &mut crate::game::Game, club_id: &str) {
         }
     }
 }
+
+/// The club's registered seniors who have not retired: the squad a dressing room is made of.
+pub fn seniors<'a>(
+    game: &'a crate::game::Game,
+    club_id: &'a str,
+) -> impl Iterator<Item = &'a domain::player::Player> {
+    game.players.iter().filter(move |p| {
+        p.team_id.as_deref() == Some(club_id)
+            && p.squad_role == domain::player::SquadRole::Senior
+            && !p.retired
+    })
+}

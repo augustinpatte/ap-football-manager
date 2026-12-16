@@ -2249,7 +2249,7 @@
       "date": "Date du relevé",
       "arrivalMarker": "arrivée au club"
     },
-    "percentileScope": "{{group}} en {{league}} cette saison : {{peers}} joueurs ont les {{minutes}} minutes requises pour être classés. Les chiffres et centiles ne portent que sur cette compétition.",
+    "percentileScope": "{{group}} en {{league}} cette saison. Joueurs ayant les {{minutes}} minutes requises pour être classés : {{peers}}. Les chiffres et centiles ne portent que sur cette compétition.",
     "careerLine": "Carrière : {{value}}",
     "noPercentile": {
       "noLeague": "Aucun championnat de comparaison : les totaux en carrière sont affichés, sans centiles.",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} a été moins efficace que d'habitude : si cela dure plusieurs matchs, travailler la frappe à l'entraînement peut aider.",
         "createMore": "{{team}} a peu tiré : si cela se répète, revoyez l'organisation offensive.",
         "doNotOverreact": "{{team}} a perdu avec au moins autant de tirs cadrés : regardez de près avant de changer le plan.",
-        "talkBefore": "Votre causerie d'avant-match a été bien reçue par {{positive}} joueurs et mal par {{negative}}. Elle a un peu pesé sur leur jeu, sans décider du résultat à elle seule.",
-        "talkAtHalfTime": "Votre causerie à la mi-temps a été bien reçue par {{positive}} joueurs et mal par {{negative}}. Elle a un peu pesé sur leur seconde période."
+        "talkBefore": "Votre causerie d'avant-match (bien reçue : {{positive}}, mal reçue : {{negative}}). Elle a un peu pesé sur leur jeu, sans décider du résultat à elle seule.",
+        "talkAtHalfTime": "Votre causerie à la mi-temps (bien reçue : {{positive}}, mal reçue : {{negative}}). Elle a un peu pesé sur leur seconde période."
       },
       "openTactics": "Ouvrir la tactique"
     },
@@ -7029,7 +7029,7 @@
       "high": "Soudée"
     },
     "moodNote": "D'après le moral actuel de votre effectif professionnel.",
-    "eleven": "Onze probable : {{settled}} installés, {{unsettled}} arrivées récentes.",
+    "eleven": "Onze probable (installés : {{settled}}, arrivées récentes : {{unsettled}}).",
     "partialEvidence": "Encore trop peu pour juger : la cohésion et l'influence partent d'une base neutre.",
     "hierarchy": "Qui pèse dans le groupe",
     "tier": {
@@ -7092,6 +7092,7 @@
     },
     "evidence": "Matchs du club comptabilisés depuis que le jeu les enregistre : {{count}}.",
     "newcomerMatches": "Matchs pour le club : {{count}}",
-    "startsTogether": "Titularisations communes : {{count}}"
+    "startsTogether": "Titularisations communes : {{count}}",
+    "outlookLabel": "Prochain match : {{outlook}}"
   }
 }

@@ -2275,7 +2275,7 @@
       "date": "Data",
       "arrivalMarker": "arrivato al club"
     },
-    "percentileScope": "{{group}} in {{league}} in questa stagione: {{peers}} giocatori hanno i {{minutes}} minuti necessari per essere classificati. Dati e percentili riguardano solo quella competizione.",
+    "percentileScope": "{{group}} in {{league}} in questa stagione. Giocatori con i {{minutes}} minuti necessari per essere classificati: {{peers}}. Dati e percentili riguardano solo quella competizione.",
     "careerLine": "Carriera: {{value}}",
     "noPercentile": {
       "noLeague": "Nessun campionato di confronto: sono mostrati i totali in carriera, senza percentili.",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}} ha concretizzato meno del solito: se dura più partite, lavorare sul tiro può aiutare.",
         "createMore": "{{team}} ha tirato poco: se si ripete, rivedi l'assetto offensivo.",
         "doNotOverreact": "{{team}} ha perso pur con almeno altrettanti tiri in porta: valuta bene prima di cambiare piano.",
-        "talkBefore": "Il tuo discorso pre-partita è stato accolto bene da {{positive}} giocatori e male da {{negative}}. Ha inciso un po' sul loro gioco, non da solo sul risultato.",
-        "talkAtHalfTime": "Il tuo discorso all'intervallo è stato accolto bene da {{positive}} giocatori e male da {{negative}}. Ha inciso un po' sul loro secondo tempo."
+        "talkBefore": "Il tuo discorso pre-partita (accolto bene: {{positive}}, male: {{negative}}). Ha inciso un po' sul loro gioco, non da solo sul risultato.",
+        "talkAtHalfTime": "Il tuo discorso all'intervallo (accolto bene: {{positive}}, male: {{negative}}). Ha inciso un po' sul loro secondo tempo."
       },
       "openTactics": "Apri la tattica"
     },
@@ -7029,13 +7029,13 @@
       "high": "Affiatata"
     },
     "moodNote": "In base al morale attuale della prima squadra.",
-    "eleven": "Probabile undici: {{settled}} inseriti, {{unsettled}} nuovi arrivi.",
+    "eleven": "Probabile undici (inseriti: {{settled}}, nuovi arrivi: {{unsettled}}).",
     "partialEvidence": "Ancora troppo poche per giudicare: coesione e influenza partono da una base neutra.",
     "hierarchy": "Chi conta nel gruppo",
     "tier": {
       "leader": "Leader",
       "influential": "Giocatori influenti",
-      "established": "Titolari consolidati",
+      "established": "Punti fermi",
       "newcomer": "Nuovi arrivi"
     },
     "factor": {
@@ -7065,7 +7065,7 @@
     "welcomed": "Accolto",
     "concerns": "Questioni aperte",
     "noConcerns": "Nessuno ha questioni aperte.",
-    "concernHelp": "Un discorso non li risolve: intervieni o parla con il giocatore.",
+    "concernHelp": "Un discorso non le risolve: intervieni o parla con il giocatore.",
     "concern": {
       "Contract": "Contratto",
       "PlayingTime": "Minutaggio",
@@ -7092,6 +7092,7 @@
     },
     "evidence": "Partite del club registrate da quando il gioco le conta: {{count}}.",
     "newcomerMatches": "Partite con il club: {{count}}",
-    "startsTogether": "Partite da titolari insieme: {{count}}"
+    "startsTogether": "Partite da titolari insieme: {{count}}",
+    "outlookLabel": "Prossima partita: {{outlook}}"
   }
 }

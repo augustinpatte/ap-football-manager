@@ -1,3 +1,4 @@
+import { formatList } from "./formatList";
 import i18n from "../i18n";
 import { formatExactMoney, formatPreciseCompact } from "../lib/helpers";
 import { formatDate } from "../lib/dateFormatting";
@@ -368,31 +369,6 @@ function normalizePreseasonDigestParams(
 
   const normalized = { ...params };
 
-  type ListFormatConstructor = new (
-    locales?: string | string[],
-    options?: {
-      style?: "long" | "short" | "narrow";
-      type?: "conjunction" | "disjunction" | "unit";
-    },
-  ) => { format(items: string[]): string };
-
-  const formatTeamList = (teams: string[]): string => {
-    const listFormat = (Intl as typeof Intl & { ListFormat?: ListFormatConstructor }).ListFormat;
-
-    if (typeof Intl !== "undefined" && typeof listFormat === "function") {
-      return new listFormat(i18n.resolvedLanguage || i18n.language || undefined, {
-        style: "long",
-        type: "conjunction",
-      }).format(teams);
-    }
-
-    if (teams.length <= 1) {
-      return teams[0] ?? "";
-    }
-
-    return `${teams.slice(0, -1).join(", ")} and ${teams[teams.length - 1]}`;
-  };
-
   if (params.resultsData) {
     const resolved = resolveResultsData(params.resultsData, "be.news.preseasonDigest.resultLine");
     if (resolved === null) return params;
@@ -402,7 +378,7 @@ function normalizePreseasonDigestParams(
   if (params.unbeatenTeamsData) {
     try {
       const teams = JSON.parse(params.unbeatenTeamsData) as string[];
-      const teamList = formatTeamList(teams);
+      const teamList = formatList(teams, i18n.resolvedLanguage || i18n.language);
       normalized.unbeatenLine =
         teams.length === 0
           ? ""

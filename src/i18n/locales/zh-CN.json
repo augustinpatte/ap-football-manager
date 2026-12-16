@@ -6309,7 +6309,7 @@
     "giveAnswers": "给出这些回答",
     "skip": "跳过这次",
     "postMatchPrompt": "可以对上场的球员讲话，也可以面对媒体。两者都是可选的，跳过不会有任何代价。",
-    "halfTimeNote": "现在的训话会略微影响听众的下半场发挥和赛后心情，但绝不决定结果。",
+    "halfTimeNote": "现在的讲话会略微影响听众的下半场发挥和赛后心情，但绝不决定结果。",
     "preMatchSection": "赛前",
     "launcher": {
       "review": "查看说过的话",
@@ -6864,8 +6864,8 @@
         "reviewFinishing": "{{team}}的射门效率低于平常：若持续数场，可在训练中加强射门。",
         "createMore": "{{team}}射门偏少：若再次出现，请检视进攻部署。",
         "doNotOverreact": "{{team}}射正不少于对手却输球：调整计划前请仔细分析。",
-        "talkBefore": "赛前训话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的发挥，但不能单独决定结果。",
-        "talkAtHalfTime": "中场训话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的下半场发挥。"
+        "talkBefore": "赛前讲话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的发挥，但不能单独决定结果。",
+        "talkAtHalfTime": "中场讲话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的下半场发挥。"
       },
       "openTactics": "打开战术"
     },
@@ -7088,10 +7088,11 @@
     "help": {
       "title": "运作方式",
       "terms": "士气是球员当下的心情；信任是他对你的看法；凝聚力是球队彼此的熟悉程度；影响力是他在更衣室的地位。",
-      "match": "极低或极高的士气、尚未磨合的首发以及你的赛前训话，会影响球员在比赛中的决策与镇定，幅度最多几个百分点。所有俱乐部规则一致，且绝不决定比赛结果。"
+      "match": "极低或极高的士气、尚未磨合的首发以及你的球队讲话，会影响球员在比赛中的决策与镇定，幅度最多几个百分点。所有俱乐部规则一致，且绝不决定比赛结果。"
     },
     "evidence": "开始记录以来统计的俱乐部比赛：{{count}} 场。",
     "newcomerMatches": "为球队出战场次：{{count}}",
-    "startsTogether": "共同首发次数：{{count}}"
+    "startsTogether": "共同首发次数：{{count}}",
+    "outlookLabel": "下一场比赛：{{outlook}}"
   }
 }

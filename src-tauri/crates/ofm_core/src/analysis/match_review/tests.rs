@@ -333,6 +333,19 @@ fn a_match_known_only_from_its_lines_keeps_home_and_away() {
     assert_eq!(review.timeline, Timeline::None);
 }
 
+/// Given a friendly, which belongs to no competition of the world
+/// When its analysis is read
+/// Then it says it was a friendly, so that the page does not report a competition that is gone.
+#[test]
+fn a_friendly_is_analysed_as_a_friendly() {
+    let (mut game, lines) = game(true);
+    let fixture = &mut game.competitions[0].fixtures[0];
+    fixture.competition = FixtureCompetition::Friendly;
+    fixture.competition_id = String::new();
+    let review = review_of(&game, &lines, &[], "match").unwrap();
+    assert_eq!(review.competition, FixtureCompetition::Friendly);
+}
+
 /// Given a talk before this match recorded as reaching it, and one recorded before talks reached
 /// any pitch
 /// Then only the first is mentioned, with how it was taken, and nothing about the result.

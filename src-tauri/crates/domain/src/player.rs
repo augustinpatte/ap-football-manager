@@ -446,6 +446,11 @@ pub enum PlayerIssueCategory {
     Morale,
 }
 
+/// From this severity a grievance counts against a player's mood and halves what lifts it.
+pub const GRIEVANCE_SEVERITY: u8 = 50;
+/// From this severity no kind word lifts him at all.
+pub const SERIOUS_GRIEVANCE_SEVERITY: u8 = 75;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayerIssue {
     pub category: PlayerIssueCategory,

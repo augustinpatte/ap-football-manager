@@ -7092,6 +7092,7 @@
     },
     "evidence": "Pertandingan klub yang tercatat sejak mulai dihitung: {{count}}.",
     "newcomerMatches": "Laga untuk klub: {{count}}",
-    "startsTogether": "Starter bersama: {{count}}"
+    "startsTogether": "Starter bersama: {{count}}",
+    "outlookLabel": "Laga berikutnya: {{outlook}}"
   }
 }

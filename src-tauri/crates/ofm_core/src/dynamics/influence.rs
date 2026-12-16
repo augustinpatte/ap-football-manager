@@ -4,11 +4,11 @@
 //! players who have been there.
 
 use chrono::NaiveDate;
-use domain::player::{Player, SquadRole};
+use domain::player::Player;
 use domain::team::Team;
 use serde::Serialize;
 
-use super::familiarity::{appearances_for, arrival_at, is_unsettled};
+use super::familiarity::{appearances_for, arrival_at, is_unsettled, tracked_since};
 use crate::game::Game;
 
 /// Standing from which a player can be a leader without the armband.
@@ -55,7 +55,13 @@ pub struct Standing {
     score: f32,
 }
 
-fn score_of(player: &Player, club_id: &str, on: NaiveDate, team: Option<&Team>) -> Standing {
+fn score_of(
+    player: &Player,
+    club_id: &str,
+    on: NaiveDate,
+    since: Option<NaiveDate>,
+    team: Option<&Team>,
+) -> Standing {
     let roles = team.map(|t| &t.match_roles);
     let captain = roles.is_some_and(|r| r.captain.as_deref() == Some(&player.id));
     let vice = roles.is_some_and(|r| r.vice_captain.as_deref() == Some(&player.id));
@@ -88,7 +94,7 @@ fn score_of(player: &Player, club_id: &str, on: NaiveDate, team: Option<&Team>) 
             Factor::Regular,
         ),
         (age >= 30, Factor::Experienced),
-        (is_unsettled(player, club_id, on), Factor::NewArrival),
+        (is_unsettled(player, club_id, on, since), Factor::NewArrival),
     ] {
         if holds {
             factors.push(factor);
@@ -105,11 +111,9 @@ fn score_of(player: &Player, club_id: &str, on: NaiveDate, team: Option<&Team>) 
 /// The senior squad of `club_id` in order of standing, with each player's tier.
 pub fn hierarchy(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Standing> {
     let team = game.teams.iter().find(|t| t.id == club_id);
-    let mut standings: Vec<Standing> = game
-        .players
-        .iter()
-        .filter(|p| p.team_id.as_deref() == Some(club_id) && p.squad_role == SquadRole::Senior)
-        .map(|p| score_of(p, club_id, on, team))
+    let since = tracked_since(game);
+    let mut standings: Vec<Standing> = super::seniors(game, club_id)
+        .map(|p| score_of(p, club_id, on, since, team))
         .collect();
     standings.sort_by(|a, b| {
         b.score
@@ -135,7 +139,7 @@ pub fn hierarchy(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Standing> {
             Tier::Established
         };
     }
-    standings.sort_by(|a, b| a.tier.cmp(&b.tier));
+    standings.sort_by_key(|standing| standing.tier);
     standings
 }
 

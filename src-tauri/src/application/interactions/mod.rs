@@ -156,11 +156,9 @@ fn recorded<'a>(game: &'a Game, request: &Request) -> Option<&'a InteractionReco
                     .find_for(&plan::legacy_meeting_key(&today), club)
             }),
         kind => {
-            let key = format!(
-                "{}:{}:{}",
-                kind.tag(),
+            let key = kind.match_key(
                 request.competition_id.as_deref()?,
-                request.fixture_id.as_deref()?
+                request.fixture_id.as_deref()?,
             );
             game.interactions.find_for(&key, club)
         }
@@ -188,7 +186,7 @@ fn read_live(state: &StateManager, game: &Game) -> Option<live::LiveFacts> {
     live::read(state, game.manager.team_id.as_deref()?)
 }
 
-fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> Offer {
+pub(crate) fn offer_in(game: &Game, live: Option<&live::LiveFacts>, request: &Request) -> Offer {
     let planned = plan::occasion(game, live, request);
     // The occasion's own key where it can be planned (a half-time talk names no fixture in the
     // request, but the live match does), otherwise the key the request implies.

@@ -349,7 +349,13 @@ impl GamePersistenceReader {
         let development = career_memory_repo::load_part(conn, career_memory_repo::DEVELOPMENT)?;
         let season_reviews =
             career_memory_repo::load_part(conn, career_memory_repo::SEASON_REVIEWS)?;
-        let dynamics = career_memory_repo::load_part(conn, career_memory_repo::DYNAMICS)?;
+        let mut dynamics: domain::dynamics::DynamicsState =
+            career_memory_repo::load_part(conn, career_memory_repo::DYNAMICS)?;
+        // A save from before appearances were counted starts counting on the day it is read: an
+        // arrival before then is not taken for a new one.
+        if dynamics.tracking_since.is_empty() {
+            dynamics.tracking_since = game_date.format("%Y-%m-%d").to_string();
+        }
         let transfer_obligations = transfer_obligation_repo::load_transfer_obligations(conn)?;
         let retired_players = retired_player_repo::load_retired_players(conn)?;
         let retired_managers = retired_manager_repo::load_retired_managers(conn)?;
@@ -1167,6 +1173,21 @@ mod tests {
             loaded.into_ui().dynamics,
             domain::dynamics::DynamicsState::default()
         );
+    }
+
+    /// Given a save written before appearances were counted (no counting day)
+    /// When it is read
+    /// Then counting starts on the day it is read, and reading it again gives the same day.
+    #[test]
+    fn a_save_from_before_counting_starts_counting_when_read() {
+        let db = GameDatabase::open_in_memory().unwrap();
+        let mut game = sample_game_with_clock(2032, 18);
+        game.dynamics = domain::dynamics::DynamicsState::default();
+
+        GamePersistenceWriter::write_game(&db, &game, "save-1", "Career").unwrap();
+        let loaded = GamePersistenceReader::read_game(&db).unwrap();
+
+        assert_eq!(loaded.dynamics.tracking_since, "2032-07-18");
     }
 
     /// Given a game whose career memory follows a player, with a tally, an open injury and a

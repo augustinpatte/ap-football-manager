@@ -42,7 +42,6 @@ use apfm_match_lab::sim::session::{
     Actor, Advance, AdvanceOptions, CommandEnvelope, MatchCommand, MatchSession, Outcome,
     PlayerMindset, SessionCheckpoint, SessionView,
 };
-use chrono::NaiveDate;
 use domain::delegation::Duty;
 use domain::player::Player;
 use domain::team::{PressingIntensity, Tempo};
@@ -598,18 +597,11 @@ impl InteractiveMatch {
             .copied()
             .chain(team.bench.iter().filter_map(|p| find(&p.id.0)))
             .collect();
-        let date = game
-            .competitions_in_play()
-            .iter()
-            .find(|c| c.id == self.identity.competition_id)
-            .and_then(|c| c.fixtures.iter().find(|f| f.id == self.identity.fixture_id))
-            .and_then(|f| NaiveDate::parse_from_str(&f.date, "%Y-%m-%d").ok())
-            .unwrap_or_else(|| game.clock.current_date.date_naive());
-        let occasion = MatchOccasion {
-            competition_id: &self.identity.competition_id,
-            fixture_id: &self.identity.fixture_id,
-            date,
-        };
+        let occasion = MatchOccasion::for_fixture(
+            game,
+            &self.identity.competition_id,
+            &self.identity.fixture_id,
+        );
         Some(side_mindsets(
             game, club_id, &starters, &squad, &occasion, true,
         ))

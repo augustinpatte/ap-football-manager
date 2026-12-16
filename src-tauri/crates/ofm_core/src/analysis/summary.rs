@@ -96,7 +96,7 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
             d.passes_completed += u32::from(line.passes_completed);
             d.passes_attempted += u32::from(line.passes_attempted);
             d.tackles_won += u32::from(line.tackles_won);
-            d.tackle_matches += u32::from(line.tackles_won > 0);
+            d.tackle_matches += u32::from(line.counts_tackles());
             d.interceptions += u32::from(line.interceptions);
             possession_total += u32::from(line.possession_pct);
         }

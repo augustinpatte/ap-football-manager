@@ -445,11 +445,20 @@ pub fn apply_match_command(
     command: engine::MatchCommand,
 ) -> Result<engine::MatchSnapshot, String> {
     info!("[cmd] apply_match_command: {:?}", command);
+    // A change to the eleven before kick-off changes who is settled in it, so the sides are read
+    // again, the game locked before the match as everywhere.
+    let swapped = matches!(command, engine::MatchCommand::PreMatchSwap { .. });
     let snapshot = state
-        .with_live_match(|session| {
-            session.apply_command(command)?;
-            Ok::<engine::MatchSnapshot, String>(session.snapshot())
+        .get_game(|game| {
+            state.with_live_match(|session| {
+                session.apply_command(command)?;
+                if swapped {
+                    session.refresh_mindsets(game);
+                }
+                Ok::<engine::MatchSnapshot, String>(session.snapshot())
+            })
         })
+        .flatten()
         .ok_or_else(|| "be.error.noActiveLiveMatch".to_string())??;
 
     info!(

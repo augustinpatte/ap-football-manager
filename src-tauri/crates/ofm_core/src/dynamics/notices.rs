@@ -8,28 +8,17 @@ use domain::dynamics::{Band, DynamicsEvent, DynamicsEventKind};
 use domain::message::{InboxMessage, MessageCategory, MessagePriority};
 use domain::player::SquadRole;
 
-use super::familiarity::{arrival_at, is_unsettled};
+use super::familiarity::{arrival_at, is_unsettled, tracked_since};
 use super::room::{cohesion_of, mood_of};
 use crate::game::Game;
 
-/// Reads the dressing room and records what changed since the last look. The first look at a club
-/// only takes note: nothing is announced that did not change.
-pub fn weekly_look(game: &mut Game) {
-    let Some(club) = game.manager.team_id.clone() else {
-        return;
-    };
-    let today = game.clock.current_date.date_naive();
-    let date = today.format("%Y-%m-%d").to_string();
-    game.dynamics.follow(&club);
-    let mood = mood_of(game, &club);
-    let cohesion = cohesion_of(game, &club, today);
-    let event = |kind, player: Option<(&str, &str)>, band| DynamicsEvent {
-        date: date.clone(),
-        kind,
-        player_id: player.map(|(id, _)| id.to_string()),
-        player_name: player.map(|(_, name)| name.to_string()),
-        band,
-    };
+/// A move of mood or cohesion to another band since the last look: an event, and a note.
+fn band_changes(
+    game: &Game,
+    mood: Band,
+    cohesion: Band,
+    date: &str,
+) -> (Vec<DynamicsEvent>, Vec<InboxMessage>) {
     let mut events = Vec::new();
     let mut messages = Vec::new();
     for (kind, was, now, word) in [
@@ -47,10 +36,39 @@ pub fn weekly_look(game: &mut Game) {
         ),
     ] {
         if was.is_some_and(|was| was != now) {
-            events.push(event(kind, None, Some(now)));
-            messages.push(change_message(word, now, &date));
+            events.push(DynamicsEvent {
+                date: date.to_string(),
+                kind,
+                player_id: None,
+                player_name: None,
+                band: Some(now),
+            });
+            messages.push(change_message(word, now, date));
         }
     }
+    (events, messages)
+}
+
+/// Reads the dressing room and records what changed since the last look. The first look at a club
+/// only takes note: nothing is announced that did not change.
+pub fn weekly_look(game: &mut Game) {
+    let Some(club) = game.manager.team_id.clone() else {
+        return;
+    };
+    let today = game.clock.current_date.date_naive();
+    let date = today.format("%Y-%m-%d").to_string();
+    game.dynamics.follow(&club);
+    let since = tracked_since(game);
+    let mood = mood_of(game, &club);
+    let cohesion = cohesion_of(game, &club, today);
+    let event = |kind, player: Option<(&str, &str)>, band| DynamicsEvent {
+        date: date.clone(),
+        kind,
+        player_id: player.map(|(id, _)| id.to_string()),
+        player_name: player.map(|(_, name)| name.to_string()),
+        band,
+    };
+    let (mut events, messages) = band_changes(game, mood, cohesion, &date);
     let seniors: Vec<(String, String, bool, bool)> = game
         .players
         .iter()
@@ -59,7 +77,7 @@ pub fn weekly_look(game: &mut Game) {
         })
         .map(|p| {
             let arrival = arrival_at(p, &club)
-                .filter(|_| is_unsettled(p, &club, today))
+                .filter(|_| is_unsettled(p, &club, today, since))
                 .map(|d| format!("{}|{d}", p.id));
             (
                 p.id.clone(),
@@ -109,7 +127,7 @@ pub fn weekly_look(game: &mut Game) {
         .players
         .iter()
         .filter(|p| p.team_id.as_deref() == Some(club.as_str()))
-        .filter(|p| is_unsettled(p, &club, today))
+        .filter(|p| is_unsettled(p, &club, today, since))
         .filter_map(|p| arrival_at(p, &club).map(|d| format!("{}|{d}", p.id)))
         .collect();
     game.dynamics.mood = Some(mood);
@@ -124,11 +142,7 @@ pub fn weekly_look(game: &mut Game) {
     for event in events {
         game.dynamics.record(event);
     }
-    for message in messages {
-        if !game.messages.iter().any(|m| m.id == message.id) {
-            game.messages.push(message);
-        }
-    }
+    crate::inbox::emit_all(game, messages);
 }
 
 /// The assistant's note that the mood or the cohesion of the squad has moved to another band.

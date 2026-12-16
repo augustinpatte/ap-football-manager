@@ -3,6 +3,7 @@ mod responses;
 #[cfg(test)]
 mod unregistered_notice_tests;
 
+pub(crate) use responses::capped_by_unresolved_issue;
 pub use responses::{
     PlayerResponseEffect, ResponseBandWeights, ResponseOutcomeBand, apply_player_response,
     build_response_band_weights, pick_response_band,

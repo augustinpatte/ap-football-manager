@@ -6,6 +6,8 @@ use chrono::{Duration, NaiveDate};
 use domain::dynamics::ClubFamiliarity;
 use domain::player::{Player, PlayerMovementKind};
 
+use crate::game::Game;
+
 /// Days after a recorded arrival during which a player who has not yet played much is unsettled.
 pub const UNSETTLED_DAYS: i64 = 150;
 /// Appearances for the club from which an arrival is no longer unsettled.
@@ -42,11 +44,25 @@ pub fn arrival_at(player: &Player, club_id: &str) -> Option<NaiveDate> {
         .and_then(|m| NaiveDate::parse_from_str(&m.date, "%Y-%m-%d").ok())
 }
 
-/// A recent arrival who has not yet played much for the club.
-pub fn is_unsettled(player: &Player, club_id: &str, on: NaiveDate) -> bool {
+/// The day the game began counting appearances in this career.
+pub fn tracked_since(game: &Game) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(&game.dynamics.tracking_since, "%Y-%m-%d").ok()
+}
+
+/// A recent arrival who has not yet played much for the club. An arrival before the game began
+/// counting (`since`) is not one: what he has played since was never counted, so a save from
+/// before it reads as neutral.
+pub fn is_unsettled(
+    player: &Player,
+    club_id: &str,
+    on: NaiveDate,
+    since: Option<NaiveDate>,
+) -> bool {
     appearances_for(player, club_id) < UNSETTLED_BELOW
-        && arrival_at(player, club_id)
-            .is_some_and(|arrived| on - arrived <= Duration::days(UNSETTLED_DAYS))
+        && arrival_at(player, club_id).is_some_and(|arrived| {
+            since.is_some_and(|since| arrived >= since)
+                && on - arrived <= Duration::days(UNSETTLED_DAYS)
+        })
 }
 
 /// Whether the manager has welcomed him since this arrival.

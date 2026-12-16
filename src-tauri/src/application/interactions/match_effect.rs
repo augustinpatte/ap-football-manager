@@ -1,6 +1,7 @@
 //! Carries words that have just been recorded onto the pitch: to the classic live session, or to
 //! the managed 2D match as a journaled command. Called inside the game lock that recorded them
-//! (lock order: game, then match), so no play can slip between the two.
+//! (lock order: game, then match). Play can still advance under the match's own lock in between,
+//! which is why the record says the words reached the pitch only when a match says it took them.
 
 use domain::interactions::{InteractionKind, MatchEffect};
 use ofm_core::game::Game;
@@ -22,6 +23,7 @@ pub(super) fn reach_the_pitch(state: &StateManager, game: &mut Game, outcome: &m
     let effect = match outcome.kind {
         InteractionKind::PreMatchTalk => {
             state.with_live_match(|session| session.refresh_mindsets(game));
+            // Every way the match can still be started reads the record.
             Some(MatchEffect::WholeMatch)
         }
         InteractionKind::PreMatchPress => {
@@ -49,7 +51,7 @@ pub(super) fn reach_the_pitch(state: &StateManager, game: &mut Game, outcome: &m
 }
 
 /// Whether the second half takes the words. A managed 2D match under way takes them as a command;
-/// the classic session reads its sides again.
+/// the classic session reads its sides again, which it does only while still at half time.
 fn half_time(state: &StateManager, game: &Game) -> bool {
     let managed = state.with_interactive_match(|m| {
         m.second_half_mindsets(game)
@@ -59,7 +61,7 @@ fn half_time(state: &StateManager, game: &Game) -> bool {
         Some(applied) => applied,
         None => state
             .with_live_match(|session| session.refresh_mindsets(game))
-            .is_some(),
+            .unwrap_or(false),
     }
 }
 

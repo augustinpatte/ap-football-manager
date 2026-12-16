@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useKeyedQuery } from "../../hooks/useKeyedQuery";
@@ -14,13 +14,15 @@ import {
 } from "../../services/dynamicsService";
 import type { GameStateData } from "../../store/gameStore";
 import { resolveTranslatedErrorMessage } from "../../utils/errorMessage";
+import { formatList } from "../../utils/formatList";
 import InteractionLauncher from "../interactions/InteractionLauncher";
 import { Badge, Button, Card, CardBody, CardHeader } from "../ui";
 
 const TIERS: Tier[] = ["leader", "influential", "established", "newcomer"];
 
+/** A player's name, underlined at rest so it reads as the way into his profile. */
 const LINK =
-  "rounded-sm text-left font-bold text-fg underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel";
+  "rounded-sm text-left font-bold text-fg underline decoration-line-strong underline-offset-2 hover:decoration-current focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
 
 /** A band's mark, so it is never told by colour alone. */
 const BAND_MARK: Record<Band, string> = { low: "▼", middle: "●", high: "▲" };
@@ -52,12 +54,9 @@ export default function DressingRoomTab({
   );
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4 p-4">
+    <div className="@container mx-auto flex max-w-page flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-title font-bold text-fg">{t("dynamics.title")}</h1>
-          <p className="max-w-2xl text-body text-fg-muted">{t("dynamics.subtitle")}</p>
-        </div>
+        <p className="max-w-2xl text-body text-fg-muted">{t("dynamics.subtitle")}</p>
         {club ? (
           <InteractionLauncher
             target={{ kind: "teamMeeting" }}
@@ -102,7 +101,7 @@ function Room({
   const { t } = useTranslation();
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @split:grid-cols-2">
         <Summary
           title={t("dynamics.mood")}
           band={room.mood}
@@ -124,7 +123,7 @@ function Room({
         {room.partialEvidence ? ` ${t("dynamics.partialEvidence")}` : ""}
       </p>
       <Hierarchy members={room.members} onSelectPlayer={onSelectPlayer} />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @split:grid-cols-2">
         <Newcomers room={room} onSelectPlayer={onSelectPlayer} onWelcomed={onWelcomed} />
         <Concerns room={room} onSelectPlayer={onSelectPlayer} />
         <Partnerships room={room} onSelectPlayer={onSelectPlayer} />
@@ -155,7 +154,7 @@ function Summary({
   return (
     <Card>
       <CardBody className="flex flex-col gap-1">
-        <h2 className="text-caption font-bold text-fg-muted">{title}</h2>
+        <h3 className="text-caption font-bold text-fg-muted">{title}</h3>
         <p className="text-lead font-bold text-fg">
           <span aria-hidden="true">{BAND_MARK[band]} </span>
           {text}
@@ -170,13 +169,20 @@ function PlayerLink({
   id,
   name,
   onSelectPlayer,
+  offset = "focus-visible:ring-offset-panel",
 }: {
   id: string;
   name: string;
   onSelectPlayer: (id: string) => void;
+  /** The ring's offset colour, that of the surface the name sits on. */
+  offset?: string;
 }) {
   return (
-    <button type="button" className={`${LINK} break-words`} onClick={() => onSelectPlayer(id)}>
+    <button
+      type="button"
+      className={`${LINK} min-w-0 wrap-anywhere ${offset}`}
+      onClick={() => onSelectPlayer(id)}
+    >
       {name}
     </button>
   );
@@ -189,7 +195,8 @@ function Hierarchy({
   members: RoomMember[];
   onSelectPlayer: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const titleId = useId();
   return (
     <Card>
       <CardHeader>{t("dynamics.hierarchy")}</CardHeader>
@@ -198,8 +205,10 @@ function Hierarchy({
           const inTier = members.filter((m) => m.tier === tier);
           if (inTier.length === 0) return null;
           return (
-            <section key={tier} aria-label={t(`dynamics.tier.${tier}`)}>
-              <h4 className="mb-2 text-body font-bold text-fg">{t(`dynamics.tier.${tier}`)}</h4>
+            <section key={tier} aria-labelledby={`${titleId}-${tier}`}>
+              <h4 id={`${titleId}-${tier}`} className="mb-2 text-body font-bold text-fg">
+                {t(`dynamics.tier.${tier}`)}
+              </h4>
               <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                 {inTier.map((member) => (
                   <li key={member.playerId} className="rounded-lg bg-sunken px-3 py-2">
@@ -208,14 +217,23 @@ function Hierarchy({
                         id={member.playerId}
                         name={member.name}
                         onSelectPlayer={onSelectPlayer}
+                        offset="focus-visible:ring-offset-sunken"
                       />
-                      <Badge>{t(`dynamics.outlook.${member.outlook}`)}</Badge>
+                      <Badge>
+                        {t("dynamics.outlookLabel", {
+                          outlook: t(`dynamics.outlook.${member.outlook}`),
+                        })}
+                      </Badge>
                     </div>
                     <p className="text-caption text-fg-muted">
                       <span aria-hidden="true">{BAND_MARK[member.morale]} </span>
                       {t(`dynamics.moraleBand.${member.morale}`)}
                       {member.factors.length > 0
-                        ? ` · ${member.factors.map((f) => t(`dynamics.factor.${f}`)).join(", ")}`
+                        ? ` · ${formatList(
+                            member.factors.map((f) => t(`dynamics.factor.${f}`)),
+                            i18n.language,
+                            { style: "short", type: "unit" },
+                          )}`
                         : ""}
                     </p>
                   </li>
@@ -241,12 +259,18 @@ function Newcomers({
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const welcome = async (id: string) => {
+  // Who was welcomed here, remembered until the room read again says so.
+  const [greeted, setGreeted] = useState<string[]>([]);
+  const [announced, setAnnounced] = useState("");
+  const welcome = async (id: string, name: string) => {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      onWelcomed(await welcomeNewcomer(id));
+      const game = await welcomeNewcomer(id);
+      setGreeted((held) => [...held, id]);
+      setAnnounced(t("dynamics.event.welcomed", { player: name }));
+      onWelcomed(game);
     } catch (failure) {
       setError(resolveTranslatedErrorMessage(failure, t));
     } finally {
@@ -263,31 +287,40 @@ function Newcomers({
           <>
             <p className="text-caption text-fg-muted">{t("dynamics.welcomeHelp")}</p>
             <ul className="flex flex-col gap-2">
-              {room.newcomers.map((n) => (
-                <li key={n.playerId} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex flex-col">
-                    <PlayerLink id={n.playerId} name={n.name} onSelectPlayer={onSelectPlayer} />
-                    <span className="text-caption text-fg-muted">
-                      {t("dynamics.newcomerMatches", { count: n.appearances })}
+              {room.newcomers.map((n) => {
+                const done = n.welcomed || greeted.includes(n.playerId);
+                return (
+                  <li
+                    key={n.playerId}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <PlayerLink id={n.playerId} name={n.name} onSelectPlayer={onSelectPlayer} />
+                      <span className="text-caption text-fg-muted">
+                        {t("dynamics.newcomerMatches", { count: n.appearances })}
+                      </span>
                     </span>
-                  </span>
-                  {n.welcomed ? (
-                    <Badge variant="success">{t("dynamics.welcomed")}</Badge>
-                  ) : (
+                    {/* `aria-disabled`, so the button pressed keeps the focus and then says
+                        what was done. */}
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={busy}
-                      onClick={() => void welcome(n.playerId)}
+                      aria-disabled={busy || done}
+                      onClick={() => {
+                        if (!done) void welcome(n.playerId, n.name);
+                      }}
                     >
-                      {t("dynamics.welcome", { player: n.name })}
+                      {done ? t("dynamics.welcomed") : t("dynamics.welcome", { player: n.name })}
                     </Button>
-                  )}
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}
+        <p role="status" className="sr-only">
+          {announced}
+        </p>
         {error ? (
           <p role="alert" className="text-body text-danger">
             {error}

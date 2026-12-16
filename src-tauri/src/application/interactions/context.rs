@@ -6,7 +6,6 @@
 //! when these facts justify it, and with a sample large enough to say anything.
 
 use domain::league::{CompetitionType, Fixture, FixtureCompetition};
-use domain::player::{Player, SquadRole};
 use ofm_core::game::Game;
 
 /// Matches a form is read over, however many competitions they were played in.
@@ -144,15 +143,10 @@ pub(super) fn form_of(matches: &[Played]) -> Form {
 /// A grievance the manager has not resolved that words only half answer, and one they cannot
 /// answer at all: the same cut-offs `team_talk::cap_team_talk_delta` applies, so a topic is never
 /// offered for a grievance the talk's own rules would not treat as one.
-pub(super) const GRIEVANCE_SEVERITY: u8 = 50;
-pub(super) const SERIOUS_GRIEVANCE_SEVERITY: u8 = 75;
+pub(super) use domain::player::{GRIEVANCE_SEVERITY, SERIOUS_GRIEVANCE_SEVERITY};
 
 /// The club's registered seniors: the squad a manager speaks to and the eleven that is measured.
-pub(super) fn seniors<'a>(game: &'a Game, team_id: &'a str) -> impl Iterator<Item = &'a Player> {
-    game.players.iter().filter(move |p| {
-        p.team_id.as_deref() == Some(team_id) && p.squad_role == SquadRole::Senior && !p.retired
-    })
-}
+pub(super) use ofm_core::dynamics::seniors;
 
 /// The mean rating of a club's best eleven registered seniors: the plain measure of how good a
 /// side is, the same for every club whatever its name.
