@@ -119,3 +119,34 @@ fn what_was_recorded_at_another_club_is_not_shown() {
     let room = dressing_room(&game).expect("a room");
     assert!(room.partnerships.is_empty() && room.events.is_empty());
 }
+
+/// Given a recorded partnership with its first date, and one of the two outside the likely eleven,
+/// Then the view carries the evidence (starts, since when) and an observation, not an instruction.
+#[test]
+fn a_partnership_shows_its_evidence_and_where_it_stands_in_the_eleven() {
+    let mut game = game(vec![
+        played(player("a", 60), 6),
+        played(player("b", 60), 6),
+    ]);
+    game.dynamics.follow("club");
+    for day in ["2027-01-10", "2027-01-17", "2027-01-24"] {
+        game.dynamics.record_eleven_on(&["a".into(), "b".into()], day);
+    }
+    let room = dressing_room(&game).expect("a room");
+    let pair = &room.partnerships[0];
+    assert_eq!((pair.starts, pair.since.as_deref()), (3, Some("2027-01-10")));
+    assert_eq!(pair.lineup, PartnershipLineup::BothInEleven);
+}
+
+/// Given a partnership recorded before dates were kept,
+/// Then its start is not claimed.
+#[test]
+fn an_undated_partnership_claims_no_start() {
+    let mut game = game(vec![played(player("a", 60), 6), played(player("b", 60), 6)]);
+    game.dynamics.follow("club");
+    for _ in 0..3 {
+        game.dynamics.record_eleven(&["a".into(), "b".into()]);
+    }
+    let room = dressing_room(&game).expect("a room");
+    assert_eq!(room.partnerships[0].since, None);
+}

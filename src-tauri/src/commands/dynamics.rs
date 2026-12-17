@@ -41,9 +41,46 @@ pub fn welcome_newcomer_internal(state: &StateManager, player_id: &str) -> Resul
     })
 }
 
+/// Answers an influential player's serious concern. The answer is one of a closed set the backend
+/// validates against the player and the club; it carries no number.
+#[tauri::command]
+pub fn respond_to_concern(
+    state: State<'_, Arc<StateManager>>,
+    player_id: String,
+    response: domain::dynamics::ConcernResponse,
+) -> Result<Game, String> {
+    info!("[cmd] respond_to_concern");
+    respond_to_concern_internal(&state, &player_id, response)
+}
+
+pub fn respond_to_concern_internal(
+    state: &StateManager,
+    player_id: &str,
+    response: domain::dynamics::ConcernResponse,
+) -> Result<Game, String> {
+    mutate_active_game(state, |game| {
+        ofm_core::dynamics::actions::respond_to_concern(game, player_id, response)
+            .map(|_| ())
+            .map_err(str::to_string)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Given no active career
+    /// When a concern is answered
+    /// Then it is refused rather than answered as if it were done.
+    #[test]
+    fn an_answer_without_a_career_is_refused() {
+        assert!(respond_to_concern_internal(
+            &StateManager::new(),
+            "p1",
+            domain::dynamics::ConcernResponse::Listen
+        )
+        .is_err());
+    }
 
     /// Given no active career
     /// When a welcome is asked for

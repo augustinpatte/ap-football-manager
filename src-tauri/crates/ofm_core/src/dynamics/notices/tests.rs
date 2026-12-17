@@ -73,3 +73,84 @@ fn a_week_of_play_looks_at_the_dressing_room() {
 
     assert_eq!(game.dynamics.club_id, "club");
 }
+
+// --- A leader leaving ------------------------------------------------------------------------
+
+fn room_with_a_captain() -> Game {
+    let mut game = game(vec![
+        crate::dynamics::testkit::played(player("cap", 60), 12),
+        crate::dynamics::testkit::played(player("b", 60), 12),
+        crate::dynamics::testkit::played(player("c", 60), 12),
+    ]);
+    game.teams[0].match_roles.captain = Some("cap".into());
+    game
+}
+
+/// Given a first look at a room with a captain,
+/// Then it only takes note: no departure is invented for a leader nobody saw before.
+#[test]
+fn the_first_look_invents_no_departure() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    assert!(game.dynamics.leaders.contains(&"cap".to_string()));
+    assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
+    assert!(game.messages.is_empty());
+}
+
+/// Given the captain is sold after a look,
+/// When the room is looked at again, twice,
+/// Then the departure is an event and one inbox note naming who still leads, not repeated; and
+///      nobody's morale moved because of it.
+#[test]
+fn a_leader_who_leaves_is_noted_once_and_costs_no_morale() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    let morale: Vec<u8> = game.players.iter().map(|p| p.morale).collect();
+    game.players[0].team_id = Some("elsewhere".into());
+    game.teams[0].match_roles.captain = None;
+
+    weekly_look(&mut game);
+    weekly_look(&mut game);
+
+    let left: Vec<_> = game
+        .dynamics
+        .events
+        .iter()
+        .filter(|e| e.kind == DynamicsEventKind::LeaderLeft)
+        .collect();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].player_id.as_deref(), Some("cap"));
+    let notes: Vec<_> = game
+        .messages
+        .iter()
+        .filter(|m| m.id.starts_with("dynamics_leader_left_cap_"))
+        .collect();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(
+        game.players.iter().skip(1).map(|p| p.morale).collect::<Vec<_>>(),
+        morale[1..],
+        "no morale was changed by the note"
+    );
+}
+
+/// Given a leader who loses the armband but stays,
+/// Then nothing departed and nothing is recorded.
+#[test]
+fn losing_the_armband_is_not_a_departure() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    game.teams[0].match_roles.captain = Some("b".into());
+    weekly_look(&mut game);
+    assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
+}
+
+/// Given a new club, whose room starts afresh,
+/// Then the old club's leaders are not mourned.
+#[test]
+fn a_new_club_does_not_inherit_departures() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    game.dynamics.follow("another");
+    weekly_look(&mut game);
+    assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
+}

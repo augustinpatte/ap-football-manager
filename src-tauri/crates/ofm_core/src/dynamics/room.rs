@@ -3,7 +3,7 @@
 //! manager's own club; no other club's state is read out of this module.
 
 use chrono::NaiveDate;
-use domain::dynamics::{Band, DynamicsEvent};
+use domain::dynamics::{Band, ConcernReply, ConcernResponse, DynamicsEvent};
 use domain::player::{Player, PlayerIssueCategory, SERIOUS_GRIEVANCE_SEVERITY};
 use serde::Serialize;
 
@@ -52,7 +52,22 @@ pub struct PartnershipView {
     pub first_name: String,
     pub second_id: String,
     pub second_name: String,
+    /// Starts together in the record (halved each summer, so recent ones weigh more).
     pub starts: u16,
+    /// The first start together the record holds; absent where it was not dated.
+    pub since: Option<String>,
+    /// Whether each of the two is in the eleven the next match would field. An observation for
+    /// the manager's own judgment, never an instruction to pick either.
+    pub lineup: PartnershipLineup,
+}
+
+/// Where a recorded partnership stands in the eleven the next match would field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PartnershipLineup {
+    BothInEleven,
+    OneOutside,
+    BothOutside,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -72,6 +87,13 @@ pub struct Concern {
     pub name: String,
     pub category: PlayerIssueCategory,
     pub serious: bool,
+    /// A leader or an influential player: the concerns the manager can answer here.
+    pub influential: bool,
+    /// What the manager may say now, as the backend validates it: empty when he cannot (the
+    /// player is not influential, the concern is not serious, or he has been answered lately).
+    pub options: Vec<ConcernResponse>,
+    /// Why there is nothing to choose from, when there is a serious concern and no option.
+    pub answered_on: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -88,6 +110,8 @@ pub struct DressingRoom {
     pub partnerships: Vec<PartnershipView>,
     pub newcomers: Vec<Newcomer>,
     pub concerns: Vec<Concern>,
+    /// The manager's answers to serious concerns, newest first.
+    pub replies: Vec<ConcernReply>,
     pub events: Vec<DynamicsEvent>,
 }
 
@@ -170,7 +194,7 @@ fn members(game: &Game, standings: Vec<Standing>, cohesion: f32) -> Vec<Member> 
         .collect()
 }
 
-fn partnerships(game: &Game, club_id: &str) -> Vec<PartnershipView> {
+fn partnerships(game: &Game, club_id: &str, eleven: &[&Player]) -> Vec<PartnershipView> {
     if game.dynamics.club_id != club_id {
         return Vec::new();
     }
@@ -185,12 +209,20 @@ fn partnerships(game: &Game, club_id: &str) -> Vec<PartnershipView> {
         .iter()
         .filter(|p| p.starts >= PARTNERSHIP_FROM)
         .filter_map(|p| {
+            let inside = |id: &str| eleven.iter().any(|player| player.id == id);
+            let lineup = match (inside(&p.first), inside(&p.second)) {
+                (true, true) => PartnershipLineup::BothInEleven,
+                (false, false) => PartnershipLineup::BothOutside,
+                _ => PartnershipLineup::OneOutside,
+            };
             Some(PartnershipView {
                 first_id: p.first.clone(),
                 first_name: name(&p.first)?,
                 second_id: p.second.clone(),
                 second_name: name(&p.second)?,
                 starts: p.starts,
+                since: p.since.clone(),
+                lineup,
             })
         })
         .collect();
@@ -217,15 +249,28 @@ fn newcomers(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Newcomer> {
         .collect()
 }
 
-fn concerns(game: &Game, club_id: &str) -> Vec<Concern> {
+fn concerns(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Concern> {
     seniors(game, club_id)
         .filter_map(|p| {
             let issue = p.morale_core.unresolved_issue.as_ref()?;
+            let serious = issue.severity >= SERIOUS_GRIEVANCE_SEVERITY;
+            let options = super::actions::concern_options(game, &p.id);
+            let influential = super::actions::is_influential(game, club_id, &p.id, on);
+            let answered_on = game
+                .dynamics
+                .concern_replies
+                .iter()
+                .rev()
+                .find(|reply| reply.player_id == p.id)
+                .map(|reply| reply.date.clone());
             Some(Concern {
                 player_id: p.id.clone(),
                 name: p.match_name.clone(),
                 category: issue.category.clone(),
-                serious: issue.severity >= SERIOUS_GRIEVANCE_SEVERITY,
+                serious,
+                influential,
+                options,
+                answered_on,
             })
         })
         .collect()
@@ -258,9 +303,14 @@ pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
         unsettled_starters: count(&|p| is_unsettled(p, club, on, since)),
         settled_starters: count(&|p| appearances_for(p, club) >= SETTLED_FROM),
         members: members(game, hierarchy(game, club, on), cohesion_part),
-        partnerships: partnerships(game, club),
+        partnerships: partnerships(game, club, &eleven),
         newcomers: newcomers(game, club, on),
-        concerns: concerns(game, club),
+        concerns: concerns(game, club, on),
+        replies: if game.dynamics.club_id == club {
+            game.dynamics.concern_replies.iter().rev().cloned().collect()
+        } else {
+            Vec::new()
+        },
         events,
     })
 }

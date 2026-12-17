@@ -2,7 +2,7 @@ use domain::player::{PlayerIssue, PlayerIssueCategory};
 
 use super::*;
 use crate::dynamics::familiarity::welcomed_since_arrival;
-use crate::dynamics::testkit::{arrived, game, player};
+use crate::dynamics::testkit::{arrived, game, played, player};
 
 /// Given a recent arrival
 /// When he is welcomed, then welcomed again
@@ -79,4 +79,137 @@ fn a_promise_lapses_when_its_manager_leaves() {
     crate::job_offers::hire_manager(&mut game, "other", "2027-02-22").expect("hired");
 
     assert!(game.players[0].morale_core.pending_promise.is_none());
+}
+
+// --- Answering an influential player's serious concern ---------------------------------------
+
+fn captain_with_concern(severity: u8, category: PlayerIssueCategory) -> Game {
+    let mut cap = played(player("cap", 40), 12);
+    cap.morale_core.manager_trust = 50;
+    cap.morale_core.unresolved_issue = Some(PlayerIssue { category, severity });
+    let mut game = game(vec![cap, played(player("other", 60), 12)]);
+    game.teams[0].match_roles.captain = Some("cap".into());
+    game
+}
+
+/// Given the captain with a serious playing-time concern and no commitment made to him
+/// Then he can be listened to, be given the reasons, or told it is not the moment: no more.
+#[test]
+fn a_serious_concern_from_the_captain_offers_proportionate_answers() {
+    let game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    assert_eq!(
+        concern_options(&game, "cap"),
+        vec![
+            ConcernResponse::Listen,
+            ConcernResponse::Explain,
+            ConcernResponse::Decline
+        ]
+    );
+}
+
+/// Given the same captain with a promise of time already made to him
+/// Then he can also be spoken to about that promise, and the answer is no new promise.
+#[test]
+fn a_commitment_already_made_can_be_gone_over_but_not_added_to() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    game.players[0].morale_core.pending_promise = Some(domain::player::PlayerPromise {
+        kind: domain::player::PlayerPromiseKind::PlayingTime,
+        matches_remaining: 2,
+    });
+    assert!(concern_options(&game, "cap").contains(&ConcernResponse::Discuss));
+    let promise = game.players[0].morale_core.pending_promise.clone();
+
+    let reply = respond_to_concern(&mut game, "cap", ConcernResponse::Discuss).unwrap();
+
+    assert_eq!((reply.trust_before, reply.trust_after), (50, 53));
+    assert_eq!(game.players[0].morale_core.pending_promise, promise, "no new promise");
+}
+
+/// Given an answer is given,
+/// Then trust moves by the bounded amount, the grievance and morale do not, the answer and the
+///      event are written down, and a second answer the same day is refused and changes nothing.
+#[test]
+fn an_answer_moves_trust_a_little_writes_itself_down_and_is_not_repeatable() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    let issue = game.players[0].morale_core.unresolved_issue.clone();
+
+    let reply = respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+
+    assert_eq!((reply.trust_before, reply.trust_after), (50, 52));
+    assert!(reply.still_unresolved);
+    assert_eq!(game.players[0].morale_core.unresolved_issue, issue, "words settle nothing");
+    assert_eq!(game.players[0].morale, 40, "a serious grievance allows no lift");
+    assert_eq!(game.dynamics.concern_replies.len(), 1);
+    assert!(
+        game.dynamics
+            .events
+            .iter()
+            .any(|e| e.kind == DynamicsEventKind::ConcernAnswered)
+    );
+
+    let before = serde_json::to_string(&game).unwrap();
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Decline),
+        Err(ANSWERED_LATELY)
+    );
+    assert_eq!(serde_json::to_string(&game).unwrap(), before, "a refusal writes nothing");
+    assert!(concern_options(&game, "cap").is_empty());
+}
+
+/// Given a concern that is not serious, a player who is not influential, a player of another
+///       club and an answer the options do not include,
+/// Then each is refused with its own key and nothing is written.
+#[test]
+fn what_cannot_be_answered_is_refused_without_a_write() {
+    let mut mild = captain_with_concern(55, PlayerIssueCategory::PlayingTime);
+    let mut newcomer = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    newcomer.teams[0].match_roles.captain = None;
+    newcomer.players[0] = arrived(newcomer.players[0].clone(), "2027-02-15");
+    let mut elsewhere = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    elsewhere.players[0].team_id = Some("other-club".into());
+    let mut discuss_nothing = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+
+    for (game, response, expected) in [
+        (&mut mild, ConcernResponse::Listen, NO_SERIOUS_CONCERN),
+        (&mut newcomer, ConcernResponse::Listen, NOT_INFLUENTIAL),
+        (&mut elsewhere, ConcernResponse::Listen, NO_SERIOUS_CONCERN),
+        (&mut discuss_nothing, ConcernResponse::Discuss, RESPONSE_NOT_AVAILABLE),
+    ] {
+        let before = serde_json::to_string(&*game).unwrap();
+        assert_eq!(respond_to_concern(game, "cap", response), Err(expected));
+        assert_eq!(serde_json::to_string(&*game).unwrap(), before);
+    }
+}
+
+/// Given a brush-off, then trust falls a little and never below nothing; and the record of
+///       answers is bounded to the newest.
+#[test]
+fn a_brush_off_costs_a_little_trust_and_the_record_is_bounded() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::Morale);
+    game.players[0].morale_core.manager_trust = 1;
+    let reply = respond_to_concern(&mut game, "cap", ConcernResponse::Decline).unwrap();
+    assert_eq!(reply.trust_after, 0);
+
+    for k in 0..30 {
+        game.dynamics.record_reply(domain::dynamics::ConcernReply {
+            date: format!("2027-01-{:02}", k % 28 + 1),
+            player_id: "cap".into(),
+            player_name: "CAP".into(),
+            response: ConcernResponse::Listen,
+            trust_before: 50,
+            trust_after: 52,
+            still_unresolved: true,
+        });
+    }
+    assert_eq!(game.dynamics.concern_replies.len(), domain::dynamics::REPLY_LIMIT);
+}
+
+/// Given the cooldown has passed, then the player can be answered again.
+#[test]
+fn after_the_cooldown_he_can_be_answered_again() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.clock.current_date += chrono::Duration::days(ANSWER_COOLDOWN_DAYS);
+    assert!(!concern_options(&game, "cap").is_empty());
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
 }

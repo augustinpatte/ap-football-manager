@@ -21,7 +21,12 @@ export type DynamicsEventKind =
   | "concernSettled"
   | "welcomed"
   | "moodChanged"
-  | "cohesionChanged";
+  | "cohesionChanged"
+  | "leaderLeft"
+  | "concernAnswered";
+
+/** What the manager may say to an influential player about a serious concern. */
+export type ConcernResponse = "listen" | "explain" | "discuss" | "decline";
 
 export interface RoomMember {
   playerId: string;
@@ -38,6 +43,10 @@ export interface Partnership {
   secondId: string;
   secondName: string;
   starts: number;
+  /** The first start together the record holds; null where it was not dated. */
+  since: string | null;
+  /** Where the two stand in the eleven the next match would field: an observation only. */
+  lineup: "bothInEleven" | "oneOutside" | "bothOutside";
 }
 
 export interface Newcomer {
@@ -53,6 +62,23 @@ export interface Concern {
   name: string;
   category: "Contract" | "PlayingTime" | "Morale";
   serious: boolean;
+  /** A leader or an influential player. */
+  influential: boolean;
+  /** What may be said now, as the backend validates it; empty when nothing may. */
+  options: ConcernResponse[];
+  /** The day he was last answered, if he has been. */
+  answeredOn: string | null;
+}
+
+/** One answer the manager gave, with what it moved. */
+export interface ConcernReply {
+  date: string;
+  playerId: string;
+  playerName: string;
+  response: ConcernResponse;
+  trustBefore: number;
+  trustAfter: number;
+  stillUnresolved: boolean;
 }
 
 export interface DynamicsEvent {
@@ -75,6 +101,7 @@ export interface DressingRoom {
   partnerships: Partnership[];
   newcomers: Newcomer[];
   concerns: Concern[];
+  replies: ConcernReply[];
   events: DynamicsEvent[];
 }
 
@@ -85,4 +112,12 @@ export async function getDressingRoom(): Promise<DressingRoom | null> {
 
 export async function welcomeNewcomer(playerId: string): Promise<GameStateData> {
   return invoke<GameStateData>("welcome_newcomer", { playerId });
+}
+
+/** Answers an influential player's serious concern; the backend checks every part of it. */
+export async function respondToConcern(
+  playerId: string,
+  response: ConcernResponse,
+): Promise<GameStateData> {
+  return invoke<GameStateData>("respond_to_concern", { playerId, response });
 }

@@ -45,7 +45,8 @@ pub(crate) fn record_match(
         }
         if manager_club.as_deref() == Some(club_id) {
             game.dynamics.follow(club_id);
-            game.dynamics.record_eleven(&starters);
+            let on = game.clock.current_date.format("%Y-%m-%d").to_string();
+            game.dynamics.record_eleven_on(&starters, &on);
         }
     }
 }

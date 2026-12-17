@@ -6,7 +6,11 @@ import type { GameStateData } from "../../store/gameStore";
 import DressingRoomTab from "./DressingRoomTab";
 
 // The service is the IPC boundary; what the backend reads out of a career is the Rust tests'.
-const service = vi.hoisted(() => ({ getDressingRoom: vi.fn(), welcomeNewcomer: vi.fn() }));
+const service = vi.hoisted(() => ({
+  getDressingRoom: vi.fn(),
+  welcomeNewcomer: vi.fn(),
+  respondToConcern: vi.fn(),
+}));
 vi.mock("../../services/dynamicsService", () => service);
 vi.mock("../interactions/InteractionLauncher", () => ({
   default: ({ onHeld }: { onHeld?: () => void }) => (
@@ -59,12 +63,31 @@ const room = (over: Partial<DressingRoom> = {}): DressingRoom => ({
     },
   ],
   partnerships: [
-    { firstId: "cap", firstName: "Ana Captain", secondId: "b", secondName: "Ben", starts: 9 },
+    {
+      firstId: "cap",
+      firstName: "Ana Captain",
+      secondId: "b",
+      secondName: "Ben",
+      starts: 9,
+      since: "2027-01-10",
+      lineup: "oneOutside",
+    },
   ],
   newcomers: [
     { playerId: "new", name: "Ned New", arrivedOn: "2027-02-01", appearances: 1, welcomed: false },
   ],
-  concerns: [{ playerId: "cap", name: "Ana Captain", category: "Contract", serious: true }],
+  concerns: [
+    {
+      playerId: "cap",
+      name: "Ana Captain",
+      category: "Contract",
+      serious: true,
+      influential: true,
+      options: ["listen", "decline"],
+      answeredOn: null,
+    },
+  ],
+  replies: [],
   events: [
     {
       date: "2027-02-15",
@@ -90,6 +113,7 @@ describe("DressingRoomTab", () => {
   beforeEach(() => {
     service.getDressingRoom.mockReset();
     service.welcomeNewcomer.mockReset();
+    service.respondToConcern.mockReset();
   });
 
   /**
@@ -214,5 +238,118 @@ describe("DressingRoomTab", () => {
     );
     expect(screen.getByText("dynamics.noClub")).toBeInTheDocument();
     expect(service.getDressingRoom).not.toHaveBeenCalled();
+  });
+  /**
+   * Given an influential player's serious concern with two answers on offer,
+   * When the manager answers one,
+   * Then the backend is asked for exactly that answer for that player and the room is updated,
+   * and the buttons are only the backend's own options.
+   */
+  it("offers the backend's answers to a serious concern and sends the chosen one", async () => {
+    service.getDressingRoom.mockResolvedValue(room());
+    const updated = { manager: { team_id: "club" } } as unknown as GameStateData;
+    service.respondToConcern.mockResolvedValue(updated);
+    const onGameUpdate = vi.fn();
+    show(vi.fn(), onGameUpdate);
+
+    const group = await screen.findByRole("group", { name: "Ana Captain" });
+    const labels = within(group)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual(["dynamics.reply.listen", "dynamics.reply.decline"]);
+    fireEvent.click(within(group).getByRole("button", { name: "dynamics.reply.listen" }));
+
+    await waitFor(() => expect(service.respondToConcern).toHaveBeenCalledWith("cap", "listen"));
+    await waitFor(() => expect(onGameUpdate).toHaveBeenCalledWith(updated));
+  });
+
+  /**
+   * Given the backend refuses an answer (he was answered lately),
+   * Then the reason is shown to the player as an alert and the room is not claimed updated.
+   */
+  it("shows a refused answer's reason and does not pretend it was given", async () => {
+    service.getDressingRoom.mockResolvedValue(room());
+    service.respondToConcern.mockRejectedValue("be.error.dynamics.concernAnsweredLately");
+    const onGameUpdate = vi.fn();
+    show(vi.fn(), onGameUpdate);
+
+    fireEvent.click(await screen.findByRole("button", { name: "dynamics.reply.decline" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "refused: be.error.dynamics.concernAnsweredLately",
+    );
+    expect(onGameUpdate).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given a concern already answered, with the record of the answer,
+   * Then no answer buttons are offered, the day is shown, and the record says that his concern
+   * still stands.
+   */
+  it("shows no buttons after an answer and keeps the record visible", async () => {
+    service.getDressingRoom.mockResolvedValue(
+      room({
+        concerns: [
+          {
+            playerId: "cap",
+            name: "Ana Captain",
+            category: "Contract",
+            serious: true,
+            influential: true,
+            options: [],
+            answeredOn: "2027-02-20",
+          },
+        ],
+        replies: [
+          {
+            date: "2027-02-20",
+            playerId: "cap",
+            playerName: "Ana Captain",
+            response: "listen",
+            trustBefore: 50,
+            trustAfter: 52,
+            stillUnresolved: true,
+          },
+        ],
+      }),
+    );
+    show();
+
+    expect(await screen.findByText(/dynamics\.answeredOn/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "dynamics.reply.listen" })).toBeNull();
+    const record = screen.getByRole("region", { name: "dynamics.yourAnswers" });
+    expect(record).toHaveTextContent("dynamics.replyLine");
+    expect(record).toHaveTextContent('"before":50');
+    expect(record).toHaveTextContent('"after":52');
+  });
+
+  /**
+   * Given a recorded partnership with its first start and one partner outside the likely eleven,
+   * Then the evidence and the observation are both on screen, and no instruction is.
+   */
+  it("shows a partnership's evidence and where it stands in the eleven", async () => {
+    service.getDressingRoom.mockResolvedValue(room());
+    show();
+    expect(await screen.findByText(/dynamics\.partnershipSince/)).toBeInTheDocument();
+    expect(screen.getByText("dynamics.lineup.oneOutside")).toBeInTheDocument();
+  });
+
+  /** Given a leader who left, Then the room's recent events say so by name. */
+  it("lists a leader's departure among what happened lately", async () => {
+    service.getDressingRoom.mockResolvedValue(
+      room({
+        events: [
+          {
+            date: "2027-02-20",
+            kind: "leaderLeft",
+            playerId: "x",
+            playerName: "Old Skipper",
+            band: null,
+          },
+        ],
+      }),
+    );
+    show();
+    expect(await screen.findByText(/dynamics\.event\.leaderLeft/)).toHaveTextContent("Old Skipper");
   });
 });

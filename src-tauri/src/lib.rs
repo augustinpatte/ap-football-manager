@@ -455,6 +455,7 @@ pub fn run() {
             commands::interactions::commit_interaction,
             commands::dynamics::get_dressing_room,
             commands::dynamics::welcome_newcomer,
+            commands::dynamics::respond_to_concern,
             exit_to_menu,
             get_settings,
             save_settings,

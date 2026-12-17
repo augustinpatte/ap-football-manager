@@ -5,11 +5,14 @@ import { useKeyedQuery } from "../../hooks/useKeyedQuery";
 import { formatDate } from "../../lib/dateFormatting";
 import {
   type Band,
+  type Concern,
+  type ConcernResponse,
   type DressingRoom,
   type DynamicsEvent,
   getDressingRoom,
   type RoomMember,
   type Tier,
+  respondToConcern,
   welcomeNewcomer,
 } from "../../services/dynamicsService";
 import type { GameStateData } from "../../store/gameStore";
@@ -125,7 +128,7 @@ function Room({
       <Hierarchy members={room.members} onSelectPlayer={onSelectPlayer} />
       <div className="grid grid-cols-1 gap-4 @split:grid-cols-2">
         <Newcomers room={room} onSelectPlayer={onSelectPlayer} onWelcomed={onWelcomed} />
-        <Concerns room={room} onSelectPlayer={onSelectPlayer} />
+        <Concerns room={room} onSelectPlayer={onSelectPlayer} onAnswered={onWelcomed} />
         <Partnerships room={room} onSelectPlayer={onSelectPlayer} />
         <Lately events={room.events} />
       </div>
@@ -334,11 +337,30 @@ function Newcomers({
 function Concerns({
   room,
   onSelectPlayer,
+  onAnswered,
 }: {
   room: DressingRoom;
   onSelectPlayer: (id: string) => void;
+  onAnswered: (game: GameStateData) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [announced, setAnnounced] = useState("");
+  const answer = async (concern: Concern, response: ConcernResponse) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const game = await respondToConcern(concern.playerId, response);
+      setAnnounced(t("dynamics.event.concernAnswered", { player: concern.name }));
+      onAnswered(game);
+    } catch (failure) {
+      setError(resolveTranslatedErrorMessage(failure, t));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Card>
       <CardHeader>{t("dynamics.concerns")}</CardHeader>
@@ -348,19 +370,72 @@ function Concerns({
         ) : (
           <>
             <p className="text-caption text-fg-muted">{t("dynamics.concernHelp")}</p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {room.concerns.map((c) => (
-                <li key={c.playerId} className="flex flex-wrap items-center justify-between gap-2">
-                  <PlayerLink id={c.playerId} name={c.name} onSelectPlayer={onSelectPlayer} />
-                  <span className="flex items-center gap-2 text-caption text-fg-muted">
-                    {t(`dynamics.concern.${c.category}`)}
-                    {c.serious ? <Badge variant="danger">{t("dynamics.serious")}</Badge> : null}
-                  </span>
+                <li key={c.playerId} className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <PlayerLink id={c.playerId} name={c.name} onSelectPlayer={onSelectPlayer} />
+                    <span className="flex items-center gap-2 text-caption text-fg-muted">
+                      {t(`dynamics.concern.${c.category}`)}
+                      {c.serious ? <Badge variant="danger">{t("dynamics.serious")}</Badge> : null}
+                      {c.influential ? (
+                        <Badge variant="accent">{t("dynamics.influential")}</Badge>
+                      ) : null}
+                    </span>
+                  </div>
+                  {c.options.length > 0 ? (
+                    <div role="group" aria-label={c.name} className="flex flex-wrap gap-2">
+                      {c.options.map((option) => (
+                        <Button
+                          key={option}
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => void answer(c, option)}
+                        >
+                          {t(`dynamics.reply.${option}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : c.answeredOn ? (
+                    <p className="text-caption text-fg-muted">
+                      {t("dynamics.answeredOn", { date: formatDate(c.answeredOn, i18n.language) })}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>
+            {room.concerns.some((c) => c.options.length > 0) ? (
+              <p className="text-caption text-fg-muted">{t("dynamics.replyHelp")}</p>
+            ) : null}
           </>
         )}
+        <p aria-live="polite" className="sr-only">
+          {announced}
+        </p>
+        {error ? (
+          <p role="alert" className="text-caption text-danger">
+            {error}
+          </p>
+        ) : null}
+        {room.replies.length > 0 ? (
+          <section aria-label={t("dynamics.yourAnswers")} className="mt-2 flex flex-col gap-1">
+            <h3 className="text-caption font-bold text-fg">{t("dynamics.yourAnswers")}</h3>
+            <ul className="flex flex-col gap-1 text-caption text-fg-muted">
+              {room.replies.slice(0, 5).map((reply) => (
+                <li key={`${reply.date}|${reply.playerId}|${reply.response}`}>
+                  {formatDate(reply.date, i18n.language)} ·{" "}
+                  {t("dynamics.replyLine", {
+                    player: reply.playerName,
+                    response: t(`dynamics.reply.${reply.response}`),
+                    before: reply.trustBefore,
+                    after: reply.trustAfter,
+                  })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </CardBody>
     </Card>
   );
@@ -373,7 +448,7 @@ function Partnerships({
   room: DressingRoom;
   onSelectPlayer: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Card>
       <CardHeader>{t("dynamics.partnerships")}</CardHeader>
@@ -392,8 +467,14 @@ function Partnerships({
                   <span aria-hidden="true">·</span>
                   <PlayerLink id={p.secondId} name={p.secondName} onSelectPlayer={onSelectPlayer} />
                 </span>
-                <span className="text-caption text-fg-muted">
-                  {t("dynamics.startsTogether", { count: p.starts })}
+                <span className="flex flex-col text-caption text-fg-muted">
+                  <span>
+                    {t("dynamics.startsTogether", { count: p.starts })}
+                    {p.since
+                      ? ` · ${t("dynamics.partnershipSince", { date: formatDate(p.since, i18n.language) })}`
+                      : ""}
+                  </span>
+                  <span>{t(`dynamics.lineup.${p.lineup}`)}</span>
                 </span>
               </li>
             ))}

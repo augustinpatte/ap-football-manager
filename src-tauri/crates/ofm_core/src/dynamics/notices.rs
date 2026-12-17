@@ -68,7 +68,11 @@ pub fn weekly_look(game: &mut Game) {
         player_name: player.map(|(_, name)| name.to_string()),
         band,
     };
-    let (mut events, messages) = band_changes(game, mood, cohesion, &date);
+    let (mut events, mut messages) = band_changes(game, mood, cohesion, &date);
+    let leaders_now = super::influence::leaders(game, &club, today);
+    let (departures, notes) = leader_departures(game, &club, &leaders_now, &date);
+    events.extend(departures);
+    messages.extend(notes);
     let seniors: Vec<(String, String, bool, bool)> = game
         .players
         .iter()
@@ -139,10 +143,79 @@ pub fn weekly_look(game: &mut Game) {
         .map(|(id, ..)| id.clone())
         .collect();
     game.dynamics.announced_arrivals = announced;
+    game.dynamics.leaders = leaders_now;
     for event in events {
         game.dynamics.record(event);
     }
     crate::inbox::emit_all(game, messages);
+}
+
+/// Leaders of the last look who have since left the club (sold, loaned out or retired). Someone
+/// who is still there but no longer leads has not departed, and a first look, or a look at a new
+/// club, has nothing before it to compare with: neither is an event. The note names who remains.
+fn leader_departures(
+    game: &Game,
+    club: &str,
+    leaders_now: &[String],
+    date: &str,
+) -> (Vec<DynamicsEvent>, Vec<InboxMessage>) {
+    let mut events = Vec::new();
+    let mut messages = Vec::new();
+    let name_of = |id: &str| {
+        game.players
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| p.match_name.clone())
+            .or_else(|| {
+                game.retired_players
+                    .iter()
+                    .find(|p| p.id == id)
+                    .map(|p| p.match_name.clone())
+            })
+    };
+    for id in &game.dynamics.leaders {
+        let still_here = game.players.iter().any(|p| {
+            p.id == *id
+                && p.team_id.as_deref() == Some(club)
+                && p.squad_role == SquadRole::Senior
+                && !p.retired
+        });
+        let Some(name) = name_of(id).filter(|_| !still_here) else {
+            continue;
+        };
+        events.push(DynamicsEvent {
+            date: date.to_string(),
+            kind: DynamicsEventKind::LeaderLeft,
+            player_id: Some(id.clone()),
+            player_name: Some(name.clone()),
+            band: None,
+        });
+        let remaining: Vec<String> = leaders_now.iter().filter_map(|l| name_of(l)).collect();
+        messages.push(leader_left_message(id, &name, &remaining, date));
+    }
+    (events, messages)
+}
+
+fn leader_left_message(id: &str, name: &str, remaining: &[String], date: &str) -> InboxMessage {
+    let mut params = HashMap::new();
+    params.insert("player".to_string(), name.to_string());
+    params.insert("leaders".to_string(), remaining.join(", "));
+    let body = if remaining.is_empty() {
+        "be.msg.dynamics.leaderLeft.bodyNone"
+    } else {
+        "be.msg.dynamics.leaderLeft.body"
+    };
+    InboxMessage::new(
+        format!("dynamics_leader_left_{id}_{date}"),
+        String::new(),
+        String::new(),
+        String::new(),
+        date.to_string(),
+    )
+    .with_category(MessageCategory::PlayerMorale)
+    .with_priority(MessagePriority::Low)
+    .with_i18n("be.msg.dynamics.leaderLeft.subject", body, params)
+    .with_sender_i18n("be.sender.assistantManager", "be.role.assistantManager")
 }
 
 /// The assistant's note that the mood or the cohesion of the squad has moved to another band.

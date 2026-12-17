@@ -28,6 +28,10 @@ pub struct Partnership {
     pub first: String,
     pub second: String,
     pub starts: u16,
+    /// `YYYY-MM-DD` of the first start together this record holds. Absent for a partnership
+    /// recorded before the date was kept: its start is then not claimed.
+    #[serde(default)]
+    pub since: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,7 +52,42 @@ pub enum DynamicsEventKind {
     Welcomed,
     MoodChanged,
     CohesionChanged,
+    /// A leader of the room left the club (sold, loaned out or retired).
+    LeaderLeft,
+    /// The manager answered an influential player's serious concern.
+    ConcernAnswered,
 }
+
+/// What the manager said to an influential player about a serious concern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ConcernResponse {
+    /// Hear him out; nothing is promised.
+    Listen,
+    /// Say why things are as they are.
+    Explain,
+    /// Go over a commitment the club has already made him.
+    Discuss,
+    /// Say it is not the moment.
+    Decline,
+}
+
+/// The record of one answer: what was said, to whom, and what it changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConcernReply {
+    pub date: String,
+    pub player_id: String,
+    pub player_name: String,
+    pub response: ConcernResponse,
+    pub trust_before: u8,
+    pub trust_after: u8,
+    /// His grievance after the answer, as before it: words do not settle a wage or a place.
+    pub still_unresolved: bool,
+}
+
+/// Answers kept, the newest.
+pub const REPLY_LIMIT: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -79,6 +118,10 @@ pub struct DynamicsState {
     pub concerned: Vec<String>,
     /// Arrivals already announced, as `player_id|date`.
     pub announced_arrivals: Vec<String>,
+    /// The leaders of the room at the last look, to tell a departure from a change of standing.
+    pub leaders: Vec<String>,
+    /// The manager's answers to serious concerns, newest last.
+    pub concern_replies: Vec<ConcernReply>,
     /// `YYYY-MM-DD` the game began counting appearances in this career. An arrival before it is
     /// not read as new: what he has played since was not counted. It outlives a club change.
     pub tracking_since: String,
@@ -97,6 +140,15 @@ impl DynamicsState {
         }
     }
 
+    /// Keeps an answer, the newest [`REPLY_LIMIT`] only.
+    pub fn record_reply(&mut self, reply: ConcernReply) {
+        self.concern_replies.push(reply);
+        if self.concern_replies.len() > REPLY_LIMIT {
+            let surplus = self.concern_replies.len() - REPLY_LIMIT;
+            self.concern_replies.drain(..surplus);
+        }
+    }
+
     pub fn record(&mut self, event: DynamicsEvent) {
         self.events.push(event);
         if self.events.len() > EVENT_LIMIT {
@@ -107,6 +159,11 @@ impl DynamicsState {
 
     /// One more start together for every pair of `eleven`, keeping the longest-standing pairs.
     pub fn record_eleven(&mut self, eleven: &[String]) {
+        self.record_eleven_on(eleven, "");
+    }
+
+    /// The same, dated: a pair first met on `on` keeps it as the start of what is recorded.
+    pub fn record_eleven_on(&mut self, eleven: &[String], on: &str) {
         let mut ids: Vec<&String> = eleven.iter().collect();
         ids.sort();
         ids.dedup();
@@ -122,6 +179,7 @@ impl DynamicsState {
                         first: (*first).clone(),
                         second: (*second).clone(),
                         starts: 1,
+                        since: (!on.is_empty()).then(|| on.to_string()),
                     }),
                 }
             }
@@ -222,11 +280,13 @@ mod tests {
                     first: "a".into(),
                     second: "b".into(),
                     starts: 30,
+                    since: None,
                 },
                 Partnership {
                     first: "a".into(),
                     second: "c".into(),
                     starts: 3,
+                    since: None,
                 },
             ],
             ..DynamicsState::default()
