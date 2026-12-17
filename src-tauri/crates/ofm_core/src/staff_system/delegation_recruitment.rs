@@ -43,6 +43,7 @@ use super::delegation_internal as internal;
 use super::delegation_loans as loans;
 use super::delegation_plan::{GROUP_NAMES, SquadPlan};
 use super::delegation_policy::{Authorization, Reason, Spend, authorize_in_books};
+use super::delegation_replacement as replacement;
 pub(super) use super::delegation_search::Eye;
 use super::delegation_search::{self as search, Target, Want, read_squad};
 use super::delegation_stance::{Urgency, buy_terms};
@@ -102,6 +103,11 @@ pub(super) fn player_recruitment(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     for approach in open {
         step(game, team_id, eye, approach);
     }
+    // An exchange under way goes first: it either waits for its place or yields the target.
+    if let Some(target) = replacement::tend(game, team_id, eye) {
+        approach(game, team_id, eye, target);
+        return;
+    }
     look_for_players(game, team_id, eye);
 }
 
@@ -153,15 +159,35 @@ fn look_for_players(game: &mut Game, team_id: &str, eye: Eye<'_>) {
             reported: previous.as_ref().and_then(|p| p.reported.clone()),
             ..SearchSummary::default()
         };
-        if crate::transfers::signing_place_refusal(game, team_id, "").is_some() {
-            // A list that is full still lets an ambitious buyer find a better player, and make
-            // room for him by the means he already has; a squad with a need of its own does not.
-            if wants.iter().all(|want| want.scan)
-                && make_room_for_upgrade(game, team_id, eye, &squad, &plan, &wants, &mut tally)
-            {
-                game.delegation.recruitment.last_search = Some(tally);
+        // A better player the squad has no place for is bought only in exchange: assessed apart,
+        // not signed as a body on top of a full list.
+        let (exchange_wants, wants): (Vec<Want>, Vec<Want>) =
+            wants.into_iter().partition(|want| want.exchange);
+        if wants.is_empty() {
+            if replacement::assessed_recently(game) {
                 return;
             }
+            replacement::assess(
+                game,
+                team_id,
+                eye,
+                (&squad, &plan),
+                &exchange_wants,
+                &mut tally,
+            );
+            if tally.exchange_blocker == "noExpendable" {
+                report(
+                    game,
+                    &mut tally,
+                    "delegation.log.exchangeNoExpendable",
+                    Vec::new(),
+                );
+            }
+            game.delegation.recruitment.last_search = Some(tally);
+            return;
+        }
+        if crate::transfers::signing_place_refusal(game, team_id, "").is_some() {
+            // A squad with a need of its own has no place to give it: say so.
             report(
                 game,
                 &mut tally,
@@ -190,27 +216,6 @@ fn look_for_players(game: &mut Game, team_id: &str, eye: Eye<'_>) {
         game.delegation.recruitment.last_search = Some(tally);
         approach(game, team_id, eye, target);
     }
-}
-
-/// When a better player is to be had and the list is full, gives up a fringe loanee's held return
-/// place for him, or asks the manager to. Whether a worthwhile upgrade was found, so that the
-/// caller does not report "no place" for a squad that is simply waiting for one to free.
-fn make_room_for_upgrade(
-    game: &mut Game,
-    team_id: &str,
-    eye: Eye<'_>,
-    squad: &crate::squad_intelligence::ClubSquad,
-    plan: &SquadPlan,
-    wants: &[Want],
-    tally: &mut SearchSummary,
-) -> bool {
-    // Nothing is released on a hunch: only for a target the club could bid for today.
-    if search::choose_target(game, team_id, eye, squad, plan, wants, tally).is_none() {
-        return false;
-    }
-    tally.upgrade_waits_for_place = true;
-    internal::make_room(game, team_id, plan);
-    true
 }
 
 fn nothing_found_params(wants: &[Want], tally: &SearchSummary) -> Vec<(String, String)> {

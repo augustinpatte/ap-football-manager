@@ -5640,7 +5640,8 @@
       "registerPlayer": "将 {{player}} 注册到一线队",
       "releasePlace": "放弃为 {{player}} 预留至 {{date}} 的名额",
       "promoteForGap": "从青训营提拔 {{player}}",
-      "loanPlayer": "租入 {{player}}（{{position}}）至 {{date}}，周薪承担 {{wage}}"
+      "loanPlayer": "租入 {{player}}（{{position}}）至 {{date}}，周薪承担 {{wage}}",
+      "listForExchange": "将 {{player}} 挂牌出售，为 {{incoming}} 腾出名额"
     },
     "reason": {
       "vacancy": "必需职位空缺。",
@@ -5663,7 +5664,8 @@
       "releasePlace": "阵容人手不足，名单被预留占满，而他归队后也进不了阵容。",
       "promoteForGap": "他的水平足以填补空缺，无需引援。",
       "loanCover": "该位置严重缺人且无人可买：以租借填补。",
-      "termsAsked": "这是目前成交所要求的条件。"
+      "termsAsked": "这是目前成交所要求的条件。",
+      "listForExchange": "一线队名单已满。{{incoming}} 能明显提升球队，而 {{player}} 是阵容中最不会被想念的球员。在有俱乐部接手他之前不会引进任何人。"
     },
     "log": {
       "hired": "已以每周 {{wage}} 聘请 {{name}}（{{post}}）",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "从青训营提拔 {{player}} 填补空缺",
       "listExchanged": "以 {{player}} 替换 {{replaced}} 注册",
       "returnPlaceReleased": "放弃了为 {{player}} 预留的名额（租借于 {{club}} 至 {{date}}）：归队时有空位才注册",
-      "registrationLeft": "按你的要求，{{player}} 的注册状态保持不变"
+      "registrationLeft": "按你的要求，{{player}} 的注册状态保持不变",
+      "exchangePlanned": "计划：待 {{outgoing}} 离队后签下 {{player}}（{{position}}，为球队增加 {{gain}} 点评分）",
+      "listedForExchange": "已将 {{player}} 挂牌出售，为 {{incoming}} 腾出名额",
+      "exchangeRoomMade": "{{outgoing}} 已离队：名额已留给 {{player}}",
+      "exchangeNoExpendable": "可以引进更好的球员，但没有人可以为他腾出名额",
+      "exchangeCancelled": {
+        "changed": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：阵容或你的指示已变化",
+        "windowClosed": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：转会窗口已关闭",
+        "expired": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：没有俱乐部及时接手 {{outgoing}}，已撤销挂牌",
+        "targetInjured": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：{{player}} 受伤",
+        "unaffordable": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：俱乐部已无力负担",
+        "declined": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：你未同意腾出名额，未作任何更改",
+        "unavailable": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：已无法以可接受的条件得到 {{player}}"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "已搜索：能帮助球队的球员在价格、工资或意愿上都够不到。",
       "searching": "正在寻找球员。"
     },
-    "openApprovals": "处理待办提议"
+    "openApprovals": "处理待办提议",
+    "exchange": {
+      "title": "进行中的置换",
+      "stage": {
+        "makingRoom": "{{target}}（+{{gain}} 点评分）：必须先让 {{outgoing}} 离队。",
+        "buying": "名额已空出：正在接洽 {{target}}。"
+      },
+      "waiting": {
+        "awaitingApproval": "正在等待你对将 {{outgoing}} 挂牌出售请求的答复。",
+        "needsManager": "助理无权替你出售球员：请自行将 {{outgoing}} 挂牌，计划才能继续。",
+        "waitingForBuyer": "{{outgoing}} 已挂牌：正在等待有俱乐部以你的出售立场可接受的价格接手。"
+      },
+      "blocker": {
+        "noExpendable": "可以引进更好的球员，但阵容中没有人可以在不削弱球队的情况下离队。",
+        "windowClosed": "可以引进更好的球员，但转会窗口关闭期间无法操作。"
+      }
+    }
   },
   "interaction": {
     "title": {

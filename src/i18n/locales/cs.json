@@ -5640,7 +5640,8 @@
       "registerPlayer": "Registrovat hráče {{player}} do A-týmu",
       "releasePlace": "Uvolnit místo rezervované pro hráče {{player}} do {{date}}",
       "promoteForGap": "Povýšit hráče {{player}} z akademie",
-      "loanPlayer": "Vzít na hostování hráče {{player}} ({{position}}) do {{date}} za {{wage}} týdně"
+      "loanPlayer": "Vzít na hostování hráče {{player}} ({{position}}) do {{date}} za {{wage}} týdně",
+      "listForExchange": "Zařadit {{player}} na přestupní listinu, aby se uvolnilo místo pro {{incoming}}"
     },
     "reason": {
       "vacancy": "Povinné místo je prázdné.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "Kádr je úzký, soupisku plní rezervace a po návratu by se do něj nedostal.",
       "promoteForGap": "Má na to zaplnit místo bez nákupu.",
       "loanCover": "Na tomto postu akutně chybí hráči a nikoho nelze koupit: pomůže hostování.",
-      "termsAsked": "Toto jsou podmínky, které se nyní žádají k uzavření."
+      "termsAsked": "Toto jsou podmínky, které se nyní žádají k uzavření.",
+      "listForExchange": "Seznam hráčů A-týmu je plný. {{incoming}} by tým výrazně zlepšil a {{player}} je hráč, kterého by kádr postrádal nejméně. Nikdo se nekupuje, dokud ho nějaký klub nepřevezme."
     },
     "log": {
       "hired": "Najal {{name}} ({{post}}) za {{wage}} týdně",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "{{player}} povýšen z akademie na uprázdněné místo",
       "listExchanged": "{{player}} registrován místo hráče {{replaced}}",
       "returnPlaceReleased": "Uvolněno místo hráče {{player}} (na hostování v {{club}} do {{date}}): po návratu bude registrován jen při volném místě",
-      "registrationLeft": "Registrace hráče {{player}} ponechána beze změny dle vašeho přání"
+      "registrationLeft": "Registrace hráče {{player}} ponechána beze změny dle vašeho přání",
+      "exchangePlanned": "Plán: podepsat {{player}} ({{position}}, +{{gain}} bodů hodnocení pro tým), až odejde {{outgoing}}",
+      "listedForExchange": "{{player}} zařazen na přestupní listinu, aby se uvolnilo místo pro {{incoming}}",
+      "exchangeRoomMade": "{{outgoing}} odešel: místo je volné pro {{player}}",
+      "exchangeNoExpendable": "Lepšího hráče by šlo získat, ale nikoho nelze uvolnit, aby pro něj bylo místo",
+      "exchangeCancelled": {
+        "changed": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: změnil se kádr nebo vaše pokyny",
+        "windowClosed": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: přestupní okno se zavřelo",
+        "expired": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: nikdo si {{outgoing}} včas nevzal a hráč byl z listiny stažen",
+        "targetInjured": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} je zraněn",
+        "unaffordable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: klub si ho už nemůže dovolit",
+        "declined": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: nesouhlasili jste s uvolněním místa, nic se nezměnilo",
+        "unavailable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} už nelze získat za přijatelných podmínek"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Hledáno: hráči, kteří by pomohli, jsou mimo dosah cenou, platem nebo souhlasem.",
       "searching": "Hledání hráčů."
     },
-    "openApprovals": "Odpovědět na čekající návrhy"
+    "openApprovals": "Odpovědět na čekající návrhy",
+    "exchange": {
+      "title": "Rozpracovaná výměna",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} bodů hodnocení): nejdřív musí odejít {{outgoing}}.",
+        "buying": "Místo je volné: jedná se s hráčem {{target}}."
+      },
+      "waiting": {
+        "awaitingApproval": "Čeká se na vaši odpověď na žádost o zařazení hráče {{outgoing}} na přestupní listinu.",
+        "needsManager": "Asistent za vás nesmí prodávat hráče: zařaďte {{outgoing}} na listinu sami, aby plán pokračoval.",
+        "waitingForBuyer": "{{outgoing}} je na listině: čeká se na klub, který ho vezme za cenu, jakou vaše prodejní strategie přijme."
+      },
+      "blocker": {
+        "noExpendable": "Lepšího hráče by šlo získat, ale nikoho z kádru nelze uvolnit, aniž by ho to oslabilo.",
+        "windowClosed": "Lepšího hráče by šlo získat, ale dokud je přestupní okno zavřené, nelze nic dělat."
+      }
+    }
   },
   "interaction": {
     "title": {

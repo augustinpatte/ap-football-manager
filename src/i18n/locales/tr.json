@@ -5640,7 +5640,8 @@
       "registerPlayer": "{{player}} oyuncusunu A takıma tescil et",
       "releasePlace": "{{player}} için {{date}} tarihine kadar ayrılan yeri bırak",
       "promoteForGap": "{{player}} oyuncusunu akademiden yükselt",
-      "loanPlayer": "{{player}} ({{position}}) oyuncusunu {{date}} tarihine kadar haftalık {{wage}} ile kirala"
+      "loanPlayer": "{{player}} ({{position}}) oyuncusunu {{date}} tarihine kadar haftalık {{wage}} ile kirala",
+      "listForExchange": "{{incoming}} için yer açmak üzere {{player}} oyuncusunu transfer listesine koy"
     },
     "reason": {
       "vacancy": "Zorunlu bir kadro boş.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "Kadro eksik, liste rezervasyonlarla dolu ve döndüğünde kadroya giremez.",
       "promoteForGap": "Kimseyi almadan eksiği kapatacak kadar iyi.",
       "loanCover": "Bu mevkide ciddi eksik var ve alınabilecek kimse yok: kiralık oyuncu kapatır.",
-      "termsAsked": "Anlaşmayı tamamlamak için şimdi istenen şartlar bunlar."
+      "termsAsked": "Anlaşmayı tamamlamak için şimdi istenen şartlar bunlar.",
+      "listForExchange": "A takım listesi dolu. {{incoming}} takımı belirgin biçimde güçlendirir, {{player}} ise kadronun en az aranacağı oyuncu. Bir kulüp onu alana kadar kimse alınmaz."
     },
     "log": {
       "hired": "{{name}} ({{post}}) haftalık {{wage}} ile işe alındı",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "Eksiği kapatmak için {{player}} akademiden yükseltildi",
       "listExchanged": "{{replaced}} yerine {{player}} tescil edildi",
       "returnPlaceReleased": "{{player}} için ayrılan yer bırakıldı ({{date}} tarihine kadar {{club}} kulübünde kiralık): döndüğünde yalnızca boş yer varsa tescil edilir",
-      "registrationLeft": "İsteğiniz üzerine {{player}} oyuncusunun tescil durumu değiştirilmedi"
+      "registrationLeft": "İsteğiniz üzerine {{player}} oyuncusunun tescil durumu değiştirilmedi",
+      "exchangePlanned": "Plan: {{outgoing}} ayrıldığında {{player}} ({{position}}, takıma +{{gain}} reyting puanı) transfer edilecek",
+      "listedForExchange": "{{incoming}} için yer açmak üzere {{player}} transfer listesine konuldu",
+      "exchangeRoomMade": "{{outgoing}} ayrıldı: yer {{player}} için boş",
+      "exchangeNoExpendable": "Daha iyi bir oyuncu alınabilir ama onun için yer açacak kimse gönderilemez",
+      "exchangeCancelled": {
+        "changed": "{{outgoing}} yerine {{player}} alma planı bırakıldı: kadro veya talimatlarınız değişti",
+        "windowClosed": "{{outgoing}} yerine {{player}} alma planı bırakıldı: transfer dönemi kapandı",
+        "expired": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{outgoing}} zamanında alınmadı, listeden çekildi",
+        "targetInjured": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{player}} sakat",
+        "unaffordable": "{{outgoing}} yerine {{player}} alma planı bırakıldı: kulüp artık onu karşılayamıyor",
+        "declined": "{{outgoing}} yerine {{player}} alma planı bırakıldı: yer açmayı onaylamadınız, hiçbir şey değişmedi",
+        "unavailable": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{player}} artık kabul edilebilir koşullarda alınamıyor"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Arandı: yardımcı olacak oyuncular fiyat, maaş veya rıza bakımından ulaşılamaz.",
       "searching": "Oyuncu aranıyor."
     },
-    "openApprovals": "Bekleyen önerilere yanıt ver"
+    "openApprovals": "Bekleyen önerilere yanıt ver",
+    "exchange": {
+      "title": "Süren takas",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} reyting puanı): önce {{outgoing}} ayrılmalı.",
+        "buying": "Yer boşaldı: {{target}} ile görüşülüyor."
+      },
+      "waiting": {
+        "awaitingApproval": "{{outgoing}} oyuncusunu transfer listesine koyma talebine yanıtınız bekleniyor.",
+        "needsManager": "Yardımcı sizin yerinize oyuncu satamaz: devam etmek için {{outgoing}} oyuncusunu kendiniz listeye koyun.",
+        "waitingForBuyer": "{{outgoing}} listede: satış tutumunuzun kabul ettiği fiyata onu alacak bir kulüp bekleniyor."
+      },
+      "blocker": {
+        "noExpendable": "Daha iyi bir oyuncu alınabilir ama kadrodan kimse kadroyu zayıflatmadan gönderilemez.",
+        "windowClosed": "Daha iyi bir oyuncu alınabilir ama transfer dönemi kapalıyken hiçbir şey yapılamaz."
+      }
+    }
   },
   "interaction": {
     "title": {

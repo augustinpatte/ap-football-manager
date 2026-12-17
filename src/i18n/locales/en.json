@@ -5640,7 +5640,8 @@
       "registerPlayer": "Register {{player}} on the senior list",
       "releasePlace": "Give up the place held for {{player}} until {{date}}",
       "promoteForGap": "Promote {{player}} from the academy",
-      "loanPlayer": "Borrow {{player}} ({{position}}) until {{date}}, paying {{wage}} a week"
+      "loanPlayer": "Borrow {{player}} ({{position}}) until {{date}}, paying {{wage}} a week",
+      "listForExchange": "Put {{player}} on the transfer list to make room for {{incoming}}"
     },
     "reason": {
       "vacancy": "A required seat is empty.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "The squad is short, the list is full of promises and he would not make the squad on his return.",
       "promoteForGap": "He is good enough to fill a gap without buying anybody.",
       "loanCover": "The squad is badly short in this position and nobody can be bought: a loan covers it.",
-      "termsAsked": "These are the terms now asked to complete the deal."
+      "termsAsked": "These are the terms now asked to complete the deal.",
+      "listForExchange": "The senior list is full. {{incoming}} would clearly improve the side, and {{player}} is the player the squad would miss least. Nobody is bought until a club has taken him."
     },
     "log": {
       "hired": "Hired {{name}} ({{post}}) at {{wage}} a week",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "Promoted {{player}} from the academy to fill a gap",
       "listExchanged": "Registered {{player}} in place of {{replaced}}",
       "returnPlaceReleased": "Gave up the place held for {{player}} (on loan at {{club}} until {{date}}): he comes back registered only if one is free",
-      "registrationLeft": "Left {{player}}'s registration as it is, as you asked"
+      "registrationLeft": "Left {{player}}'s registration as it is, as you asked",
+      "exchangePlanned": "Plan: sign {{player}} ({{position}}, +{{gain}} rating points to the side) once {{outgoing}} has left",
+      "listedForExchange": "Put {{player}} on the transfer list to make room for {{incoming}}",
+      "exchangeRoomMade": "{{outgoing}} has left: the place is free for {{player}}",
+      "exchangeNoExpendable": "A better player could be had, but nobody can be spared to make room for him",
+      "exchangeCancelled": {
+        "changed": "Dropped the plan to sign {{player}} instead of {{outgoing}}: the squad or your instructions changed",
+        "windowClosed": "Dropped the plan to sign {{player}} instead of {{outgoing}}: the transfer window closed",
+        "expired": "Dropped the plan to sign {{player}} instead of {{outgoing}}: nobody took {{outgoing}} in time, and his listing was taken back",
+        "targetInjured": "Dropped the plan to sign {{player}} instead of {{outgoing}}: {{player}} is injured",
+        "unaffordable": "Dropped the plan to sign {{player}} instead of {{outgoing}}: the club can no longer afford him",
+        "declined": "Dropped the plan to sign {{player}} instead of {{outgoing}}: you did not agree to make room, and nothing was changed",
+        "unavailable": "Dropped the plan to sign {{player}} instead of {{outgoing}}: {{player}} can no longer be had on acceptable terms"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Searched: the players who would help are out of reach on price, wage or consent.",
       "searching": "Looking for players."
     },
-    "openApprovals": "Answer the waiting proposals"
+    "openApprovals": "Answer the waiting proposals",
+    "exchange": {
+      "title": "Exchange in hand",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} rating points): {{outgoing}} has to leave first.",
+        "buying": "The place is free: {{target}} is being approached."
+      },
+      "waiting": {
+        "awaitingApproval": "Waiting for your answer to the request to list {{outgoing}} for sale.",
+        "needsManager": "The assistant may not sell players for you: list {{outgoing}} yourself to go on.",
+        "waitingForBuyer": "{{outgoing}} is listed: waiting for a club to take him at a price your selling stance accepts."
+      },
+      "blocker": {
+        "noExpendable": "A better player could be had, but nobody in the squad can be spared without weakening it.",
+        "windowClosed": "A better player could be had, but nothing can be done while the transfer window is shut."
+      }
+    }
   },
   "interaction": {
     "title": {

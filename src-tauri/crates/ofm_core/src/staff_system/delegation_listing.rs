@@ -143,7 +143,7 @@ fn is_kept(game: &Game, team_id: &str, eye: Eye<'_>, player_id: &str) -> bool {
         })
 }
 
-fn delist(game: &mut Game, player_id: &str) {
+pub(super) fn delist(game: &mut Game, player_id: &str) {
     let name = game
         .players
         .iter_mut()
@@ -327,4 +327,48 @@ pub(super) fn list_approved(game: &mut Game, player_id: &str) -> Result<(), Stri
         DecisionOutcome::Approved,
     );
     Ok(())
+}
+
+/// Lists the player an exchange makes room with, on the assistant's own authority, and says which
+/// signing it is for. The listing is the assistant's, so he takes it off again if the exchange is
+/// given up.
+pub(super) fn list_for_exchange(game: &mut Game, player_id: &str, incoming: &str) {
+    let Some(player) = game.players.iter_mut().find(|p| p.id == player_id) else {
+        return;
+    };
+    player.transfer_listed = true;
+    let name = player.full_name.clone();
+    game.delegation.sales.listed.push(player_id.to_string());
+    log(
+        game,
+        Duty::Offers,
+        "delegation.log.listedForExchange",
+        vec![param("player", name), param("incoming", incoming)],
+    );
+}
+
+/// Asks the manager to list the player an exchange makes room with. One proposal, never repeated
+/// while it stands; the reason names the player it is for.
+pub(super) fn propose_exchange_listing(game: &mut Game, player_id: &str, incoming: &str) -> bool {
+    let Some(player) = game.players.iter().find(|p| p.id == player_id) else {
+        return false;
+    };
+    let params = vec![
+        param("player", &player.full_name),
+        param("player_id", &player.id),
+        param("incoming", incoming),
+        param("value", player.market_value),
+        param("wage", player.wage()),
+    ];
+    let today = stamp(game);
+    game.delegation.propose(
+        Duty::Offers,
+        &today,
+        ProposalAction::ListForSale {
+            player_id: player_id.to_string(),
+        },
+        "delegation.proposal.listForExchange",
+        params,
+        "delegation.reason.listForExchange",
+    )
 }

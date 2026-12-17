@@ -503,6 +503,46 @@ pub struct RecruitmentMemory {
     pub approaches: Vec<ApproachRecord>,
     /// What the last search for a player found, for the manager to read.
     pub last_search: Option<SearchSummary>,
+    /// The one exchange the assistant is working through: a better player to buy, and the
+    /// expendable player of the same group who has to go first because the senior list is full.
+    /// Saved with the career, so a reload in the middle of it carries on.
+    pub replacement: Option<ReplacementPlan>,
+}
+
+/// Where an exchange has got to.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ReplacementStage {
+    /// The outgoing player has to leave before anything is bought: he is listed (or the manager
+    /// has been asked to list him) and the plan waits for a club to take him.
+    #[default]
+    MakingRoom,
+    /// The place is free. The incoming player is approached through the ordinary pipeline.
+    Buying,
+}
+
+/// A better player to buy and the player who makes room for him. Names ids only: nothing is
+/// kept about either that the club has no report of.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct ReplacementPlan {
+    pub target_id: String,
+    pub outgoing_id: String,
+    pub stage: ReplacementStage,
+    /// The slot of the side the incoming player is to fill (`Striker`...), for the report.
+    pub role: String,
+    /// What the exchange adds to the side once the outgoing player is gone, in rating points
+    /// across the eleven, as the assistant read it when he made the plan.
+    pub gain: i32,
+    /// `YYYY-MM-DD`.
+    pub started: String,
+    /// The day the plan is given up if the outgoing player has not left.
+    pub expires: String,
+    /// The assistant listed the outgoing player himself, so he takes him off the list again if
+    /// the plan is given up. A listing the manager approved or made is the manager's and stays.
+    pub listed_by_assistant: bool,
+    /// The manager has been asked to list the outgoing player (or release the place), and the
+    /// plan is waiting for the answer. An answer of no, or none, ends the plan.
+    pub asked: bool,
 }
 
 /// Why a search turned candidates down, in counts only: nothing about any player is kept, so it
@@ -534,6 +574,11 @@ pub struct SearchSummary {
     pub upgrade_waits_for_place: bool,
     /// The day the manager was last told in the history that nothing could be done.
     pub reported: Option<String>,
+    /// Why a better player the club can reach was not turned into an exchange (the list is full):
+    /// `noExpendable`, `windowClosed`, `awaitingApproval`, `waitingForBuyer`. Empty when nothing
+    /// stands in the way.
+    #[serde(default)]
+    pub exchange_blocker: String,
 }
 
 impl RecruitmentMemory {

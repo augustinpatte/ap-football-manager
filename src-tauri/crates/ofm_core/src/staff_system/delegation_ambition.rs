@@ -15,7 +15,7 @@ use domain::negotiation_policy::{BuyingStance, SellingStance};
 use domain::player::{Player, Position, SquadRole};
 use domain::season::TransferWindowStatus;
 
-fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64) -> Player {
+pub(super) fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64) -> Player {
     let mut player = crate::world::test_fixtures::player_at(id, team, "2030-06-30");
     player.position = position.clone();
     player.natural_position = position;
@@ -33,7 +33,7 @@ fn member(id: &str, team: &str, position: Position, ovr: u8, value: u64) -> Play
 /// "below the standard of the rest" and the squad has no need of its own), with a bench as good.
 /// "team2" holds a 90-rated forward, one a reader of the market would call a genuine star, priced
 /// well inside what "team1" can pay, and some ordinary players.
-fn elite_club_with_a_star_for_sale() -> Game {
+pub(super) fn elite_club_with_a_star_for_sale() -> Game {
     use Position::{
         CenterBack, CentralMidfielder, Goalkeeper, LeftBack, LeftMidfielder, RightBack,
         RightMidfielder, Striker,
@@ -149,12 +149,12 @@ fn elite_club_with_a_star_for_sale() -> Game {
     g
 }
 
-fn buying(g: &mut Game, stance: BuyingStance) {
+pub(super) fn buying(g: &mut Game, stance: BuyingStance) {
     g.delegation.negotiation.buying = stance;
 }
 
 /// Weeks of visits, each three days apart, registering whatever was agreed.
-fn weeks(g: &mut Game, visits: usize) {
+pub(super) fn weeks(g: &mut Game, visits: usize) {
     for _ in 0..visits {
         run_after_day(g);
         g.clock.current_date += Duration::days(3);
@@ -164,7 +164,7 @@ fn weeks(g: &mut Game, visits: usize) {
     }
 }
 
-fn went_for(g: &Game, player_id: &str) -> bool {
+pub(super) fn went_for(g: &Game, player_id: &str) -> bool {
     g.delegation
         .recruitment
         .approaches
@@ -609,6 +609,7 @@ fn an_upgrade_beyond_needs_must_add_twice_the_ordinary_floor() {
         role: "Forward".into(),
         urgency: Urgency::Quality,
         scan,
+        exchange: false,
     };
     assert_eq!(
         gain_floor(&want(false)),
@@ -677,6 +678,7 @@ fn a_forward_between_the_two_floors_is_taken_for_a_weak_place_and_left_by_the_sc
             role: "Forward".into(),
             urgency: Urgency::Quality,
             scan,
+            exchange: false,
         };
         let mut tally = SearchSummary::default();
         let found = choose_target(&g, "team1", eye, &squad, &plan, &[want], &mut tally);

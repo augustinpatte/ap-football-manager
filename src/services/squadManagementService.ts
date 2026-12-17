@@ -55,6 +55,19 @@ export interface SearchSummary {
   no_better_player: number;
   looked_for_upgrades: boolean;
   upgrade_waits_for_place: boolean;
+  /** Why a better player was not turned into an exchange: noExpendable, windowClosed, … or "". */
+  exchange_blocker?: string;
+}
+
+/** A better player the assistant means to buy once the player who makes room has gone. */
+export interface ExchangeStatus {
+  targetName: string;
+  outgoingName: string;
+  stage: "makingRoom" | "buying";
+  /** What the plan waits for: the manager's yes, the manager's own listing, a buyer, or nothing. */
+  waitingFor: "awaitingApproval" | "needsManager" | "waitingForBuyer" | "";
+  expires: string;
+  gain: number;
 }
 
 export type BuyingStance = "economical" | "balanced" | "ambitious";
@@ -92,6 +105,7 @@ export interface RecruitmentStatus {
   blockers: RecruitmentBlocker[];
   windowOpensOn: string | null;
   lastSearch: SearchSummary | null;
+  exchange?: ExchangeStatus | null;
 }
 
 /** The senior list place by place; `null` when the backend has nothing to say. */

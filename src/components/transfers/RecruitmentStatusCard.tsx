@@ -105,6 +105,30 @@ export default function RecruitmentStatusCard({
         <p role="status" className="text-body font-bold text-fg">
           {t(`recruitment.phase.${status.phase}`)}
         </p>
+        {status.exchange ? (
+          <section className="rounded-lg border border-line bg-sunken p-3">
+            <h4 className="text-body font-bold text-fg">{t("recruitment.exchange.title")}</h4>
+            <p className="mt-1 text-body text-fg">
+              {t(`recruitment.exchange.stage.${status.exchange.stage}`, {
+                target: status.exchange.targetName,
+                outgoing: status.exchange.outgoingName,
+                gain: status.exchange.gain,
+              })}
+            </p>
+            {status.exchange.waitingFor ? (
+              <p className="mt-1 text-caption text-fg-muted">
+                {t(`recruitment.exchange.waiting.${status.exchange.waitingFor}`, {
+                  outgoing: status.exchange.outgoingName,
+                })}
+              </p>
+            ) : null}
+          </section>
+        ) : search?.exchange_blocker === "noExpendable" ||
+          search?.exchange_blocker === "windowClosed" ? (
+          <p className="text-caption text-fg-muted">
+            {t(`recruitment.exchange.blocker.${search.exchange_blocker}`)}
+          </p>
+        ) : null}
         {status.approvalsWaiting > 0 || status.offersWaiting > 0 ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-body text-fg">

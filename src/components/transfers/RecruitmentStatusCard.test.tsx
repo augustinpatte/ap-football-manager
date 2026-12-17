@@ -43,7 +43,9 @@ const status = (overrides: Partial<RecruitmentStatus> = {}): RecruitmentStatus =
     no_better_player: 0,
     looked_for_upgrades: false,
     upgrade_waits_for_place: false,
+    exchange_blocker: "",
   },
+  exchange: null,
   ...overrides,
 });
 
@@ -87,6 +89,7 @@ describe("RecruitmentStatusCard", () => {
           no_better_player: 41,
           looked_for_upgrades: true,
           upgrade_waits_for_place: false,
+          exchange_blocker: "",
         },
       }),
     );
@@ -157,5 +160,62 @@ describe("RecruitmentStatusCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "recruitment.showDetails" }));
     expect(screen.getByText("Target")).toBeVisible();
+  });
+
+  /**
+   * Given a full list and an exchange in hand that waits for the manager's yes
+   * Then the card names the player to be bought and the one who must leave, the stage, and what
+   *      the plan is waiting for, so a plan that waits on the manager is not mistaken for inactivity.
+   */
+  it("shows the exchange in hand, its stage and what it waits for", async () => {
+    vi.mocked(invoke).mockResolvedValue(
+      status({
+        exchange: {
+          targetName: "Star",
+          outgoingName: "Spare",
+          stage: "makingRoom",
+          waitingFor: "awaitingApproval",
+          expires: "2026-09-15",
+          gain: 12,
+        },
+      }),
+    );
+    render(<RecruitmentStatusCard refreshKey={0} />);
+
+    expect(await screen.findByText("recruitment.exchange.title")).toBeInTheDocument();
+    expect(
+      screen.getByText("recruitment.exchange.stage.makingRoom Star Spare 12"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("recruitment.exchange.waiting.awaitingApproval Spare"),
+    ).toBeInTheDocument();
+  });
+
+  /**
+   * Given a better player that nobody in the squad can be spared for
+   * Then the card says that, rather than only that the list is full.
+   */
+  it("names the reason when a better player cannot be exchanged for", async () => {
+    vi.mocked(invoke).mockResolvedValue(
+      status({
+        lastSearch: {
+          date: "2026-08-01",
+          weighed: 1,
+          overpriced: 0,
+          unaffordable: 0,
+          unwilling: 0,
+          not_possible: 0,
+          not_worth_it: 0,
+          no_better_player: 3,
+          looked_for_upgrades: true,
+          upgrade_waits_for_place: false,
+          exchange_blocker: "noExpendable",
+        },
+      }),
+    );
+    render(<RecruitmentStatusCard refreshKey={0} />);
+
+    expect(await screen.findByText("recruitment.exchange.blocker.noExpendable")).toBeInTheDocument();
+    expect(screen.queryByText("recruitment.exchange.title")).not.toBeInTheDocument();
   });
 });

@@ -5640,7 +5640,8 @@
       "registerPlayer": "Daftarkan {{player}} ke tim senior",
       "releasePlace": "Lepaskan tempat yang dicadangkan untuk {{player}} sampai {{date}}",
       "promoteForGap": "Promosikan {{player}} dari akademi",
-      "loanPlayer": "Pinjam {{player}} ({{position}}) sampai {{date}}, membayar {{wage}} per pekan"
+      "loanPlayer": "Pinjam {{player}} ({{position}}) sampai {{date}}, membayar {{wage}} per pekan",
+      "listForExchange": "Daftarkan {{player}} untuk dijual agar ada tempat bagi {{incoming}}"
     },
     "reason": {
       "vacancy": "Posisi wajib masih kosong.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "Skuad kekurangan, daftar penuh tempat yang sudah dijanjikan, dan ia tidak akan masuk skuad saat kembali.",
       "promoteForGap": "Ia cukup baik untuk menutup kekurangan tanpa membeli.",
       "loanCover": "Posisi ini sangat kekurangan dan tidak ada yang bisa dibeli: pinjaman menutupnya.",
-      "termsAsked": "Inilah syarat yang kini diminta untuk menuntaskan kesepakatan."
+      "termsAsked": "Inilah syarat yang kini diminta untuk menuntaskan kesepakatan.",
+      "listForExchange": "Daftar senior penuh. {{incoming}} jelas akan memperkuat tim, dan {{player}} adalah pemain yang paling tidak dirindukan skuad. Tak ada yang dibeli sampai sebuah klub mengambilnya."
     },
     "log": {
       "hired": "Merekrut {{name}} ({{post}}) dengan {{wage}} per minggu",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "Mempromosikan {{player}} dari akademi untuk menutup kekurangan",
       "listExchanged": "Mendaftarkan {{player}} menggantikan {{replaced}}",
       "returnPlaceReleased": "Melepas tempat {{player}} (dipinjamkan ke {{club}} sampai {{date}}): saat kembali hanya didaftarkan bila ada tempat",
-      "registrationLeft": "Pendaftaran {{player}} dibiarkan sesuai permintaan Anda"
+      "registrationLeft": "Pendaftaran {{player}} dibiarkan sesuai permintaan Anda",
+      "exchangePlanned": "Rencana: rekrut {{player}} ({{position}}, +{{gain}} poin rating bagi tim) setelah {{outgoing}} pergi",
+      "listedForExchange": "{{player}} didaftarkan untuk dijual agar ada tempat bagi {{incoming}}",
+      "exchangeRoomMade": "{{outgoing}} sudah pergi: slot kosong untuk {{player}}",
+      "exchangeNoExpendable": "Pemain yang lebih baik bisa didapat, tetapi tak ada yang bisa dilepas untuk memberi tempat",
+      "exchangeCancelled": {
+        "changed": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: skuad atau instruksimu berubah",
+        "windowClosed": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: bursa transfer ditutup",
+        "expired": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: tak ada yang mengambil {{outgoing}} tepat waktu, dan daftar jualnya dicabut",
+        "targetInjured": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: {{player}} cedera",
+        "unaffordable": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: klub tak lagi mampu membelinya",
+        "declined": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: kamu tidak setuju memberi tempat, tak ada yang diubah",
+        "unavailable": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: {{player}} tak lagi bisa didapat dengan syarat yang wajar"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Dicari: pemain yang akan membantu berada di luar jangkauan karena harga, gaji, atau persetujuan.",
       "searching": "Mencari pemain."
     },
-    "openApprovals": "Jawab usulan yang menunggu"
+    "openApprovals": "Jawab usulan yang menunggu",
+    "exchange": {
+      "title": "Pertukaran berjalan",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} poin rating): {{outgoing}} harus pergi lebih dulu.",
+        "buying": "Slot sudah kosong: {{target}} sedang didekati."
+      },
+      "waiting": {
+        "awaitingApproval": "Menunggu jawabanmu atas permintaan untuk menjual {{outgoing}}.",
+        "needsManager": "Asisten tidak boleh menjual pemain untukmu: daftarkan {{outgoing}} sendiri agar rencana berlanjut.",
+        "waitingForBuyer": "{{outgoing}} sudah didaftarkan: menunggu klub yang mau mengambilnya dengan harga yang diterima sikap penjualanmu."
+      },
+      "blocker": {
+        "noExpendable": "Pemain yang lebih baik bisa didapat, tetapi tak ada anggota skuad yang bisa dilepas tanpa melemahkan tim.",
+        "windowClosed": "Pemain yang lebih baik bisa didapat, tetapi tak ada yang bisa dilakukan selama bursa transfer ditutup."
+      }
+    }
   },
   "interaction": {
     "title": {

@@ -74,6 +74,9 @@ pub(super) struct Want {
     /// The want comes from an ambitious buyer looking beyond the squad's needs, not from a place
     /// that is weak. Its candidates have to clear [`AMBITION_MIN_GAIN`].
     pub scan: bool,
+    /// The squad is at its comfortable size, or its senior list has no place: a better player is
+    /// bought only in exchange for one who leaves, and only once he has gone. Always with `scan`.
+    pub exchange: bool,
 }
 
 /// A player the assistant wants, and what he may pay for him.
@@ -177,6 +180,7 @@ pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadP
                 Urgency::Depth
             },
             scan: false,
+            exchange: false,
         })
         .collect();
     if plan.total() < (plan.preferred + UPGRADE_HEADROOM).min(30) {
@@ -194,6 +198,7 @@ pub(super) fn wants(game: &Game, team_id: &str, squad: &ClubSquad, plan: &SquadP
                 role: format!("{:?}", need.position),
                 urgency: Urgency::Quality,
                 scan: false,
+                exchange: false,
             });
         }
     }
@@ -211,9 +216,15 @@ pub(super) fn upgrade_scan(
     plan: &SquadPlan,
     already: &[Want],
 ) -> Vec<Want> {
-    if game.delegation.negotiation.buying != BuyingStance::Ambitious
-        || plan.total() >= (plan.preferred + AMBITION_UPGRADE_HEADROOM).min(30)
-    {
+    if game.delegation.negotiation.buying != BuyingStance::Ambitious {
+        return Vec::new();
+    }
+    // At the comfortable size, or with a full senior list, a better player can only come in
+    // exchange for one who goes: looking for him is separate from being allowed to buy him, and
+    // what lets him be bought (a place freed by a lawful departure) is the exchange's business.
+    let exchange = plan.total() >= (plan.preferred + AMBITION_UPGRADE_HEADROOM).min(30)
+        || crate::transfers::signing_place_refusal(game, team_id, "").is_some();
+    if exchange && game.delegation.recruitment.replacement.is_some() {
         return Vec::new();
     }
     let in_hand = in_hand(game, team_id);
@@ -226,6 +237,7 @@ pub(super) fn upgrade_scan(
             role: GROUP_NAMES[group].to_string(),
             urgency: Urgency::Quality,
             scan: true,
+            exchange,
         })
         .collect()
 }
@@ -436,6 +448,65 @@ pub(super) fn choose_target(
         return Some((target, want.clone()));
     }
     best_upgrade
+}
+
+/// The assistant's own terms for one named player: the same reading, floor, price and consent as
+/// when he is found by the search, for the player an exchange was made for. `None` when he is no
+/// longer someone the club could sign.
+pub(super) fn target_for(
+    game: &Game,
+    team_id: &str,
+    eye: Eye<'_>,
+    (squad, plan): (&ClubSquad, &SquadPlan),
+    want: &Want,
+    player_id: &str,
+    tally: &mut SearchSummary,
+) -> Option<Target> {
+    let player = game.players.iter().find(|p| p.id == player_id)?;
+    if !crate::transfers::transfer_window_is_open(game) && player.team_id.is_some() {
+        return None;
+    }
+    if !is_eligible(game, player, team_id, &stamp(game)) {
+        return None;
+    }
+    let (_, blur) = perceived(game, eye, player);
+    let marginal = squad.signing(player, blur)?;
+    if marginal.gain < gain_floor(want) {
+        tally.no_better_player += 1;
+        return None;
+    }
+    let fee = if player.team_id.is_some() {
+        player.market_value
+    } else {
+        0
+    };
+    let rank = squad
+        .price(
+            &marginal,
+            Price {
+                fee,
+                weekly_wage: player.wage(),
+            },
+        )
+        .utility;
+    let terms = buy_terms(
+        game.delegation.negotiation.buying,
+        want.urgency,
+        plan.total_deficit(),
+    );
+    weigh(
+        game,
+        team_id,
+        &Candidate {
+            rank,
+            player,
+            marginal,
+        },
+        want,
+        squad,
+        terms,
+        tally,
+    )
 }
 
 fn reason_name(reason: GainReason) -> &'static str {

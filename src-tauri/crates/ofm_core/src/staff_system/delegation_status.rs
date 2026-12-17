@@ -56,6 +56,22 @@ pub enum Blocker {
     NoWageRoom,
 }
 
+/// An exchange the assistant is working through: the better player he wants to buy and the player
+/// who has to leave first. Names and stages only.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExchangeStatus {
+    pub target_name: String,
+    pub outgoing_name: String,
+    /// `makingRoom` or `buying`.
+    pub stage: String,
+    /// What the plan waits for: `awaitingApproval` (the manager's yes), `needsManager` (the
+    /// assistant may not list a player and the manager has to), `waitingForBuyer`, or empty.
+    pub waiting_for: String,
+    pub expires: String,
+    pub gain: i32,
+}
+
 /// What the recruitment duty is doing right now, in the order the manager can act on it. One of
 /// these is always true, so the screen never has to say nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -109,6 +125,30 @@ pub struct RecruitmentStatus {
     pub blockers: Vec<Blocker>,
     pub window_opens_on: Option<String>,
     pub last_search: Option<SearchSummary>,
+    /// The exchange in hand, when a better player waits on a departure.
+    pub exchange: Option<ExchangeStatus>,
+}
+
+fn exchange_of(game: &Game) -> Option<ExchangeStatus> {
+    let plan = game.delegation.recruitment.replacement.as_ref()?;
+    let name = |id: &str| {
+        game.players
+            .iter()
+            .find(|p| p.id == id)
+            .map_or_else(|| id.to_string(), |p| p.match_name.clone())
+    };
+    Some(ExchangeStatus {
+        target_name: name(&plan.target_id),
+        outgoing_name: name(&plan.outgoing_id),
+        stage: match plan.stage {
+            domain::delegation::ReplacementStage::MakingRoom => "makingRoom",
+            domain::delegation::ReplacementStage::Buying => "buying",
+        }
+        .to_string(),
+        waiting_for: super::delegation_replacement::waiting_for(game, plan).to_string(),
+        expires: plan.expires.clone(),
+        gain: plan.gain,
+    })
 }
 
 fn priorities(game: &Game, team_id: &str, plan: &SquadPlan) -> Vec<PriorityStatus> {
@@ -166,7 +206,7 @@ fn approvals_waiting(game: &Game) -> usize {
                     | ProposalAction::RegisterPlayer { .. }
                     | ProposalAction::PromoteYouth { .. }
                     | ProposalAction::ReleaseReturnPlace { .. }
-            )
+            ) || p.reason_key == "delegation.reason.listForExchange"
         })
         .count()
 }
@@ -199,7 +239,9 @@ fn phase_of(game: &Game, team_id: &str, status: &PhaseInputs) -> RecruitmentPhas
     }
     let searched = status.last_search.as_ref();
     let waiting_for_place = status.usable_places == 0
-        && (status.needs > 0 || searched.is_some_and(|s| s.upgrade_waits_for_place));
+        && (status.needs > 0
+            || searched.is_some_and(|s| s.upgrade_waits_for_place)
+            || game.delegation.recruitment.replacement.is_some());
     if !status.window_open && (status.needs > 0 || status.scan > 0) {
         return RecruitmentPhase::WindowClosed;
     }
@@ -310,5 +352,6 @@ pub fn recruitment_status(game: &Game) -> Option<RecruitmentStatus> {
             .then(|| game.season_context.transfer_window.opens_on.clone())
             .flatten(),
         last_search: game.delegation.recruitment.last_search.clone(),
+        exchange: exchange_of(game),
     })
 }

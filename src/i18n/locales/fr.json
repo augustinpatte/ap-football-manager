@@ -5640,7 +5640,8 @@
       "registerPlayer": "Inscrire {{player}} chez les pros",
       "releasePlace": "Libérer la place réservée à {{player}} jusqu'au {{date}}",
       "promoteForGap": "Promouvoir {{player}} depuis le centre de formation",
-      "loanPlayer": "Emprunter {{player}} ({{position}}) jusqu'au {{date}}, pour {{wage}} par semaine"
+      "loanPlayer": "Emprunter {{player}} ({{position}}) jusqu'au {{date}}, pour {{wage}} par semaine",
+      "listForExchange": "Mettre {{player}} sur la liste des transferts pour faire de la place à {{incoming}}"
     },
     "reason": {
       "vacancy": "Un poste obligatoire est vide.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "L'effectif manque de monde, la liste est pleine de réservations et il n'y aurait pas sa place à son retour.",
       "promoteForGap": "Il a le niveau pour combler un manque sans recruter.",
       "loanCover": "L'effectif manque cruellement à ce poste et personne ne peut être acheté : un prêt y pallie.",
-      "termsAsked": "Voici les conditions désormais demandées pour conclure."
+      "termsAsked": "Voici les conditions désormais demandées pour conclure.",
+      "listForExchange": "La liste senior est pleine. {{incoming}} améliorerait nettement l'équipe, et {{player}} est celui dont l'effectif se passerait le plus facilement. Personne n'est recruté avant qu'un club l'ait pris."
     },
     "log": {
       "hired": "A recruté {{name}} ({{post}}) à {{wage}} par semaine",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "{{player}} promu du centre de formation pour combler un manque",
       "listExchanged": "{{player}} inscrit à la place de {{replaced}}",
       "returnPlaceReleased": "Place réservée à {{player}} libérée (prêté à {{club}} jusqu'au {{date}}) : à son retour, inscrit seulement s'il en reste une",
-      "registrationLeft": "Inscription de {{player}} laissée en l'état, à votre demande"
+      "registrationLeft": "Inscription de {{player}} laissée en l'état, à votre demande",
+      "exchangePlanned": "Plan : recruter {{player}} ({{position}}, +{{gain}} points de note pour l'équipe) une fois {{outgoing}} parti",
+      "listedForExchange": "{{player}} mis sur la liste des transferts pour faire de la place à {{incoming}}",
+      "exchangeRoomMade": "{{outgoing}} est parti : la place est libre pour {{player}}",
+      "exchangeNoExpendable": "Un meilleur joueur est accessible, mais personne ne peut partir pour lui faire de la place",
+      "exchangeCancelled": {
+        "changed": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (l'effectif ou vos consignes ont changé)",
+        "windowClosed": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (le marché des transferts a fermé)",
+        "expired": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (personne n'a pris {{outgoing}} à temps ; sa mise en vente est retirée)",
+        "targetInjured": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} ({{player}} est blessé)",
+        "unaffordable": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (le club n'en a plus les moyens)",
+        "declined": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (vous n'avez pas accepté de faire de la place ; rien n'a été modifié)",
+        "unavailable": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} ({{player}} n'est plus accessible à des conditions acceptables)"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Recherche effectuée : les joueurs utiles sont hors de portée en prix, salaire ou accord.",
       "searching": "Recherche de joueurs."
     },
-    "openApprovals": "Répondre aux propositions en attente"
+    "openApprovals": "Répondre aux propositions en attente",
+    "exchange": {
+      "title": "Échange en cours",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} points de note) : {{outgoing}} doit d'abord partir.",
+        "buying": "La place est libre : {{target}} est approché."
+      },
+      "waiting": {
+        "awaitingApproval": "En attente de votre réponse à la demande de mise en vente de {{outgoing}}.",
+        "needsManager": "L'adjoint ne peut pas vendre de joueurs à votre place : mettez {{outgoing}} sur la liste vous-même pour continuer.",
+        "waitingForBuyer": "{{outgoing}} est sur la liste : on attend un club prêt à le prendre à un prix que votre politique de vente accepte."
+      },
+      "blocker": {
+        "noExpendable": "Un meilleur joueur est accessible, mais personne dans l'effectif ne peut partir sans l'affaiblir.",
+        "windowClosed": "Un meilleur joueur est accessible, mais rien ne peut être fait tant que le marché des transferts est fermé."
+      }
+    }
   },
   "interaction": {
     "title": {

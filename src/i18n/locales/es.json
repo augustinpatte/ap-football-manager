@@ -5640,7 +5640,8 @@
       "registerPlayer": "Inscribir a {{player}} en el primer equipo",
       "releasePlace": "Liberar la plaza reservada para {{player}} hasta el {{date}}",
       "promoteForGap": "Ascender a {{player}} desde la cantera",
-      "loanPlayer": "Pedir cedido a {{player}} ({{position}}) hasta el {{date}}, pagando {{wage}} semanales"
+      "loanPlayer": "Pedir cedido a {{player}} ({{position}}) hasta el {{date}}, pagando {{wage}} semanales",
+      "listForExchange": "Poner a {{player}} en la lista de transferibles para dejar sitio a {{incoming}}"
     },
     "reason": {
       "vacancy": "Un puesto obligatorio está vacío.",
@@ -5663,7 +5664,8 @@
       "releasePlace": "Falta gente, la lista está llena de reservas y a su vuelta no entraría en la plantilla.",
       "promoteForGap": "Tiene nivel para cubrir un hueco sin fichar a nadie.",
       "loanCover": "Falta gente en esta posición y no hay nadie a quien comprar: una cesión la cubre.",
-      "termsAsked": "Estas son las condiciones que se piden ahora para cerrar el acuerdo."
+      "termsAsked": "Estas son las condiciones que se piden ahora para cerrar el acuerdo.",
+      "listForExchange": "La lista senior está llena. {{incoming}} mejoraría claramente al equipo y {{player}} es el jugador al que la plantilla echaría menos de menos. No se ficha a nadie hasta que un club se lo lleve."
     },
     "log": {
       "hired": "Fichó a {{name}} ({{post}}) por {{wage}} semanales",
@@ -5714,7 +5716,20 @@
       "promotedForGap": "Ascendió a {{player}} desde la cantera para cubrir un hueco",
       "listExchanged": "Inscribió a {{player}} en lugar de {{replaced}}",
       "returnPlaceReleased": "Liberó la plaza de {{player}} (cedido en {{club}} hasta el {{date}}): al volver solo se inscribe si hay una libre",
-      "registrationLeft": "Dejó la inscripción de {{player}} como estaba, como pediste"
+      "registrationLeft": "Dejó la inscripción de {{player}} como estaba, como pediste",
+      "exchangePlanned": "Plan: fichar a {{player}} ({{position}}, +{{gain}} puntos de nivel para el equipo) cuando {{outgoing}} se haya ido",
+      "listedForExchange": "{{player}} puesto en la lista de transferibles para dejar sitio a {{incoming}}",
+      "exchangeRoomMade": "{{outgoing}} se ha ido: el hueco queda libre para {{player}}",
+      "exchangeNoExpendable": "Se podría fichar a un jugador mejor, pero nadie puede salir para dejarle sitio",
+      "exchangeCancelled": {
+        "changed": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (la plantilla o tus instrucciones cambiaron)",
+        "windowClosed": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (se cerró el mercado)",
+        "expired": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (nadie se llevó a {{outgoing}} a tiempo; se retiró de la lista)",
+        "targetInjured": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} ({{player}} está lesionado)",
+        "unaffordable": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (el club ya no puede pagarlo)",
+        "declined": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (no aceptaste dejar sitio; no se cambió nada)",
+        "unavailable": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} ({{player}} ya no es accesible en condiciones aceptables)"
+      }
     }
   },
   "freeAgents": {
@@ -6287,7 +6302,23 @@
       "noSuitableCandidate": "Se buscó: los jugadores que ayudarían están fuera de alcance por precio, sueldo o consentimiento.",
       "searching": "Buscando jugadores."
     },
-    "openApprovals": "Responder a las propuestas pendientes"
+    "openApprovals": "Responder a las propuestas pendientes",
+    "exchange": {
+      "title": "Intercambio en curso",
+      "stage": {
+        "makingRoom": "{{target}} (+{{gain}} puntos de nivel): {{outgoing}} tiene que salir primero.",
+        "buying": "El hueco está libre: se contacta con {{target}}."
+      },
+      "waiting": {
+        "awaitingApproval": "A la espera de tu respuesta a la petición de poner a {{outgoing}} en venta.",
+        "needsManager": "El ayudante no puede vender jugadores por ti: pon tú mismo a {{outgoing}} en la lista para continuar.",
+        "waitingForBuyer": "{{outgoing}} está en la lista: se espera a un club que lo quiera a un precio que tu postura de venta acepte."
+      },
+      "blocker": {
+        "noExpendable": "Se podría fichar a un jugador mejor, pero nadie de la plantilla puede salir sin debilitarla.",
+        "windowClosed": "Se podría fichar a un jugador mejor, pero no se puede hacer nada mientras el mercado esté cerrado."
+      }
+    }
   },
   "interaction": {
     "title": {

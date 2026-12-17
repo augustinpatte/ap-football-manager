@@ -161,6 +161,10 @@ mod tests {
             domain::negotiation_policy::NegotiationPolicy::default()
         );
         assert_eq!(loaded.recruitment.last_search, None);
+        assert_eq!(
+            loaded.recruitment.replacement, None,
+            "a save from before the exchange has no plan"
+        );
     }
 
     #[test]
@@ -218,6 +222,19 @@ mod tests {
             looked_for_upgrades: true,
             upgrade_waits_for_place: true,
             reported: Some("2026-08-07".into()),
+            // GAMEPLAY28: the exchange, at values that are not their defaults.
+            exchange_blocker: "waitingForBuyer".into(),
+        });
+        state.recruitment.replacement = Some(domain::delegation::ReplacementPlan {
+            target_id: "star-9".into(),
+            outgoing_id: "spare-2".into(),
+            stage: domain::delegation::ReplacementStage::Buying,
+            role: "Striker".into(),
+            gain: 12,
+            started: "2026-08-07".into(),
+            expires: "2026-09-21".into(),
+            listed_by_assistant: true,
+            asked: true,
         });
         state.propose(
             Duty::PlayerRecruitment,
