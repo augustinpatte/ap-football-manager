@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Only a recent arrival can be welcomed.",
-        "alreadyWelcomed": "This player has already been welcomed."
+        "alreadyWelcomed": "This player has already been welcomed.",
+        "noSeriousConcern": "This player has no serious concern to answer.",
+        "notInfluential": "Only a leader or an influential player can be answered this way.",
+        "concernAnsweredLately": "He was answered recently; wait a little before answering again.",
+        "responseNotAvailable": "That answer is not available to him now."
       },
       "clubNotPlayable": "This club has no domestic league the game can play, so it cannot be managed."
     },
@@ -4699,6 +4703,11 @@
           "low": "Several recent arrivals mean the eleven is still finding its feet.",
           "middle": "The side is settling back into a steady rhythm.",
           "high": "The eleven know each other well now."
+        },
+        "leaderLeft": {
+          "subject": "A leader of the dressing room has left",
+          "body": "{{player}} has left the club. The room is now led by {{leaders}}.",
+          "bodyNone": "{{player}} has left the club. No one in the squad yet carries a leader's standing."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "An offer for one of your players",
       "incomingLoanOffer": "A loan request for one of your players",
       "freeAgentCounterOffer": "A free agent has made a counter-offer",
-      "transferDeadline": "The transfer window closes with talks still open"
+      "transferDeadline": "The transfer window closes with talks still open",
+      "jobOffer": "A club has offered you a job"
     },
     "resume": "Carry on",
     "threeMonths": "Simulate 3 months",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Tackles /90",
         "interceptions": "Interceptions",
         "interceptionsPer90": "Interceptions /90",
-        "cleanSheets": "Matches without conceding"
+        "cleanSheets": "Matches without conceding",
+        "passDefinition": "Pass definition",
+        "passSplit": "Passes by definition"
       },
-      "percentilesColumn": "Percentiles and form"
+      "percentilesColumn": "Percentiles and form",
+      "passMixed": "His matches count passes in more than one way, so no single total or accuracy is given.",
+      "passSplit": {
+        "chain": "Classic engine: {{completed}} of {{attempted}} passes in the chain-of-play log, {{accuracy}} completed, over {{minutes}} minutes",
+        "spatial": "Managed engine: {{completed}} of {{attempted}} passes, every pass counted, {{accuracy}} completed, over {{minutes}} minutes",
+        "unknown": "Older matches (engine not recorded): {{completed}} of {{attempted}} passes, {{accuracy}} completed, over {{minutes}} minutes"
+      },
+      "passDefinitionValue": {
+        "chain": "Chain log (classic)",
+        "spatial": "Every pass (managed)",
+        "unknown": "Not recorded",
+        "mixed": "Mixed (not pooled)"
+      }
     },
     "compare": {
       "add": "Add a player to compare",
@@ -7038,7 +7062,8 @@
         "sample": "At least one of them has played little this season, so rates say little.",
         "scouted": "Some attributes are a scout's reading on a given day, not the player as he is now.",
         "hidden": "Attributes your club has not seen are left unknown.",
-        "retired": "A retired player is compared on what was recorded while he played."
+        "retired": "A retired player is compared on what was recorded while he played.",
+        "passDefinitions": "These players' passes follow different definitions of a pass (the classic engine's chain log, the managed engine's every pass, or older matches with none recorded), so their pass figures are shown with their own definition and are not compared."
       },
       "open": "Compare",
       "full": "Four players is the most: remove one to add another.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "The concern of {{player}} was settled.",
       "welcomed": "You welcomed {{player}}.",
       "moodChanged": "Mood is now: {{mood}}.",
-      "cohesionChanged": "Cohesion is now: {{cohesion}}."
+      "cohesionChanged": "Cohesion is now: {{cohesion}}.",
+      "leaderLeft": "{{player}}, a leader of the room, has left the club.",
+      "concernAnswered": "You answered the concern of {{player}}."
     },
     "help": {
       "title": "How this works",
@@ -7139,6 +7166,23 @@
     "evidence": "Matches recorded for the club since the game began keeping them: {{count}}.",
     "newcomerMatches": "Matches for the club: {{count}}",
     "startsTogether": "Starts together: {{count}}",
-    "outlookLabel": "Next match: {{outlook}}"
+    "outlookLabel": "Next match: {{outlook}}",
+    "reply": {
+      "listen": "Listen to him",
+      "explain": "Explain why",
+      "discuss": "Go over what was promised",
+      "decline": "Not now"
+    },
+    "replyHelp": "An answer moves his trust a little and is written down. It settles nothing: his grievance, his wage and his place stay as they are, no new promise is made, and he can be answered again after two weeks.",
+    "influential": "Influential",
+    "answeredOn": "Answered {{date}}",
+    "yourAnswers": "Your answers",
+    "replyLine": "{{player}}: {{response}}. Trust {{before}} → {{after}}; his concern still stands.",
+    "partnershipSince": "since {{date}}",
+    "lineup": {
+      "bothInEleven": "Both are in the likely eleven",
+      "oneOutside": "One of the two is outside the likely eleven",
+      "bothOutside": "Neither is in the likely eleven"
+    }
   }
 }

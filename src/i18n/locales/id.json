@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Hanya pendatang baru yang bisa disambut.",
-        "alreadyWelcomed": "Pemain ini sudah disambut."
+        "alreadyWelcomed": "Pemain ini sudah disambut.",
+        "noSeriousConcern": "Pemain ini tidak punya keluhan serius yang perlu dijawab.",
+        "notInfluential": "Hanya pemimpin atau pemain berpengaruh yang bisa dijawab dengan cara ini.",
+        "concernAnsweredLately": "Dia baru saja dijawab; tunggu sebentar sebelum menjawab lagi.",
+        "responseNotAvailable": "Jawaban itu tidak tersedia untuknya sekarang."
       },
       "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih."
     },
@@ -4699,6 +4703,11 @@
           "low": "Dengan beberapa pendatang baru, susunan inti masih mencari bentuk.",
           "middle": "Tim kembali menemukan irama yang stabil.",
           "high": "Susunan inti kini sudah saling memahami."
+        },
+        "leaderLeft": {
+          "subject": "Seorang pemimpin ruang ganti telah pergi",
+          "body": "{{player}} telah meninggalkan klub. Ruang ganti kini dipimpin oleh {{leaders}}.",
+          "bodyNone": "{{player}} telah meninggalkan klub. Belum ada yang berkedudukan sebagai pemimpin di skuad."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "Tawaran untuk salah satu pemainmu",
       "incomingLoanOffer": "Permintaan pinjaman untuk salah satu pemainmu",
       "freeAgentCounterOffer": "Agen bebas telah mengajukan tawaran balik",
-      "transferDeadline": "Bursa transfer ditutup saat negosiasi masih berjalan"
+      "transferDeadline": "Bursa transfer ditutup saat negosiasi masih berjalan",
+      "jobOffer": "Sebuah klub menawarkan pekerjaan kepadamu"
     },
     "resume": "Lanjutkan",
     "threeMonths": "Simulasikan 3 bulan",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Tekel /90",
         "interceptions": "Intersep",
         "interceptionsPer90": "Intersep /90",
-        "cleanSheets": "Laga tanpa kebobolan"
+        "cleanSheets": "Laga tanpa kebobolan",
+        "passDefinition": "Definisi umpan",
+        "passSplit": "Umpan menurut definisi"
       },
-      "percentilesColumn": "Persentil dan performa"
+      "percentilesColumn": "Persentil dan performa",
+      "passMixed": "Pertandingannya menghitung umpan dengan lebih dari satu cara, jadi tidak ada total atau akurasi tunggal.",
+      "passSplit": {
+        "chain": "Mesin klasik: {{completed}} dari {{attempted}} umpan dalam catatan rangkaian serangan, {{accuracy}} sukses, dalam {{minutes}} menit",
+        "spatial": "Mesin terkelola: {{completed}} dari {{attempted}} umpan, setiap umpan dihitung, {{accuracy}} sukses, dalam {{minutes}} menit",
+        "unknown": "Pertandingan lama (mesin tidak tercatat): {{completed}} dari {{attempted}} umpan, {{accuracy}} sukses, dalam {{minutes}} menit"
+      },
+      "passDefinitionValue": {
+        "chain": "Catatan rangkaian (klasik)",
+        "spatial": "Setiap umpan (terkelola)",
+        "unknown": "Tidak tercatat",
+        "mixed": "Campuran (tidak digabung)"
+      }
     },
     "compare": {
       "add": "Tambahkan pemain untuk dibandingkan",
@@ -7038,7 +7062,8 @@
         "sample": "Setidaknya satu di antaranya jarang bermain musim ini, jadi rata-rata kurang bermakna.",
         "scouted": "Sebagian atribut adalah bacaan pemandu bakat pada hari tertentu, bukan kondisi pemain sekarang.",
         "hidden": "Atribut yang belum dilihat klub dibiarkan tidak diketahui.",
-        "retired": "Pemain pensiun dibandingkan berdasarkan catatan selama ia bermain."
+        "retired": "Pemain pensiun dibandingkan berdasarkan catatan selama ia bermain.",
+        "passDefinitions": "Umpan para pemain ini mengikuti definisi yang berbeda (catatan rangkaian mesin klasik, setiap umpan mesin terkelola, atau pertandingan lama tanpa catatan), jadi angkanya ditampilkan dengan definisinya sendiri dan tidak dibandingkan."
       },
       "open": "Bandingkan",
       "full": "Maksimal empat pemain: hapus satu untuk menambah yang lain.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "Keluhan {{player}} telah selesai.",
       "welcomed": "Anda menyambut {{player}}.",
       "moodChanged": "Suasana kini: {{mood}}.",
-      "cohesionChanged": "Kekompakan kini: {{cohesion}}."
+      "cohesionChanged": "Kekompakan kini: {{cohesion}}.",
+      "leaderLeft": "{{player}}, salah satu pemimpin ruang ganti, telah meninggalkan klub.",
+      "concernAnswered": "Kamu menjawab keluhan {{player}}."
     },
     "help": {
       "title": "Cara kerjanya",
@@ -7139,6 +7166,23 @@
     "evidence": "Pertandingan klub yang tercatat sejak mulai dihitung: {{count}}.",
     "newcomerMatches": "Laga untuk klub: {{count}}",
     "startsTogether": "Starter bersama: {{count}}",
-    "outlookLabel": "Laga berikutnya: {{outlook}}"
+    "outlookLabel": "Laga berikutnya: {{outlook}}",
+    "reply": {
+      "listen": "Dengarkan dia",
+      "explain": "Jelaskan alasannya",
+      "discuss": "Bahas yang sudah dijanjikan",
+      "decline": "Bukan sekarang"
+    },
+    "replyHelp": "Jawaban menggeser kepercayaannya sedikit dan dicatat. Itu tidak menyelesaikan apa pun: keluhan, gaji, dan tempatnya tetap sama, tidak ada janji baru, dan dia baru bisa dijawab lagi setelah dua minggu.",
+    "influential": "Berpengaruh",
+    "answeredOn": "Dijawab pada {{date}}",
+    "yourAnswers": "Jawabanmu",
+    "replyLine": "{{player}}: {{response}}. Kepercayaan {{before}} → {{after}}; keluhannya masih berlaku.",
+    "partnershipSince": "sejak {{date}}",
+    "lineup": {
+      "bothInEleven": "Keduanya ada di susunan kemungkinan",
+      "oneOutside": "Salah satunya di luar susunan kemungkinan",
+      "bothOutside": "Keduanya di luar susunan kemungkinan"
+    }
   }
 }

@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Přivítat lze jen nováčka.",
-        "alreadyWelcomed": "Tento hráč už byl přivítán."
+        "alreadyWelcomed": "Tento hráč už byl přivítán.",
+        "noSeriousConcern": "Tento hráč nemá žádnou vážnou stížnost, na kterou by šlo odpovědět.",
+        "notInfluential": "Tímto způsobem lze odpovědět jen lídrovi nebo vlivnému hráči.",
+        "concernAnsweredLately": "Nedávno mu bylo odpovězeno; chvíli počkejte, než odpovíte znovu.",
+        "responseNotAvailable": "Tato odpověď pro něj teď není možná."
       },
       "clubNotPlayable": "Tento klub nemá národní ligu, kterou by hra mohla odehrát, a nelze ho proto trénovat."
     },
@@ -4699,6 +4703,11 @@
           "low": "Kvůli několika posilám se sestava teprve sehrává.",
           "middle": "Tým se vrací do klidného rytmu.",
           "high": "Sestava se už dobře zná."
+        },
+        "leaderLeft": {
+          "subject": "Lídr kabiny odešel",
+          "body": "{{player}} opustil klub. Kabinu nyní vedou: {{leaders}}.",
+          "bodyNone": "{{player}} opustil klub. V kádru zatím nikdo nemá postavení lídra."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "Nabídka na jednoho z vašich hráčů",
       "incomingLoanOffer": "Žádost o hostování jednoho z vašich hráčů",
       "freeAgentCounterOffer": "Volný hráč předložil protinabídku",
-      "transferDeadline": "Přestupové okno se zavírá, ale jednání stále běží"
+      "transferDeadline": "Přestupové okno se zavírá, ale jednání stále běží",
+      "jobOffer": "Klub vám nabídl práci"
     },
     "resume": "Pokračovat",
     "threeMonths": "Simulovat 3 měsíce",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Skluzy /90",
         "interceptions": "Zachycené míče",
         "interceptionsPer90": "Zachycené /90",
-        "cleanSheets": "Zápasy bez inkasovaného gólu"
+        "cleanSheets": "Zápasy bez inkasovaného gólu",
+        "passDefinition": "Definice přihrávky",
+        "passSplit": "Přihrávky podle definice"
       },
-      "percentilesColumn": "Percentily a forma"
+      "percentilesColumn": "Percentily a forma",
+      "passMixed": "V jeho zápasech se přihrávky počítají více způsoby, proto se neuvádí jediný součet ani úspěšnost.",
+      "passSplit": {
+        "chain": "Klasický engine: {{completed}} z {{attempted}} přihrávek v záznamu akcí, úspěšnost {{accuracy}}, za {{minutes}} minut",
+        "spatial": "Řízený engine: {{completed}} z {{attempted}} přihrávek, počítá se každá, úspěšnost {{accuracy}}, za {{minutes}} minut",
+        "unknown": "Starší zápasy (engine nezaznamenán): {{completed}} z {{attempted}} přihrávek, úspěšnost {{accuracy}}, za {{minutes}} minut"
+      },
+      "passDefinitionValue": {
+        "chain": "Záznam akcí (klasický)",
+        "spatial": "Každá přihrávka (řízený)",
+        "unknown": "Nezaznamenáno",
+        "mixed": "Smíšená (nesčítá se)"
+      }
     },
     "compare": {
       "add": "Přidat hráče k porovnání",
@@ -7038,7 +7062,8 @@
         "sample": "Alespoň jeden letos hrál málo, průměry tedy mnoho neříkají.",
         "scouted": "Některé atributy jsou odhad skauta z konkrétního dne, ne současný stav hráče.",
         "hidden": "Atributy, které klub neviděl, zůstávají neznámé.",
-        "retired": "Hráč po kariéře se porovnává podle záznamů z doby, kdy hrál."
+        "retired": "Hráč po kariéře se porovnává podle záznamů z doby, kdy hrál.",
+        "passDefinitions": "Přihrávky těchto hráčů se počítají podle různých definic (záznam akcí klasického enginu, každá přihrávka řízeného enginu nebo starší zápasy bez záznamu), proto se jejich hodnoty ukazují se svou definicí a neporovnávají se."
       },
       "open": "Porovnat",
       "full": "Nejvýše čtyři hráči: pro přidání dalšího jednoho odeberte.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "Obava hráče {{player}} byla vyřešena.",
       "welcomed": "{{player}}: přivítání proběhlo.",
       "moodChanged": "Nálada je teď: {{mood}}.",
-      "cohesionChanged": "Sehranost je teď: {{cohesion}}."
+      "cohesionChanged": "Sehranost je teď: {{cohesion}}.",
+      "leaderLeft": "{{player}}, jeden z lídrů kabiny, opustil klub.",
+      "concernAnswered": "Odpověděli jste na stížnost hráče {{player}}."
     },
     "help": {
       "title": "Jak to funguje",
@@ -7139,6 +7166,23 @@
     "evidence": "Zaznamenané zápasy klubu od začátku evidence: {{count}}.",
     "newcomerMatches": "Zápasy za klub: {{count}}",
     "startsTogether": "Společné starty: {{count}}",
-    "outlookLabel": "Příští zápas: {{outlook}}"
+    "outlookLabel": "Příští zápas: {{outlook}}",
+    "reply": {
+      "listen": "Vyslechnout ho",
+      "explain": "Vysvětlit proč",
+      "discuss": "Probrat, co bylo slíbeno",
+      "decline": "Teď ne"
+    },
+    "replyHelp": "Odpověď mírně změní jeho důvěru a zapíše se. Nic nevyřeší: jeho stížnost, plat i místo zůstanou, neslibí se nic nového a znovu mu lze odpovědět až po dvou týdnech.",
+    "influential": "Vlivný",
+    "answeredOn": "Odpovězeno {{date}}",
+    "yourAnswers": "Vaše odpovědi",
+    "replyLine": "{{player}}: {{response}}. Důvěra {{before}} → {{after}}; jeho stížnost trvá.",
+    "partnershipSince": "od {{date}}",
+    "lineup": {
+      "bothInEleven": "Oba jsou v pravděpodobné sestavě",
+      "oneOutside": "Jeden z nich není v pravděpodobné sestavě",
+      "bothOutside": "Ani jeden není v pravděpodobné sestavě"
+    }
   }
 }

@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Solo se puede dar la bienvenida a un recién llegado.",
-        "alreadyWelcomed": "A este jugador ya se le dio la bienvenida."
+        "alreadyWelcomed": "A este jugador ya se le dio la bienvenida.",
+        "noSeriousConcern": "Este jugador no tiene ninguna queja seria que responder.",
+        "notInfluential": "Solo un líder o un jugador influyente puede recibir este tipo de respuesta.",
+        "concernAnsweredLately": "Ya se le respondió hace poco; espera un poco antes de volver a responder.",
+        "responseNotAvailable": "Esa respuesta no está disponible para él ahora."
       },
       "clubNotPlayable": "Este club no tiene una liga nacional que el juego pueda disputar, así que no se puede dirigir."
     },
@@ -4699,6 +4703,11 @@
           "low": "Con varios recién llegados, el once aún se está acoplando.",
           "middle": "El equipo recupera un ritmo estable.",
           "high": "El once ya se conoce muy bien."
+        },
+        "leaderLeft": {
+          "subject": "Un líder del vestuario se ha marchado",
+          "body": "{{player}} ha dejado el club. El vestuario lo lideran ahora {{leaders}}.",
+          "bodyNone": "{{player}} ha dejado el club. Nadie en la plantilla tiene todavía la posición de líder."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "Una oferta por uno de tus jugadores",
       "incomingLoanOffer": "Una petición de cesión por uno de tus jugadores",
       "freeAgentCounterOffer": "Un agente libre ha hecho una contraoferta",
-      "transferDeadline": "El mercado cierra con negociaciones aún abiertas"
+      "transferDeadline": "El mercado cierra con negociaciones aún abiertas",
+      "jobOffer": "Un club te ha ofrecido un puesto"
     },
     "resume": "Continuar",
     "threeMonths": "Simular 3 meses",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Entradas /90",
         "interceptions": "Intercepciones",
         "interceptionsPer90": "Intercep. /90",
-        "cleanSheets": "Partidos sin encajar"
+        "cleanSheets": "Partidos sin encajar",
+        "passDefinition": "Definición de pase",
+        "passSplit": "Pases por definición"
       },
-      "percentilesColumn": "Percentiles y forma"
+      "percentilesColumn": "Percentiles y forma",
+      "passMixed": "Sus partidos cuentan los pases de más de una forma, así que no se da un total ni una precisión única.",
+      "passSplit": {
+        "chain": "Motor clásico: {{completed}} de {{attempted}} pases en el registro de jugadas encadenadas, {{accuracy}} completados, en {{minutes}} minutos",
+        "spatial": "Motor gestionado: {{completed}} de {{attempted}} pases, cada pase contado, {{accuracy}} completados, en {{minutes}} minutos",
+        "unknown": "Partidos antiguos (motor no registrado): {{completed}} de {{attempted}} pases, {{accuracy}} completados, en {{minutes}} minutos"
+      },
+      "passDefinitionValue": {
+        "chain": "Registro de jugadas (clásico)",
+        "spatial": "Cada pase (gestionado)",
+        "unknown": "No registrada",
+        "mixed": "Mixta (no sumada)"
+      }
     },
     "compare": {
       "add": "Añadir un jugador para comparar",
@@ -7038,7 +7062,8 @@
         "sample": "Al menos uno ha jugado poco esta temporada: las medias dicen poco.",
         "scouted": "Algunos atributos son la lectura de un ojeador en un día concreto, no el jugador de hoy.",
         "hidden": "Los atributos que tu club no ha visto quedan como desconocidos.",
-        "retired": "Un jugador retirado se compara por lo registrado cuando jugaba."
+        "retired": "Un jugador retirado se compara por lo registrado cuando jugaba.",
+        "passDefinitions": "Los pases de estos jugadores siguen definiciones distintas (el registro de jugadas del motor clásico, cada pase del motor gestionado o partidos antiguos sin definición), por lo que sus cifras se muestran con su propia definición y no se comparan."
       },
       "open": "Comparar",
       "full": "Como máximo cuatro jugadores: quita uno para añadir otro.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "Se resolvió la inquietud de {{player}}.",
       "welcomed": "Diste la bienvenida a {{player}}.",
       "moodChanged": "El ánimo ahora: {{mood}}.",
-      "cohesionChanged": "La cohesión ahora: {{cohesion}}."
+      "cohesionChanged": "La cohesión ahora: {{cohesion}}.",
+      "leaderLeft": "{{player}}, un líder del vestuario, ha dejado el club.",
+      "concernAnswered": "Respondiste a la queja de {{player}}."
     },
     "help": {
       "title": "Cómo funciona",
@@ -7139,6 +7166,23 @@
     "evidence": "Partidos del club registrados desde que el juego los cuenta: {{count}}.",
     "newcomerMatches": "Partidos con el club: {{count}}",
     "startsTogether": "Titularidades juntos: {{count}}",
-    "outlookLabel": "Próximo partido: {{outlook}}"
+    "outlookLabel": "Próximo partido: {{outlook}}",
+    "reply": {
+      "listen": "Escucharlo",
+      "explain": "Explicar por qué",
+      "discuss": "Repasar lo prometido",
+      "decline": "Ahora no"
+    },
+    "replyHelp": "Una respuesta mueve un poco su confianza y queda anotada. No resuelve nada: su queja, su sueldo y su puesto siguen igual, no se hace ninguna promesa nueva y puede recibir otra respuesta pasadas dos semanas.",
+    "influential": "Influyente",
+    "answeredOn": "Respondido el {{date}}",
+    "yourAnswers": "Tus respuestas",
+    "replyLine": "{{player}}: {{response}}. Confianza {{before}} → {{after}}; su queja sigue en pie.",
+    "partnershipSince": "desde el {{date}}",
+    "lineup": {
+      "bothInEleven": "Ambos están en el once probable",
+      "oneOutside": "Uno de los dos queda fuera del once probable",
+      "bothOutside": "Ninguno está en el once probable"
+    }
   }
 }

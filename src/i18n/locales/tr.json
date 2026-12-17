@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Yalnızca yeni gelen bir oyuncu karşılanabilir.",
-        "alreadyWelcomed": "Bu oyuncu zaten karşılandı."
+        "alreadyWelcomed": "Bu oyuncu zaten karşılandı.",
+        "noSeriousConcern": "Bu oyuncunun yanıtlanacak ciddi bir şikâyeti yok.",
+        "notInfluential": "Bu şekilde yalnızca bir lidere veya etkili bir oyuncuya yanıt verilebilir.",
+        "concernAnsweredLately": "Ona kısa süre önce yanıt verildi; yeniden yanıtlamadan önce biraz bekle.",
+        "responseNotAvailable": "Bu yanıt şu anda onun için mümkün değil."
       },
       "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz."
     },
@@ -4699,6 +4703,11 @@
           "low": "Birkaç yeni transferle on bir henüz oturmadı.",
           "middle": "Takım yeniden dengeli bir ritme kavuşuyor.",
           "high": "On bir artık birbirini iyi tanıyor."
+        },
+        "leaderLeft": {
+          "subject": "Soyunma odasının bir lideri ayrıldı",
+          "body": "{{player}} kulüpten ayrıldı. Soyunma odasını artık {{leaders}} yönetiyor.",
+          "bodyNone": "{{player}} kulüpten ayrıldı. Kadroda henüz lider konumunda kimse yok."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "Oyuncularından biri için bir teklif",
       "incomingLoanOffer": "Oyuncularından biri için bir kiralama talebi",
       "freeAgentCounterOffer": "Serbest bir oyuncu karşı teklif yaptı",
-      "transferDeadline": "Transfer dönemi, görüşmeler sürerken kapanıyor"
+      "transferDeadline": "Transfer dönemi, görüşmeler sürerken kapanıyor",
+      "jobOffer": "Bir kulüp size iş teklif etti"
     },
     "resume": "Devam et",
     "threeMonths": "3 ay simüle et",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Mücadele /90",
         "interceptions": "Top kesme",
         "interceptionsPer90": "Top kesme /90",
-        "cleanSheets": "Gol yemeden biten maç"
+        "cleanSheets": "Gol yemeden biten maç",
+        "passDefinition": "Pas tanımı",
+        "passSplit": "Tanıma göre paslar"
       },
-      "percentilesColumn": "Yüzdelikler ve form"
+      "percentilesColumn": "Yüzdelikler ve form",
+      "passMixed": "Maçlarında paslar birden fazla şekilde sayılıyor; bu yüzden tek bir toplam veya isabet oranı verilmiyor.",
+      "passSplit": {
+        "chain": "Klasik motor: hücum zinciri kaydında {{attempted}} pasın {{completed}} tanesi, isabet {{accuracy}}, {{minutes}} dakikada",
+        "spatial": "Yönetilen motor: {{attempted}} pasın {{completed}} tanesi, her pas sayıldı, isabet {{accuracy}}, {{minutes}} dakikada",
+        "unknown": "Eski maçlar (motor kaydedilmemiş): {{attempted}} pasın {{completed}} tanesi, isabet {{accuracy}}, {{minutes}} dakikada"
+      },
+      "passDefinitionValue": {
+        "chain": "Hücum zinciri kaydı (klasik)",
+        "spatial": "Her pas (yönetilen)",
+        "unknown": "Kaydedilmedi",
+        "mixed": "Karışık (toplanmaz)"
+      }
     },
     "compare": {
       "add": "Karşılaştırmaya oyuncu ekle",
@@ -7038,7 +7062,8 @@
         "sample": "En az biri bu sezon az oynadı; ortalamalar fazla şey söylemez.",
         "scouted": "Bazı özellikler belirli bir gündeki gözlemci tahminidir, oyuncunun bugünkü hali değil.",
         "hidden": "Kulübünüzün görmediği özellikler bilinmiyor olarak kalır.",
-        "retired": "Emekli oyuncu, oynadığı dönemdeki kayıtlarla karşılaştırılır."
+        "retired": "Emekli oyuncu, oynadığı dönemdeki kayıtlarla karşılaştırılır.",
+        "passDefinitions": "Bu oyuncuların paslarının tanımı farklı (klasik motorun zincir kaydı, yönetilen motorun her pası veya kaydı olmayan eski maçlar); bu yüzden pas verileri kendi tanımlarıyla gösterilir ve karşılaştırılmaz."
       },
       "open": "Karşılaştır",
       "full": "En fazla dört oyuncu: yenisini eklemek için birini çıkarın.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "{{player}} adlı oyuncunun sorunu çözüldü.",
       "welcomed": "{{player}} adlı oyuncuyu karşıladınız.",
       "moodChanged": "Moral artık: {{mood}}.",
-      "cohesionChanged": "Uyum artık: {{cohesion}}."
+      "cohesionChanged": "Uyum artık: {{cohesion}}.",
+      "leaderLeft": "Soyunma odasının liderlerinden {{player}} kulüpten ayrıldı.",
+      "concernAnswered": "{{player}} oyuncusunun şikâyetine yanıt verdin."
     },
     "help": {
       "title": "Nasıl işliyor",
@@ -7139,6 +7166,23 @@
     "evidence": "Oyunun kayda başlamasından bu yana sayılan kulüp maçı: {{count}}.",
     "newcomerMatches": "Kulüpteki maç: {{count}}",
     "startsTogether": "Birlikte ilk on bir: {{count}}",
-    "outlookLabel": "Sonraki maç: {{outlook}}"
+    "outlookLabel": "Sonraki maç: {{outlook}}",
+    "reply": {
+      "listen": "Onu dinle",
+      "explain": "Nedenini açıkla",
+      "discuss": "Söz verilenleri gözden geçir",
+      "decline": "Şimdi değil"
+    },
+    "replyHelp": "Bir yanıt güvenini biraz değiştirir ve kaydedilir. Hiçbir şeyi çözmez: şikâyeti, maaşı ve yeri aynı kalır, yeni bir söz verilmez ve iki hafta sonra yeniden yanıt verilebilir.",
+    "influential": "Etkili",
+    "answeredOn": "{{date}} tarihinde yanıtlandı",
+    "yourAnswers": "Yanıtların",
+    "replyLine": "{{player}}: {{response}}. Güven {{before}} → {{after}}; şikâyeti sürüyor.",
+    "partnershipSince": "{{date}} tarihinden beri",
+    "lineup": {
+      "bothInEleven": "İkisi de muhtemel ilk on birde",
+      "oneOutside": "İkisinden biri muhtemel ilk on birin dışında",
+      "bothOutside": "İkisi de muhtemel ilk on birde değil"
+    }
   }
 }

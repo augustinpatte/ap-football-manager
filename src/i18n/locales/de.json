@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "Nur ein Neuzugang kann begrüßt werden.",
-        "alreadyWelcomed": "Dieser Spieler wurde bereits begrüßt."
+        "alreadyWelcomed": "Dieser Spieler wurde bereits begrüßt.",
+        "noSeriousConcern": "Dieser Spieler hat keine ernste Beschwerde, die zu beantworten wäre.",
+        "notInfluential": "Nur eine Führungsfigur oder ein einflussreicher Spieler kann so beantwortet werden.",
+        "concernAnsweredLately": "Er wurde kürzlich beantwortet; warte etwas, bevor du erneut antwortest.",
+        "responseNotAvailable": "Diese Antwort ist für ihn derzeit nicht möglich."
       },
       "clubNotPlayable": "Dieser Verein hat keine nationale Liga, die das Spiel austragen kann, und kann daher nicht trainiert werden."
     },
@@ -4699,6 +4703,11 @@
           "low": "Mehrere Neuzugänge: die Elf muss sich noch finden.",
           "middle": "Die Mannschaft findet wieder in einen ruhigen Rhythmus.",
           "high": "Die Elf ist inzwischen gut eingespielt."
+        },
+        "leaderLeft": {
+          "subject": "Eine Führungsfigur der Kabine ist gegangen",
+          "body": "{{player}} hat den Verein verlassen. Die Kabine wird nun von {{leaders}} geführt.",
+          "bodyNone": "{{player}} hat den Verein verlassen. Noch hat niemand im Kader die Stellung einer Führungsfigur."
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "Ein Angebot für einen deiner Spieler",
       "incomingLoanOffer": "Eine Leihanfrage für einen deiner Spieler",
       "freeAgentCounterOffer": "Ein vertragsloser Spieler hat ein Gegenangebot gemacht",
-      "transferDeadline": "Das Transferfenster schließt, während noch Verhandlungen laufen"
+      "transferDeadline": "Das Transferfenster schließt, während noch Verhandlungen laufen",
+      "jobOffer": "Ein Verein hat dir eine Stelle angeboten"
     },
     "resume": "Weitermachen",
     "threeMonths": "3 Monate simulieren",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "Tacklings /90",
         "interceptions": "Abgefangene Bälle",
         "interceptionsPer90": "Abgefangen /90",
-        "cleanSheets": "Spiele ohne Gegentor"
+        "cleanSheets": "Spiele ohne Gegentor",
+        "passDefinition": "Passdefinition",
+        "passSplit": "Pässe nach Definition"
       },
-      "percentilesColumn": "Perzentile und Form"
+      "percentilesColumn": "Perzentile und Form",
+      "passMixed": "Seine Spiele zählen Pässe auf mehr als eine Weise, daher wird keine einzelne Summe oder Quote angegeben.",
+      "passSplit": {
+        "chain": "Klassische Engine: {{completed}} von {{attempted}} Pässen im Spielzug-Protokoll, {{accuracy}} angekommen, in {{minutes}} Minuten",
+        "spatial": "Gesteuerte Engine: {{completed}} von {{attempted}} Pässen, jeder Pass gezählt, {{accuracy}} angekommen, in {{minutes}} Minuten",
+        "unknown": "Ältere Spiele (Engine nicht erfasst): {{completed}} von {{attempted}} Pässen, {{accuracy}} angekommen, in {{minutes}} Minuten"
+      },
+      "passDefinitionValue": {
+        "chain": "Spielzug-Protokoll (klassisch)",
+        "spatial": "Jeder Pass (gesteuert)",
+        "unknown": "Nicht erfasst",
+        "mixed": "Gemischt (nicht zusammengefasst)"
+      }
     },
     "compare": {
       "add": "Spieler zum Vergleich hinzufügen",
@@ -7038,7 +7062,8 @@
         "sample": "Mindestens einer hat diese Saison wenig gespielt, Quoten sagen wenig aus.",
         "scouted": "Manche Attribute sind die Einschätzung eines Scouts an einem Tag, nicht der heutige Stand.",
         "hidden": "Attribute, die dein Verein nicht kennt, bleiben unbekannt.",
-        "retired": "Ein zurückgetretener Spieler wird anhand seiner erfassten Zeit verglichen."
+        "retired": "Ein zurückgetretener Spieler wird anhand seiner erfassten Zeit verglichen.",
+        "passDefinitions": "Die Pässe dieser Spieler folgen unterschiedlichen Definitionen (Spielzug-Protokoll der klassischen Engine, jeder Pass der gesteuerten Engine oder ältere Spiele ohne Angabe), daher werden ihre Passwerte mit der jeweiligen Definition gezeigt und nicht verglichen."
       },
       "open": "Vergleichen",
       "full": "Höchstens vier Spieler: Entferne einen, um einen anderen hinzuzufügen.",
@@ -7129,7 +7154,9 @@
       "concernSettled": "Das Anliegen von {{player}} ist geklärt.",
       "welcomed": "Du hast {{player}} willkommen geheißen.",
       "moodChanged": "Stimmung jetzt: {{mood}}.",
-      "cohesionChanged": "Zusammenhalt jetzt: {{cohesion}}."
+      "cohesionChanged": "Zusammenhalt jetzt: {{cohesion}}.",
+      "leaderLeft": "{{player}}, eine Führungsfigur der Kabine, hat den Verein verlassen.",
+      "concernAnswered": "Du hast auf die Beschwerde von {{player}} geantwortet."
     },
     "help": {
       "title": "So funktioniert es",
@@ -7139,6 +7166,23 @@
     "evidence": "Seit Beginn der Erfassung gezählte Vereinsspiele: {{count}}.",
     "newcomerMatches": "Spiele für den Verein: {{count}}",
     "startsTogether": "Gemeinsame Starts: {{count}}",
-    "outlookLabel": "Nächstes Spiel: {{outlook}}"
+    "outlookLabel": "Nächstes Spiel: {{outlook}}",
+    "reply": {
+      "listen": "Ihm zuhören",
+      "explain": "Gründe erklären",
+      "discuss": "Das Zugesagte besprechen",
+      "decline": "Jetzt nicht"
+    },
+    "replyHelp": "Eine Antwort verändert sein Vertrauen ein wenig und wird festgehalten. Sie löst nichts: Beschwerde, Gehalt und Platz bleiben, es wird nichts Neues versprochen, und nach zwei Wochen kann er erneut eine Antwort bekommen.",
+    "influential": "Einflussreich",
+    "answeredOn": "Beantwortet am {{date}}",
+    "yourAnswers": "Deine Antworten",
+    "replyLine": "{{player}}: {{response}}. Vertrauen {{before}} → {{after}}; seine Beschwerde besteht weiter.",
+    "partnershipSince": "seit {{date}}",
+    "lineup": {
+      "bothInEleven": "Beide stehen in der voraussichtlichen Elf",
+      "oneOutside": "Einer der beiden steht nicht in der voraussichtlichen Elf",
+      "bothOutside": "Keiner der beiden steht in der voraussichtlichen Elf"
+    }
   }
 }

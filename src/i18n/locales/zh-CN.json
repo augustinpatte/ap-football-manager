@@ -3929,7 +3929,11 @@
       },
       "dynamics": {
         "notNewcomer": "只能欢迎新近加盟的球员。",
-        "alreadyWelcomed": "已经欢迎过这名球员。"
+        "alreadyWelcomed": "已经欢迎过这名球员。",
+        "noSeriousConcern": "该球员没有需要回应的严重不满。",
+        "notInfluential": "只有领袖或有影响力的球员才能这样回应。",
+        "concernAnsweredLately": "最近刚回应过他，请稍候再回应。",
+        "responseNotAvailable": "目前无法对他采用这种回应。"
       },
       "clubNotPlayable": "该俱乐部没有游戏可以进行的国内联赛，因此无法执教。"
     },
@@ -4699,6 +4703,11 @@
           "low": "多名新援加盟，首发阵容仍在磨合。",
           "middle": "球队正重回平稳节奏。",
           "high": "首发阵容如今已十分默契。"
+        },
+        "leaderLeft": {
+          "subject": "更衣室领袖离队",
+          "body": "{{player}} 已离开俱乐部。更衣室现在由 {{leaders}} 领导。",
+          "bodyNone": "{{player}} 已离开俱乐部。队中暂时没有人具备领袖地位。"
         }
       }
     },
@@ -5822,7 +5831,8 @@
       "incomingTransferOffer": "有人对你的一名球员报价",
       "incomingLoanOffer": "有人想租借你的一名球员",
       "freeAgentCounterOffer": "一名自由球员提出了还价",
-      "transferDeadline": "转会窗口关闭时仍有谈判未结束"
+      "transferDeadline": "转会窗口关闭时仍有谈判未结束",
+      "jobOffer": "有俱乐部向你提供了一份工作"
     },
     "resume": "继续",
     "threeMonths": "模拟 3 个月",
@@ -7000,9 +7010,23 @@
         "tacklesPer90": "抢断/90",
         "interceptions": "拦截",
         "interceptionsPer90": "拦截/90",
-        "cleanSheets": "零封场次"
+        "cleanSheets": "零封场次",
+        "passDefinition": "传球统计口径",
+        "passSplit": "按口径划分的传球"
       },
-      "percentilesColumn": "百分位与状态"
+      "percentilesColumn": "百分位与状态",
+      "passMixed": "他的比赛以不止一种方式统计传球，因此不给出单一总数或成功率。",
+      "passSplit": {
+        "chain": "经典引擎：连续进攻记录中 {{attempted}} 次传球成功 {{completed}} 次，成功率 {{accuracy}}，共 {{minutes}} 分钟",
+        "spatial": "可操控引擎：{{attempted}} 次传球成功 {{completed}} 次（每次传球均计入），成功率 {{accuracy}}，共 {{minutes}} 分钟",
+        "unknown": "较早的比赛（未记录引擎）：{{attempted}} 次传球成功 {{completed}} 次，成功率 {{accuracy}}，共 {{minutes}} 分钟"
+      },
+      "passDefinitionValue": {
+        "chain": "连续进攻记录（经典）",
+        "spatial": "每次传球（可操控）",
+        "unknown": "未记录",
+        "mixed": "混合（不合并）"
+      }
     },
     "compare": {
       "add": "添加对比球员",
@@ -7038,7 +7062,8 @@
         "sample": "至少一人本赛季出场很少，场均数据参考价值有限。",
         "scouted": "部分属性为球探某日的观察，并非球员现状。",
         "hidden": "俱乐部未观察到的属性显示为未知。",
-        "retired": "退役球员按其效力期间的记录进行比较。"
+        "retired": "退役球员按其效力期间的记录进行比较。",
+        "passDefinitions": "这些球员的传球采用不同的统计口径（经典引擎的连续进攻记录、可操控引擎的每次传球，或未记录口径的旧比赛），因此其传球数据按各自口径显示，不作比较。"
       },
       "open": "对比",
       "full": "最多四名球员：移除一名后才能再添加。",
@@ -7129,7 +7154,9 @@
       "concernSettled": "{{player}} 的问题已解决。",
       "welcomed": "你欢迎了 {{player}}。",
       "moodChanged": "士气现在：{{mood}}。",
-      "cohesionChanged": "凝聚力现在：{{cohesion}}。"
+      "cohesionChanged": "凝聚力现在：{{cohesion}}。",
+      "leaderLeft": "更衣室领袖 {{player}} 已离开俱乐部。",
+      "concernAnswered": "你回应了 {{player}} 的不满。"
     },
     "help": {
       "title": "运作方式",
@@ -7139,6 +7166,23 @@
     "evidence": "开始记录以来统计的俱乐部比赛：{{count}} 场。",
     "newcomerMatches": "为球队出战场次：{{count}}",
     "startsTogether": "共同首发次数：{{count}}",
-    "outlookLabel": "下一场比赛：{{outlook}}"
+    "outlookLabel": "下一场比赛：{{outlook}}",
+    "reply": {
+      "listen": "听他说",
+      "explain": "解释原因",
+      "discuss": "回顾已作出的承诺",
+      "decline": "现在不谈"
+    },
+    "replyHelp": "回应会让他的信任略有变化并被记录下来。它不能解决任何问题：他的不满、薪资和位置都不变，也不会作出新的承诺，两周后才能再次回应他。",
+    "influential": "有影响力",
+    "answeredOn": "已于 {{date}} 回应",
+    "yourAnswers": "你的回应",
+    "replyLine": "{{player}}：{{response}}。信任 {{before}} → {{after}}；他的不满依然存在。",
+    "partnershipSince": "自 {{date}} 起",
+    "lineup": {
+      "bothInEleven": "两人都在预计首发中",
+      "oneOutside": "两人中有一人不在预计首发中",
+      "bothOutside": "两人都不在预计首发中"
+    }
   }
 }
