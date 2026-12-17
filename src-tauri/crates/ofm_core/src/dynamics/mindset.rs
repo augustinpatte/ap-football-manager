@@ -99,6 +99,30 @@ mod tests {
         assert!(morale_part(90) > 0.0 && morale_part(90) < 0.15);
     }
 
+    /// Given the edges of the calm band and a point on each slope
+    /// Then the band is exactly neutral, the first morale outside it is not, and the slopes are
+    /// linear to the extremes (45 to 15 below, 80 to 100 above).
+    #[test]
+    fn the_calm_band_has_its_edges_where_documented() {
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-6;
+        assert_eq!(morale_part(45), 0.0);
+        assert!(morale_part(44) < 0.0);
+        assert_eq!(morale_part(80), 0.0);
+        assert!(morale_part(81) > 0.0);
+        assert!(
+            near(morale_part(30), -0.075),
+            "halfway down is half the weight"
+        );
+        assert!(
+            near(morale_part(25), -0.10),
+            "a third of the way from the floor"
+        );
+        assert!(
+            near(morale_part(90), 0.075),
+            "halfway up is half the weight"
+        );
+    }
+
     /// Given a side of many new faces
     /// Then it loses up to the cap, and a settled side gains nothing.
     #[test]
