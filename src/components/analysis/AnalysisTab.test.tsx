@@ -337,6 +337,8 @@ describe("AnalysisTab", () => {
     passesCompleted: null,
     passesAttempted: null,
     passAccuracy: null,
+    passFamily: null,
+    passSplit: [],
     tacklesWon: null,
     interceptions: null,
     goalsPer90: 1.2,

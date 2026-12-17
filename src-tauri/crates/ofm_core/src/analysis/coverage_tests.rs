@@ -173,3 +173,102 @@ fn a_players_passes_count_where_the_engine_recorded_them() {
     assert!(!coverage.is_passing("b", "club"));
     assert!(coverage.is_passing("c", "club"));
 }
+
+/// One player's rows over the given sides, read through the real aggregation.
+fn rows(teams: &[TeamMatchStatsRecord], players: &[PlayerMatchStatsRecord]) -> Vec<super::players::PlayerRow> {
+    let game = crate::test_support::empty_game();
+    let coverage = Coverage::of(teams, players, 2026);
+    super::players::rows_of(&game, players.iter(), &coverage)
+}
+
+fn passing(fixture: &str, completed: u8, attempted: u8) -> PlayerMatchStatsRecord {
+    let mut line = player(fixture, attempted);
+    line.passes_completed = completed;
+    line
+}
+
+/// Given a player who played one classic match (24 of 26 passes in the chain log) and one managed
+///       match (200 of 327 passes),
+/// When his row is read,
+/// Then no pooled pass total or accuracy is given for him: each definition is shown with its own
+///      minutes, counts and rate, and neither number is the other's denominator.
+#[test]
+fn a_player_in_both_engines_has_each_definition_but_no_pooled_passing() {
+    let teams = [line("chain", MatchCoverage::CLASSIC), line("spatial", MatchCoverage::SPATIAL)];
+    let players = [passing("chain", 24, 26), {
+        let mut managed = passing("spatial", 200, 255);
+        managed.passes_completed = 200;
+        managed
+    }];
+    let row = &rows(&teams, &players)[0];
+    assert_eq!(row.passes_completed, None);
+    assert_eq!(row.passes_attempted, None);
+    assert_eq!(row.pass_accuracy, None);
+    assert_eq!(row.pass_family, None);
+    let split: Vec<(&str, u32, u32, u32)> = row
+        .pass_split
+        .iter()
+        .map(|s| (s.family.as_str(), s.minutes, s.completed, s.attempted))
+        .collect();
+    assert_eq!(split, [("chain", 90, 24, 26), ("spatial", 90, 200, 255)]);
+    assert_eq!(row.pass_split[0].accuracy.map(|a| a.round()), Some(92.0));
+}
+
+/// Given the same two matches with the engine tags swapped,
+/// Then the figures follow the tags, not the order or the size of the numbers: a producer that
+///      mislabelled its matches would show here (the negative control of the split).
+#[test]
+fn swapping_the_engine_tags_swaps_the_definitions_the_figures_are_filed_under() {
+    let teams = [line("a", MatchCoverage::SPATIAL), line("b", MatchCoverage::CLASSIC)];
+    let players = [passing("a", 24, 26), passing("b", 200, 255)];
+    let row = &rows(&teams, &players)[0];
+    let figure = |family: &str| row.pass_split.iter().find(|s| s.family == family).map(|s| s.attempted);
+    assert_eq!(figure("spatial"), Some(26));
+    assert_eq!(figure("chain"), Some(255));
+}
+
+/// Given a player whose matches were all of one definition,
+/// Then his figures are given as before, with the definition named.
+#[test]
+fn a_player_of_one_definition_keeps_his_pooled_figures_and_names_it() {
+    let teams = [line("a", MatchCoverage::SPATIAL), line("b", MatchCoverage::SPATIAL)];
+    let players = [passing("a", 40, 50), passing("b", 30, 50)];
+    let row = &rows(&teams, &players)[0];
+    assert_eq!(row.passes_completed, Some(70));
+    assert_eq!(row.passes_attempted, Some(100));
+    assert_eq!(row.pass_accuracy, Some(70.0));
+    assert_eq!(row.pass_family.as_deref(), Some("spatial"));
+    assert_eq!(row.pass_split.len(), 1);
+}
+
+/// Given a managed match and an old match from before provenance, both with player passes,
+/// Then the old line's passes are filed as `unknown` and are not added to the managed ones.
+#[test]
+fn an_old_lines_passes_are_unknown_and_never_joined_to_a_known_definition() {
+    let teams = [line("new", MatchCoverage::SPATIAL), line("old", MatchCoverage::default())];
+    let players = [passing("new", 40, 50), passing("old", 20, 25)];
+    let row = &rows(&teams, &players)[0];
+    assert_eq!(row.pass_accuracy, None);
+    let families: Vec<&str> = row.pass_split.iter().map(|s| s.family.as_str()).collect();
+    assert_eq!(families, ["spatial", "unknown"]);
+}
+
+/// Given a player who made no pass in a match whose engine recorded players' passes, and the same
+///       match in which the engine recorded none,
+/// Then the first is a measured zero (his definition is present with no attempts and no rate) and
+///      the second leaves no passing at all: unmeasured is not zero.
+#[test]
+fn a_measured_zero_is_told_from_an_unmeasured_match() {
+    let measured = [line("m", MatchCoverage::SPATIAL)];
+    let none_made = [passing("m", 0, 0)];
+    let row = &rows(&measured, &none_made)[0];
+    assert_eq!(row.pass_family.as_deref(), Some("spatial"));
+    assert_eq!((row.passes_attempted, row.pass_accuracy), (Some(0), None));
+
+    let mut unrecorded = line("u", MatchCoverage::SPATIAL);
+    unrecorded.coverage =
+        MatchCoverage::from_bits(MatchCoverage::SPATIAL.bits() & !MatchCoverage::PLAYER_PASSES);
+    let row = &rows(&[unrecorded], &[passing("u", 0, 0)])[0];
+    assert_eq!(row.passes_attempted, None);
+    assert!(row.pass_split.is_empty());
+}

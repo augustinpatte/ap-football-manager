@@ -50,6 +50,18 @@ export interface Percentile {
   peers: number;
 }
 
+/** How a pass was counted: the classic engine's chain log, the managed engine's every pass, or a
+ * match from before provenance was recorded. Counts of different definitions are never added. */
+export type PassFamilyName = "chain" | "spatial" | "unknown";
+
+export interface PassFigures {
+  family: PassFamilyName;
+  minutes: number;
+  completed: number;
+  attempted: number;
+  accuracy: number | null;
+}
+
 export interface PlayerRow {
   playerId: string;
   /** Empty when the game no longer holds him. */
@@ -72,6 +84,11 @@ export interface PlayerRow {
   passesCompleted: number | null;
   passesAttempted: number | null;
   passAccuracy: number | null;
+  /** The one definition the pass figures follow (`chain`, `spatial`, `unknown`); null when the
+   * selection mixes definitions (no pooled figure is given) or has no recorded passes. */
+  passFamily: PassFamilyName | null;
+  /** The passes by definition, one entry per family present, with the minutes they cover. */
+  passSplit: PassFigures[];
   tacklesWon: number | null;
   interceptions: number | null;
   foulsCommitted: number | null;

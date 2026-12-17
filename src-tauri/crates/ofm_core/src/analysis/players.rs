@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use domain::league::FixtureCompetition;
 use domain::player::Position;
-use domain::stats::{PlayerMatchStatsRecord, TeamMatchStatsRecord};
+use domain::stats::{PassFamily, PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::{Deserialize, Serialize};
 
 use super::cohort::{self, Benchmark, Cohort, NoStanding};
@@ -121,6 +121,18 @@ pub struct Percentile {
     pub peers: u32,
 }
 
+/// A player's passes under one definition of a pass, over the minutes they were recorded in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PassFigures {
+    /// `chain`, `spatial` or `unknown` (a match from before provenance was recorded).
+    pub family: String,
+    pub minutes: u32,
+    pub completed: u32,
+    pub attempted: u32,
+    pub accuracy: Option<f32>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerRow {
@@ -143,9 +155,17 @@ pub struct PlayerRow {
     pub tackle_minutes: u32,
     pub shots: Option<u32>,
     pub shots_on_target: Option<u32>,
+    /// Passes under one definition of a pass: given only where every counted match follows the
+    /// same one (`pass_family`). With two definitions in the selection they are withheld, and
+    /// `pass_split` holds each beside its own sample, because a classic chain-of-play log and the
+    /// managed engine's every-pass count are different quantities and are never added together.
     pub passes_completed: Option<u32>,
     pub passes_attempted: Option<u32>,
     pub pass_accuracy: Option<f32>,
+    /// `chain`, `spatial` or `unknown` when the passes shown follow one definition.
+    pub pass_family: Option<String>,
+    /// The passes by definition, one entry per family present, in family order.
+    pub pass_split: Vec<PassFigures>,
     pub tackles_won: Option<u32>,
     pub interceptions: Option<u32>,
     pub fouls_committed: Option<u32>,
@@ -200,7 +220,8 @@ pub fn per_90(count: u32, minutes: u32) -> Option<f32> {
 #[derive(Default)]
 pub(crate) struct Coverage<'a> {
     measured: HashSet<(&'a str, &'a str)>,
-    passing: HashSet<(&'a str, &'a str)>,
+    /// The sides whose players' passes were recorded, and the definition those passes follow.
+    passing: HashMap<(&'a str, &'a str), PassFamily>,
     tackling: HashSet<(&'a str, &'a str)>,
 }
 
@@ -218,7 +239,7 @@ impl<'a> Coverage<'a> {
     /// Whether the side's players' passes were recorded in that match.
     #[cfg(test)]
     pub(crate) fn is_passing(&self, fixture: &str, club: &str) -> bool {
-        self.passing.contains(&(fixture, club))
+        self.passing.contains_key(&(fixture, club))
     }
 
     pub(crate) fn add(
@@ -243,7 +264,7 @@ impl<'a> Coverage<'a> {
                 .measures(domain::stats::MatchCoverage::PLAYER_PASSES)
             {
                 Some(true) => {
-                    self.passing.insert(side);
+                    self.passing.insert(side, line.coverage.pass_family());
                 }
                 Some(false) => {}
                 None => {
@@ -258,7 +279,9 @@ impl<'a> Coverage<'a> {
             .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
             .filter(|side| measured.contains(side) && unrecorded.contains(side))
             .collect();
-        self.passing.extend(inferred);
+        // A line from before provenance: its passes are used, of a definition nobody can name.
+        self.passing
+            .extend(inferred.into_iter().map(|side| (side, PassFamily::Unknown)));
     }
 }
 
@@ -271,12 +294,11 @@ struct Tally {
     goals: u32,
     assists: u32,
     detail_minutes: u32,
-    passing_minutes: u32,
     tackle_minutes: u32,
     shots: u32,
     on_target: u32,
-    completed: u32,
-    attempted: u32,
+    /// Minutes, passes completed and attempted, by the definition of a pass they were counted in.
+    passes: BTreeMap<PassFamily, (u32, u32, u32)>,
     tackles: u32,
     interceptions: u32,
     fouls: u32,
@@ -300,10 +322,11 @@ impl Tally {
             line.home_goals
         };
         self.clean_sheets += u32::from(conceded == 0 && line.minutes_played >= CLEAN_SHEET_MINUTES);
-        if coverage.passing.contains(&side) {
-            self.passing_minutes += u32::from(line.minutes_played);
-            self.completed += u32::from(line.passes_completed);
-            self.attempted += u32::from(line.passes_attempted);
+        if let Some(family) = coverage.passing.get(&side) {
+            let held = self.passes.entry(*family).or_default();
+            held.0 += u32::from(line.minutes_played);
+            held.1 += u32::from(line.passes_completed);
+            held.2 += u32::from(line.passes_attempted);
         }
         if coverage.tackling.contains(&side) {
             self.tackle_minutes += u32::from(line.minutes_played);
@@ -332,7 +355,23 @@ impl Tally {
         });
         let recent = self.ratings.len().saturating_sub(RECENT_RATINGS);
         let measured = |figure: u32| (self.detail_minutes > 0).then_some(figure);
-        let passed = |figure: u32| (self.passing_minutes > 0).then_some(figure);
+        let pass_split: Vec<PassFigures> = self
+            .passes
+            .iter()
+            .filter(|(_, (minutes, _, _))| *minutes > 0)
+            .map(|(family, (minutes, completed, attempted))| PassFigures {
+                family: family.label().to_string(),
+                minutes: *minutes,
+                completed: *completed,
+                attempted: *attempted,
+                accuracy: ratio(completed * 100, *attempted),
+            })
+            .collect();
+        // One definition: its figures stand for the player. Two: none is chosen for him.
+        let single = match pass_split.as_slice() {
+            [only] => Some(only.clone()),
+            _ => None,
+        };
         let tackled = |figure: u32| (self.tackle_minutes > 0).then_some(figure);
         let position = person.map(|p| p.group);
         PlayerRow {
@@ -351,9 +390,11 @@ impl Tally {
             tackle_minutes: self.tackle_minutes,
             shots: measured(self.shots),
             shots_on_target: measured(self.on_target),
-            passes_completed: passed(self.completed),
-            passes_attempted: passed(self.attempted),
-            pass_accuracy: ratio(self.completed * 100, self.attempted),
+            passes_completed: single.as_ref().map(|p| p.completed),
+            passes_attempted: single.as_ref().map(|p| p.attempted),
+            pass_accuracy: single.as_ref().and_then(|p| p.accuracy),
+            pass_family: single.as_ref().map(|p| p.family.clone()),
+            pass_split,
             tackles_won: tackled(self.tackles),
             interceptions: measured(self.interceptions),
             fouls_committed: measured(self.fouls),

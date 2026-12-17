@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { competitionDisplayName } from "../../lib/competitionName";
 import { formatOrdinal } from "../../lib/ordinal";
+import { passSplitLines } from "../analysis/analysis.helpers";
 import { positionGroupKey } from "../analysis/positionKeys";
 import { Card, CardBody, CardHeader } from "../ui";
 import PlayerProfileStatCard from "./PlayerProfileStatCard";
@@ -121,6 +122,22 @@ function ScopeNote({ summary, t }: PlayerProfileAdvancedStatsCardProps) {
         </p>
       )}
       <p>{t("analysis.passNote")}</p>
+      {(summary.metrics.passes.split?.length ?? 0) > 1 && (
+        <>
+          <p>{t("analysis.players.passMixed")}</p>
+          <ul className="list-disc pl-5">
+            {passSplitLines(t, summary.metrics.passes.split ?? []).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {summary.metrics.passes.family && (
+        <p>
+          {t("analysis.players.column.passDefinition")}:{" "}
+          {t(`analysis.players.passDefinitionValue.${summary.metrics.passes.family}`)}
+        </p>
+      )}
     </div>
   );
 }

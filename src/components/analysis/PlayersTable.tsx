@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlayerRow, PlayerSortKey } from "../../services/analysisService";
 import { Button, Checkbox, NotRecorded } from "../ui";
-import { figure, ratingRun } from "./analysis.helpers";
+import { figure, passSplitLines, ratingRun } from "./analysis.helpers";
 import { PLAYER_COLUMNS } from "./playerColumns";
 import { positionShortKey } from "./positionKeys";
 import { type AnalysisNames, DataTable, FOCUS, LinkName, ROW_HEAD, TD, TH } from "./shared";
@@ -19,6 +19,19 @@ function Detail({ row }: { row: PlayerRow }) {
           ? ratingRun(row.recentRatings)
           : t("analysis.players.noRatings")}
       </p>
+      {row.passSplit.length > 0 && (
+        <div>
+          <span className="text-fg-muted">{t("analysis.players.column.passSplit")}: </span>
+          {row.passSplit.length > 1 && (
+            <span className="text-fg-muted">{t("analysis.players.passMixed")} </span>
+          )}
+          <ul className="list-disc pl-5">
+            {passSplitLines(t, row.passSplit).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {row.percentiles.length === 0 ? (
         <p className="text-fg-muted">{t("analysis.players.noPercentiles")}</p>
       ) : (

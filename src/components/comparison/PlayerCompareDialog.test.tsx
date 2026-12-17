@@ -144,6 +144,7 @@ describe("PlayerCompareDialog", () => {
         season: {
           recentRatings: [6.4, 7.1],
           percentiles: [],
+          passSplit: [],
         } as unknown as ComparedPlayer["season"],
       }),
       stranger,

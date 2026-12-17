@@ -96,7 +96,6 @@ function DetailRows({ detail, t }: { detail: Detail; t: TranslateFn }) {
       </dl>
       {(detail.passSplit ?? []).length > 1 ? (
         <ul
-          role="list"
           aria-label={t("analysis.detail.passSplit.title")}
           className="mt-2 grid gap-1 text-body"
         >

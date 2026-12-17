@@ -15,6 +15,14 @@ pub struct PlayerAdvancedPassMetricDto {
     pub attempted: u32,
     pub accuracy: Option<f32>,
     pub percentile: Option<u32>,
+    /// The one definition of a pass the figures follow (`chain`, `spatial`, `unknown`). `None`
+    /// when the selection mixes definitions (the figures are then withheld and `split` holds each)
+    /// or nothing was recorded.
+    #[serde(default)]
+    pub family: Option<String>,
+    /// The passes by definition, one entry per family present.
+    #[serde(default)]
+    pub split: Vec<ofm_core::analysis::players::PassFigures>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

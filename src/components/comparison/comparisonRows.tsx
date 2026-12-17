@@ -132,7 +132,25 @@ function profileRows(t: TranslateFn, names: AnalysisNames): CompareRow[] {
   ];
 }
 
-function seasonRows(t: TranslateFn): CompareRow[] {
+/** The definitions of a pass across everyone compared: figures of different definitions are
+ * shown, each with its own, but never set against each other. */
+function passAccuracyRow(t: TranslateFn, players: ComparedPlayer[], base: CompareRow): CompareRow {
+  const families = new Set(players.flatMap((p) => p.season?.passSplit.map((s) => s.family) ?? []));
+  if (families.size <= 1) return base;
+  return {
+    ...base,
+    text: (p) => {
+      const text = base.text(p);
+      const family = p.season?.passFamily;
+      return text && family
+        ? `${text} (${t(`analysis.players.passDefinitionValue.${family}`)})`
+        : null;
+    },
+    figure: () => null,
+  };
+}
+
+function seasonRows(t: TranslateFn, players: ComparedPlayer[]): CompareRow[] {
   const row = (
     key: string,
     read: (p: ComparedPlayer) => number | null | undefined,
@@ -167,7 +185,11 @@ function seasonRows(t: TranslateFn): CompareRow[] {
     row("assistsPer90", (p) => p.season?.assistsPer90, regular),
     row("detailMinutes", (p) => p.season?.detailMinutes, any),
     row("shotsPer90", (p) => p.season?.shotsPer90, measured),
-    row("passAccuracy", (p) => p.season?.passAccuracy, measured),
+    passAccuracyRow(
+      t,
+      players,
+      row("passAccuracy", (p) => p.season?.passAccuracy, measured),
+    ),
     row("tacklesPer90", (p) => p.season?.tacklesPer90, measured),
     row("interceptionsPer90", (p) => p.season?.interceptionsPer90, measured),
   ];
@@ -222,7 +244,7 @@ export function compareRows(
 ): CompareRow[] {
   return [
     ...profileRows(t, names),
-    ...seasonRows(t),
+    ...seasonRows(t, players),
     ...attributeRows(t, players),
     ...clubRows(t, names),
   ];

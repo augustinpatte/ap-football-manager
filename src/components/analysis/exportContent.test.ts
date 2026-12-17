@@ -47,6 +47,8 @@ describe("playersExport", () => {
       shots: null,
       shotsPer90: null,
       passAccuracy: null,
+      passFamily: null,
+      passSplit: [],
       tacklesWon: null,
       tacklesPer90: null,
       interceptions: null,
@@ -67,6 +69,70 @@ describe("playersExport", () => {
     for (const key of ["rating", "shots", "passAccuracy", "tackles", "interceptions"]) {
       expect(at(key), key).toBe("");
     }
+  });
+});
+
+describe("playersExport pass definitions", () => {
+  const statistics = {
+    seasonsAvailable: [],
+    measuredMatches: 2,
+    matches: 2,
+    per90MinMinutes: 270,
+  } as unknown as PlayerStatistics;
+  const row = (over: Partial<PlayerRow>): PlayerRow =>
+    ({
+      ...(Object.fromEntries(PLAYER_COLUMNS.map((c) => [c.key, null])) as unknown as PlayerRow),
+      playerId: "p",
+      name: "Kane",
+      position: null,
+      teamIds: ["a"],
+      appearances: 2,
+      minutes: 180,
+      goals: 0,
+      assists: 0,
+      ...over,
+    }) as PlayerRow;
+  const export_ = (r: PlayerRow) =>
+    toCsv(playersExport(statistics, [r], { title: "T", filters: "F" }, names, "today", t));
+
+  /** Given a player who played under both engines, then the export carries each definition with
+   *  its own counts and minutes and no pooled total or accuracy cell. */
+  it("lists both definitions and no pooled figure for a mixed player", () => {
+    const csv = export_(
+      row({
+        passesCompleted: null,
+        passesAttempted: null,
+        passAccuracy: null,
+        passFamily: null,
+        passSplit: [
+          { family: "chain", minutes: 90, completed: 24, attempted: 26, accuracy: 92.3 },
+          { family: "spatial", minutes: 90, completed: 200, attempted: 255, accuracy: 78.4 },
+        ],
+      }),
+    );
+    const line = csv.split("\r\n").find((l) => l.startsWith("Kane,")) ?? "";
+    expect(line).toContain("analysis.players.passDefinitionValue.mixed");
+    expect(line).toContain("analysis.players.passSplit.chain");
+    expect(line).toContain("analysis.players.passSplit.spatial");
+    expect(line).not.toContain("224");
+    expect(line).not.toContain("281");
+    const cells = rowOf(csv, "Kane") ?? [];
+    const accuracy = cells[3 + PLAYER_COLUMNS.findIndex((c) => c.key === "passAccuracy")];
+    expect(accuracy).toBe("");
+  });
+
+  /** Given one definition, then it is named beside the accuracy. */
+  it("names the definition of a single-definition player", () => {
+    const csv = export_(
+      row({
+        passAccuracy: 70,
+        passFamily: "spatial",
+        passSplit: [
+          { family: "spatial", minutes: 180, completed: 70, attempted: 100, accuracy: 70 },
+        ],
+      }),
+    );
+    expect(csv).toContain("analysis.players.passDefinitionValue.spatial");
   });
 });
 

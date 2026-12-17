@@ -19,8 +19,16 @@ export function comparisonNotes(players: ComparedPlayer[], t: TranslateFn): stri
   if (players.some((p) => !p.attributes)) {
     notes.push(t("analysis.compare.note.hidden"));
   }
-  if (players.some((p) => p.season?.passesAttempted != null)) {
+  if (
+    players.some((p) => p.season?.passesAttempted != null || (p.season?.passSplit.length ?? 0) > 0)
+  ) {
     notes.push(t("analysis.passNote"));
+  }
+  const definitions = new Set(
+    players.flatMap((p) => p.season?.passSplit.map((s) => s.family) ?? []),
+  );
+  if (definitions.size > 1) {
+    notes.push(t("analysis.compare.note.passDefinitions"));
   }
   if (players.some((p) => p.retired)) {
     notes.push(t("analysis.compare.note.retired"));

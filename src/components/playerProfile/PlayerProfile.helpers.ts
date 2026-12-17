@@ -1,4 +1,4 @@
-import type { PositionGroup } from "../../services/analysisService";
+import type { PassFamilyName, PassFigures, PositionGroup } from "../../services/analysisService";
 import type { PlayerData, TeamData } from "../../store/gameStore";
 import type { TOptions } from "i18next";
 import { weeklyWageAmount } from "../../lib/finance";
@@ -19,6 +19,10 @@ interface PlayerAdvancedPassMetric {
   attempted: number;
   accuracy: number | null;
   percentile: number | null;
+  /** The one definition of a pass the figures follow; null when mixed or not recorded. */
+  family?: PassFamilyName | null;
+  /** The passes by definition when more than one is present. */
+  split?: PassFigures[];
 }
 
 /** The competition edition and position the figures are read in; the backend names them. */
@@ -174,6 +178,9 @@ export function buildPlayerAdvancedStats(player: PlayerData): PlayerAdvancedStat
         attempted: passesAttempted,
         accuracy: calculatePassAccuracy(passesCompleted, passesAttempted),
         percentile: null,
+        // The fallback totals carry no engine: no definition is claimed for them.
+        family: passesAttempted > 0 ? "unknown" : null,
+        split: [],
       },
       tacklesWon: {
         total: tacklesWon,

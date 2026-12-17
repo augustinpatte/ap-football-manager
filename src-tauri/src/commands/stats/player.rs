@@ -75,6 +75,10 @@ fn unranked_metrics(totals: &PlayerCareerTotalsDto) -> PlayerStatsOverviewMetric
             attempted: totals.passes_attempted,
             accuracy: calculate_pass_accuracy(totals.passes_completed, totals.passes_attempted),
             percentile: None,
+            // Season and career totals are folded without the engine that counted each pass: they
+            // are named as of no recorded definition rather than guessed to be one.
+            family: (totals.passes_attempted > 0).then(|| "unknown".to_string()),
+            split: Vec::new(),
         },
         tackles_won: per(totals.tackles_won),
         interceptions: per(totals.interceptions),
@@ -106,6 +110,8 @@ fn ranked_metrics(row: &PlayerRow) -> PlayerStatsOverviewMetricsDto {
             attempted: row.passes_attempted.unwrap_or(0),
             accuracy: row.pass_accuracy,
             percentile: percentile("passAccuracy"),
+            family: row.pass_family.clone(),
+            split: row.pass_split.clone(),
         },
         tackles_won: metric(row.tackles_won, row.tackles_per_90, "tacklesPer90"),
         interceptions: metric(
