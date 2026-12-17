@@ -1359,6 +1359,7 @@ mod live_session_tests {
         let old_stats = domain::stats::StatsState {
             player_matches: vec![],
             team_matches: vec![domain::stats::TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: "previous-a".to_string(),
                 season: 2025,
                 matchday: 0,

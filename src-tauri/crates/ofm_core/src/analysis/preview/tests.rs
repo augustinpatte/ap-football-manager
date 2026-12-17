@@ -13,6 +13,7 @@ use crate::game::Game;
 
 fn line(team: &str, day: u32, score: (u8, u8)) -> TeamMatchStatsRecord {
     TeamMatchStatsRecord {
+        coverage: Default::default(),
         fixture_id: format!("{team}-{day}"),
         season: 2026,
         matchday: day,

@@ -934,6 +934,7 @@ mod tests {
                 rating,
             };
         let team = |fixture: &str, team: &str, for_: u8, against: u8| TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: fixture.into(),
             season: 2034,
             matchday: 7,

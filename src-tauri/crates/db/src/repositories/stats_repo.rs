@@ -311,8 +311,8 @@ fn insert_team_records(conn: &Connection, records: &[TeamMatchStatsRecord]) -> R
             "INSERT INTO team_match_lines (
                 fixture_no, team_ref, opponent_ref, goals_for, goals_against, possession_pct,
                 shots, shots_on_target, passes_completed, passes_attempted, tackles_won,
-                interceptions, fouls_committed, yellow_cards, red_cards
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                interceptions, fouls_committed, yellow_cards, red_cards, coverage
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         )
         .map_err(write_error)?;
     for record in records {
@@ -351,6 +351,7 @@ fn insert_team_records(conn: &Connection, records: &[TeamMatchStatsRecord]) -> R
                 record.fouls_committed,
                 record.yellow_cards,
                 record.red_cards,
+                record.coverage.bits(),
             ])
             .map_err(write_error)?;
     }
@@ -579,7 +580,7 @@ pub fn load_stats_state(conn: &Connection) -> Result<StatsState, String> {
         .prepare(
             "SELECT fixture_no, team_ref, opponent_ref, goals_for, goals_against, possession_pct,
                     shots, shots_on_target, passes_completed, passes_attempted, tackles_won,
-                    interceptions, fouls_committed, yellow_cards, red_cards
+                    interceptions, fouls_committed, yellow_cards, red_cards, coverage
              FROM team_match_lines
              ORDER BY rowid",
         )
@@ -591,6 +592,7 @@ pub fn load_stats_state(conn: &Connection) -> Result<StatsState, String> {
             .get(&row.get::<_, i64>(0).map_err(load_error)?)
             .ok_or_else(|| load_error(()))?;
         team_matches.push(TeamMatchStatsRecord {
+            coverage: domain::stats::MatchCoverage::from_bits(row.get(15).map_err(load_error)?),
             fixture_id: facts.fixture_id.clone(),
             season: facts.season,
             matchday: facts.matchday,
@@ -731,6 +733,7 @@ mod tests {
                 rating: 7.4,
             }],
             team_matches: vec![TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: "fixture-001".to_string(),
                 season: 2025,
                 matchday: 1,
@@ -798,6 +801,33 @@ mod tests {
         assert_eq!(matches, 2);
     }
 
+    /// Given team lines written by the classic engine, by the managed engine, and one from before
+    ///   provenance was recorded
+    /// When they are saved and loaded
+    /// Then each keeps exactly what it said it measured, and the old one is still "not recorded".
+    #[test]
+    fn what_an_engine_measured_survives_the_round_trip() {
+        let db = test_db();
+        let mut stats = sample_stats_state();
+        stats.team_matches[0].coverage = domain::stats::MatchCoverage::CLASSIC;
+        let mut spatial = stats.team_matches[0].clone();
+        spatial.fixture_id = "fixture-002".to_string();
+        spatial.coverage = domain::stats::MatchCoverage::SPATIAL;
+        let mut old = stats.team_matches[0].clone();
+        old.fixture_id = "fixture-003".to_string();
+        old.coverage = domain::stats::MatchCoverage::default();
+        stats.team_matches.push(spatial);
+        stats.team_matches.push(old);
+
+        replace_stats_state(db.conn(), &stats).unwrap();
+        let loaded = load_stats_state(db.conn()).unwrap();
+
+        assert_eq!(loaded.team_matches, stats.team_matches);
+        assert!(loaded.team_matches[0].counts_tackles());
+        assert!(!loaded.team_matches[1].counts_tackles());
+        assert!(!loaded.team_matches[2].coverage.is_recorded());
+    }
+
     fn player_row(fixture: &str, player: &str) -> PlayerMatchStatsRecord {
         PlayerMatchStatsRecord {
             fixture_id: fixture.to_string(),
@@ -808,6 +838,7 @@ mod tests {
 
     fn team_row(fixture: &str, team: &str) -> TeamMatchStatsRecord {
         TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: fixture.to_string(),
             team_id: team.to_string(),
             ..sample_stats_state().team_matches[0].clone()

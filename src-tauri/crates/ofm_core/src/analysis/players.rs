@@ -215,12 +215,21 @@ impl<'a> Coverage<'a> {
         coverage
     }
 
+    /// Whether the side's players' passes were recorded in that match.
+    #[cfg(test)]
+    pub(crate) fn is_passing(&self, fixture: &str, club: &str) -> bool {
+        self.passing.contains(&(fixture, club))
+    }
+
     pub(crate) fn add(
         &mut self,
         team_lines: &'a [TeamMatchStatsRecord],
         player_lines: &'a [PlayerMatchStatsRecord],
         season: u32,
     ) {
+        // Sides whose team line says what its engine measured are settled by that; the others are
+        // read from their player lines as before.
+        let mut unrecorded: HashSet<(&'a str, &'a str)> = HashSet::new();
         for line in team_lines.iter().filter(|l| l.season == season) {
             let side = (line.fixture_id.as_str(), line.team_id.as_str());
             if is_measured(line) {
@@ -229,15 +238,27 @@ impl<'a> Coverage<'a> {
             if line.counts_tackles() {
                 self.tackling.insert(side);
             }
+            match line
+                .coverage
+                .measures(domain::stats::MatchCoverage::PLAYER_PASSES)
+            {
+                Some(true) => {
+                    self.passing.insert(side);
+                }
+                Some(false) => {}
+                None => {
+                    unrecorded.insert(side);
+                }
+            }
         }
         let measured = &self.measured;
-        self.passing.extend(
-            player_lines
-                .iter()
-                .filter(|l| l.season == season && l.passes_attempted > 0)
-                .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
-                .filter(|side| measured.contains(side)),
-        );
+        let inferred: Vec<(&'a str, &'a str)> = player_lines
+            .iter()
+            .filter(|l| l.season == season && l.passes_attempted > 0)
+            .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
+            .filter(|side| measured.contains(side) && unrecorded.contains(side))
+            .collect();
+        self.passing.extend(inferred);
     }
 }
 

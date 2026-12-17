@@ -45,6 +45,7 @@ fn line(player: &str, team: &str, day: u32) -> PlayerMatchStatsRecord {
 fn team_line(team: &str, day: u32, dormant: bool) -> TeamMatchStatsRecord {
     let detail = |v: u16| if dormant { 0 } else { v };
     TeamMatchStatsRecord {
+        coverage: Default::default(),
         fixture_id: format!("{team}-{day}"),
         season: 2026,
         matchday: day,

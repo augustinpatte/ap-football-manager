@@ -145,6 +145,7 @@ mod tests {
 
     fn line(team: &str, day: u32, goals: (u8, u8)) -> TeamMatchStatsRecord {
         TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: format!("{team}-{day}"),
             season: 2025,
             matchday: day,

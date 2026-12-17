@@ -6712,7 +6712,13 @@
       "possession": "Posse de bola",
       "passAccuracy": "Precisão de passe",
       "tacklesPerMatch": "Desarmes certos por jogo",
-      "interceptionsPerMatch": "Interceptações por jogo"
+      "interceptionsPerMatch": "Interceptações por jogo",
+      "passSplit": {
+        "title": "Passes conforme o motor os conta",
+        "chain": "Motor clássico ({{matches}} jogos): {{perMatch}} passes por jogo no registro das jogadas, {{accuracy}} completos",
+        "spatial": "Motor guiado ({{matches}} jogos): {{perMatch}} passes por jogo, todos contados, {{accuracy}} completos",
+        "unknown": "Jogos anteriores ({{matches}}): {{perMatch}} passes por jogo; não foi registrado como foram contados"
+      }
     },
     "split": {
       "title": "Casa e fora",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Sua palestra antes do jogo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco no jogo deles, não sozinha no resultado.",
         "talkAtHalfTime": "Sua palestra no intervalo (bem recebida: {{positive}}, mal recebida: {{negative}}). Pesou um pouco no segundo tempo deles."
       },
-      "openTactics": "Abrir tática"
+      "openTactics": "Abrir tática",
+      "passDefinition": {
+        "chain": "Os passes são aqui o registro do motor clássico dos gestos de cada jogada, não cada toque; não são comparáveis com a contagem de um jogo guiado.",
+        "spatial": "Conta-se cada passe jogado pelo motor guiado; não é comparável com o registro das jogadas de um jogo clássico."
+      }
     },
     "opponent": {
       "title": "Relatório do adversário",

@@ -6712,7 +6712,13 @@
       "possession": "Držení míče",
       "passAccuracy": "Přesnost přihrávek",
       "tacklesPerMatch": "Vyhrané skluzy na zápas",
-      "interceptionsPerMatch": "Zachycené míče na zápas"
+      "interceptionsPerMatch": "Zachycené míče na zápas",
+      "passSplit": {
+        "title": "Přihrávky podle způsobu počítání enginem",
+        "chain": "Klasický engine ({{matches}} zápasů): {{perMatch}} přihrávek na zápas v záznamu akcí, {{accuracy}} úspěšných",
+        "spatial": "Řízený engine ({{matches}} zápasů): {{perMatch}} přihrávek na zápas, počítá se každá, {{accuracy}} úspěšných",
+        "unknown": "Dřívější zápasy ({{matches}}): {{perMatch}} přihrávek na zápas; způsob počítání nebyl zaznamenán"
+      }
     },
     "split": {
       "title": "Doma i venku",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Váš předzápasový proslov přijalo dobře hráčů: {{positive}}, špatně: {{negative}}. Trochu ovlivnil jejich hru, ne sám o sobě výsledek.",
         "talkAtHalfTime": "Váš poločasový proslov přijalo dobře hráčů: {{positive}}, špatně: {{negative}}. Trochu ovlivnil jejich druhý poločas."
       },
-      "openTactics": "Otevřít taktiku"
+      "openTactics": "Otevřít taktiku",
+      "passDefinition": {
+        "chain": "Přihrávky jsou zde záznam klasického enginu o krocích každé akce, ne každý dotek; nelze je srovnávat s počtem přihrávek řízeného zápasu.",
+        "spatial": "Počítá se každá přihrávka řízeného enginu; nelze ji srovnávat se záznamem akcí klasického zápasu."
+      }
     },
     "opponent": {
       "title": "Zpráva o soupeři",

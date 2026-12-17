@@ -166,6 +166,18 @@ function Figures({ review, names, onSelectTeam }: ViewProps) {
   );
 }
 
+/** How the engine that played the match counted a pass, so the two engines' figures are not read as one. */
+function PassDefinition({ review }: { review: MatchReview }) {
+  const { t } = useTranslation();
+  const definition = review.home.passDefinition ?? review.away.passDefinition ?? null;
+  if (definition === null) return null;
+  return (
+    <p role="note" className="mt-2 text-caption text-fg-muted">
+      {t(`analysis.match.passDefinition.${definition}`)}
+    </p>
+  );
+}
+
 function Timeline({ review, onSelectPlayer }: ViewProps) {
   const { t } = useTranslation();
   if (review.moments.length === 0) {
@@ -227,6 +239,7 @@ export default function MatchReviewView(props: ViewProps) {
         <Statements key={kind} insights={review.insights} kind={kind} />
       ))}
       <Figures {...props} />
+      <PassDefinition review={props.review} />
       <Timeline {...props} />
     </div>
   );

@@ -43,8 +43,20 @@ export interface Detail {
   accuracy: number | null;
   /** Average possession in percent. */
   possession: number | null;
-  /** Pass completion in percent. */
+  /** Pass completion in percent; null when the counted lines follow more than one definition. */
   passAccuracy: number | null;
+  /** The pass counts by definition (`chain`, `spatial`, `unknown`), one entry per definition. */
+  passSplit?: PassSplit[];
+}
+
+/** Pass counts of one definition: never added to, averaged with or ranked against another's. */
+export interface PassSplit {
+  family: "chain" | "spatial" | "unknown";
+  matches: number;
+  completed: number;
+  attempted: number;
+  perMatch: number | null;
+  accuracy: number | null;
 }
 
 export interface Summary {

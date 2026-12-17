@@ -74,6 +74,7 @@ impl Line {
             _ => "",
         };
         TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: format!("{}-{}-{}", self.team, self.season, self.day),
             season: self.season,
             matchday: self.day,

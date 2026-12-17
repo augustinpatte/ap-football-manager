@@ -15,7 +15,7 @@ pub const MIGRATION_COUNT: usize = MIGRATIONS.len();
 /// **Lowering this is almost always wrong.** A save written by a release with N migrations
 /// reports `user_version = N` and expects every column those migrations added; a build with
 /// fewer can neither open it nor recreate it.
-const EXPECTED_MIGRATION_COUNT: usize = 79;
+const EXPECTED_MIGRATION_COUNT: usize = 80;
 
 // Compile-time rather than a test: adding or removing a migration should fail the build, not
 // merely turn a suite red.
@@ -218,6 +218,8 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("v078_match_competition.sql", include_str!("sql/v078_match_competition.sql")),
     // V79: Matches without tackle counting among a club's folded totals
     ("v079_dynamics.sql", include_str!("sql/v079_dynamics.sql")),
+    // V80: What the engine that wrote a team's match line measured
+    ("v080_match_coverage.sql", include_str!("sql/v080_match_coverage.sql")),
 ];
 
 /// All migrations for a per-save game database.
@@ -892,6 +894,50 @@ mod tests {
         }
     }
 
+    /// Given a real v079 save with recorded team lines
+    /// When it is migrated, twice
+    /// Then every line keeps its figures and reads as "provenance not recorded": nothing is
+    ///      reconstructed for a match whose engine nobody wrote down.
+    #[test]
+    fn match_coverage_v080_upgrades_a_v079_save_without_inventing_provenance() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        Migrations::new(
+            MIGRATIONS
+                .iter()
+                .take(79)
+                .map(|(_, sql)| M::up(sql))
+                .collect(),
+        )
+        .to_latest(&mut conn)
+        .unwrap();
+        conn.execute(
+            "INSERT INTO match_stat_fixtures (fixture_no, fixture_ref, season, matchday, date,
+                competition, home_ref, away_ref, home_goals, away_goals)
+             VALUES (1, 1, 2026, 1, '2026-08-10', 'League', 2, 3, 2, 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO team_match_lines (fixture_no, team_ref, opponent_ref, goals_for,
+                goals_against, possession_pct, shots, shots_on_target, passes_completed,
+                passes_attempted, tackles_won, interceptions, fouls_committed, yellow_cards,
+                red_cards)
+             VALUES (1, 2, 3, 2, 1, 54, 12, 5, 24, 26, 0, 8, 10, 1, 0)",
+            [],
+        )
+        .unwrap();
+
+        for _ in 0..2 {
+            all_migrations().to_latest(&mut conn).unwrap();
+            let row: (u32, i64) = conn
+                .query_row("SELECT shots, coverage FROM team_match_lines", [], |row| {
+                    Ok((row.get(0)?, row.get(1)?))
+                })
+                .expect("v080 must add the column to a real v079 save");
+            assert_eq!(row, (12, 0));
+        }
+    }
+
     /// Given a real v048 save, when migrated twice, then the archive table exists and is empty.
     #[test]
     fn edition_archive_v049_upgrades_a_v048_save_without_touching_competitions() {
@@ -1213,6 +1259,7 @@ mod tests {
     ("v077_career_memory.sql", 0xa1eba713985d19ad),
     ("v078_match_competition.sql", 0x2d1061705086e823),
     ("v079_dynamics.sql", 0xcb4f8deaf9aa92db),
+    ("v080_match_coverage.sql", 0xbf5cba961b4dc92c),
     ];
 
     /// Given the two feature branches that both first called their migration `v062`

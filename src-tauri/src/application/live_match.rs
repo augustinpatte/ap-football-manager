@@ -2,6 +2,7 @@ use log::info;
 
 use crate::commands::round_summary::{build_round_summary_dto, RoundSummaryDto};
 use domain::league::FixtureStatus;
+use domain::stats::MatchCoverage;
 use engine::MatchReport;
 use ofm_core::game::Game;
 use ofm_core::live_match_manager::{self, LiveMatchSession, MatchMode};
@@ -61,7 +62,7 @@ pub fn finish_live_match(state: &StateManager) -> Result<FinishLiveMatchResponse
 
     let context = FinalizationContext::from(&session);
     let report = session.match_state.into_report();
-    finish_taken_live_match(state, context, report)
+    finish_taken_live_match(state, context, report, MatchCoverage::CLASSIC)
 }
 
 /// Finalises a report only after the caller has successfully built and
@@ -78,7 +79,7 @@ pub fn finish_spatial_match(
         .ok_or("be.error.noActiveLiveMatch")?;
     drop(state.take_interactive_match());
     let context = FinalizationContext::from(&session);
-    match finish_taken_live_match(state, context, report) {
+    match finish_taken_live_match(state, context, report, MatchCoverage::SPATIAL) {
         Ok(response) => Ok(response),
         Err(error) => {
             // M12 was already validated, but a concurrent/stale fixture can
@@ -94,6 +95,7 @@ fn finish_taken_live_match(
     state: &StateManager,
     context: FinalizationContext,
     report: MatchReport,
+    coverage: MatchCoverage,
 ) -> Result<FinishLiveMatchResponse, String> {
     let FinalizationContext {
         fixture_index,
@@ -155,12 +157,12 @@ fn finish_taken_live_match(
             // A no-op when the day was begun at kick-off; otherwise it notes what was shown before
             // the player's result is applied, which may draw the next round.
             ofm_core::turn::begin_day(game);
-            ofm_core::turn::apply_match_report_with_capture(
+            ofm_core::turn::apply_match_report_measured(
                 game,
                 fixture_index,
-                &home_team_id,
-                &away_team_id,
+                (&home_team_id, &away_team_id),
                 &report,
+                coverage,
                 &mut |capture| captures.push(capture),
             );
 

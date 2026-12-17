@@ -94,6 +94,19 @@ function DetailRows({ detail, t }: { detail: Detail; t: TranslateFn }) {
           </div>
         ))}
       </dl>
+      {(detail.passSplit ?? []).length > 1 ? (
+        <ul aria-label={t("analysis.detail.passSplit.title")} className="mt-2 grid gap-1 text-body">
+          {(detail.passSplit ?? []).map((split) => (
+            <li key={split.family} className="tabular-nums text-fg">
+              {t(`analysis.detail.passSplit.${split.family}`, {
+                matches: split.matches,
+                perMatch: split.perMatch === null ? "–" : figure(split.perMatch),
+                accuracy: split.accuracy === null ? "–" : percent(split.accuracy),
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <p className="mt-2 text-caption text-fg-muted">{t("analysis.passNote")}</p>
     </>
   );

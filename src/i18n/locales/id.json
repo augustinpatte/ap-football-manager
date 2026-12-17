@@ -6712,7 +6712,13 @@
       "possession": "Penguasaan bola",
       "passAccuracy": "Akurasi umpan",
       "tacklesPerMatch": "Tekel sukses per laga",
-      "interceptionsPerMatch": "Intersep per laga"
+      "interceptionsPerMatch": "Intersep per laga",
+      "passSplit": {
+        "title": "Umpan menurut cara mesin menghitungnya",
+        "chain": "Mesin klasik ({{matches}} laga): {{perMatch}} umpan per laga dalam catatan rangkaian serangan, {{accuracy}} berhasil",
+        "spatial": "Mesin terkelola ({{matches}} laga): {{perMatch}} umpan per laga, setiap umpan dihitung, {{accuracy}} berhasil",
+        "unknown": "Laga sebelumnya ({{matches}}): {{perMatch}} umpan per laga; cara menghitungnya tidak dicatat"
+      }
     },
     "split": {
       "title": "Kandang dan tandang",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Pidato pralaga Anda diterima baik oleh {{positive}} pemain dan buruk oleh {{negative}}. Sedikit memengaruhi permainan mereka, bukan hasilnya dengan sendirinya.",
         "talkAtHalfTime": "Pidato jeda Anda diterima baik oleh {{positive}} pemain dan buruk oleh {{negative}}. Sedikit memengaruhi babak kedua mereka."
       },
-      "openTactics": "Buka taktik"
+      "openTactics": "Buka taktik",
+      "passDefinition": {
+        "chain": "Umpan di sini adalah catatan mesin klasik atas gerakan dalam tiap rangkaian serangan, bukan setiap sentuhan; tidak sebanding dengan jumlah umpan laga terkelola.",
+        "spatial": "Setiap umpan yang dimainkan mesin terkelola dihitung; tidak sebanding dengan catatan rangkaian serangan laga klasik."
+      }
     },
     "opponent": {
       "title": "Laporan lawan",

@@ -6712,7 +6712,13 @@
       "possession": "Topa sahip olma",
       "passAccuracy": "Pas isabeti",
       "tacklesPerMatch": "Maç başı kazanılan mücadele",
-      "interceptionsPerMatch": "Maç başı top kesme"
+      "interceptionsPerMatch": "Maç başı top kesme",
+      "passSplit": {
+        "title": "Motorun saymasına göre paslar",
+        "chain": "Klasik motor ({{matches}} maç): hücum zinciri kaydında maç başına {{perMatch}} pas, {{accuracy}} isabetli",
+        "spatial": "Yönetilen motor ({{matches}} maç): maç başına {{perMatch}} pas, her pas sayılır, {{accuracy}} isabetli",
+        "unknown": "Önceki maçlar ({{matches}}): maç başına {{perMatch}} pas; nasıl sayıldığı kaydedilmedi"
+      }
     },
     "split": {
       "title": "İç saha ve deplasman",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Maç öncesi konuşmanız {{positive}} oyuncuda iyi, {{negative}} oyuncuda kötü karşılandı. Oyunlarını biraz etkiledi, sonucu tek başına değil.",
         "talkAtHalfTime": "Devre arası konuşmanız {{positive}} oyuncuda iyi, {{negative}} oyuncuda kötü karşılandı. İkinci yarılarını biraz etkiledi."
       },
-      "openTactics": "Taktiği aç"
+      "openTactics": "Taktiği aç",
+      "passDefinition": {
+        "chain": "Buradaki paslar klasik motorun her hücum zincirindeki hareketleri kaydıdır, her dokunuş değil; yönetilen bir maçın pas sayısıyla karşılaştırılamaz.",
+        "spatial": "Yönetilen motorun oynadığı her pas sayılır; klasik bir maçın hücum zinciri kaydıyla karşılaştırılamaz."
+      }
     },
     "opponent": {
       "title": "Rakip raporu",

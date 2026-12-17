@@ -6712,7 +6712,13 @@
       "possession": "控球率",
       "passAccuracy": "传球成功率",
       "tacklesPerMatch": "场均成功抢断",
-      "interceptionsPerMatch": "场均拦截"
+      "interceptionsPerMatch": "场均拦截",
+      "passSplit": {
+        "title": "按引擎的计数方式列出的传球",
+        "chain": "经典引擎（{{matches}} 场）：进攻链记录中每场 {{perMatch}} 次传球，成功率 {{accuracy}}",
+        "spatial": "受控引擎（{{matches}} 场）：每场 {{perMatch}} 次传球，每次传球都计数，成功率 {{accuracy}}",
+        "unknown": "早前的比赛（{{matches}} 场）：每场 {{perMatch}} 次传球；计数方式未记录"
+      }
     },
     "split": {
       "title": "主场和客场",
@@ -6902,7 +6908,11 @@
         "talkBefore": "赛前讲话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的发挥，但不能单独决定结果。",
         "talkAtHalfTime": "中场讲话有 {{positive}} 名球员反应良好，{{negative}} 名反应不佳。它略微影响了他们的下半场发挥。"
       },
-      "openTactics": "打开战术"
+      "openTactics": "打开战术",
+      "passDefinition": {
+        "chain": "此处的传球是经典引擎对每条进攻链中动作的记录，并非每次触球；不能与受控比赛的传球数相比。",
+        "spatial": "受控引擎打出的每一次传球都会计数；不能与经典比赛的进攻链记录相比。"
+      }
     },
     "opponent": {
       "title": "对手报告",

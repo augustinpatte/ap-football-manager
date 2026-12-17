@@ -1,10 +1,25 @@
 //! A set of one club's match lines added up: results over every match, detail over the measured ones.
 
 use domain::league::FixtureCompetition;
-use domain::stats::TeamMatchStatsRecord;
+use domain::stats::{PassFamily, TeamMatchStatsRecord};
 use serde::Serialize;
 
 use super::{Outcome, is_measured, outcome_of, ratio};
+
+/// Pass counts of one definition. The classic engine logs the passes that make up a chain of play
+/// (about 26 a side); the managed engine counts every pass (a few hundred). They are different
+/// quantities, so they are never added, averaged together or ranked against each other.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PassSplit {
+    /// `chain`, `spatial` or `unknown` (a line from before provenance was recorded).
+    pub family: String,
+    pub matches: u32,
+    pub completed: u32,
+    pub attempted: u32,
+    pub per_match: Option<f32>,
+    pub accuracy: Option<f32>,
+}
 
 /// What the match engine measured, over the measured matches only.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -18,6 +33,9 @@ pub struct Detail {
     pub goals_in_measured: u32,
     pub passes_completed: u32,
     pub passes_attempted: u32,
+    /// The pass counts by definition, one entry per family present. `pass_accuracy` below is given
+    /// only when there is one, and the split is the figure when there are two.
+    pub pass_split: Vec<PassSplit>,
     pub tackles_won: u32,
     /// Measured matches whose engine counted tackles (the managed 2D engine counts none).
     pub tackle_matches: u32,
@@ -93,8 +111,29 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
             d.shots += u32::from(line.shots);
             d.shots_on_target += u32::from(line.shots_on_target);
             d.goals_in_measured += u32::from(line.goals_for);
-            d.passes_completed += u32::from(line.passes_completed);
-            d.passes_attempted += u32::from(line.passes_attempted);
+            if line.counts_passes() {
+                d.passes_completed += u32::from(line.passes_completed);
+                d.passes_attempted += u32::from(line.passes_attempted);
+                let family = match line.coverage.pass_family() {
+                    PassFamily::Chain => "chain",
+                    PassFamily::Spatial => "spatial",
+                    PassFamily::Unknown => "unknown",
+                };
+                let slot = match d.pass_split.iter().position(|split| split.family == family) {
+                    Some(index) => index,
+                    None => {
+                        d.pass_split.push(PassSplit {
+                            family: family.to_string(),
+                            ..PassSplit::default()
+                        });
+                        d.pass_split.len() - 1
+                    }
+                };
+                let split = &mut d.pass_split[slot];
+                split.matches += 1;
+                split.completed += u32::from(line.passes_completed);
+                split.attempted += u32::from(line.passes_attempted);
+            }
             d.tackles_won += u32::from(line.tackles_won);
             d.tackle_matches += u32::from(line.counts_tackles());
             d.interceptions += u32::from(line.interceptions);
@@ -110,7 +149,16 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
     d.conversion = ratio(d.goals_in_measured, d.shots);
     d.accuracy = ratio(d.shots_on_target, d.shots);
     d.possession = ratio(possession_total, d.measured_matches);
-    d.pass_accuracy = ratio(d.passes_completed * 100, d.passes_attempted);
+    for split in &mut d.pass_split {
+        split.per_match = ratio(split.attempted, split.matches);
+        split.accuracy = ratio(split.completed * 100, split.attempted);
+    }
+    d.pass_split.sort_by(|a, b| a.family.cmp(&b.family));
+    // Pooled only where every counted line follows one definition of a pass.
+    d.pass_accuracy = match d.pass_split.as_slice() {
+        [only] => only.accuracy,
+        _ => None,
+    };
     d.tackles_per_match = ratio(d.tackles_won, d.tackle_matches);
     d.interceptions_per_match = ratio(d.interceptions, d.measured_matches);
     s

@@ -6712,7 +6712,13 @@
       "possession": "Possesso",
       "passAccuracy": "Precisione dei passaggi",
       "tacklesPerMatch": "Contrasti vinti a partita",
-      "interceptionsPerMatch": "Intercetti a partita"
+      "interceptionsPerMatch": "Intercetti a partita",
+      "passSplit": {
+        "title": "Passaggi secondo come li conta il motore",
+        "chain": "Motore classico ({{matches}} partite): {{perMatch}} passaggi a partita nel registro delle azioni, {{accuracy}} riusciti",
+        "spatial": "Motore guidato ({{matches}} partite): {{perMatch}} passaggi a partita, tutti conteggiati, {{accuracy}} riusciti",
+        "unknown": "Partite precedenti ({{matches}}): {{perMatch}} passaggi a partita; il metodo di conteggio non è stato registrato"
+      }
     },
     "split": {
       "title": "Casa e trasferta",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Il tuo discorso pre-partita (accolto bene: {{positive}}, male: {{negative}}). Ha inciso un po' sul loro gioco, non da solo sul risultato.",
         "talkAtHalfTime": "Il tuo discorso all'intervallo (accolto bene: {{positive}}, male: {{negative}}). Ha inciso un po' sul loro secondo tempo."
       },
-      "openTactics": "Apri la tattica"
+      "openTactics": "Apri la tattica",
+      "passDefinition": {
+        "chain": "I passaggi sono qui il registro del motore classico dei gesti di ogni azione, non ogni tocco; non sono confrontabili con il conteggio di una partita guidata.",
+        "spatial": "Viene contato ogni passaggio giocato dal motore guidato; non è confrontabile con il registro delle azioni di una partita classica."
+      }
     },
     "opponent": {
       "title": "Rapporto sull'avversario",

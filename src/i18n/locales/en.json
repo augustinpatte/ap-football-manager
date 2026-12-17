@@ -6712,7 +6712,13 @@
       "possession": "Possession",
       "passAccuracy": "Pass accuracy",
       "tacklesPerMatch": "Tackles won a match",
-      "interceptionsPerMatch": "Interceptions a match"
+      "interceptionsPerMatch": "Interceptions a match",
+      "passSplit": {
+        "title": "Passes by how the engine counted them",
+        "chain": "Classic engine ({{matches}} matches): {{perMatch}} passes a match in the chain-of-play log, {{accuracy}} completed",
+        "spatial": "Managed engine ({{matches}} matches): {{perMatch}} passes a match, every pass counted, {{accuracy}} completed",
+        "unknown": "Earlier matches ({{matches}}): {{perMatch}} passes a match; how they were counted was not recorded"
+      }
     },
     "split": {
       "title": "Home and away",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Your pre-match talk (taken well: {{positive}}, taken badly: {{negative}}). It bore on how they played, a little, not on the result by itself.",
         "talkAtHalfTime": "Your half-time talk (taken well: {{positive}}, taken badly: {{negative}}). It bore on their second half, a little."
       },
-      "openTactics": "Open tactics"
+      "openTactics": "Open tactics",
+      "passDefinition": {
+        "chain": "Passes here are the classic engine's log of the moves in each chain of play, not every touch; they are not comparable with a managed match's pass count.",
+        "spatial": "Every pass the managed engine played is counted; this is not comparable with a classic match's chain-of-play log."
+      }
     },
     "opponent": {
       "title": "Opponent report",

@@ -162,6 +162,8 @@ export interface SideFigures {
   possession: number | null;
   passesCompleted: number | null;
   passesAttempted: number | null;
+  /** How the engine counted a pass: `chain` (classic log of the moves of a chain) or `spatial`. */
+  passDefinition?: "chain" | "spatial" | null;
   tacklesWon: number | null;
   interceptions: number | null;
   fouls: number | null;

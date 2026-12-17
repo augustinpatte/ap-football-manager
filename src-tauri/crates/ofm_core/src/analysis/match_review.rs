@@ -52,6 +52,10 @@ pub struct SideFigures {
     pub possession: Option<u8>,
     pub passes_completed: Option<u16>,
     pub passes_attempted: Option<u16>,
+    /// How the engine that played the match counted a pass: `chain` (the classic engine's log of
+    /// the moves of a chain of play) or `spatial` (every pass). Absent for a line from before
+    /// provenance, and where no passes were counted.
+    pub pass_definition: Option<String>,
     pub tackles_won: Option<u16>,
     pub interceptions: Option<u16>,
     pub fouls: Option<u16>,
@@ -205,15 +209,28 @@ fn side_of(
             side.shots = Some(line.shots);
             side.shots_on_target = Some(line.shots_on_target);
             side.possession = Some(line.possession_pct);
-            side.passes_completed = Some(line.passes_completed);
-            side.passes_attempted = Some(line.passes_attempted);
-            // Zero tackles by a whole side means the engine counted none, not that nobody tried.
+            if line.counts_passes() {
+                side.passes_completed = Some(line.passes_completed);
+                side.passes_attempted = Some(line.passes_attempted);
+                side.pass_definition = pass_definition_of(line);
+            }
+            // Whether the engine counts tackles is its provenance's to say; for a line without
+            // one, zero tackles by a whole side means none were counted, not that nobody tried.
             side.tackles_won = line.counts_tackles().then_some(line.tackles_won);
             side.interceptions = Some(line.interceptions);
             side.fouls = Some(line.fouls_committed);
         }
     }
     side
+}
+
+/// How the engine that wrote `line` counted a pass; `None` for a line without provenance.
+pub(crate) fn pass_definition_of(line: &domain::stats::TeamMatchStatsRecord) -> Option<String> {
+    match line.coverage.pass_family() {
+        domain::stats::PassFamily::Chain => Some("chain".to_string()),
+        domain::stats::PassFamily::Spatial => Some("spatial".to_string()),
+        domain::stats::PassFamily::Unknown => None,
+    }
 }
 
 /// The reported red-card total leaves out a second yellow, which the timeline beside it shows as a

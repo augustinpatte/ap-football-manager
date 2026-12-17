@@ -208,6 +208,7 @@ fn sample_team_stats_state() -> StatsState {
         player_matches: vec![],
         team_matches: vec![
             TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: "fixture-1".to_string(),
                 season: 2025,
                 matchday: 1,
@@ -232,6 +233,7 @@ fn sample_team_stats_state() -> StatsState {
                 red_cards: 0,
             },
             TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: "fixture-2".to_string(),
                 season: 2026,
                 matchday: 1,
@@ -543,6 +545,7 @@ fn season_of(competition: &str, players: &[(&str, u8, u8)]) -> StatsState {
             line.matchday = matchday;
             line.fixture_id = format!("{competition}-{id}-{matchday}");
             stats.team_matches.push(TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: line.fixture_id.clone(),
                 season: 2025,
                 competition_id: competition.to_string(),
@@ -872,6 +875,7 @@ fn career_line(player: &str, season: u32, matchday: u32) -> PlayerMatchStatsReco
 fn career_team_line(season: u32, matchday: u32) -> TeamMatchStatsRecord {
     let wobble = ((season + matchday) % 4) as u8;
     TeamMatchStatsRecord {
+        coverage: Default::default(),
         fixture_id: format!("fixture-{season}-{matchday}"),
         season,
         matchday,

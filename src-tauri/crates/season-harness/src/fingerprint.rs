@@ -596,6 +596,7 @@ mod tests {
 
     fn team_record(team_id: &str, goals_for: u8) -> domain::stats::TeamMatchStatsRecord {
         domain::stats::TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: "fixture".to_string(),
             season: 2033,
             matchday: 1,

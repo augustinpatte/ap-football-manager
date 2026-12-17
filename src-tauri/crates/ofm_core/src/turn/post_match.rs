@@ -8,7 +8,8 @@ use domain::player::{
     PlayerIssue, PlayerIssueCategory, PlayerPromiseKind, Position as DomainPosition,
 };
 use domain::stats::{
-    PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord, dismissal_total, is_dismissal,
+    MatchCoverage, PlayerMatchStatsRecord, StatsState, TeamMatchStatsRecord, dismissal_total,
+    is_dismissal,
 };
 
 /// The players a side had sent off, by the timeline and the engine's own total (which leaves a
@@ -170,12 +171,35 @@ pub fn apply_match_report_with_capture<F>(
 ) where
     F: FnMut(StatsState),
 {
+    apply_match_report_measured(
+        game,
+        fixture_index,
+        (home_team_id, away_team_id),
+        report,
+        MatchCoverage::CLASSIC,
+        on_capture,
+    );
+}
+
+/// [`apply_match_report_with_capture`] for a report whose engine is named: its `coverage` is what
+/// the recorded team lines say was measured. The classic engine is the default of the two
+/// functions above; the managed spatial engine, which has no tackle event, says so here.
+pub fn apply_match_report_measured<F>(
+    game: &mut Game,
+    fixture_index: usize,
+    (home_team_id, away_team_id): (&str, &str),
+    report: &engine::MatchReport,
+    coverage: MatchCoverage,
+    on_capture: &mut F,
+) where
+    F: FnMut(StatsState),
+{
     apply_match_report_in(
         game,
         fixture_index,
         (home_team_id, away_team_id),
         report,
-        None,
+        (None, coverage),
         on_capture,
     );
 }
@@ -187,7 +211,10 @@ pub(super) fn apply_match_report_in<F>(
     fixture_index: usize,
     (home_team_id, away_team_id): (&str, &str),
     report: &engine::MatchReport,
-    lookups: Option<&super::matchday_lookups::MatchdayLookups>,
+    (lookups, coverage): (
+        Option<&super::matchday_lookups::MatchdayLookups>,
+        MatchCoverage,
+    ),
     on_capture: &mut F,
 ) where
     F: FnMut(StatsState),
@@ -260,6 +287,7 @@ pub(super) fn apply_match_report_in<F>(
         away_team_id,
         report,
         &both_clubs,
+        coverage,
     ));
 
     let fixture_id = game
@@ -455,6 +483,7 @@ fn build_stats_state_capture(
     away_team_id: &str,
     report: &engine::MatchReport,
     both_clubs: &[usize],
+    coverage: MatchCoverage,
 ) -> StatsState {
     let Some(league) = game.league.as_ref() else {
         return StatsState::default();
@@ -533,6 +562,7 @@ fn build_stats_state_capture(
 
     let team_matches = vec![
         TeamMatchStatsRecord {
+            coverage,
             fixture_id: fixture.id.clone(),
             season: league.season,
             matchday: fixture.matchday,
@@ -558,6 +588,7 @@ fn build_stats_state_capture(
             red_cards: dismissals_of(report, engine::Side::Home),
         },
         TeamMatchStatsRecord {
+            coverage,
             fixture_id: fixture.id.clone(),
             season: league.season,
             matchday: fixture.matchday,
@@ -1147,6 +1178,7 @@ mod tests {
                 "away",
                 &report(stats),
                 &merged_ascending(&home, &away),
+                MatchCoverage::CLASSIC,
             );
             (
                 captured.team_matches[0].competition_id.clone(),
@@ -1206,6 +1238,7 @@ mod tests {
             "away",
             &report(stats),
             &merged_ascending(&home, &away),
+            MatchCoverage::CLASSIC,
         );
 
         let credited: Vec<&str> = captured

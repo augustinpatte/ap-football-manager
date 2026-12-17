@@ -35,6 +35,7 @@ fn team_stats(shots: u16, on: u16, possession: u8) -> CompactTeamMatchStats {
 
 fn line(team: &str, day: u32, goals: (u8, u8), shots: (u16, u16)) -> TeamMatchStatsRecord {
     TeamMatchStatsRecord {
+        coverage: Default::default(),
         fixture_id: if day == 20 {
             "match".into()
         } else {

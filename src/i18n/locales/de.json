@@ -6712,7 +6712,13 @@
       "possession": "Ballbesitz",
       "passAccuracy": "Passquote",
       "tacklesPerMatch": "Gewonnene Tacklings pro Spiel",
-      "interceptionsPerMatch": "Abgefangene Bälle pro Spiel"
+      "interceptionsPerMatch": "Abgefangene Bälle pro Spiel",
+      "passSplit": {
+        "title": "Pässe nach Zählweise der Engine",
+        "chain": "Klassische Engine ({{matches}} Spiele): {{perMatch}} Pässe pro Spiel im Spielzug-Protokoll, {{accuracy}} angekommen",
+        "spatial": "Gesteuerte Engine ({{matches}} Spiele): {{perMatch}} Pässe pro Spiel, jeder Pass gezählt, {{accuracy}} angekommen",
+        "unknown": "Frühere Spiele ({{matches}}): {{perMatch}} Pässe pro Spiel; die Zählweise wurde nicht festgehalten"
+      }
     },
     "split": {
       "title": "Heim und Auswärts",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Deine Ansprache vor dem Spiel (gut angekommen: {{positive}}, schlecht: {{negative}}). Sie wirkte ein wenig auf ihr Spiel, entschied aber nicht allein das Ergebnis.",
         "talkAtHalfTime": "Deine Halbzeitansprache (gut angekommen: {{positive}}, schlecht: {{negative}}). Sie wirkte ein wenig auf ihre zweite Halbzeit."
       },
-      "openTactics": "Taktik öffnen"
+      "openTactics": "Taktik öffnen",
+      "passDefinition": {
+        "chain": "Die Pässe sind hier das Protokoll der klassischen Engine über die Aktionen jedes Spielzugs, nicht jede Berührung; sie sind mit der Passzahl eines gesteuerten Spiels nicht vergleichbar.",
+        "spatial": "Jeder Pass der gesteuerten Engine wird gezählt; das ist mit dem Spielzug-Protokoll eines klassischen Spiels nicht vergleichbar."
+      }
     },
     "opponent": {
       "title": "Gegnerbericht",

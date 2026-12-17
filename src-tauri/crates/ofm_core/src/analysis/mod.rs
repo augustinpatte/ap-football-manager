@@ -8,6 +8,8 @@
 
 pub mod cohort;
 pub mod comparison;
+#[cfg(test)]
+mod coverage_tests;
 pub(crate) mod fixtures;
 pub mod identity;
 pub mod insight;
@@ -99,9 +101,17 @@ pub(crate) fn outcome_of(line: &TeamMatchStatsRecord) -> Outcome {
     }
 }
 
-/// Whether a match engine measured the line's detail: any of its detail counters is non-zero (the
+/// Whether a match engine measured the line's detail. A line that records its provenance says so
+/// itself (an engine that measured shots and the rest wrote it, whatever the values). An older
+/// line is read by the inference the game has always used: any detail counter is non-zero (the
 /// rule `PlayerSeasonStats::backfill_detail_minutes` already uses for player seasons).
 pub(crate) fn is_measured(line: &TeamMatchStatsRecord) -> bool {
+    use domain::stats::MatchCoverage as C;
+    if line.coverage.is_recorded() {
+        return [C::SHOTS, C::PASSES, C::TACKLES, C::INTERCEPTIONS, C::FOULS]
+            .into_iter()
+            .any(|metric| line.coverage.measures(metric) == Some(true));
+    }
     line.shots > 0
         || line.shots_on_target > 0
         || line.passes_attempted > 0

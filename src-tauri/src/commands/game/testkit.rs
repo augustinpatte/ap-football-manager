@@ -186,6 +186,7 @@ pub(super) fn sample_stats_state() -> domain::stats::StatsState {
             rating: 7.5,
         }],
         team_matches: vec![TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: "fixture-1".to_string(),
             season: 2031,
             matchday: 12,

@@ -440,7 +440,14 @@ pub fn play_fixture(game: &mut Game, fixture_index: usize) -> Result<MatchReport
         .ok_or_else(|| SpatialRunError::InputContract("fixture not found".to_string()))?;
     let home_team_id = fixture.home_team_id.clone();
     let away_team_id = fixture.away_team_id.clone();
-    crate::turn::apply_match_report(game, fixture_index, &home_team_id, &away_team_id, &report);
+    crate::turn::apply_match_report_measured(
+        game,
+        fixture_index,
+        (&home_team_id, &away_team_id),
+        &report,
+        domain::stats::MatchCoverage::SPATIAL,
+        &mut |_| {},
+    );
     Ok(report)
 }
 

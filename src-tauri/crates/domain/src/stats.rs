@@ -301,6 +301,104 @@ pub struct PlayerMatchStatsRecord {
     pub rating: f32,
 }
 
+/// What a match engine measured for one side of one match (schema v080).
+///
+/// A zero in a team line is ambiguous on its own: an engine that never counts tackles and one
+/// whose side made none both write 0. The engine that wrote the line says which counters it
+/// measures, so a measured zero is told from an unavailable figure by provenance, not by guessing
+/// from the value. `0` is a line written before this was recorded: it is read by the older
+/// inference (any detail counter non-zero means measured; zero tackles means not counted).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct MatchCoverage(u16);
+
+impl MatchCoverage {
+    pub const SHOTS: u16 = 1 << 0;
+    pub const PASSES: u16 = 1 << 1;
+    /// Each player's own passes are recorded, so they add up to the team's.
+    pub const PLAYER_PASSES: u16 = 1 << 2;
+    pub const TACKLES: u16 = 1 << 3;
+    pub const INTERCEPTIONS: u16 = 1 << 4;
+    pub const FOULS: u16 = 1 << 5;
+    pub const POSSESSION: u16 = 1 << 6;
+    /// The line carries provenance at all.
+    const RECORDED: u16 = 1 << 7;
+    /// Passes are the classic engine's log of the moves that make up a chain of play (about 26 a
+    /// side), not every touch: a different quantity from the managed engine's pass count.
+    pub const CHAIN_PASSES: u16 = 1 << 8;
+    /// The managed spatial engine wrote the line.
+    pub const SPATIAL_ENGINE: u16 = 1 << 9;
+
+    /// The classic engine, instant or live: everything is counted, passes as the chain log.
+    pub const CLASSIC: Self = Self(
+        Self::RECORDED
+            | Self::SHOTS
+            | Self::PASSES
+            | Self::PLAYER_PASSES
+            | Self::TACKLES
+            | Self::INTERCEPTIONS
+            | Self::FOULS
+            | Self::POSSESSION
+            | Self::CHAIN_PASSES,
+    );
+    /// The managed spatial engine: no tackle event exists in it, so tackles are not measured.
+    pub const SPATIAL: Self = Self(
+        Self::RECORDED
+            | Self::SHOTS
+            | Self::PASSES
+            | Self::PLAYER_PASSES
+            | Self::INTERCEPTIONS
+            | Self::FOULS
+            | Self::POSSESSION
+            | Self::SPATIAL_ENGINE,
+    );
+
+    pub const fn bits(self) -> u16 {
+        self.0
+    }
+
+    pub const fn from_bits(bits: u16) -> Self {
+        Self(bits)
+    }
+
+    /// Whether the writer of the line said what it measured.
+    pub const fn is_recorded(self) -> bool {
+        self.0 & Self::RECORDED != 0
+    }
+
+    /// Whether the engine measured `metric` (one of the associated bit constants): `None` for a
+    /// line that predates provenance.
+    pub const fn measures(self, metric: u16) -> Option<bool> {
+        if self.is_recorded() {
+            Some(self.0 & metric != 0)
+        } else {
+            None
+        }
+    }
+
+    /// The family of the line's pass counts, which are only comparable within a family.
+    pub const fn pass_family(self) -> PassFamily {
+        if self.0 & Self::CHAIN_PASSES != 0 {
+            PassFamily::Chain
+        } else if self.0 & Self::SPATIAL_ENGINE != 0 {
+            PassFamily::Spatial
+        } else {
+            PassFamily::Unknown
+        }
+    }
+}
+
+/// Which definition of a pass a line's pass counts follow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PassFamily {
+    /// The classic engine's chain-of-play log.
+    Chain,
+    /// The managed engine's pass count.
+    Spatial,
+    /// A line from before provenance: the family is not known.
+    Unknown,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct TeamMatchStatsRecord {
     pub fixture_id: String,
@@ -327,13 +425,27 @@ pub struct TeamMatchStatsRecord {
     pub fouls_committed: u16,
     pub yellow_cards: u8,
     pub red_cards: u8,
+    /// What the engine that wrote the line measured (schema v080); unrecorded for older lines.
+    #[serde(default)]
+    pub coverage: MatchCoverage,
 }
 
 impl TeamMatchStatsRecord {
-    /// Whether the match engine counted tackles: the managed 2D engine counts none, and a whole
-    /// side tackling nobody in a match is not a measurement.
+    /// Whether the match engine counted tackles. A line that says what its engine measured is
+    /// believed (a classic side with no tackle is a measured zero); an older line is read as
+    /// before: a whole side tackling nobody is not a measurement.
     pub fn counts_tackles(&self) -> bool {
-        self.tackles_won > 0
+        self.coverage
+            .measures(MatchCoverage::TACKLES)
+            .unwrap_or(self.tackles_won > 0)
+    }
+
+    /// Whether the engine counted passes, and in which family. Only a line that records its
+    /// provenance can say; an older line's passes are used where present and are of unknown family.
+    pub fn counts_passes(&self) -> bool {
+        self.coverage
+            .measures(MatchCoverage::PASSES)
+            .unwrap_or(self.passes_attempted > 0)
     }
 }
 
@@ -375,6 +487,7 @@ mod tests {
 
     fn team_line(team: &str, season: u32, matchday: u32) -> TeamMatchStatsRecord {
         TeamMatchStatsRecord {
+            coverage: Default::default(),
             fixture_id: format!("{season}-{matchday}"),
             season,
             matchday,

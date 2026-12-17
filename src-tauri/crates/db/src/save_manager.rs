@@ -1284,6 +1284,7 @@ mod tests {
                 rating: 7.8,
             }],
             team_matches: vec![TeamMatchStatsRecord {
+                coverage: Default::default(),
                 fixture_id: "fix-current".to_string(),
                 season: 2027,
                 matchday: 1,

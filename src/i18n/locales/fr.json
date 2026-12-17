@@ -6712,7 +6712,13 @@
       "possession": "Possession",
       "passAccuracy": "Précision des passes",
       "tacklesPerMatch": "Tacles réussis par match",
-      "interceptionsPerMatch": "Ballons interceptés par match"
+      "interceptionsPerMatch": "Ballons interceptés par match",
+      "passSplit": {
+        "title": "Passes selon la façon dont le moteur les compte",
+        "chain": "Moteur classique ({{matches}} matchs) : {{perMatch}} passes par match dans le journal des séquences, {{accuracy}} réussies",
+        "spatial": "Moteur dirigé ({{matches}} matchs) : {{perMatch}} passes par match, toutes comptées, {{accuracy}} réussies",
+        "unknown": "Matchs antérieurs ({{matches}}) : {{perMatch}} passes par match ; la méthode de comptage n'a pas été enregistrée"
+      }
     },
     "split": {
       "title": "Domicile et extérieur",
@@ -6902,7 +6908,11 @@
         "talkBefore": "Votre causerie d'avant-match (bien reçue : {{positive}}, mal reçue : {{negative}}). Elle a un peu pesé sur leur jeu, sans décider du résultat à elle seule.",
         "talkAtHalfTime": "Votre causerie à la mi-temps (bien reçue : {{positive}}, mal reçue : {{negative}}). Elle a un peu pesé sur leur seconde période."
       },
-      "openTactics": "Ouvrir la tactique"
+      "openTactics": "Ouvrir la tactique",
+      "passDefinition": {
+        "chain": "Les passes sont ici le journal du moteur classique des gestes de chaque séquence, pas chaque touche ; elles ne se comparent pas au décompte d'un match dirigé.",
+        "spatial": "Chaque passe jouée par le moteur dirigé est comptée ; cela ne se compare pas au journal des séquences d'un match classique."
+      }
     },
     "opponent": {
       "title": "Rapport sur l'adversaire",

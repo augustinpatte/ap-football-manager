@@ -27,7 +27,9 @@ use log::{debug, info};
 // Re-export public items
 pub use cup_round_summary::{CupRoundSummary, CupTieResult, build_cup_round_summaries};
 pub use news::generate_matchday_news;
-pub use post_match::{apply_match_report, apply_match_report_with_capture};
+pub use post_match::{
+    apply_match_report, apply_match_report_measured, apply_match_report_with_capture,
+};
 pub use round_summary::{
     NotableUpset, RoundResultSummary, RoundSummary, StandingDelta, TopScorerDelta,
     build_round_summary,
@@ -612,7 +614,7 @@ fn simulate_single_match_with_capture<F>(
             idx,
             (&played.home_team_id, &played.away_team_id),
             &played.report,
-            lookups.as_deref(),
+            (lookups.as_deref(), domain::stats::MatchCoverage::CLASSIC),
             on_capture,
         ),
         // A side nobody could field, after the kick-off gate found no academy
