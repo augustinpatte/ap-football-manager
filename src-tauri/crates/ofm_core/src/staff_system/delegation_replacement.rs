@@ -18,6 +18,16 @@
 //! 3. **Buy.** Only once he has gone is the target approached, by the ordinary recruitment
 //!    pipeline, with all its price, consent, budget and approval rules.
 //!
+//! **SWITCHED OFF in the game (`EXCHANGE_ENABLED`).** The matched careers of GAMEPLAY28.1 (Burnley,
+//! seeds 101-112, 420 days, a protocol written before the results) made 11 completed exchanges.
+//! The eleven's true rating did not change in any of them, the best eighteen fell by 0.025 on
+//! average (two of eleven raised it) and the horizon figures leaned the wrong way (eleven -0.14,
+//! best eighteen -0.18, neither interval inside its margin). The model values a swap the matches do
+//! not show. The machinery below is tested and kept, and the game does not use it: no plan is made,
+//! no player is listed for it, and a plan saved by an earlier build is given up. To turn it back on,
+//! the model's read of an exchange has to agree with true ratings on a protocol like
+//! `docs/validation/gameplay28-1-delegation-protocol.md`.
+//!
 //! The plan is saved with the career. Every visit it is checked again, and given up, with the
 //! assistant's own listing taken back, on an injury, a protected or needed outgoing player, a
 //! changed stance, an expired window, a cash shortfall, a refusal of the manager or the days
@@ -45,6 +55,14 @@ use crate::squad_floor::group_index;
 use crate::squad_intelligence::ClubSquad;
 use crate::squad_intelligence::impact::{MIN_GAIN, Marginal};
 
+/// Whether the exchange runs in the game. Off: see the module documentation for the evidence.
+pub(super) const EXCHANGE_ENABLED: bool = false;
+
+/// The unit tests exercise the machinery; the game does not run it.
+fn exchange_enabled() -> bool {
+    EXCHANGE_ENABLED || cfg!(test)
+}
+
 /// Days a plan may wait for the outgoing player to go, and, once he has, for the target to be
 /// approached.
 const PLAN_LIFETIME_DAYS: u64 = 45;
@@ -64,7 +82,9 @@ const OUTGOING_CANDIDATES: usize = 6;
 /// the matched careers showed exchanges the horizon valued at +6 that left the eleven's true
 /// rating unchanged and the best eighteen lower.
 pub(super) fn is_worth_making(exchange: &Marginal) -> bool {
-    exchange.gain >= AMBITION_MIN_GAIN && exchange.now_gain >= MIN_GAIN && exchange.starts_at.is_some()
+    exchange.gain >= AMBITION_MIN_GAIN
+        && exchange.now_gain >= MIN_GAIN
+        && exchange.starts_at.is_some()
 }
 
 fn blocked(tally: &mut SearchSummary, blocker: &str) {
@@ -241,6 +261,11 @@ fn cancel(game: &mut Game, plan: &ReplacementPlan, why: &str) {
 /// returns the target for the ordinary pipeline to approach. Called at the top of every visit.
 pub(super) fn tend(game: &mut Game, team_id: &str, eye: Eye<'_>) -> Option<Target> {
     let mut plan = game.delegation.recruitment.replacement.clone()?;
+    if !exchange_enabled() {
+        // A plan an earlier build saved: given up, the assistant's own listing taken back.
+        cancel(game, &plan, "switchedOff");
+        return None;
+    }
     if let Some(why) = why_invalid(game, team_id, &plan)
         .or_else(|| exchange_still_holds(game, team_id, eye, &plan))
     {
@@ -463,6 +488,9 @@ pub(super) fn assess(
     wants: &[Want],
     tally: &mut SearchSummary,
 ) {
+    if !exchange_enabled() {
+        return;
+    }
     if !crate::transfers::transfer_window_is_open(game) {
         blocked(tally, "windowClosed");
         return;

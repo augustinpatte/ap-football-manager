@@ -550,7 +550,13 @@ fn the_exchange_the_plan_chooses_raises_the_true_best_eighteen() {
     let before = best_eighteen(&g);
     days(&mut g, 12);
     let plan = plan_of(&g).expect("a plan").clone();
-    let ovr = |id: &str| g.players.iter().find(|p| p.id == id).map(|p| u32::from(p.ovr)).unwrap();
+    let ovr = |id: &str| {
+        g.players
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| u32::from(p.ovr))
+            .unwrap()
+    };
     let mut seniors: Vec<(String, u32)> = g
         .players
         .iter()
@@ -612,14 +618,31 @@ fn a_target_lost_after_the_sale_ends_the_plan_without_resurrecting_anyone() {
 
     days(&mut g, 20);
 
-    assert!(plan_of(&g).is_none(), "the plan is over (it was open: {on_the_way})");
-    assert_eq!(senior_count(&g), seniors, "nobody else was moved in his place");
+    assert!(
+        on_the_way,
+        "premise: the plan was open when the target was lost"
+    );
+    assert!(plan_of(&g).is_none(), "the plan is over");
+    assert_eq!(
+        senior_count(&g),
+        seniors,
+        "nobody else was moved in his place"
+    );
     assert_ne!(
-        g.players.iter().find(|p| p.id == outgoing).unwrap().team_id.as_deref(),
+        g.players
+            .iter()
+            .find(|p| p.id == outgoing)
+            .unwrap()
+            .team_id
+            .as_deref(),
         Some("team1"),
         "the sold player is not resurrected"
     );
-    assert_eq!(exchange_listings(&g), 1, "no second listing for a lost target");
+    assert_eq!(
+        exchange_listings(&g),
+        1,
+        "no second listing for a lost target"
+    );
     assert!(!went_for(&g, "star"));
 }
 
@@ -664,10 +687,18 @@ fn another_sale_while_the_exchange_waits_does_not_double_the_buying_or_sell_a_st
         .iter()
         .filter(|e| e.title_key == "delegation.log.recruitScheduled")
         .count();
-    assert!(approaches <= 1, "the better player was approached {approaches} times");
+    assert!(
+        approaches <= 1,
+        "the better player was approached {approaches} times"
+    );
     for id in &eleven {
         assert_eq!(
-            g.players.iter().find(|p| &p.id == id).unwrap().team_id.as_deref(),
+            g.players
+                .iter()
+                .find(|p| &p.id == id)
+                .unwrap()
+                .team_id
+                .as_deref(),
             Some("team1"),
             "a named starter was sold"
         );
@@ -690,8 +721,16 @@ fn an_unanswered_request_lapses_without_a_second_request_or_a_listing() {
     days(&mut g, 60);
 
     assert!(plan_of(&g).is_none(), "the plan ended");
-    assert!(listed_spares(&g).iter().all(|id| !SPARES.contains(&id.as_str())));
-    assert_eq!(logged(&g, "delegation.log.exchangePlanned"), 1, "no second plan for the same target");
+    assert!(
+        listed_spares(&g)
+            .iter()
+            .all(|id| !SPARES.contains(&id.as_str()))
+    );
+    assert_eq!(
+        logged(&g, "delegation.log.exchangePlanned"),
+        1,
+        "no second plan for the same target"
+    );
     assert_eq!(
         g.delegation
             .proposals
@@ -719,7 +758,26 @@ fn a_forecast_alone_does_not_justify_an_exchange() {
     };
     let big = AMBITION_MIN_GAIN * 3.0;
     assert!(big >= MIN_GAIN);
-    assert!(!super::delegation_replacement::is_worth_making(&marginal(big, 0.0, Some(3))));
-    assert!(!super::delegation_replacement::is_worth_making(&marginal(big, big, None)));
-    assert!(super::delegation_replacement::is_worth_making(&marginal(big, big, Some(3))));
+    let worth = super::delegation_replacement::is_worth_making;
+    assert!(!worth(&marginal(big, 0.0, Some(3))), "a forecast alone");
+    assert!(!worth(&marginal(big, big, None)), "he would not start");
+    assert!(
+        !worth(&marginal(AMBITION_MIN_GAIN * 0.5, big, Some(3))),
+        "below the horizon floor"
+    );
+    assert!(
+        !worth(&marginal(big, MIN_GAIN * 0.99, Some(3))),
+        "just short of adding today"
+    );
+    assert!(
+        worth(&marginal(AMBITION_MIN_GAIN, MIN_GAIN, Some(3))),
+        "exactly at both floors"
+    );
+}
+
+/// The exchange is off in the game: the evidence (GAMEPLAY28.1) did not support it. This guards
+/// against it being switched on again without a protocol.
+#[test]
+fn the_exchange_is_switched_off_in_the_game() {
+    const { assert!(!super::delegation_replacement::EXCHANGE_ENABLED) };
 }
