@@ -519,3 +519,207 @@ fn a_window_that_shuts_mid_plan_ends_it_and_says_why() {
             .transfer_listed
     );
 }
+
+/// The best eighteen seniors' mean rating, in true ratings: what the side is worth in the matches
+/// it plays, whatever the model forecast.
+fn best_eighteen(g: &Game) -> f64 {
+    let mut ovr: Vec<u32> = g
+        .players
+        .iter()
+        .filter(|p| {
+            p.team_id.as_deref() == Some("team1")
+                && p.squad_role == domain::player::SquadRole::Senior
+                && !p.retired
+        })
+        .map(|p| u32::from(p.ovr))
+        .collect();
+    ovr.sort_unstable_by(|a, b| b.cmp(a));
+    ovr.truncate(18);
+    f64::from(ovr.iter().sum::<u32>()) / ovr.len().max(1) as f64
+}
+
+/// Given a full list and a clearly better striker,
+/// When the assistant makes his plan,
+/// Then the exchange it chose raises the side's true best eighteen (his rating in place of the
+///      outgoing player's), not only the model's forecast. The fixture's seller never completes
+///      a purchase, so the registered transaction itself is measured in the matched careers.
+#[test]
+fn the_exchange_the_plan_chooses_raises_the_true_best_eighteen() {
+    let mut g = full_list();
+    total(&mut g);
+    let before = best_eighteen(&g);
+    days(&mut g, 12);
+    let plan = plan_of(&g).expect("a plan").clone();
+    let ovr = |id: &str| g.players.iter().find(|p| p.id == id).map(|p| u32::from(p.ovr)).unwrap();
+    let mut seniors: Vec<(String, u32)> = g
+        .players
+        .iter()
+        .filter(|p| {
+            p.team_id.as_deref() == Some("team1")
+                && p.squad_role == domain::player::SquadRole::Senior
+                && p.id != plan.outgoing_id
+        })
+        .map(|p| (p.id.clone(), u32::from(p.ovr)))
+        .collect();
+    seniors.push((plan.target_id.clone(), ovr(&plan.target_id)));
+    seniors.sort_by(|a, b| b.1.cmp(&a.1));
+    seniors.truncate(18);
+    let after = f64::from(seniors.iter().map(|s| s.1).sum::<u32>()) / seniors.len() as f64;
+    assert!(
+        after > before + 0.2,
+        "the planned exchange does not improve the side: {before:.2} -> {after:.2}"
+    );
+}
+
+/// Given the spare has gone and the better player is then bought by another club before the
+///       assistant approaches him,
+/// When the assistant next visits,
+/// Then the plan is given up, the sold player is not brought back or replaced by force, nobody
+///      else is listed in his place, the list is no smaller than the floor allows, and the same
+///      target is not planned for again at once.
+#[test]
+fn a_target_lost_after_the_sale_ends_the_plan_without_resurrecting_anyone() {
+    let mut g = full_list();
+    total(&mut g);
+    days(&mut g, 12);
+    let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
+    let price = fair(&g, &outgoing);
+    offer_for(&mut g, &outgoing, "bid", price);
+    // Played day by day so the moment the spare goes is seen, and the star is taken in that very gap.
+    for _ in 0..40 {
+        days(&mut g, 1);
+        let gone = g
+            .players
+            .iter()
+            .find(|p| p.id == outgoing)
+            .is_some_and(|p| p.team_id.as_deref() != Some("team1"));
+        if gone {
+            break;
+        }
+    }
+    assert!(
+        g.players
+            .iter()
+            .find(|p| p.id == outgoing)
+            .is_some_and(|p| p.team_id.as_deref() != Some("team1")),
+        "premise: the spare was sold"
+    );
+    let on_the_way = plan_of(&g).is_some();
+    if let Some(star) = g.players.iter_mut().find(|p| p.id == "star") {
+        star.team_id = Some("elsewhere".to_string());
+    }
+    let seniors = senior_count(&g);
+
+    days(&mut g, 20);
+
+    assert!(plan_of(&g).is_none(), "the plan is over (it was open: {on_the_way})");
+    assert_eq!(senior_count(&g), seniors, "nobody else was moved in his place");
+    assert_ne!(
+        g.players.iter().find(|p| p.id == outgoing).unwrap().team_id.as_deref(),
+        Some("team1"),
+        "the sold player is not resurrected"
+    );
+    assert_eq!(exchange_listings(&g), 1, "no second listing for a lost target");
+    assert!(!went_for(&g, "star"));
+}
+
+/// Given a plan waiting for its spare to go, and a different, unrelated sale of another player
+///       from the same list in the meantime,
+/// When the days are played on,
+/// Then the list never passes thirty, the better player is approached at most once, and nobody
+///      protected or named in the eleven is sold.
+#[test]
+fn another_sale_while_the_exchange_waits_does_not_double_the_buying_or_sell_a_starter() {
+    let mut g = full_list();
+    total(&mut g);
+    days(&mut g, 12);
+    let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
+    let other = SPARES
+        .iter()
+        .find(|id| **id != outgoing)
+        .expect("another spare")
+        .to_string();
+    let eleven: Vec<String> = g
+        .teams
+        .iter()
+        .find(|t| t.id == "team1")
+        .unwrap()
+        .starting_xi_ids
+        .clone();
+    g.delegation.sales.listed.push(other.clone());
+    if let Some(p) = g.players.iter_mut().find(|p| p.id == other) {
+        p.transfer_listed = true;
+    }
+    let price = fair(&g, &other);
+    offer_for(&mut g, &other, "bid", price);
+
+    for _ in 0..45 {
+        days(&mut g, 1);
+        assert!(senior_count(&g) <= 30);
+    }
+
+    let approaches = g
+        .delegation
+        .log
+        .iter()
+        .filter(|e| e.title_key == "delegation.log.recruitScheduled")
+        .count();
+    assert!(approaches <= 1, "the better player was approached {approaches} times");
+    for id in &eleven {
+        assert_eq!(
+            g.players.iter().find(|p| &p.id == id).unwrap().team_id.as_deref(),
+            Some("team1"),
+            "a named starter was sold"
+        );
+    }
+}
+
+/// Given the manager is asked to list the spare and never answers,
+/// When the request has lapsed,
+/// Then the plan is given up with its own history line, nobody is listed, no second request for
+///      the same target is made, and the squad is unchanged.
+#[test]
+fn an_unanswered_request_lapses_without_a_second_request_or_a_listing() {
+    let mut g = full_list();
+    approval(&mut g);
+    days(&mut g, 12);
+    assert_eq!(exchange_listings(&g), 1, "one request was made");
+    let seniors = senior_count(&g);
+
+    g.season_context.transfer_window.days_remaining = Some(200);
+    days(&mut g, 60);
+
+    assert!(plan_of(&g).is_none(), "the plan ended");
+    assert!(listed_spares(&g).iter().all(|id| !SPARES.contains(&id.as_str())));
+    assert_eq!(logged(&g, "delegation.log.exchangePlanned"), 1, "no second plan for the same target");
+    assert_eq!(
+        g.delegation
+            .proposals
+            .iter()
+            .filter(|p| p.reason_key == "delegation.reason.listForExchange")
+            .count(),
+        0,
+        "no request is left standing"
+    );
+    assert_eq!(senior_count(&g), seniors);
+}
+
+/// Given an exchange whose forecast is better but which adds nothing to the side today,
+/// Then it is not worth making; one that starts and adds today is.
+#[test]
+fn a_forecast_alone_does_not_justify_an_exchange() {
+    use super::delegation_search::AMBITION_MIN_GAIN;
+    use crate::squad_intelligence::impact::{MIN_GAIN, Marginal, Reason};
+    let marginal = |gain: f32, now_gain: f32, starts_at: Option<usize>| Marginal {
+        gain,
+        now_gain,
+        starts_at,
+        points: 0,
+        reason: Reason::Starter,
+    };
+    let big = AMBITION_MIN_GAIN * 3.0;
+    assert!(big >= MIN_GAIN);
+    assert!(!super::delegation_replacement::is_worth_making(&marginal(big, 0.0, Some(3))));
+    assert!(!super::delegation_replacement::is_worth_making(&marginal(big, big, None)));
+    assert!(super::delegation_replacement::is_worth_making(&marginal(big, big, Some(3))));
+}

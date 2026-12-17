@@ -43,6 +43,7 @@ use super::delegation_stance::Urgency;
 use crate::game::Game;
 use crate::squad_floor::group_index;
 use crate::squad_intelligence::ClubSquad;
+use crate::squad_intelligence::impact::{MIN_GAIN, Marginal};
 
 /// Days a plan may wait for the outgoing player to go, and, once he has, for the target to be
 /// approached.
@@ -56,6 +57,15 @@ const ASSESS_EVERY_DAYS: i64 = 7;
 const SAME_GAIN: f32 = 0.01;
 /// Own players weighed as the outgoing one, least missed first.
 const OUTGOING_CANDIDATES: usize = 6;
+
+/// Whether an exchange is worth making: it clears the ambitious floor over the model's horizon,
+/// **and** the incoming player starts and improves the side this season. A forecast alone (a
+/// younger player who will be better) is not enough to give up a player who is as good today:
+/// the matched careers showed exchanges the horizon valued at +6 that left the eleven's true
+/// rating unchanged and the best eighteen lower.
+pub(super) fn is_worth_making(exchange: &Marginal) -> bool {
+    exchange.gain >= AMBITION_MIN_GAIN && exchange.now_gain >= MIN_GAIN && exchange.starts_at.is_some()
+}
 
 fn blocked(tally: &mut SearchSummary, blocker: &str) {
     tally.exchange_blocker = blocker.to_string();
@@ -177,7 +187,7 @@ fn exchange_still_holds(
     }
     let (_, blur) = perceived(game, eye, target);
     match squad.exchange(target, blur, &plan.outgoing_id) {
-        Some(exchange) if exchange.gain >= AMBITION_MIN_GAIN => None,
+        Some(exchange) if is_worth_making(&exchange) => None,
         _ => Some("noLongerBetter"),
     }
 }
@@ -381,15 +391,15 @@ fn choose_outgoing(
     let gain_of = |outgoing: &str| -> Option<f32> {
         squad
             .exchange(target, blur, outgoing)
+            .filter(is_worth_making)
             .map(|exchange| exchange.gain)
-            .filter(|gain| *gain >= AMBITION_MIN_GAIN)
     };
     // A fringe loanee's held return place is the cheapest room there is: nobody is sold for it.
     // It helps only where the list is full of places, so it is looked at first only then.
     if crate::transfers::signing_place_refusal(game, team_id, "").is_some()
         && let Some(id) = internal::fringe_place_id(game, team_id, squad_plan)
         && let Some(marginal) = squad.signing(target, blur)
-        && marginal.gain >= AMBITION_MIN_GAIN
+        && is_worth_making(&marginal)
     {
         return Some((
             id,
