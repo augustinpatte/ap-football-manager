@@ -86,6 +86,8 @@ pub enum DecisionKind {
     /// The window closes today and talks involving the user's club are still open: they end
     /// unanswered when the day is played.
     TransferDeadline,
+    /// A club has offered a manager with no club the job, and the offer waits in the inbox.
+    JobOffer,
 }
 
 /// One thing awaiting the player. `id` plus `params` is its identity: the same blocker with
@@ -205,9 +207,14 @@ impl FastForward {
         if days_total > MAX_FAST_FORWARD_DAYS {
             return Err("be.error.fastForward.targetTooFar".to_string());
         }
-        let mut acknowledged: BTreeSet<PendingDecision> =
-            pending_decisions(game).into_iter().collect();
-        acknowledged.extend(host_decisions(game));
+        let mut acknowledged: BTreeSet<PendingDecision> = if game.manager.team_id.is_some() {
+            pending_decisions(game).into_iter().collect()
+        } else {
+            open_job_offers(game).into_iter().collect()
+        };
+        if game.manager.team_id.is_some() {
+            acknowledged.extend(host_decisions(game));
+        }
         Ok(Self {
             policy: request.policy,
             start_date: start.format("%Y-%m-%d").to_string(),
@@ -295,14 +302,19 @@ impl FastForward {
         today: &str,
         host_decisions: &mut dyn FnMut(&Game) -> Vec<PendingDecision>,
     ) -> Option<StopReason> {
-        if !self.was_employed {
-            return None;
+        // A manager with no club has no squad, window or assistant to answer for; what can still
+        // need them is a club offering the job.
+        let mut open = if self.was_employed {
+            pending_decisions(game)
+        } else {
+            open_job_offers(game)
+        };
+        if self.was_employed {
+            open.extend(transfer_deadline_decision(game, today));
         }
-        let mut open = pending_decisions(game);
-        open.extend(transfer_deadline_decision(game, today));
         // The host's list (blockers) is the costly one: the target-date policy never stops for
         // it, and it is not asked for there.
-        if self.policy != InterruptPolicy::ToTargetDate {
+        if self.was_employed && self.policy != InterruptPolicy::ToTargetDate {
             open.extend(host_decisions(game));
         }
         let new: Vec<PendingDecision> = open
@@ -331,7 +343,7 @@ impl FastForward {
     /// The season is over: a stopping policy hands the rollover to the player, who has an
     /// awards screen to read; the target-date policy does it with the game's own rollover.
     fn attend_to_season_end(&mut self, game: &mut Game) -> Option<StopReason> {
-        if !self.was_employed || !end_of_season::is_season_complete(game) {
+        if !end_of_season::is_season_complete(game) {
             return None;
         }
         if self.policy != InterruptPolicy::ToTargetDate {
@@ -341,7 +353,7 @@ impl FastForward {
             Ok(summary) => {
                 self.report.after_rollover(game, &summary);
                 self.season_summaries.push(summary);
-                if game.manager.team_id.is_none() {
+                if self.was_employed && game.manager.team_id.is_none() {
                     return Some(StopReason::ManagerFired);
                 }
                 None
@@ -436,6 +448,25 @@ pub fn pending_decisions(game: &Game) -> Vec<PendingDecision> {
         }
     }
     decisions
+}
+
+/// The job offers in the inbox that no answer has been given to.
+fn open_job_offers(game: &Game) -> Vec<PendingDecision> {
+    game.messages
+        .iter()
+        .filter(|message| {
+            message.category == domain::message::MessageCategory::JobOffer
+                && message.actions.iter().any(|action| !action.resolved)
+        })
+        .map(|message| PendingDecision {
+            kind: DecisionKind::JobOffer,
+            id: message.id.clone(),
+            params: BTreeMap::from([(
+                "team_id".to_string(),
+                message.context.team_id.clone().unwrap_or_default(),
+            )]),
+        })
+        .collect()
 }
 
 fn offer_decision(kind: DecisionKind, offer_id: &str, player_id: &str) -> PendingDecision {
@@ -706,6 +737,88 @@ mod tests {
         assert_eq!(summary.stop, StopReason::TargetReached);
         assert_eq!(summary.passed_decisions.len(), 1);
         assert_eq!(summary.passed_decisions[0].decision.id, "p1");
+    }
+
+    fn unemployed_game() -> Game {
+        let mut game = game_on((2025, 6, 15));
+        game.manager.team_id = None;
+        game
+    }
+
+    fn job_offer(id: &str, team_id: &str) -> domain::message::InboxMessage {
+        use domain::message::{ActionType, InboxMessage, MessageAction, MessageCategory};
+        let mut message = InboxMessage::new(
+            id.to_string(),
+            String::new(),
+            String::new(),
+            String::new(),
+            "2025-06-17".to_string(),
+        )
+        .with_category(MessageCategory::JobOffer)
+        .with_action(MessageAction {
+            id: format!("respond_{team_id}"),
+            label: String::new(),
+            action_type: ActionType::ChooseOption { options: vec![] },
+            resolved: false,
+            label_key: None,
+        });
+        message.context.team_id = Some(team_id.to_string());
+        message
+    }
+
+    /// Given a manager with no club and a run that stops for decisions,
+    /// when a club's job offer reaches the inbox on the way,
+    /// then the run stops before the next day with that offer named, and an offer already
+    ///   waiting when the run began does not stop it.
+    #[test]
+    fn a_job_offer_stops_a_run_for_a_manager_with_no_club() {
+        let mut game = unemployed_game();
+        game.messages.push(job_offer("job_offer_old_2025-06-01", "old"));
+        let mut run_state = FastForward::begin(
+            &game,
+            &request("2025-06-25", InterruptPolicy::StopForDecisions),
+            &mut no_host,
+        )
+        .unwrap();
+        for _ in 0..3 {
+            assert_eq!(run_state.step(&mut game, &mut no_host, &mut |_| {}), None);
+        }
+        game.messages.push(job_offer("job_offer_new_2025-06-18", "new"));
+        let stop = run_state.step(&mut game, &mut no_host, &mut |_| {});
+        let Some(StopReason::Decisions { decisions }) = stop else {
+            panic!("the run did not stop for the job offer: {stop:?}");
+        };
+        assert_eq!(decisions.len(), 1);
+        assert_eq!(decisions[0].kind, DecisionKind::JobOffer);
+        assert_eq!(decisions[0].id, "job_offer_new_2025-06-18");
+        assert_eq!(decisions[0].params["team_id"], "new");
+        assert_eq!(day_text(&game), "2025-06-18", "stopped between days");
+    }
+
+    /// Given a manager with no club and a run to a date,
+    /// when the days pass without a dismissal,
+    /// then the run reaches its date and is never reported as a firing, and an offer it went past
+    ///   is written in the report.
+    #[test]
+    fn a_run_without_a_club_reaches_its_date_and_reports_the_offer_it_passed() {
+        let mut game = unemployed_game();
+        let mut run_state = FastForward::begin(
+            &game,
+            &request("2025-06-22", InterruptPolicy::ToTargetDate),
+            &mut no_host,
+        )
+        .unwrap();
+        game.messages.push(job_offer("job_offer_x_2025-06-16", "x"));
+        let stop = loop {
+            if let Some(stop) = run_state.step(&mut game, &mut no_host, &mut |_| {}) {
+                break stop;
+            }
+        };
+        let summary = run_state.finish(&game, stop);
+        assert_eq!(summary.stop, StopReason::TargetReached);
+        assert_eq!(summary.progress.days_done, 7);
+        assert_eq!(summary.passed_decisions.len(), 1);
+        assert_eq!(summary.passed_decisions[0].decision.kind, DecisionKind::JobOffer);
     }
 
     /// Given a player counter-offers while a decision-mode advance is running, when the next

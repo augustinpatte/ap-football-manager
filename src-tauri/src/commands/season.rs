@@ -26,6 +26,9 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
     state
         .update_game_when(
             |game| {
+                // A dismissal is a change made by this rollover; a manager who already had no club
+                // is not dismissed again at every season's end.
+                let was_employed = game.manager.team_id.is_some();
                 let summary = ofm_core::end_of_season::advance_to_next_season(game)?;
 
                 // The career's long memories stay out of the answer: a screen asks for them by
@@ -39,7 +42,7 @@ pub fn advance_to_next_season_internal(state: &StateManager) -> Result<serde_jso
                     }
                     value
                 };
-                if game.manager.team_id.is_none() {
+                if was_employed && game.manager.team_id.is_none() {
                     Ok(serde_json::json!({
                         "action": "fired",
                         "game": wire(),
@@ -355,6 +358,33 @@ pub(crate) mod tests {
         assert_eq!(response["action"], "fired");
         assert_eq!(response["summary"]["season"], 2025);
         assert_eq!(response["game"]["competitions"][0]["season"], 2026);
+        assert!(response["game"]["manager"]["team_id"].is_null());
+    }
+
+    /// Given a manager who was already without a club before the season ended (dismissed earlier,
+    ///   or never hired),
+    /// when the season rolls over,
+    /// then the answer is an ordinary rollover: nobody was dismissed by it, so the screen is not
+    ///   told "fired" again, and the summary says there was no table of the manager's own.
+    #[test]
+    fn an_unemployed_managers_rollover_is_not_a_dismissal() {
+        let state = StateManager::new();
+        let mut game = completed_checkpoint();
+        let club = game.manager.team_id.clone().unwrap();
+        let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+        game.manager.ensure_open_career_entry(&club, &club, &today);
+        if let Some(team) = game.teams.iter_mut().find(|team| team.id == club) {
+            team.manager_id = None;
+        }
+        game.manager.fire(&today);
+        game.sync_user_manager_record();
+        state.set_game(game);
+        let response = advance_to_next_season_internal(&state).unwrap();
+        assert!(
+            response.get("action").is_none(),
+            "an unemployed manager's rollover was reported as a dismissal: {}",
+            response["action"]
+        );
         assert!(response["game"]["manager"]["team_id"].is_null());
     }
 

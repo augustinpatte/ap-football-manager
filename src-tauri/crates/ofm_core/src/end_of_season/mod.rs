@@ -81,6 +81,16 @@ pub(crate) fn is_league_season_ended(league: &League) -> bool {
             .any(|f| f.counts_for_league_standings() && f.status == FixtureStatus::Scheduled)
 }
 
+/// Whether a league table has a season at all: a fixture that counts for its standings, or a
+/// result already in them. A table the generator left empty has none.
+fn has_a_season_to_play(league: &League) -> bool {
+    league
+        .fixtures
+        .iter()
+        .any(|f| f.counts_for_league_standings())
+        || league.standings.iter().any(|e| e.played > 0)
+}
+
 pub fn is_league_complete(league: &League) -> bool {
     season_has_started(league)
         && has_full_schedule(league)
@@ -253,10 +263,14 @@ pub fn is_season_complete(game: &Game) -> bool {
         // qualifying runs for two seasons, and its fixtures never count for standings, so it
         // never "starts") or a continental phase is no season of its own and must not hold the
         // rollover for ever; its unfinished edition is kept by the regeneration, not renewed.
+        //
+        // A ladder the generator never gave fixtures has nothing to play, so it cannot hold the
+        // world back, exactly as the employed manager's own pyramid skips a tier that never kicked
+        // off. One that has fixtures still ahead of it does hold the season back.
         let ladder: Vec<&League> = game
             .competitions
             .iter()
-            .filter(|c| berths::is_ladder_tier(c))
+            .filter(|c| berths::is_ladder_tier(c) && has_a_season_to_play(c))
             .collect();
         return !ladder.is_empty() && ladder.into_iter().all(is_league_season_ended);
     }

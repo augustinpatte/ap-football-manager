@@ -201,6 +201,37 @@ fn an_unemployed_managers_season_ends_with_the_ladders() {
     assert!(is_season_complete(&game));
 }
 
+/// Given a third country whose division was never given fixtures (a ladder the generator left
+///       empty), beside two ladders that have played out,
+/// When a leagueless manager's season is asked to be complete,
+/// Then it is: a table with nothing to play cannot hold the world back, as it cannot hold back
+///      an employed manager's season.
+#[test]
+fn a_ladder_that_was_never_given_fixtures_does_not_hold_a_leagueless_season_back() {
+    for employer in [Some(LEAGUELESS), None] {
+        let mut game = world(employer);
+        let mut unplayed = ladder("fr-d1", "FR", &["fr-a1", "fr-a2"]);
+        unplayed.fixtures.clear();
+        for entry in &mut unplayed.standings {
+            *entry = StandingEntry {
+                team_id: entry.team_id.clone(),
+                played: 0,
+                won: 0,
+                drawn: 0,
+                lost: 0,
+                goals_for: 0,
+                goals_against: 0,
+                points: 0,
+            };
+        }
+        game.competitions.push(unplayed);
+        assert!(
+            is_season_complete(&game),
+            "an empty ladder held the season back (employer {employer:?})"
+        );
+    }
+}
+
 /// Given a domestic ladder still playing,
 /// When a leagueless manager's season is asked to be complete,
 /// Then it is not: the rollover is not unconditional.

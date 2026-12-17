@@ -58,6 +58,7 @@ const DECISION_LABELS: Record<FastForwardDecisionKind, string> = {
   incoming_loan_offer: "fastForward.decision.incomingLoanOffer",
   free_agent_counter_offer: "fastForward.decision.freeAgentCounterOffer",
   transfer_deadline: "fastForward.decision.transferDeadline",
+  job_offer: "fastForward.decision.jobOffer",
 };
 
 const FIELD_FOCUS =

@@ -410,15 +410,28 @@ export default function DashboardHeader({
           {getSaveButtonLabel(t, saveFlash, isSaving)}
         </button>
         {isUnemployed ? (
-          <button
-            type="button"
-            onClick={handleContinueClick}
-            disabled={isAdvancing}
-            className={`${FORWARD_ACTION} rounded-lg px-4 disabled:cursor-wait disabled:opacity-70`}
-          >
-            <span>{isAdvancing ? t("dashboard.simulating") : t("dashboard.continue")}</span>
-            <ChevronRight className={`h-4 w-4 ${isAdvancing ? "animate-pulse" : ""}`} />
-          </button>
+          <div className="flex items-center gap-2">
+            {onFastForward ? (
+              <button
+                type="button"
+                onClick={onFastForward}
+                disabled={isAdvancing}
+                title={t("fastForward.menuDesc")}
+                className={`rounded-lg border border-line px-3 py-2 font-heading text-body font-bold uppercase tracking-label text-fg hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60 ${MENU_FOCUS}`}
+              >
+                {t("fastForward.menuTitle")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleContinueClick}
+              disabled={isAdvancing}
+              className={`${FORWARD_ACTION} rounded-lg px-4 disabled:cursor-wait disabled:opacity-70`}
+            >
+              <span>{isAdvancing ? t("dashboard.simulating") : t("dashboard.continue")}</span>
+              <ChevronRight className={`h-4 w-4 ${isAdvancing ? "animate-pulse" : ""}`} />
+            </button>
+          </div>
         ) : (
           <div className="relative flex items-center gap-2">
             {onSimulateThreeMonths ? (

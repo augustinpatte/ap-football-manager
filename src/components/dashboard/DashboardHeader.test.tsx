@@ -308,6 +308,29 @@ describe("DashboardHeader", () => {
   );
 });
 
+describe("DashboardHeader for a manager with no club", () => {
+  /**
+   * Given an unemployed manager and a fast-forward the dashboard can open,
+   * When the header is shown,
+   * Then Continue (one day) and the fast-forward entry are both there and the entry opens the
+   * dialog, so a stretch of unemployment is not a click a day.
+   */
+  it("offers the fast-forward beside Continue", () => {
+    const onFastForward = vi.fn();
+    renderHeader({ isUnemployed: true, onFastForward });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "fastForward.menuTitle" }));
+    expect(onFastForward).toHaveBeenCalledTimes(1);
+  });
+
+  /** Given an unemployed manager and no fast-forward wired, Then Continue still stands alone. */
+  it("keeps Continue when no fast-forward is offered", () => {
+    renderHeader({ isUnemployed: true });
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "fastForward.menuTitle" })).toBeNull();
+  });
+});
+
 function renderHeader(overrides: Partial<React.ComponentProps<typeof DashboardHeader>> = {}) {
   const teams = [createTeam()];
   return render(

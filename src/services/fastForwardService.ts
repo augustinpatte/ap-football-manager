@@ -21,7 +21,8 @@ export type FastForwardDecisionKind =
   | "incoming_transfer_offer"
   | "incoming_loan_offer"
   | "free_agent_counter_offer"
-  | "transfer_deadline";
+  | "transfer_deadline"
+  | "job_offer";
 
 export interface FastForwardDecision {
   kind: FastForwardDecisionKind;
