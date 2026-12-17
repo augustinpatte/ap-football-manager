@@ -568,7 +568,7 @@ fn the_exchange_the_plan_chooses_raises_the_true_best_eighteen() {
         .map(|p| (p.id.clone(), u32::from(p.ovr)))
         .collect();
     seniors.push((plan.target_id.clone(), ovr(&plan.target_id)));
-    seniors.sort_by(|a, b| b.1.cmp(&a.1));
+    seniors.sort_by_key(|s| std::cmp::Reverse(s.1));
     seniors.truncate(18);
     let after = f64::from(seniors.iter().map(|s| s.1).sum::<u32>()) / seniors.len() as f64;
     assert!(
