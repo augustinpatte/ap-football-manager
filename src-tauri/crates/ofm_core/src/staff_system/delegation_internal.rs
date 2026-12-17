@@ -233,7 +233,7 @@ pub(super) fn arrange(game: &mut Game, team_id: &str, eye: Eye<'_>) {
     }
 }
 
-fn name_of(game: &Game, player_id: &str) -> String {
+pub(super) fn name_of(game: &Game, player_id: &str) -> String {
     game.players
         .iter()
         .find(|p| p.id == player_id)

@@ -336,7 +336,8 @@
     "stayedUp": "Resta in {{league}}",
     "cupResults": "Risultati di coppa",
     "cupWon": "Avete vinto la {{cup}}",
-    "cupLost": "{{cup}}: {{champion}} ha vinto il trofeo"
+    "cupLost": "{{cup}}: {{champion}} ha vinto il trofeo",
+    "noOwnTable": "{{club}} non ha un campionato nazionale che il gioco possa disputare, quindi nessuna classifica è mostrata come tua. La stagione del mondo è finita e ne inizia un'altra."
   },
   "teamSelect": {
     "title": "Scegli il tuo club",

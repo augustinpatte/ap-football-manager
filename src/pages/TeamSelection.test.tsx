@@ -152,6 +152,7 @@ describe("TeamSelection", () => {
    *      begin a career that can never finish a season.
    */
   it("blocks_a_club_without_a_playable_league_and_says_why", async () => {
+    vi.mocked(invoke).mockReset();
     vi.mocked(invoke).mockImplementation(async (command) =>
       command === "get_club_playability" ? { playable: false, league_id: null } : undefined,
     );
@@ -161,9 +162,14 @@ describe("TeamSelection", () => {
       </ThemeProvider>,
     );
 
-    expect(await screen.findByRole("note")).toHaveTextContent("teamSelect.clubNotPlayable");
-    const confirm = screen.getByText("teamSelect.manage").closest("button");
-    expect(confirm).toBeDisabled();
+    expect(await screen.findByRole("status")).toHaveTextContent("teamSelect.clubNotPlayable");
+    const confirm = screen.getByRole("button", { name: /teamSelect\.manage/ });
+    // Still focusable, so a keyboard user reaches it and hears why it does nothing.
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).not.toBeDisabled();
+    expect(confirm).toHaveAccessibleDescription("teamSelect.clubNotPlayable");
+    fireEvent.click(confirm);
+    expect(vi.mocked(invoke)).not.toHaveBeenCalledWith("select_team", expect.anything());
     expect(invoke).toHaveBeenCalledWith("get_club_playability", { teamId: "team-1" });
   });
 
@@ -177,8 +183,14 @@ describe("TeamSelection", () => {
       </ThemeProvider>,
     );
 
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith("get_club_playability", { teamId: "team-1" }));
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    expect(screen.getByText("teamSelect.manage").closest("button")).toBeEnabled();
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("get_club_playability", { teamId: "team-1" }),
+    );
+    // Let the answer land before looking for what it must not have caused.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText("teamSelect.clubNotPlayable")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /teamSelect\.manage/ })).not.toHaveAttribute(
+      "aria-disabled",
+    );
   });
 });

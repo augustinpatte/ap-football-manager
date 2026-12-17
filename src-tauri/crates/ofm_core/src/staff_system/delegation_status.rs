@@ -131,12 +131,7 @@ pub struct RecruitmentStatus {
 
 fn exchange_of(game: &Game) -> Option<ExchangeStatus> {
     let plan = game.delegation.recruitment.replacement.as_ref()?;
-    let name = |id: &str| {
-        game.players
-            .iter()
-            .find(|p| p.id == id)
-            .map_or_else(|| id.to_string(), |p| p.match_name.clone())
-    };
+    let name = |id: &str| super::delegation_internal::name_of(game, id);
     Some(ExchangeStatus {
         target_name: name(&plan.target_id),
         outgoing_name: name(&plan.outgoing_id),

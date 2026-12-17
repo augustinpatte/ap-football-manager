@@ -244,6 +244,9 @@ pub fn switch_manager_team(
 
     game.manager
         .ensure_open_career_entry(&previous_team_id, &previous_team_name, date);
+    // Before he is unemployed: the players he leaves hold trust in him, and his promises lapse.
+    // `hire_manager` cannot do this for a switch, as `fire` has already cleared his club.
+    crate::dynamics::manager_left(game, &previous_team_id);
 
     if let Some(t) = game.teams.iter_mut().find(|t| t.id == previous_team_id) {
         t.manager_id = None;

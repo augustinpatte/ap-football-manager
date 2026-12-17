@@ -8,9 +8,8 @@
 //! one question here, and the answer is read from the competitions the world actually holds,
 //! never from a country name, a reputation or a list of clubs.
 
-use crate::end_of_season::club_league_table;
+use crate::end_of_season::{club_league_table_where, is_ladder_tier};
 use crate::game::Game;
-use domain::league::{CompetitionFormat, CompetitionScope, CompetitionType, League};
 
 /// What the world offers a manager at one club.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,12 +26,6 @@ impl ClubPlayability {
     pub fn is_playable(&self) -> bool {
         matches!(self, Self::Playable { .. })
     }
-}
-
-fn is_domestic_league_table(competition: &League) -> bool {
-    competition.scope == CompetitionScope::Domestic
-        && competition.kind == CompetitionType::League
-        && competition.rules.format == CompetitionFormat::LeagueTable
 }
 
 /// The playability of `club_id` in the world as it stands.
@@ -66,7 +59,7 @@ pub fn club_playability(game: &Game, club_id: &str) -> ClubPlayability {
             ClubPlayability::NoDomesticLeague
         };
     }
-    match club_league_table(game, club_id).filter(|table| is_domestic_league_table(table)) {
+    match club_league_table_where(game, club_id, is_ladder_tier) {
         Some(table) => ClubPlayability::Playable {
             league_id: table.id.clone(),
         },

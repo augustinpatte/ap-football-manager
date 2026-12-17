@@ -944,8 +944,19 @@ fn reference_ladder_division(game: &Game) -> Option<&League> {
 /// ended on — the same one the payout and the club's record are taken from — or the summary
 /// crowns them from one half while they are paid for the other.
 pub fn club_league_table<'a>(game: &'a Game, club_id: &str) -> Option<&'a League> {
+    club_league_table_where(game, club_id, |_| true)
+}
+
+/// [`club_league_table`] among only the tables `wanted` accepts, chosen before the latest-finished
+/// is picked: a table that is filtered out can never be the one that hides the others.
+pub(crate) fn club_league_table_where<'a>(
+    game: &'a Game,
+    club_id: &str,
+    wanted: impl Fn(&League) -> bool,
+) -> Option<&'a League> {
     let contains_club = |competition: &League| {
-        competition.rules.format == CompetitionFormat::LeagueTable
+        wanted(competition)
+            && competition.rules.format == CompetitionFormat::LeagueTable
             && (competition.participant_ids.iter().any(|id| id == club_id)
                 || competition
                     .standings
@@ -1095,27 +1106,23 @@ pub(crate) fn record_and_pay_finished_division(
     paid
 }
 
-pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
-    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
-    // Renew any country whose own next edition is due today before the payout below reads
-    // finished divisions. The hook pays and records the divisions it renews, and they are
-    // unstarted by the time the payout runs, so no club is crowned or paid twice. A country whose
-    // opener is still ahead is left to the regeneration at the end, on that opener.
-    crate::turn::country_renewal::renew_due_countries(game, &today);
+/// What the season that is ending says before anything is changed: the division it is read from
+/// (the user's own, or the domestic ladder's for a manager who has none), the summary, the awards
+/// and the user's finish. `None` when the world has no division to roll over on.
+struct RolloverOpening {
+    summary: EndOfSeasonSummary,
+    user_has_division: bool,
+    season: u32,
+    division_id: String,
+    last_fixture_date: String,
+    awards: SeasonAwards,
+    user_standing: Option<domain::league::StandingEntry>,
+    user_position: u32,
+}
 
-    // The summary, board review, and manager career must reflect the division
-    // the user's club actually contests — not whichever competition happens to
-    // be first in the list. A manager with no division of their own (unemployed, or at a club
-    // no domestic league lists) still rolls the world over, on the season of the domestic
-    // ladder; the summary then carries no table, no position and no award, because none of
-    // them is the manager's.
-    let user_team_id = game.manager.team_id.clone().unwrap_or_default();
-    let user_has_division = user_division(game, &user_team_id).is_some();
-    let league =
-        match user_division(game, &user_team_id).or_else(|| reference_ladder_division(game)) {
-            Some(l) => l,
-            None => return EndOfSeasonSummary::default(),
-        };
+fn rollover_opening(game: &Game, today: &str, user_team_id: &str) -> Option<RolloverOpening> {
+    let user_has_division = user_division(game, user_team_id).is_some();
+    let league = user_division(game, user_team_id).or_else(|| reference_ladder_division(game))?;
 
     let season = league.season;
     let league_name = if user_has_division {
@@ -1131,7 +1138,7 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         .filter(|f| f.counts_for_league_standings() && f.status == FixtureStatus::Completed)
         .map(|f| f.date.as_str())
         .max()
-        .unwrap_or(today.as_str())
+        .unwrap_or(today)
         .to_string();
 
     // 1. Compute final standings
@@ -1166,6 +1173,46 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         &awards,
     );
     summary.without_user_division = !user_has_division;
+    Some(RolloverOpening {
+        summary,
+        user_has_division,
+        season,
+        division_id,
+        last_fixture_date,
+        awards,
+        user_standing,
+        user_position,
+    })
+}
+
+pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
+    let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+    // Renew any country whose own next edition is due today before the payout below reads
+    // finished divisions. The hook pays and records the divisions it renews, and they are
+    // unstarted by the time the payout runs, so no club is crowned or paid twice. A country whose
+    // opener is still ahead is left to the regeneration at the end, on that opener.
+    crate::turn::country_renewal::renew_due_countries(game, &today);
+
+    // The summary, board review, and manager career must reflect the division
+    // the user's club actually contests — not whichever competition happens to
+    // be first in the list. A manager with no division of their own (unemployed, or at a club
+    // no domestic league lists) still rolls the world over, on the season of the domestic
+    // ladder; the summary then carries no table, no position and no award, because none of
+    // them is the manager's.
+    let user_team_id = game.manager.team_id.clone().unwrap_or_default();
+    let Some(RolloverOpening {
+        mut summary,
+        user_has_division,
+        season,
+        division_id,
+        last_fixture_date,
+        awards,
+        user_standing,
+        user_position,
+    }) = rollover_opening(game, &today, &user_team_id)
+    else {
+        return EndOfSeasonSummary::default();
+    };
 
     if user_has_division {
         crate::career_memory::observe_awards(

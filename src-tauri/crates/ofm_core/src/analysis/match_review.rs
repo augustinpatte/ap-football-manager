@@ -226,11 +226,8 @@ fn side_of(
 
 /// How the engine that wrote `line` counted a pass; `None` for a line without provenance.
 pub(crate) fn pass_definition_of(line: &domain::stats::TeamMatchStatsRecord) -> Option<String> {
-    match line.coverage.pass_family() {
-        domain::stats::PassFamily::Chain => Some("chain".to_string()),
-        domain::stats::PassFamily::Spatial => Some("spatial".to_string()),
-        domain::stats::PassFamily::Unknown => None,
-    }
+    let family = line.coverage.pass_family();
+    (family != domain::stats::PassFamily::Unknown).then(|| family.label().to_string())
 }
 
 /// The reported red-card total leaves out a second yellow, which the timeline beside it shows as a

@@ -265,7 +265,7 @@ These tools allow agents to play matches interactively instead of delegating the
 | Tool | Description |
 |------|-------------|
 | `jobs_available` | List current job openings. Employed managers only see clubs that are a step up in reputation. |
-| `jobs_apply` | Apply for a job (result: Hired / Rejected / InvalidTeam / AlreadyEmployed / SameTeam / NotBetterClub). Employed managers can switch to better clubs. |
+| `jobs_apply` | Apply for a job (result: Hired / Rejected / InvalidTeam / AlreadyEmployed / SameTeam / NotBetterClub / NotPlayable: the club has no domestic league the game can play). Employed managers can switch to better clubs. |
 
 > **Club Switching**: Employed managers can now receive job offers from bigger clubs and apply for them. When hired at a new club, your old club's manager slot is cleared, your career history entry for the old club is closed, and a new open entry for the new club is created. Use `jobs_available` to see opportunities and `jobs_apply` to accept one.
 

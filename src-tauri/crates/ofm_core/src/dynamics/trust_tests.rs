@@ -71,32 +71,71 @@ fn a_successor_inherits_none_of_his_predecessors_trust_or_grievances() {
     );
 }
 
-/// Given the same manager leaves and later comes back to the club,
+/// Given a manager who leaves a club whose players trusted him, and a vacancy with nobody in
+///       between,
 /// When he takes charge again,
-/// Then the trust the players had in him, and nothing else, is still there.
+/// Then the trust the players had in him is still there: it is his own recorded history.
 #[test]
 fn the_manager_who_returns_recovers_the_trust_that_was_his() {
     let mut g = game(vec![trusting("a", "club", 90), trusting("b", "club", 20)]);
 
     manager_left(&mut g, "club");
+    assert_eq!(g.players[0].morale_core.trust_with.as_deref(), Some("m"));
+    manager_arrived(&mut g, "club", "m");
+
+    assert_eq!(g.players[0].morale_core.manager_trust, 90);
+    assert_eq!(g.players[1].morale_core.manager_trust, 20);
+}
+
+/// Given the same club after another manager built his own trust there in between,
+/// When the first manager returns,
+/// Then he starts neutral: a player keeps one relationship at a time, and the earlier one is not
+///      kept beside it (the single-slot rule; nothing of the first manager's trust is stored once
+///      the second has replaced it).
+#[test]
+fn a_returning_manager_does_not_recover_trust_once_someone_else_replaced_it() {
+    let mut g = game(vec![trusting("a", "club", 90)]);
+    manager_left(&mut g, "club");
     manager_arrived(&mut g, "club", "someone-else");
-    // Someone else managed in between, and his own trust was built then.
     g.players[0].morale_core.manager_trust = 70;
+
     manager_left(&mut g, "club");
     assert_eq!(
         g.players[0].morale_core.trust_with.as_deref(),
         Some("someone-else")
     );
     manager_arrived(&mut g, "club", "m");
-    // The stored owner was the other manager: neutral for "m".
-    assert_eq!(g.players[0].morale_core.manager_trust, 50);
 
-    // And a player whose trust was built with "m" and who was never managed by another keeps it.
-    let mut h = game(vec![trusting("a", "club", 90)]);
-    manager_left(&mut h, "club");
-    assert_eq!(h.players[0].morale_core.trust_with.as_deref(), Some("m"));
-    manager_arrived(&mut h, "club", "m");
-    assert_eq!(h.players[0].morale_core.manager_trust, 90);
+    assert_eq!(g.players[0].morale_core.manager_trust, 50);
+    assert_eq!(g.players[0].morale_core.trust_with.as_deref(), Some("m"));
+}
+
+/// Given the manager moves from one club to another through the switch path,
+/// Then the players he leaves are recorded as having trusted him, and the new club's start neutral.
+#[test]
+fn a_switch_claims_the_old_clubs_trust_and_starts_the_new_club_neutral() {
+    let mut g = game(vec![trusting("a", "club", 90), trusting("z", "next", 33)]);
+    g.teams.push(domain::team::Team::new(
+        "next".into(),
+        "Next".into(),
+        "NXT".into(),
+        "England".into(),
+        "Town".into(),
+        "Ground".into(),
+        10_000,
+    ));
+    crate::job_offers::switch_manager_team(&mut g, "next", "2027-02-22").expect("a switch");
+
+    let old = &g.players.iter().find(|p| p.id == "a").unwrap().morale_core;
+    assert_eq!(
+        (old.manager_trust, old.trust_with.as_deref()),
+        (90, Some("m"))
+    );
+    let new = &g.players.iter().find(|p| p.id == "z").unwrap().morale_core;
+    assert_eq!(
+        (new.manager_trust, new.trust_with.as_deref()),
+        (50, Some("m"))
+    );
 }
 
 /// Given a save from before ownership was recorded (a player with a non-neutral trust and no owner),

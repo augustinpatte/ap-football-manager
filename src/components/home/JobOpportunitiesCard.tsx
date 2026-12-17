@@ -182,7 +182,7 @@ export default function JobOpportunitiesCard({
         {currentClubPlayable === false && (
           <p
             role="note"
-            className="mb-3 rounded-lg bg-warning-tint px-3 py-2 text-sm font-medium text-warning"
+            className="mb-3 rounded-lg bg-warning-tint px-3 py-2 text-body font-medium text-warning"
           >
             {t("jobs.currentClubNotPlayable", { club: currentClubName })}
           </p>

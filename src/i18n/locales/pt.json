@@ -3451,7 +3451,8 @@
     "stayedUp": "Mantém-se na {{league}}",
     "cupResults": "Resultados da taça",
     "cupWon": "Ganhou a {{cup}}",
-    "cupLost": "{{cup}}: {{champion}} ficou com o troféu"
+    "cupLost": "{{cup}}: {{champion}} ficou com o troféu",
+    "noOwnTable": "{{club}} não tem um campeonato nacional que o jogo possa disputar, por isso nenhuma tabela é mostrada como tua. A época do mundo terminou e começa a seguinte."
   },
   "notifications": {
     "attentionRequired": "Atenção Necessária",
@@ -6311,7 +6312,7 @@
       },
       "waiting": {
         "awaitingApproval": "À espera da tua resposta ao pedido para pôr {{outgoing}} à venda.",
-        "needsManager": "O adjunto não pode vender jogadores por ti: põe tu próprio {{outgoing}} na lista para continuar.",
+        "needsManager": "O adjunto não pode vender jogadores por ti: põe {{outgoing}} na lista tu mesmo para continuar.",
         "waitingForBuyer": "{{outgoing}} está na lista: à espera de um clube que o leve por um preço que a tua postura de venda aceite."
       },
       "blocker": {

@@ -10,7 +10,7 @@
 use chrono::Duration;
 use domain::delegation::{DelegationMode, ProposalAction, ReplacementStage};
 use domain::negotiation_policy::{BuyingStance, SellingStance};
-use domain::player::{Position, TransferOfferStatus};
+use domain::player::Position;
 use domain::season::TransferWindowStatus;
 
 use super::delegation::{resolve_proposal, run_after_day};
@@ -134,7 +134,7 @@ fn once_the_spare_has_gone_the_better_player_is_approached_through_the_ordinary_
     total(&mut g);
     days(&mut g, 12);
     let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
-    let cash_before = g.teams[0].finance;
+    let cash_before = g.teams.iter().find(|t| t.id == "team1").unwrap().finance;
     let price = fair(&g, &outgoing);
     offer_for(&mut g, &outgoing, "bid", price);
 
@@ -142,8 +142,9 @@ fn once_the_spare_has_gone_the_better_player_is_approached_through_the_ordinary_
 
     let spare = g.players.iter().find(|p| p.id == outgoing).unwrap();
     assert_ne!(spare.team_id.as_deref(), Some("team1"), "he has gone");
+    let finance = |g: &Game| g.teams.iter().find(|t| t.id == "team1").unwrap().finance;
     assert!(
-        g.teams[0].finance > cash_before - 1,
+        finance(&g) > cash_before,
         "the sale's proceeds are real money, not assumed"
     );
     assert!(went_for(&g, "star"), "{:?}", g.delegation.recruitment);
@@ -313,6 +314,11 @@ fn a_closed_window_makes_no_plan() {
 
     assert!(plan_of(&g).is_none());
     assert_eq!(exchange_listings(&g), 0);
+    let last = g.delegation.recruitment.last_search.as_ref();
+    assert_eq!(
+        last.map(|l| l.exchange_blocker.as_str()),
+        Some("windowClosed")
+    );
 }
 
 /// Given the money for one signing is far under the player's price,
@@ -366,7 +372,8 @@ fn with_no_buyer_the_plan_lapses_and_takes_its_listing_back() {
 ///      not left weaker for it.
 #[test]
 fn a_changed_situation_cancels_the_plan_safely() {
-    let cases: [(&str, fn(&mut Game, &str)); 3] = [
+    type Change = fn(&mut Game, &str);
+    let cases: [(&str, Change); 3] = [
         ("injury", |g, _| {
             g.players
                 .iter_mut()
@@ -454,75 +461,61 @@ fn balanced_and_economical_make_no_plan_on_a_full_list() {
     }
 }
 
-/// Given the exchange's gain is measured on the squad that remains,
-/// When the only candidate to go is a starter,
-/// Then he is never chosen: a player the side misses is no one to make room with.
+/// Given the manager's named eleven holds the club's first-choice forwards, and the spares are
+///       protected, leaving the bench forwards as the only ones who could go,
+/// When the assistant plans the exchange,
+/// Then the player who makes room is a bench forward, never one of the named eleven.
 #[test]
-fn a_starter_is_never_the_player_who_makes_room() {
+fn a_named_starter_is_never_the_player_who_makes_room() {
     let mut g = full_list();
     total(&mut g);
-    // Only the starting strikers (76) and the spares (60) are forwards; protect the spares so
-    // the only forwards left to move are first-team players.
     for id in SPARES {
         g.delegation.set_protected(id, true);
     }
-    let _ = TransferOfferStatus::Pending;
 
     days(&mut g, 14);
 
-    if let Some(plan) = plan_of(&g) {
-        let outgoing = g.players.iter().find(|p| p.id == plan.outgoing_id).unwrap();
-        assert!(
-            !g.teams[0].starting_xi_ids.contains(&outgoing.id),
-            "a starter was chosen to go: {plan:?}"
-        );
-    }
+    let plan = plan_of(&g).expect("the bench forwards leave a candidate: a positive control");
+    assert!(
+        !g.teams
+            .iter()
+            .find(|t| t.id == "team1")
+            .unwrap()
+            .starting_xi_ids
+            .contains(&plan.outgoing_id),
+        "a starter was chosen to go: {plan:?}"
+    );
+    assert!(
+        !SPARES.contains(&plan.outgoing_id.as_str()),
+        "a protected spare was chosen"
+    );
 }
 
-/// Given a plan that has listed its spare, under a selling stance that does not list spares
-///       of its own accord (the weekly review would take such a listing back as surplus),
-/// When weeks pass with nobody buying him,
-/// Then he is listed for the exchange once: the review does not take the listing off and the plan
-///      does not put it on again every week.
+/// Given a plan under way,
+/// When the transfer window shuts,
+/// Then the plan is given up with its own reason and the assistant's listing is taken back.
 #[test]
-fn the_weekly_listing_review_does_not_undo_the_exchanges_listing() {
+fn a_window_that_shuts_mid_plan_ends_it_and_says_why() {
     let mut g = full_list();
     total(&mut g);
     g.delegation.negotiation.selling = SellingStance::VeryFirm;
+    days(&mut g, 10);
+    let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
 
-    days(&mut g, 30);
+    g.season_context.transfer_window.status = TransferWindowStatus::Closed;
+    g.season_context.transfer_window.days_remaining = None;
+    days(&mut g, 4);
 
-    let plan = plan_of(&g).expect("the plan stands");
+    assert!(plan_of(&g).is_none());
+    assert_eq!(
+        logged(&g, "delegation.log.exchangeCancelled.windowClosed"),
+        1
+    );
     assert!(
-        g.players
+        !g.players
             .iter()
-            .find(|p| p.id == plan.outgoing_id)
+            .find(|p| p.id == outgoing)
             .unwrap()
             .transfer_listed
     );
-    assert_eq!(logged(&g, "delegation.log.listedForExchange"), 1);
-}
-
-/// Given a squad whose manager asked for thirty (so the group is at its planned size and the
-///       offers duty would "keep him until replaced"), a plan that has listed its spare, and a
-///       fair offer for him,
-/// When the days are played,
-/// Then he is sold: the plan is the replacement the offers duty waits for, and the better player
-///      is then approached.
-#[test]
-fn the_spare_of_a_plan_is_sold_even_where_his_group_is_at_its_planned_size() {
-    let mut g = full_list();
-    total(&mut g);
-    g.delegation.negotiation.preferred_squad_size = 30;
-    days(&mut g, 12);
-    let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
-    let price = fair(&g, &outgoing);
-    offer_for(&mut g, &outgoing, "bid", price);
-
-    days(&mut g, 30);
-
-    let spare = g.players.iter().find(|p| p.id == outgoing).unwrap();
-    assert_ne!(spare.team_id.as_deref(), Some("team1"), "he was sold");
-    assert!(went_for(&g, "star"), "{:?}", g.delegation.recruitment);
-    assert_eq!(logged(&g, "delegation.log.offerKeptUntilReplaced"), 0);
 }

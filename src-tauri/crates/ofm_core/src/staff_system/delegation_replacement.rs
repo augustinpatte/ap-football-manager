@@ -31,7 +31,7 @@ use domain::negotiation_policy::BuyingStance;
 use domain::player::{Player, SquadRole};
 
 use super::delegation::{books_of, date, log, param, record, stamp};
-use super::delegation_internal as internal;
+use super::delegation_internal::{self as internal, name_of};
 use super::delegation_listing as listing;
 use super::delegation_plan::SquadPlan;
 use super::delegation_policy::{Authorization, authorize_sale};
@@ -59,13 +59,6 @@ const OUTGOING_CANDIDATES: usize = 6;
 
 fn blocked(tally: &mut SearchSummary, blocker: &str) {
     tally.exchange_blocker = blocker.to_string();
-}
-
-fn name_of(game: &Game, player_id: &str) -> String {
-    game.players
-        .iter()
-        .find(|p| p.id == player_id)
-        .map_or_else(|| player_id.to_string(), |p| p.match_name.clone())
 }
 
 fn player<'a>(game: &'a Game, player_id: &str) -> Option<&'a Player> {
@@ -207,14 +200,7 @@ fn cancelled_key(why: &str) -> &'static str {
 /// manager is withdrawn, the target is set aside and the manager can read why.
 fn cancel(game: &mut Game, plan: &ReplacementPlan, why: &str) {
     game.delegation.recruitment.replacement = None;
-    if plan.listed_by_assistant
-        && game
-            .delegation
-            .sales
-            .listed
-            .iter()
-            .any(|id| *id == plan.outgoing_id)
-    {
+    if plan.listed_by_assistant && game.delegation.sales.listed.contains(&plan.outgoing_id) {
         listing::delist(game, &plan.outgoing_id);
     }
     game.delegation.proposals.retain(|p| {
@@ -294,8 +280,12 @@ fn make_room(game: &mut Game, team_id: &str, plan: &mut ReplacementPlan) {
     if on_loan_place {
         if !plan.asked {
             let squad_plan = SquadPlan::of(game, team_id);
-            internal::make_room(game, team_id, &squad_plan);
-            plan.asked = true;
+            // Only a release that was taken (or a request for this very place now waiting) counts
+            // as asked: otherwise the next visit would read "no answer" as a refusal.
+            let acted = internal::make_room(game, team_id, &squad_plan);
+            plan.asked = acted
+                && (pending_request(game, plan)
+                    || !is_at_the_club(game, team_id, &plan.outgoing_id));
         }
         return;
     }

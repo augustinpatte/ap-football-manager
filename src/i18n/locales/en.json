@@ -3451,7 +3451,8 @@
     "stayedUp": "Staying in {{league}}",
     "cupResults": "Cup results",
     "cupWon": "You won the {{cup}}",
-    "cupLost": "{{cup}}: {{champion}} took the trophy"
+    "cupLost": "{{cup}}: {{champion}} took the trophy",
+    "noOwnTable": "{{club}} has no domestic league the game can play, so no table is shown as yours. The world's season has ended and the next one begins."
   },
   "notifications": {
     "attentionRequired": "Attention Required",

@@ -399,6 +399,17 @@ pub enum PassFamily {
     Unknown,
 }
 
+impl PassFamily {
+    /// The name the screens key their wording on (`chain`, `spatial`, `unknown`).
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Chain => "chain",
+            Self::Spatial => "spatial",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct TeamMatchStatsRecord {
     pub fixture_id: String,

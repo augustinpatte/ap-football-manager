@@ -3451,7 +3451,8 @@
     "stayedUp": "留在{{league}}",
     "cupResults": "杯赛结果",
     "cupWon": "你们赢得了{{cup}}",
-    "cupLost": "{{cup}}：{{champion}}夺得冠军"
+    "cupLost": "{{cup}}：{{champion}}夺得冠军",
+    "noOwnTable": "{{club}}没有游戏可以进行的国内联赛，因此不会把任何积分榜显示为你的。世界的赛季已经结束，下一个赛季即将开始。"
   },
   "notifications": {
     "attentionRequired": "需要关注",

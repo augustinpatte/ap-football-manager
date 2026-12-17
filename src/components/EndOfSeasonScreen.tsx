@@ -42,6 +42,8 @@ interface EndOfSeasonSummary {
   user_next_league_id?: string;
   user_next_league_name?: string;
   user_cup_results?: UserCupResult[];
+  /** The manager had no division of their own: no table, position or award here is theirs. */
+  without_user_division?: boolean;
 }
 
 interface EndOfSeasonScreenProps {
@@ -70,6 +72,9 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
   const champion = standings[0];
   const championName = gameState.teams.find((t) => t.id === champion?.team_id)?.name || "";
   const isChampion = champion?.team_id === userTeamId;
+  // A manager whose club is in no table of the league on screen (no club, or a club with no
+  // domestic league) is shown no table as theirs.
+  const hasOwnTable = userStandingIdx >= 0;
 
   const handleAdvance = async () => {
     if (loading) return;
@@ -88,7 +93,7 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
       }
       setSummary(result.summary);
       onGameUpdate(result.game);
-      setStep("ceremony");
+      setStep(result.summary.without_user_division ? "done" : "ceremony");
     } catch (err) {
       console.error("Failed to advance season:", err);
       setAdvanceError(resolveBackendKeyError(err, t("endOfSeason.advanceFailed")));
@@ -127,10 +132,12 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
               {t("endOfSeason.seasonComplete")}
             </h1>
             <p className="text-lg text-gray-500 dark:text-gray-400 mt-1">
-              {t("endOfSeason.seasonLine", {
-                league: league ? competitionDisplayName(league, t) : "",
-                season: league?.season ?? "",
-              })}
+              {hasOwnTable
+                ? t("endOfSeason.seasonLine", {
+                    league: league ? competitionDisplayName(league, t) : "",
+                    season: league?.season ?? "",
+                  })
+                : null}
             </p>
             {isChampion && (
               <p className="text-xl font-heading font-bold text-accent-500 mt-2 uppercase tracking-wider animate-pulse">
@@ -139,100 +146,115 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
             )}
           </div>
 
-          {/* User team summary */}
-          <Card accent={isChampion ? "accent" : "primary"} className="mb-6">
-            <CardBody>
-              <div className="text-center">
-                <p className="text-xs font-heading font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1">
-                  {userTeam?.name}
+          {!hasOwnTable && (
+            <Card className="mb-6">
+              <CardBody>
+                <p role="note" className="text-body text-fg">
+                  {t("endOfSeason.noOwnTable", { club: userTeam?.name ?? "" })}
                 </p>
-                <div className="flex items-center justify-center gap-6 mb-4">
-                  <div>
-                    <p className="text-4xl font-heading font-bold text-gray-900 dark:text-gray-100">
-                      {posLabel(userPosition)}
-                    </p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 font-heading uppercase">
-                      {t("endOfSeason.position")}
-                    </p>
+              </CardBody>
+            </Card>
+          )}
+
+          {/* User team summary */}
+          {hasOwnTable && (
+            <Card accent={isChampion ? "accent" : "primary"} className="mb-6">
+              <CardBody>
+                <div className="text-center">
+                  <p className="text-xs font-heading font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1">
+                    {userTeam?.name}
+                  </p>
+                  <div className="flex items-center justify-center gap-6 mb-4">
+                    <div>
+                      <p className="text-4xl font-heading font-bold text-gray-900 dark:text-gray-100">
+                        {posLabel(userPosition)}
+                      </p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 font-heading uppercase">
+                        {t("endOfSeason.position")}
+                      </p>
+                    </div>
+                    <div className="w-px h-12 bg-gray-200 dark:bg-navy-600" />
+                    <div>
+                      <p className="text-4xl font-heading font-bold text-primary-500">
+                        {userStanding?.points || 0}
+                      </p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 font-heading uppercase">
+                        {t("endOfSeason.points")}
+                      </p>
+                    </div>
                   </div>
-                  <div className="w-px h-12 bg-gray-200 dark:bg-navy-600" />
-                  <div>
-                    <p className="text-4xl font-heading font-bold text-primary-500">
-                      {userStanding?.points || 0}
-                    </p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 font-heading uppercase">
-                      {t("endOfSeason.points")}
-                    </p>
+                  <div className="flex items-center justify-center gap-8 text-sm">
+                    <span className="text-green-500 font-heading font-bold">
+                      {userStanding?.won || 0}
+                      {t("common.won")}
+                    </span>
+                    <span className="text-gray-500 font-heading font-bold">
+                      {userStanding?.drawn || 0}
+                      {t("common.drawn")}
+                    </span>
+                    <span className="text-red-500 font-heading font-bold">
+                      {userStanding?.lost || 0}
+                      {t("common.lost")}
+                    </span>
+                    <span className="text-gray-400">
+                      {userStanding?.goals_for || 0} {t("common.gf")} —{" "}
+                      {userStanding?.goals_against || 0} {t("common.ga")}
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-center justify-center gap-8 text-sm">
-                  <span className="text-green-500 font-heading font-bold">
-                    {userStanding?.won || 0}
-                    {t("common.won")}
-                  </span>
-                  <span className="text-gray-500 font-heading font-bold">
-                    {userStanding?.drawn || 0}
-                    {t("common.drawn")}
-                  </span>
-                  <span className="text-red-500 font-heading font-bold">
-                    {userStanding?.lost || 0}
-                    {t("common.lost")}
-                  </span>
-                  <span className="text-gray-400">
-                    {userStanding?.goals_for || 0} {t("common.gf")} —{" "}
-                    {userStanding?.goals_against || 0} {t("common.ga")}
-                  </span>
-                </div>
-              </div>
-            </CardBody>
-          </Card>
+              </CardBody>
+            </Card>
+          )}
 
           {/* Final top 5 standings */}
-          <Card className="mb-6">
-            <CardBody>
-              <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-accent-500" /> {t("endOfSeason.finalStandings")}
-              </h3>
-              <div className="divide-y divide-gray-100 dark:divide-navy-600">
-                {standings.slice(0, 5).map((entry, idx) => {
-                  const teamName = gameState.teams.find((t) => t.id === entry.team_id)?.name || "";
-                  const isUser = entry.team_id === userTeamId;
-                  const gd = entry.goals_for - entry.goals_against;
-                  return (
-                    <div
-                      key={entry.team_id}
-                      className={`flex items-center py-2.5 gap-3 ${isUser ? "bg-primary-50/50 dark:bg-primary-500/5 -mx-2 px-2 rounded-lg" : ""}`}
-                    >
-                      <span
-                        className={`font-heading font-bold text-sm w-6 text-center ${idx === 0 ? "text-accent-500" : "text-gray-400"}`}
+          {hasOwnTable && (
+            <Card className="mb-6">
+              <CardBody>
+                <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-accent-500" /> {t("endOfSeason.finalStandings")}
+                </h3>
+                <div className="divide-y divide-gray-100 dark:divide-navy-600">
+                  {standings.slice(0, 5).map((entry, idx) => {
+                    const teamName =
+                      gameState.teams.find((t) => t.id === entry.team_id)?.name || "";
+                    const isUser = entry.team_id === userTeamId;
+                    const gd = entry.goals_for - entry.goals_against;
+                    return (
+                      <div
+                        key={entry.team_id}
+                        className={`flex items-center py-2.5 gap-3 ${isUser ? "bg-primary-50/50 dark:bg-primary-500/5 -mx-2 px-2 rounded-lg" : ""}`}
                       >
-                        {idx + 1}
-                      </span>
-                      <span
-                        className={`flex-1 text-sm font-semibold ${isUser ? "text-primary-600 dark:text-primary-400" : "text-gray-800 dark:text-gray-200"}`}
-                      >
-                        {teamName}
-                      </span>
-                      <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums w-16 text-center">
-                        {entry.won}W {entry.drawn}D {entry.lost}L
-                      </span>
-                      <span
-                        className={`text-xs font-semibold tabular-nums w-8 text-center ${gd > 0 ? "text-primary-500" : gd < 0 ? "text-red-500" : "text-gray-500"}`}
-                      >
-                        {gd > 0 ? `+${gd}` : gd}
-                      </span>
-                      <span className="font-heading font-bold text-sm text-gray-800 dark:text-gray-100 tabular-nums w-8 text-right">
-                        {entry.points}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardBody>
-          </Card>
+                        <span
+                          className={`font-heading font-bold text-sm w-6 text-center ${idx === 0 ? "text-accent-500" : "text-gray-400"}`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span
+                          className={`flex-1 text-sm font-semibold ${isUser ? "text-primary-600 dark:text-primary-400" : "text-gray-800 dark:text-gray-200"}`}
+                        >
+                          {teamName}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums w-16 text-center">
+                          {entry.won}W {entry.drawn}D {entry.lost}L
+                        </span>
+                        <span
+                          className={`text-xs font-semibold tabular-nums w-8 text-center ${gd > 0 ? "text-primary-500" : gd < 0 ? "text-red-500" : "text-gray-500"}`}
+                        >
+                          {gd > 0 ? `+${gd}` : gd}
+                        </span>
+                        <span className="font-heading font-bold text-sm text-gray-800 dark:text-gray-100 tabular-nums w-8 text-right">
+                          {entry.points}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardBody>
+            </Card>
+          )}
 
           {/* Champion + awards */}
-          {!isChampion && (
+          {hasOwnTable && !isChampion && (
             <Card className="mb-6">
               <CardBody>
                 <div className="flex items-center gap-3">
@@ -296,9 +318,11 @@ export default function EndOfSeasonScreen({ gameState, onGameUpdate }: EndOfSeas
             {t("endOfSeason.newScheduleReleased")}
           </p>
           <SeasonMilestones summary={summary} gameState={gameState} />
-          <div className="mx-auto mb-8 max-w-3xl text-left">
-            <SeasonReviewPanel season={summary.season} gameState={gameState} />
-          </div>
+          {summary.without_user_division ? null : (
+            <div className="mx-auto mb-8 max-w-3xl text-left">
+              <SeasonReviewPanel season={summary.season} gameState={gameState} />
+            </div>
+          )}
 
           <button
             type="button"

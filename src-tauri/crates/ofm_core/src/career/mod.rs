@@ -124,6 +124,11 @@ pub fn begin_career(
     }
 
     ensure_multi_competition_foundations(game);
+    // Before anything is moved (the clock, the scope, the club's own manager): a club with no
+    // domestic league to play is no career, and the player is told so with the game untouched.
+    if !crate::club_playability::is_playable_club(game, team_id) {
+        return Err(crate::club_playability::NOT_PLAYABLE_ERROR_KEY.to_string());
+    }
     // The order a reload would give, so the career does not change when it is first saved and opened.
     game.list_competitions_in_saved_order();
     date_opening_contracts(game, Some(team_id));

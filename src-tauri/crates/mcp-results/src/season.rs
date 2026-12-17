@@ -176,6 +176,8 @@ pub enum JobApplicationOutcome {
     AlreadyEmployed,
     SameTeam,
     NotBetterClub,
+    /// The club has no domestic league the game can play, so it is no job a manager can take.
+    NotPlayable,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -192,6 +194,7 @@ impl fmt::Display for JobApplication {
             JobApplicationOutcome::AlreadyEmployed => "⚠️ You already have a team. Resign first.",
             JobApplicationOutcome::SameTeam => "⚠️ You are already managing this team.",
             JobApplicationOutcome::NotBetterClub => "⚠️ This club is not a step up from your current position. Only better clubs will consider an employed manager.",
+            JobApplicationOutcome::NotPlayable => "⚠️ This club has no domestic league the game can play, so it cannot be managed.",
         };
         write!(f, "## Job Application Result\n\n{text}")
     }

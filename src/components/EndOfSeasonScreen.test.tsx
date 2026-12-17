@@ -457,4 +457,50 @@ describe("EndOfSeasonScreen", () => {
     expect(screen.queryByText("endOfSeason.promoted")).not.toBeInTheDocument();
     expect(screen.queryByText("endOfSeason.cupResults")).not.toBeInTheDocument();
   });
+
+  /**
+   * Given a manager whose club is in no table of the league on screen (no domestic league),
+   * When the season is up for rollover and then rolled over,
+   * Then no table or position is shown as theirs, the note says why, and after the rollover there
+   *      is no awards ceremony or season review for a season they did not play.
+   */
+  it("shows no table as the managers own when their club has no domestic league", async () => {
+    const state = createGameState();
+    state.manager.team_id = "team-3";
+    state.teams.push({ ...state.teams[0], id: "team-3", name: "Gamma FC" });
+    vi.mocked(invoke).mockResolvedValue({
+      game: state,
+      summary: {
+        season: 6,
+        league_name: "",
+        champion_id: "",
+        champion_name: "",
+        user_position: 0,
+        user_points: 0,
+        user_won: 0,
+        user_drawn: 0,
+        user_lost: 0,
+        user_goals_for: 0,
+        user_goals_against: 0,
+        golden_boot_player: "",
+        golden_boot_goals: 0,
+        poty_player: "",
+        poty_rating: 0,
+        total_teams: 0,
+        season_awards: createAwards(),
+        without_user_division: true,
+      },
+    });
+
+    render(<EndOfSeasonScreen gameState={state} onGameUpdate={vi.fn()} />);
+
+    expect(screen.getByRole("note")).toHaveTextContent("endOfSeason.noOwnTable");
+    expect(screen.queryByText("Position")).not.toBeInTheDocument();
+    expect(screen.queryByText("Final standings")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start next season" }));
+
+    expect(await screen.findByText("Continue to dashboard")).toBeInTheDocument();
+    expect(screen.queryByText("Awards Ceremony")).not.toBeInTheDocument();
+  });
 });

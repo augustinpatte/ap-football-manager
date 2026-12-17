@@ -380,7 +380,7 @@ fn a_change_to_the_eleven_is_read_into_the_session() {
 /// talk cannot finish while the snapshot holds the career), and a split read lets it finish.
 #[test]
 fn a_save_never_holds_the_half_time_order_without_the_record_or_the_record_without_the_order() {
-    use crate::application::saving::{snapshot_for_save, test_seam};
+    use crate::application::saving::{snapshot_for_save, test_seam, SaveSnapshot};
     use ofm_core::interactive_match::saved;
     use std::sync::{mpsc, Arc};
     use std::time::Duration;
@@ -389,17 +389,21 @@ fn a_save_never_holds_the_half_time_order_without_the_record_or_the_record_witho
     start_interactive_match_internal(&state).expect("interactive");
     to_half_time(&state);
     let (done_tx, done_rx) = mpsc::channel();
+    let (handle_tx, handle_rx) = mpsc::channel();
     let talked = {
         let state = Arc::clone(&state);
         move || {
             let state = Arc::clone(&state);
             let done = done_tx.clone();
-            std::thread::spawn(move || {
+            let handle = std::thread::spawn(move || {
                 talk(&state, InteractionKind::HalfTimeTalk);
                 let _ = done.send(());
             });
-            // A talk that can finish now was not held back by the snapshot.
-            done_rx.recv_timeout(Duration::from_millis(400)).is_ok()
+            let _ = handle_tx.send(handle);
+            // A talk that can finish now was not held back by the snapshot. Under a split read
+            // it finishes within milliseconds; held back, it cannot finish at all, so the wait
+            // runs out. (The bound only decides how long a failure would have to be slow.)
+            done_rx.recv_timeout(Duration::from_secs(1)).is_ok()
         }
     };
     let (finished_in_the_gap_tx, finished_in_the_gap_rx) = mpsc::channel();
@@ -409,7 +413,11 @@ fn a_save_never_holds_the_half_time_order_without_the_record_or_the_record_witho
             let _ = finished_in_the_gap_tx.send(talked());
         }),
     );
-    let (game, _, _, stored) = snapshot_for_save(&state).expect("a snapshot");
+    let SaveSnapshot {
+        game,
+        in_progress: stored,
+        ..
+    } = snapshot_for_save(&state).expect("a snapshot");
     test_seam::clear();
 
     let recorded = |g: &ofm_core::game::Game| {
@@ -438,13 +446,67 @@ fn a_save_never_holds_the_half_time_order_without_the_record_or_the_record_witho
     );
     assert!(!recorded(&game), "this snapshot is from before the talk");
 
-    // The talk then completes and the next snapshot holds it in both.
+    // The talk then completes (joined, not polled) and the next snapshot holds it in both.
+    handle_rx
+        .recv()
+        .expect("the talk thread")
+        .join()
+        .expect("the talk finished");
+    let SaveSnapshot {
+        game: after,
+        in_progress: stored_after,
+        ..
+    } = snapshot_for_save(&state).expect("a snapshot");
+    assert!(recorded(&after) && ordered(&stored_after));
+}
+
+/// Given a classic match and a managed (spatial) match each finished through the one finalisation,
+/// When the recorded team lines are read back,
+/// Then the classic match's lines say the classic engine measured them (tackles counted, passes the
+///   chain log) and the managed match's say the managed engine did (no tackle event, every pass).
+#[test]
+fn each_engine_stamps_the_lines_of_the_match_it_played() {
+    use crate::application::live_match::finish_live_match;
+    use domain::stats::{MatchCoverage, PassFamily};
+
+    let classic = fresh();
+    finish_live_match(&classic).expect("a classic finish");
+    let lines = classic
+        .get_stats_state(|stats| stats.team_matches.clone())
+        .expect("stats");
+    assert_eq!(lines.len(), 2);
+    for line in &lines {
+        assert_eq!(line.coverage, MatchCoverage::CLASSIC);
+        assert!(line.counts_tackles());
+        assert_eq!(line.coverage.pass_family(), PassFamily::Chain);
+    }
+
+    let managed = fresh();
+    start_interactive_match_internal(&managed).expect("interactive");
     for _ in 0..200 {
-        if state.get_game(|g| recorded(g)).expect("a career") {
+        let out = advance_interactive_match_internal(
+            &managed,
+            AdvanceRequest {
+                target: AdvanceTarget::ToEnd,
+                stop_at_key_events: false,
+            },
+            0,
+            false,
+        )
+        .expect("advance");
+        if out.stop == StopReason::Finished {
             break;
         }
-        std::thread::sleep(Duration::from_millis(10));
     }
-    let (after, _, _, stored_after) = snapshot_for_save(&state).expect("a snapshot");
-    assert!(recorded(&after) && ordered(&stored_after));
+    crate::application::interactive_match::finish_interactive_match_internal(&managed)
+        .expect("a managed finish");
+    let lines = managed
+        .get_stats_state(|stats| stats.team_matches.clone())
+        .expect("stats");
+    assert_eq!(lines.len(), 2);
+    for line in &lines {
+        assert_eq!(line.coverage, MatchCoverage::SPATIAL);
+        assert!(!line.counts_tackles());
+        assert_eq!(line.coverage.pass_family(), PassFamily::Spatial);
+    }
 }

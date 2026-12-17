@@ -112,6 +112,7 @@ fn unemployed_day(game: &mut Game) {
 #[test]
 fn a_manager_stranded_at_a_club_without_a_league_plays_five_seasons() {
     let Some(path) = world_path_from_env() else {
+        eprintln!("SKIPPED: APFM_WORLD_JSON is not set, so this test asserted nothing");
         return;
     };
     let mut game = build_fm24_career(&path, "fm-c-501", 7).expect("the career builds");
@@ -187,12 +188,13 @@ fn a_manager_stranded_at_a_club_without_a_league_plays_five_seasons() {
 #[test]
 fn a_stranded_manager_changes_club_and_plays_on_with_their_own_table() {
     let Some(path) = world_path_from_env() else {
+        eprintln!("SKIPPED: APFM_WORLD_JSON is not set, so this test asserted nothing");
         return;
     };
     let mut game = build_fm24_career(&path, "fm-c-501", 7).expect("the career builds");
     strand_manager_at(&mut game, AJAX);
-    game.manager.reputation = 700;
     let history_before = game.manager.career_history.len();
+    game.manager.reputation = 700;
     let reputation_before = game.manager.reputation;
 
     let jobs = job_offers::get_available_jobs(&game);
@@ -284,6 +286,7 @@ fn a_stranded_manager_changes_club_and_plays_on_with_their_own_table() {
 #[test]
 fn an_unemployed_manager_sees_the_world_roll_over_twice_and_can_be_hired() {
     let Some(path) = world_path_from_env() else {
+        eprintln!("SKIPPED: APFM_WORLD_JSON is not set, so this test asserted nothing");
         return;
     };
     let mut game = build_fm24_career(&path, "fm-c-501", 7).expect("the career builds");

@@ -19,7 +19,7 @@ the page harness, mocked IPC answering with what the backend answered for a copy
 | B. Dressing room | **GO** | Hierarchy, cohesion, partnerships, newcomers, concerns, events; sparse and bounded |
 | C. Sporting consequence | **CONDITIONAL GO** | Both engines, before and at half time; modest and measured in the classic engine; goal effect not detected in the 2D engine; the model was changed once after the holdout |
 | D. Persistence and interface | **CONDITIONAL GO** | Additive, old saves neutral, 12 locales; browser only, native window not operated |
-| E. Acceptance | **CONDITIONAL**: eight of ten predeclared long-horizon checks pass; three tenth-season cells inconclusive | Paired studies, ten-season careers |
+| E. Acceptance | **CONDITIONAL**: seven of ten predeclared long-horizon cells pass (the table below; corrected from "eight" in GAMEPLAY28); three tenth-season cells inconclusive | Paired studies, ten-season careers |
 | F. Gates and package | **GREEN, native GUI NOT VERIFIED**, one push decision open | See Gates and Package |
 | Native acceptance | **NOT VERIFIED** | No native window was driven; owner checklist below |
 | Public release | **NOT AUTHORISED** | Private engine licence and data rights are untouched |
@@ -231,7 +231,7 @@ and +0.02 (0.00 to +0.04); the spread of league points +0.07 and +0.04.
 | Goals per match (margin 0.10) | INCONCLUSIVE | PASS |
 | Spread of league points | PASS | PASS |
 
-Eight of ten pass. The three inconclusive cells are one season over eight seeds: the interval is wider
+Seven of ten cells pass (corrected in GAMEPLAY28: the report first said eight; the table above holds seven PASS and three INCONCLUSIVE). The three inconclusive cells are one season over eight seeds: the interval is wider
 than the margin although it contains zero and its point estimate is a fraction of the margin. The same
 three were inconclusive on the development seeds, and no further seeds were added to resolve them.
 Outside the criteria, injuries per match were higher at the tenth season by 0.028 (0.009 to 0.047;

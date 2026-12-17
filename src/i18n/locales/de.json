@@ -3451,7 +3451,8 @@
     "stayedUp": "Verbleib in der {{league}}",
     "cupResults": "Pokalergebnisse",
     "cupWon": "Ihr habt den {{cup}} gewonnen",
-    "cupLost": "{{cup}}: {{champion}} holte den Pokal"
+    "cupLost": "{{cup}}: {{champion}} holte den Pokal",
+    "noOwnTable": "{{club}} hat keine nationale Liga, die das Spiel austragen kann, daher wird keine Tabelle als deine gezeigt. Die Saison der Welt ist zu Ende, die nächste beginnt."
   },
   "notifications": {
     "attentionRequired": "Aufmerksamkeit erforderlich",
@@ -5722,12 +5723,12 @@
       "exchangeRoomMade": "{{outgoing}} ist gegangen: Der Platz ist frei für {{player}}",
       "exchangeNoExpendable": "Ein besserer Spieler wäre zu haben, aber niemand kann abgegeben werden, um Platz für ihn zu schaffen",
       "exchangeCancelled": {
-        "changed": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Kader oder Ihre Vorgaben haben sich geändert",
+        "changed": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Kader oder deine Vorgaben haben sich geändert",
         "windowClosed": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Das Transferfenster hat geschlossen",
         "expired": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Niemand hat {{outgoing}} rechtzeitig genommen, seine Listung wurde zurückgenommen",
         "targetInjured": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: {{player}} ist verletzt",
         "unaffordable": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Der Verein kann ihn sich nicht mehr leisten",
-        "declined": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Sie haben dem Platzmachen nicht zugestimmt, nichts wurde geändert",
+        "declined": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Du hast dem Platzmachen nicht zugestimmt, nichts wurde geändert",
         "unavailable": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: {{player}} ist nicht mehr zu akzeptablen Bedingungen zu haben"
       }
     }
@@ -6310,9 +6311,9 @@
         "buying": "Der Platz ist frei: {{target}} wird angesprochen."
       },
       "waiting": {
-        "awaitingApproval": "Wartet auf Ihre Antwort auf die Bitte, {{outgoing}} auf die Transferliste zu setzen.",
-        "needsManager": "Der Assistent darf keine Spieler für Sie verkaufen: Setzen Sie {{outgoing}} selbst auf die Liste, damit es weitergeht.",
-        "waitingForBuyer": "{{outgoing}} steht auf der Liste: Es wird auf einen Verein gewartet, der ihn zu einem Preis nimmt, den Ihre Verkaufshaltung akzeptiert."
+        "awaitingApproval": "Wartet auf deine Antwort auf die Bitte, {{outgoing}} auf die Transferliste zu setzen.",
+        "needsManager": "Der Assistent darf keine Spieler für dich verkaufen: Setze {{outgoing}} selbst auf die Liste, damit es weitergeht.",
+        "waitingForBuyer": "{{outgoing}} steht auf der Liste: Es wird auf einen Verein gewartet, der ihn zu einem Preis nimmt, den deine Verkaufshaltung akzeptiert."
       },
       "blocker": {
         "noExpendable": "Ein besserer Spieler wäre zu haben, aber niemand im Kader kann abgegeben werden, ohne ihn zu schwächen.",

@@ -335,7 +335,13 @@ describe("JobOpportunitiesCard", () => {
 
   it("explains that an application was refused because the club has no league", async () => {
     getAvailableJobsMock.mockResolvedValue([
-      { team_id: "team2", team_name: "New FC", city: "Newville", reputation: 480, last_league_position: null },
+      {
+        team_id: "team2",
+        team_name: "New FC",
+        city: "Newville",
+        reputation: 480,
+        last_league_position: null,
+      },
     ]);
     applyForJobMock.mockResolvedValue({ result: "not_playable", game: createGameState() });
 
@@ -367,6 +373,8 @@ describe("JobOpportunitiesCard", () => {
     render(<JobOpportunitiesCard gameState={createEmployedGameState()} onGameUpdate={vi.fn()} />);
 
     await screen.findByText("No positions currently available.");
+    await waitFor(() => expect(getClubPlayabilityMock).toHaveBeenCalledWith("team1"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByText(/has no league to play/)).not.toBeInTheDocument();
   });
 });

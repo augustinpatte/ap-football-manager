@@ -39,7 +39,12 @@ fn persist_game_under_operation(
         .get_save_id()
         .filter(|id| !id.is_empty())
         .ok_or_else(|| "be.error.noActiveSaveSession".to_string())?;
-    let (game, flushed, folded, in_progress) = snapshot_for_save(state)?;
+    let SaveSnapshot {
+        game,
+        flushed,
+        folded,
+        in_progress,
+    } = snapshot_for_save(state)?;
     let stats = state
         .get_stats_state(|stats| stats.clone())
         .unwrap_or_default();
@@ -56,6 +61,15 @@ fn persist_game_under_operation(
     Ok(())
 }
 
+/// The career and the match in progress, read as one moment (see [`snapshot_for_save`]).
+pub(crate) struct SaveSnapshot {
+    pub game: ofm_core::game::Game,
+    /// The journal ids this snapshot carries, to be cleared once it is written.
+    pub flushed: Vec<String>,
+    pub folded: Option<String>,
+    pub in_progress: Option<db::interactive_match_repo::StoredMatch>,
+}
+
 /// The career and the match in progress as one moment.
 ///
 /// Both are read inside the game lock, which is also what a talk to the squad holds when it
@@ -63,17 +77,7 @@ fn persist_game_under_operation(
 /// after the other, a half-time talk could land between the two reads: the saved match would
 /// hold the order the saved career has no record of, and the reloaded manager could give the
 /// same talk again over it.
-pub(crate) fn snapshot_for_save(
-    state: &StateManager,
-) -> Result<
-    (
-        ofm_core::game::Game,
-        Vec<String>,
-        Option<String>,
-        Option<db::interactive_match_repo::StoredMatch>,
-    ),
-    String,
-> {
+pub(crate) fn snapshot_for_save(state: &StateManager) -> Result<SaveSnapshot, String> {
     state
         .get_game(|game| {
             #[cfg(test)]
@@ -87,7 +91,36 @@ pub(crate) fn snapshot_for_save(
             )
         })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
-        .and_then(|(game, flushed, folded, in_progress)| Ok((game, flushed, folded, in_progress?)))
+        .and_then(|(game, flushed, folded, in_progress)| {
+            Ok(SaveSnapshot {
+                game,
+                flushed,
+                folded,
+                in_progress: in_progress?,
+            })
+        })
+}
+
+/// The interactive match to store with the career, or `None` when no match is being played (which
+/// clears any checkpoint an earlier save left, so a finished match is never resumable).
+fn match_in_progress(
+    state: &StateManager,
+) -> Result<Option<db::interactive_match_repo::StoredMatch>, String> {
+    use ofm_core::interactive_match::saved::{self, RoundBaselines};
+    let Some(baselines) = state.with_live_match(|session| RoundBaselines::of(session)) else {
+        return Ok(None);
+    };
+    let stored = state.with_interactive_match(|m| {
+        saved::encode(m, baselines).map(|payload| db::interactive_match_repo::StoredMatch {
+            competition_id: m.identity().competition_id.clone(),
+            fixture_id: m.identity().fixture_id.clone(),
+            payload,
+        })
+    });
+    match stored {
+        None => Ok(None),
+        Some(result) => result.map(Some).map_err(|e| e.translation_key()),
+    }
 }
 
 /// A seam for the test that puts a talk at the one moment a split read would let it in.
@@ -117,27 +150,5 @@ pub(crate) mod test_seam {
             Some((address, hook)) if *address == std::ptr::from_ref(state) as usize => hook(),
             _ => {}
         }
-    }
-}
-
-/// The interactive match to store with the career, or `None` when no match is being played (which
-/// clears any checkpoint an earlier save left, so a finished match is never resumable).
-fn match_in_progress(
-    state: &StateManager,
-) -> Result<Option<db::interactive_match_repo::StoredMatch>, String> {
-    use ofm_core::interactive_match::saved::{self, RoundBaselines};
-    let Some(baselines) = state.with_live_match(|session| RoundBaselines::of(session)) else {
-        return Ok(None);
-    };
-    let stored = state.with_interactive_match(|m| {
-        saved::encode(m, baselines).map(|payload| db::interactive_match_repo::StoredMatch {
-            competition_id: m.identity().competition_id.clone(),
-            fixture_id: m.identity().fixture_id.clone(),
-            payload,
-        })
-    });
-    match stored {
-        None => Ok(None),
-        Some(result) => result.map(Some).map_err(|e| e.translation_key()),
     }
 }

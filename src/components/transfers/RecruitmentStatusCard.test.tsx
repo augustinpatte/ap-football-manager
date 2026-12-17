@@ -215,7 +215,9 @@ describe("RecruitmentStatusCard", () => {
     );
     render(<RecruitmentStatusCard refreshKey={0} />);
 
-    expect(await screen.findByText("recruitment.exchange.blocker.noExpendable")).toBeInTheDocument();
+    expect(
+      await screen.findByText("recruitment.exchange.blocker.noExpendable"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("recruitment.exchange.title")).not.toBeInTheDocument();
   });
 });

@@ -3451,7 +3451,8 @@
     "stayedUp": "Zůstáváte v soutěži {{league}}",
     "cupResults": "Výsledky pohárů",
     "cupWon": "Vyhráli jste {{cup}}",
-    "cupLost": "{{cup}}: trofej získal klub {{champion}}"
+    "cupLost": "{{cup}}: trofej získal klub {{champion}}",
+    "noOwnTable": "Klub {{club}} nemá národní ligu, kterou by hra mohla odehrát, proto se žádná tabulka neukazuje jako vaše. Sezona světa skončila a začíná další."
   },
   "notifications": {
     "attentionRequired": "Vyžaduje pozornost",
@@ -5727,7 +5728,7 @@
         "expired": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: nikdo si {{outgoing}} včas nevzal a hráč byl z listiny stažen",
         "targetInjured": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} je zraněn",
         "unaffordable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: klub si ho už nemůže dovolit",
-        "declined": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: nesouhlasili jste s uvolněním místa, nic se nezměnilo",
+        "declined": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: uvolnění místa nebylo odsouhlaseno, nic se nezměnilo",
         "unavailable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} už nelze získat za přijatelných podmínek"
       }
     }

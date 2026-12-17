@@ -1,7 +1,7 @@
 //! A set of one club's match lines added up: results over every match, detail over the measured ones.
 
 use domain::league::FixtureCompetition;
-use domain::stats::{PassFamily, TeamMatchStatsRecord};
+use domain::stats::TeamMatchStatsRecord;
 use serde::Serialize;
 
 use super::{Outcome, is_measured, outcome_of, ratio};
@@ -114,11 +114,7 @@ pub(crate) fn summarise(lines: &[&TeamMatchStatsRecord]) -> Summary {
             if line.counts_passes() {
                 d.passes_completed += u32::from(line.passes_completed);
                 d.passes_attempted += u32::from(line.passes_attempted);
-                let family = match line.coverage.pass_family() {
-                    PassFamily::Chain => "chain",
-                    PassFamily::Spatial => "spatial",
-                    PassFamily::Unknown => "unknown",
-                };
+                let family = line.coverage.pass_family().label();
                 let slot = match d.pass_split.iter().position(|split| split.family == family) {
                     Some(index) => index,
                     None => {

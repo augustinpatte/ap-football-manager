@@ -3451,7 +3451,8 @@
     "stayedUp": "Bertahan di {{league}}",
     "cupResults": "Hasil piala",
     "cupWon": "Kalian memenangkan {{cup}}",
-    "cupLost": "{{cup}}: {{champion}} merebut trofi"
+    "cupLost": "{{cup}}: {{champion}} merebut trofi",
+    "noOwnTable": "{{club}} tidak punya liga domestik yang bisa dimainkan game, jadi tidak ada klasemen yang ditampilkan sebagai milikmu. Musim dunia telah berakhir dan musim berikutnya dimulai."
   },
   "notifications": {
     "attentionRequired": "Perlu Perhatian",

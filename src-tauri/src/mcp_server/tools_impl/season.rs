@@ -142,6 +142,7 @@ pub fn jobs_apply(ctx: Arc<McpContext>, team_id: String) -> Result<JobApplicatio
         Applied::AlreadyEmployed => JobApplicationOutcome::AlreadyEmployed,
         Applied::SameTeam => JobApplicationOutcome::SameTeam,
         Applied::NotBetterClub => JobApplicationOutcome::NotBetterClub,
+        Applied::NotPlayable => JobApplicationOutcome::NotPlayable,
     };
 
     Ok(JobApplication { outcome })

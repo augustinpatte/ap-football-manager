@@ -31,7 +31,12 @@ const detail = (overrides: Partial<Detail> = {}): Detail => ({
 
 const render_ = (d: Detail) => {
   const summary = { played: 2, detail: d } as unknown as Summary;
-  const ctx = { analysis: {} as TeamAnalysis, t, names: {}, onOpenMatch: () => {} } as AnalysisContext;
+  const ctx: AnalysisContext = {
+    analysis: {} as TeamAnalysis,
+    t,
+    names: { club: (id) => id, competition: (id) => id ?? "", date: (date) => date },
+    onOpenMatch: () => {},
+  };
   render(<DetailCard ctx={ctx} summary={summary} />);
 };
 
@@ -46,13 +51,24 @@ describe("DetailCard pass definitions", () => {
       detail({
         passSplit: [
           { family: "chain", matches: 1, completed: 24, attempted: 26, perMatch: 26, accuracy: 92 },
-          { family: "spatial", matches: 1, completed: 200, attempted: 327, perMatch: 327, accuracy: 61 },
+          {
+            family: "spatial",
+            matches: 1,
+            completed: 200,
+            attempted: 327,
+            perMatch: 327,
+            accuracy: 61,
+          },
         ],
       }),
     );
 
-    expect(screen.getByText(/^analysis\.detail\.passSplit\.chain 1 26(\.0)? 92/)).toBeInTheDocument();
-    expect(screen.getByText(/^analysis\.detail\.passSplit\.spatial 1 327(\.0)? 61/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^analysis\.detail\.passSplit\.chain 1 26(\.0)? 92/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^analysis\.detail\.passSplit\.spatial 1 327(\.0)? 61/),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("analysis.notMeasured").length).toBeGreaterThan(0);
   });
 
@@ -67,5 +83,6 @@ describe("DetailCard pass definitions", () => {
     );
 
     expect(screen.queryByText(/analysis\.detail\.passSplit\./)).not.toBeInTheDocument();
+    expect(screen.getByText("92%")).toBeInTheDocument();
   });
 });

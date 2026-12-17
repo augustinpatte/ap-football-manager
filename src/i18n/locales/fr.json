@@ -3451,7 +3451,8 @@
     "stayedUp": "Maintien en {{league}}",
     "cupResults": "Résultats en coupe",
     "cupWon": "Vous avez remporté la {{cup}}",
-    "cupLost": "{{cup}} : {{champion}} remporte le trophée"
+    "cupLost": "{{cup}} : {{champion}} remporte le trophée",
+    "noOwnTable": "{{club}} n'a pas de championnat national que le jeu puisse jouer : aucun classement n'est présenté comme le vôtre. La saison du monde est terminée et la suivante commence."
   },
   "notifications": {
     "attentionRequired": "Attention Requise",
