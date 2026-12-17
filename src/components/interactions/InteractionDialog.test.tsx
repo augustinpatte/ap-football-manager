@@ -376,9 +376,9 @@ describe("InteractionDialog", () => {
     render(<InteractionDialog target={{ kind: "preMatchTalk" }} onClose={vi.fn()} />);
 
     expect(await screen.findByText("interaction.effectNote.preMatchTalk")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "interaction.topic.preMatchTalk.focus" })).toHaveAccessibleDescription(
-      "interaction.effectNote.preMatchTalk",
-    );
+    expect(
+      screen.getByRole("group", { name: "interaction.topic.preMatchTalk.focus" }),
+    ).toHaveAccessibleDescription("interaction.effectNote.preMatchTalk");
     fireEvent.click(screen.getByLabelText(/focus\.encourage/));
     fireEvent.click(screen.getByRole("button", { name: "interaction.say" }));
     expect(await screen.findByText("interaction.results.effect.wholeMatch")).toBeInTheDocument();
