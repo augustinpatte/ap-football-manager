@@ -478,3 +478,51 @@ fn a_starter_is_never_the_player_who_makes_room() {
         );
     }
 }
+
+/// Given a plan that has listed its spare, under a selling stance that does not list spares
+///       of its own accord (the weekly review would take such a listing back as surplus),
+/// When weeks pass with nobody buying him,
+/// Then he is listed for the exchange once: the review does not take the listing off and the plan
+///      does not put it on again every week.
+#[test]
+fn the_weekly_listing_review_does_not_undo_the_exchanges_listing() {
+    let mut g = full_list();
+    total(&mut g);
+    g.delegation.negotiation.selling = SellingStance::VeryFirm;
+
+    days(&mut g, 30);
+
+    let plan = plan_of(&g).expect("the plan stands");
+    assert!(
+        g.players
+            .iter()
+            .find(|p| p.id == plan.outgoing_id)
+            .unwrap()
+            .transfer_listed
+    );
+    assert_eq!(logged(&g, "delegation.log.listedForExchange"), 1);
+}
+
+/// Given a squad whose manager asked for thirty (so the group is at its planned size and the
+///       offers duty would "keep him until replaced"), a plan that has listed its spare, and a
+///       fair offer for him,
+/// When the days are played,
+/// Then he is sold: the plan is the replacement the offers duty waits for, and the better player
+///      is then approached.
+#[test]
+fn the_spare_of_a_plan_is_sold_even_where_his_group_is_at_its_planned_size() {
+    let mut g = full_list();
+    total(&mut g);
+    g.delegation.negotiation.preferred_squad_size = 30;
+    days(&mut g, 12);
+    let outgoing = plan_of(&g).expect("a plan").outgoing_id.clone();
+    let price = fair(&g, &outgoing);
+    offer_for(&mut g, &outgoing, "bid", price);
+
+    days(&mut g, 30);
+
+    let spare = g.players.iter().find(|p| p.id == outgoing).unwrap();
+    assert_ne!(spare.team_id.as_deref(), Some("team1"), "he was sold");
+    assert!(went_for(&g, "star"), "{:?}", g.delegation.recruitment);
+    assert_eq!(logged(&g, "delegation.log.offerKeptUntilReplaced"), 0);
+}

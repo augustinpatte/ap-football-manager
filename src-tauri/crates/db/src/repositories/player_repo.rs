@@ -1888,6 +1888,8 @@ mod tests {
         let mut player = sample_player("p-001", Some("team-001"));
         player.morale_core = PlayerMoraleCore {
             manager_trust: 63,
+            // GAMEPLAY28: whose trust it is, so the round trip proves it is saved.
+            trust_with: Some("mgr-user".to_string()),
             unresolved_issue: Some(PlayerIssue {
                 category: PlayerIssueCategory::PlayingTime,
                 severity: 55,
@@ -1913,6 +1915,10 @@ mod tests {
             player.morale_core.familiarity
         );
         assert_eq!(loaded[0].morale_core.manager_trust, 63);
+        assert_eq!(
+            loaded[0].morale_core.trust_with.as_deref(),
+            Some("mgr-user")
+        );
         assert_eq!(
             loaded[0]
                 .morale_core

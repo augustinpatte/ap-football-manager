@@ -1021,6 +1021,7 @@ fn unresolved_issue_can_cap_visible_morale_growth() {
     let player = game.players.iter_mut().find(|p| p.id == "p_fwd0").unwrap();
     player.morale = 70;
     player.morale_core = PlayerMoraleCore {
+        trust_with: None,
         manager_trust: 50,
         unresolved_issue: Some(PlayerIssue {
             category: PlayerIssueCategory::Contract,
@@ -1053,6 +1054,7 @@ fn trust_changes_even_when_visible_morale_is_capped() {
     let player = game.players.iter_mut().find(|p| p.id == "p_fwd0").unwrap();
     player.morale = 70;
     player.morale_core = PlayerMoraleCore {
+        trust_with: None,
         manager_trust: 50,
         unresolved_issue: Some(PlayerIssue {
             category: PlayerIssueCategory::Contract,

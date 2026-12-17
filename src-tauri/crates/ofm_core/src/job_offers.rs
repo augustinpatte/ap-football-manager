@@ -131,6 +131,10 @@ pub fn hire_manager(game: &mut Game, team_id: &str, date: &str) -> Result<String
         date.to_string(),
     ));
 
+    // The players' trust belongs to the manager it was built with: he keeps his own and starts
+    // neutral with the rest.
+    crate::dynamics::manager_arrived(game, team_id, &manager_id);
+
     // Reset satisfaction to neutral
     game.manager.satisfaction = 50;
     game.sync_user_manager_record();

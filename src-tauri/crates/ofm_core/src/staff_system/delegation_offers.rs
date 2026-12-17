@@ -241,6 +241,22 @@ pub(super) fn sale_leave(
     if player.squad_role == SquadRole::Youth {
         return Leave::Go;
     }
+    // The player an exchange is making room with may go: the plan chose him because the side
+    // hardly misses him and has a better player of his group to buy once his place is free, which
+    // is the replacement "keep until replaced" waits for. The plan gives itself up (and the
+    // listing with it) if that stops being so.
+    if game
+        .delegation
+        .recruitment
+        .replacement
+        .as_ref()
+        .is_some_and(|plan| {
+            plan.outgoing_id == player.id
+                && plan.stage == domain::delegation::ReplacementStage::MakingRoom
+        })
+    {
+        return Leave::Go;
+    }
     let Some(team) = game.teams.iter().find(|t| t.id == team_id) else {
         return Leave::Keep;
     };

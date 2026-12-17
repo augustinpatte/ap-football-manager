@@ -39,19 +39,10 @@ fn persist_game_under_operation(
         .get_save_id()
         .filter(|id| !id.is_empty())
         .ok_or_else(|| "be.error.noActiveSaveSession".to_string())?;
-    let (game, flushed, folded) = state
-        .get_game(|game| {
-            (
-                game.clone(),
-                game.cash_journal_dirty_ids.clone(),
-                game.cash_journal_fold_pending.clone(),
-            )
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())?;
+    let (game, flushed, folded, in_progress) = snapshot_for_save(state)?;
     let stats = state
         .get_stats_state(|stats| stats.clone())
         .unwrap_or_default();
-    let in_progress = match_in_progress(state)?;
     save_manager.save_game_with_stats_and_match(&game, &stats, &save_id, in_progress.as_ref())?;
     let flushed: HashSet<String> = flushed.into_iter().collect();
     state.update_game(|live| {
@@ -63,6 +54,70 @@ fn persist_game_under_operation(
         }
     });
     Ok(())
+}
+
+/// The career and the match in progress as one moment.
+///
+/// Both are read inside the game lock, which is also what a talk to the squad holds when it
+/// records the words and carries them onto the pitch (lock order: game, then match). Read one
+/// after the other, a half-time talk could land between the two reads: the saved match would
+/// hold the order the saved career has no record of, and the reloaded manager could give the
+/// same talk again over it.
+pub(crate) fn snapshot_for_save(
+    state: &StateManager,
+) -> Result<
+    (
+        ofm_core::game::Game,
+        Vec<String>,
+        Option<String>,
+        Option<db::interactive_match_repo::StoredMatch>,
+    ),
+    String,
+> {
+    state
+        .get_game(|game| {
+            #[cfg(test)]
+            test_seam::after_the_career_is_read(state);
+            let in_progress = match_in_progress(state);
+            (
+                game.clone(),
+                game.cash_journal_dirty_ids.clone(),
+                game.cash_journal_fold_pending.clone(),
+                in_progress,
+            )
+        })
+        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+        .and_then(|(game, flushed, folded, in_progress)| Ok((game, flushed, folded, in_progress?)))
+}
+
+/// A seam for the test that puts a talk at the one moment a split read would let it in.
+#[cfg(test)]
+pub(crate) mod test_seam {
+    use ofm_core::state::StateManager;
+    use std::sync::Mutex;
+
+    type Hook = Box<dyn Fn() + Send>;
+
+    /// The hook, with the address of the state it is for: tests run side by side and only the
+    /// one that set it may be interrupted.
+    static HOOK: Mutex<Option<(usize, Hook)>> = Mutex::new(None);
+
+    pub(crate) fn set(state: &StateManager, hook: Hook) {
+        *HOOK.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some((std::ptr::from_ref(state) as usize, hook));
+    }
+
+    pub(crate) fn clear() {
+        *HOOK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
+    pub(super) fn after_the_career_is_read(state: &StateManager) {
+        let guard = HOOK.lock().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some((address, hook)) if *address == std::ptr::from_ref(state) as usize => hook(),
+            _ => {}
+        }
+    }
 }
 
 /// The interactive match to store with the career, or `None` when no match is being played (which

@@ -97,7 +97,16 @@ fn tidy_own_listings(game: &mut Game, team_id: &str, eye: Eye<'_>) -> HashSet<St
         // The same question the listing asks, so a player never comes off the list one week to go
         // back on it the next.
         let needed = game.delegation.is_protected(&id) || is_kept(game, team_id, eye, &id);
-        if needed || declined_surplus.contains(&id) {
+        // The player an exchange is making room with is listed for that, not as surplus: the
+        // stance that does not list spares does not take him off again (and the exchange does not
+        // list him again the next day). The exchange gives him up itself when it is given up.
+        let for_the_exchange = game
+            .delegation
+            .recruitment
+            .replacement
+            .as_ref()
+            .is_some_and(|plan| plan.outgoing_id == id);
+        if needed || (declined_surplus.contains(&id) && !for_the_exchange) {
             delist(game, &id);
         } else {
             still_listed.insert(id);
@@ -338,7 +347,15 @@ pub(super) fn list_for_exchange(game: &mut Game, player_id: &str, incoming: &str
     };
     player.transfer_listed = true;
     let name = player.full_name.clone();
-    game.delegation.sales.listed.push(player_id.to_string());
+    if !game
+        .delegation
+        .sales
+        .listed
+        .iter()
+        .any(|id| id == player_id)
+    {
+        game.delegation.sales.listed.push(player_id.to_string());
+    }
     log(
         game,
         Duty::Offers,

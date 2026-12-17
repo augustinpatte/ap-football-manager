@@ -369,3 +369,82 @@ fn a_change_to_the_eleven_is_read_into_the_session() {
 
     assert!(classic_mindsets(&state).values().all(|m| *m == 15));
 }
+
+/// Given a managed match at half time and a save that is reading the career and the match,
+/// When the manager's half-time talk arrives at the one moment between the two reads,
+/// Then the snapshot is one moment: the talk waits for the snapshot (it is recorded in neither the
+///   career nor the match), and a snapshot taken after it holds it in both. The save never
+///   writes a match that holds the order beside a career with no record of the talk.
+///
+/// The seam places the talk at the gap exactly; the check that it is held back is bounded (the
+/// talk cannot finish while the snapshot holds the career), and a split read lets it finish.
+#[test]
+fn a_save_never_holds_the_half_time_order_without_the_record_or_the_record_without_the_order() {
+    use crate::application::saving::{snapshot_for_save, test_seam};
+    use ofm_core::interactive_match::saved;
+    use std::sync::{mpsc, Arc};
+    use std::time::Duration;
+
+    let state = Arc::new(fresh());
+    start_interactive_match_internal(&state).expect("interactive");
+    to_half_time(&state);
+    let (done_tx, done_rx) = mpsc::channel();
+    let talked = {
+        let state = Arc::clone(&state);
+        move || {
+            let state = Arc::clone(&state);
+            let done = done_tx.clone();
+            std::thread::spawn(move || {
+                talk(&state, InteractionKind::HalfTimeTalk);
+                let _ = done.send(());
+            });
+            // A talk that can finish now was not held back by the snapshot.
+            done_rx.recv_timeout(Duration::from_millis(400)).is_ok()
+        }
+    };
+    let (finished_in_the_gap_tx, finished_in_the_gap_rx) = mpsc::channel();
+    test_seam::set(
+        &state,
+        Box::new(move || {
+            let _ = finished_in_the_gap_tx.send(talked());
+        }),
+    );
+    let (game, _, _, stored) = snapshot_for_save(&state).expect("a snapshot");
+    test_seam::clear();
+
+    let recorded = |g: &ofm_core::game::Game| {
+        g.interactions
+            .records
+            .iter()
+            .any(|r| r.match_effect == Some(MatchEffect::SecondHalf))
+    };
+    let ordered = |m: &Option<db::interactive_match_repo::StoredMatch>| {
+        m.as_ref().is_some_and(|m| {
+            let (_, decoded) = saved::decode(&m.payload).expect("a checkpoint");
+            decoded
+                .command_log()
+                .iter()
+                .any(|e| e.envelope.command.name() == "set_mindset")
+        })
+    };
+    assert!(
+        !finished_in_the_gap_rx.recv().expect("the seam ran"),
+        "the talk got in between the career read and the match read"
+    );
+    assert_eq!(
+        recorded(&game),
+        ordered(&stored),
+        "the snapshot holds the talk in one half only"
+    );
+    assert!(!recorded(&game), "this snapshot is from before the talk");
+
+    // The talk then completes and the next snapshot holds it in both.
+    for _ in 0..200 {
+        if state.get_game(|g| recorded(g)).expect("a career") {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let (after, _, _, stored_after) = snapshot_for_save(&state).expect("a snapshot");
+    assert!(recorded(&after) && ordered(&stored_after));
+}

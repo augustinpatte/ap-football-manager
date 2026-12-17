@@ -552,6 +552,12 @@ impl Default for PlayerPromise {
 #[serde(default)]
 pub struct PlayerMoraleCore {
     pub manager_trust: u8,
+    /// The manager the trust was built with. Trust is a relationship with a person, so a manager
+    /// who takes over does not inherit it: it starts neutral for him. `None` is a save from before
+    /// ownership was recorded, or a player nobody has managed yet: unknown, and read as neutral by
+    /// a manager arriving.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trust_with: Option<String>,
     pub unresolved_issue: Option<PlayerIssue>,
     pub recent_treatment: Option<RecentTreatmentMemory>,
     pub pending_promise: Option<PlayerPromise>,
@@ -574,6 +580,7 @@ impl Default for PlayerMoraleCore {
     fn default() -> Self {
         Self {
             manager_trust: 50,
+            trust_with: None,
             unresolved_issue: None,
             recent_treatment: None,
             pending_promise: None,
