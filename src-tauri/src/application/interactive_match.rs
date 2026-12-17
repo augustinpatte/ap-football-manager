@@ -1534,6 +1534,50 @@ mod tests {
         );
     }
 
+    /// Given a stored checkpoint whose world digest this build cannot reproduce, as when the match
+    ///   was saved by a build of another profile (the private engine's output differs between a
+    ///   debug and a release build: GAMEPLAY28.1, section 5),
+    /// When the career is loaded,
+    /// Then it loads, the match is not resumed from a world that is not the one saved, the player
+    ///   is told once, and the fixture can be played from kick-off. Nothing is corrupted.
+    #[test]
+    fn a_checkpoint_from_a_build_that_plays_differently_is_refused_not_resumed() {
+        let directory = TempDir::new().expect("dir");
+        let (state, mut saves, save_id) = career_mid_match(&directory);
+        crate::application::saving::persist_active_game(&state, &mut saves).expect("save");
+        let db_file = std::fs::read_dir(directory.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|x| x == "db"))
+            .expect("the save file");
+        let database = db::game_database::GameDatabase::open_save(&db_file).unwrap();
+        let changed = database
+            .conn()
+            .execute(
+                "UPDATE interactive_match_checkpoint \
+                 SET payload = json_set(payload, '$.session.world_digest', '0000000000000000')",
+                [],
+            )
+            .unwrap();
+        assert_eq!(changed, 1, "the saved match's digest was rewritten");
+        drop(database);
+
+        let resumed = reload(&mut saves, &save_id);
+        assert!(resumed.with_interactive_match(|_| ()).is_none());
+        assert_eq!(
+            resumed.take_restore_notice().as_deref(),
+            Some("be.error.interactive.savedMatchDiscarded")
+        );
+        assert!(resumed.take_restore_notice().is_none(), "told once");
+        assert_eq!(
+            resumed
+                .get_game(|g| g.competitions[0].fixtures[0].status.clone())
+                .unwrap(),
+            FixtureStatus::Scheduled
+        );
+    }
+
     /// Given a career saved with no match in progress (every old save is like this),
     /// When it is loaded,
     /// Then nothing is restored and nothing is announced.

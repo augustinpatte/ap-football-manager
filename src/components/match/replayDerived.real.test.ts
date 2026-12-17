@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { frameAtOrBefore, parseM12Replay, type Replay } from "./m12Replay";
+import { homeIdsOfRealReplay } from "./realReplay.helpers";
 import { buildFeed, conditionsAt, lineupAt, statsAt } from "./replayDerived";
 
 // `tsc` has no Node typings in this project; the runtime (vitest) does.
@@ -18,8 +19,9 @@ const path = (globalThis as { process?: { env: Record<string, string | undefined
 function load(): { replay: Replay; homeIds: Set<string> } {
   const parsed = parseM12Replay(readFileSync(path as string, "utf-8"));
   if (!parsed.ok) throw new Error(`the real replay was rejected: ${parsed.reason}`);
-  // The exported fixture names its players home-* / away-*.
-  const homeIds = new Set(parsed.replay.roster.filter((id) => id.startsWith("home-")));
+  // The sides come from a sidecar the exporter writes, or the fixed fixture's `home-*` ids, or an
+  // even half-split checked against the events; never from an assumed prefix on a career's ids.
+  const homeIds = homeIdsOfRealReplay(parsed.replay, path as string);
   return { replay: parsed.replay, homeIds };
 }
 

@@ -388,6 +388,10 @@ fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str, flags:
     emit(squad_list(&game, club));
     emit(delegation_summary(&game));
     let mut window_open = false;
+    let mut last_quality = {
+        let (xi, best18, _) = quality(&game, club);
+        (xi, best18)
+    };
     let mut season = 1;
     let mut day_of_season = 0;
     let options_run = RunOptions::seasons(1);
@@ -408,7 +412,38 @@ fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str, flags:
         if flags.funnel && day % 7 == 0 {
             emit(vec![funnel_line(&game, day)]);
         }
-        emit(moves.new_lines(&game, club));
+        let move_lines = moves.new_lines(&game, club);
+        let moved = !move_lines.is_empty();
+        emit(move_lines);
+        // GAMEPLAY28.1: the club's quality on the day it changes, in true ratings, with the stage
+        // of any exchange in hand, so a transaction's net effect is read where it happens.
+        let (xi_now, best18_now, _) = quality(&game, club);
+        if moved || (xi_now - last_quality.0).abs() > 0.004 || (best18_now - last_quality.1).abs() > 0.004
+        {
+            let all: HashSet<String> = game.teams.iter().map(|t| t.id.clone()).collect();
+            let registered = commitments_by_club(&game.players, &all)
+                .get(club)
+                .map_or(0, |c| c.registered);
+            let plan = game
+                .delegation
+                .recruitment
+                .replacement
+                .as_ref()
+                .map(|p| format!("{:?}:{}->{}", p.stage, p.outgoing_id, p.target_id))
+                .unwrap_or_default();
+            emit(vec![format!(
+                "P28|qual|{}|xi={:.2}->{:.2}|best18={:.2}->{:.2}|registered={}|moved={}|plan={}",
+                today(&game),
+                last_quality.0,
+                xi_now,
+                last_quality.1,
+                best18_now,
+                registered,
+                moved,
+                plan
+            )]);
+        }
+        last_quality = (xi_now, best18_now);
         // The delegation history is capped, so it is read as it grows.
         let fresh: Vec<String> = game
             .delegation

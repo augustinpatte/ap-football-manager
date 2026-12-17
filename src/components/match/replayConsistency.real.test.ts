@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { homeIdsOfRealReplay } from "./realReplay.helpers";
 import { parseM12Replay, playersOnPitch, type Replay, type ReplayEvent } from "./m12Replay";
 
 const path = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env
@@ -14,7 +15,7 @@ function load(): { replay: Replay; homeIds: Set<string> } {
   if (!parsed.ok) throw new Error(`the real replay was rejected: ${parsed.reason}`);
   return {
     replay: parsed.replay,
-    homeIds: new Set(parsed.replay.roster.filter((id) => id.startsWith("home-"))),
+    homeIds: homeIdsOfRealReplay(parsed.replay, path as string),
   };
 }
 
