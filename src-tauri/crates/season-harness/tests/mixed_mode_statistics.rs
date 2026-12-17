@@ -38,6 +38,10 @@ fn record(game: &Game, index: usize, engine: &Engine) -> StatsState {
         ),
     };
     let mut played = game.clone();
+    // The gate world's mirror league carries friendlies; these are league matches.
+    if let Some(league) = played.league.as_mut() {
+        league.fixtures[index].competition = FixtureCompetition::League;
+    }
     let mut captured = StatsState::default();
     ofm_core::turn::apply_match_report_measured(
         &mut played,
@@ -104,6 +108,16 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
         )
         .expect("the club has lines")
     };
+    assert!(
+        !stats.player_matches.is_empty() && !stats.team_matches.is_empty(),
+        "the recording path wrote lines"
+    );
+    eprintln!(
+        "lines: {} players, {} teams; first player line {:?}",
+        stats.player_matches.len(),
+        stats.team_matches.len(),
+        stats.player_matches.first().map(|l| (&l.competition, &l.competition_id, l.season, &l.team_id))
+    );
     let table = read(&game, &stats);
 
     // The most-used player: in all three matches (first of the club's players to appear thrice).
