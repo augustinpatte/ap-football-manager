@@ -307,7 +307,12 @@ pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
         newcomers: newcomers(game, club, on),
         concerns: concerns(game, club, on),
         replies: if game.dynamics.club_id == club {
-            game.dynamics.concern_replies.iter().rev().cloned().collect()
+            game.dynamics
+                .concern_replies
+                .iter()
+                .rev()
+                .cloned()
+                .collect()
         } else {
             Vec::new()
         },

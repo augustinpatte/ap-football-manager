@@ -122,7 +122,10 @@ fn a_commitment_already_made_can_be_gone_over_but_not_added_to() {
     let reply = respond_to_concern(&mut game, "cap", ConcernResponse::Discuss).unwrap();
 
     assert_eq!((reply.trust_before, reply.trust_after), (50, 53));
-    assert_eq!(game.players[0].morale_core.pending_promise, promise, "no new promise");
+    assert_eq!(
+        game.players[0].morale_core.pending_promise, promise,
+        "no new promise"
+    );
 }
 
 /// Given an answer is given,
@@ -137,8 +140,14 @@ fn an_answer_moves_trust_a_little_writes_itself_down_and_is_not_repeatable() {
 
     assert_eq!((reply.trust_before, reply.trust_after), (50, 52));
     assert!(reply.still_unresolved);
-    assert_eq!(game.players[0].morale_core.unresolved_issue, issue, "words settle nothing");
-    assert_eq!(game.players[0].morale, 40, "a serious grievance allows no lift");
+    assert_eq!(
+        game.players[0].morale_core.unresolved_issue, issue,
+        "words settle nothing"
+    );
+    assert_eq!(
+        game.players[0].morale, 40,
+        "a serious grievance allows no lift"
+    );
     assert_eq!(game.dynamics.concern_replies.len(), 1);
     assert!(
         game.dynamics
@@ -152,7 +161,11 @@ fn an_answer_moves_trust_a_little_writes_itself_down_and_is_not_repeatable() {
         respond_to_concern(&mut game, "cap", ConcernResponse::Decline),
         Err(ANSWERED_LATELY)
     );
-    assert_eq!(serde_json::to_string(&game).unwrap(), before, "a refusal writes nothing");
+    assert_eq!(
+        serde_json::to_string(&game).unwrap(),
+        before,
+        "a refusal writes nothing"
+    );
     assert!(concern_options(&game, "cap").is_empty());
 }
 
@@ -173,7 +186,11 @@ fn what_cannot_be_answered_is_refused_without_a_write() {
         (&mut mild, ConcernResponse::Listen, NO_SERIOUS_CONCERN),
         (&mut newcomer, ConcernResponse::Listen, NOT_INFLUENTIAL),
         (&mut elsewhere, ConcernResponse::Listen, NO_SERIOUS_CONCERN),
-        (&mut discuss_nothing, ConcernResponse::Discuss, RESPONSE_NOT_AVAILABLE),
+        (
+            &mut discuss_nothing,
+            ConcernResponse::Discuss,
+            RESPONSE_NOT_AVAILABLE,
+        ),
     ] {
         let before = serde_json::to_string(&*game).unwrap();
         assert_eq!(respond_to_concern(game, "cap", response), Err(expected));
@@ -201,7 +218,10 @@ fn a_brush_off_costs_a_little_trust_and_the_record_is_bounded() {
             still_unresolved: true,
         });
     }
-    assert_eq!(game.dynamics.concern_replies.len(), domain::dynamics::REPLY_LIMIT);
+    assert_eq!(
+        game.dynamics.concern_replies.len(),
+        domain::dynamics::REPLY_LIMIT
+    );
 }
 
 /// Given the cooldown has passed, then the player can be answered again.
@@ -212,4 +232,75 @@ fn after_the_cooldown_he_can_be_answered_again() {
     game.clock.current_date += chrono::Duration::days(ANSWER_COOLDOWN_DAYS);
     assert!(!concern_options(&game, "cap").is_empty());
     assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given a player answered today, and an ordinary talk with him on the same day (which writes his
+///       talk cooldown as "today", as the inbox conversations do),
+/// When the next day comes,
+/// Then he still cannot be answered: the lockout is the record of answers, not a field the
+///      other conversations overwrite.
+#[test]
+fn an_ordinary_talk_does_not_reopen_an_answered_player() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.players[0].morale_core.talk_cooldown_until =
+        Some(game.clock.current_date.format("%Y-%m-%d").to_string());
+    game.clock.current_date += chrono::Duration::days(1);
+    assert!(concern_options(&game, "cap").is_empty());
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen),
+        Err(ANSWERED_LATELY)
+    );
+}
+
+/// Given an explanation to a captain whose concern is about his morale, and another whose concern
+///       is about his place,
+/// Then the first moves his trust by one and the second by nothing: explaining does not mend a
+///      place he is not given.
+#[test]
+fn an_explanation_helps_a_morale_concern_and_not_a_playing_time_one() {
+    let mut morale = captain_with_concern(80, PlayerIssueCategory::Morale);
+    let reply = respond_to_concern(&mut morale, "cap", ConcernResponse::Explain).unwrap();
+    assert_eq!((reply.trust_before, reply.trust_after), (50, 51));
+    let mut place = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    let reply = respond_to_concern(&mut place, "cap", ConcernResponse::Explain).unwrap();
+    assert_eq!((reply.trust_before, reply.trust_after), (50, 50));
+}
+
+/// Given an answer today, then the day before the cooldown ends,
+/// Then he still cannot be answered; and the newest answers are the ones kept when the record fills.
+#[test]
+fn the_lockout_holds_until_its_last_day_and_the_record_keeps_the_newest() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.clock.current_date += chrono::Duration::days(ANSWER_COOLDOWN_DAYS - 1);
+    assert!(
+        concern_options(&game, "cap").is_empty(),
+        "day 13 is still locked"
+    );
+
+    for k in 0..25u32 {
+        game.dynamics.record_reply(domain::dynamics::ConcernReply {
+            date: format!("2027-03-{:02}", k % 28 + 1),
+            player_id: "other".into(),
+            player_name: "OTHER".into(),
+            response: ConcernResponse::Listen,
+            trust_before: k as u8,
+            trust_after: k as u8,
+            still_unresolved: true,
+        });
+    }
+    let kept: Vec<u8> = game
+        .dynamics
+        .concern_replies
+        .iter()
+        .map(|r| r.trust_before)
+        .collect();
+    assert_eq!(kept.len(), domain::dynamics::REPLY_LIMIT);
+    assert_eq!(kept.last(), Some(&24), "the newest is kept");
+    assert_eq!(
+        kept.first(),
+        Some(&5),
+        "the first five of the twenty-five were dropped"
+    );
 }

@@ -386,6 +386,7 @@ pub(crate) mod tests {
             response["action"]
         );
         assert!(response["game"]["manager"]["team_id"].is_null());
+        assert_eq!(response["summary"]["without_user_division"], true);
     }
 
     /// Given one saved checkpoint loaded twice, when the shared command used by both adapters runs,

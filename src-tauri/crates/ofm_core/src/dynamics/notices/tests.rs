@@ -127,7 +127,11 @@ fn a_leader_who_leaves_is_noted_once_and_costs_no_morale() {
         .collect();
     assert_eq!(notes.len(), 1);
     assert_eq!(
-        game.players.iter().skip(1).map(|p| p.morale).collect::<Vec<_>>(),
+        game.players
+            .iter()
+            .skip(1)
+            .map(|p| p.morale)
+            .collect::<Vec<_>>(),
         morale[1..],
         "no morale was changed by the note"
     );
@@ -144,13 +148,37 @@ fn losing_the_armband_is_not_a_departure() {
     assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
 }
 
-/// Given a new club, whose room starts afresh,
-/// Then the old club's leaders are not mourned.
+/// Given a look at one club, then the manager at another club whose room starts afresh, and the
+///       old club's leader gone from the manager's squad by then,
+/// Then the old club's leaders are not mourned at the new one: what was held for the first club
+///      is not carried over.
 #[test]
 fn a_new_club_does_not_inherit_departures() {
     let mut game = room_with_a_captain();
     weekly_look(&mut game);
+    assert!(game.dynamics.leaders.contains(&"cap".to_string()));
+    // The manager moves to another club; the captain is not at it.
+    game.players[0].team_id = Some("old-club".into());
+    game.teams[0].match_roles.captain = None;
     game.dynamics.follow("another");
+    weekly_look(&mut game);
+    assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
+    assert!(!game.dynamics.leaders.contains(&"cap".to_string()));
+}
+
+/// Given a manager dismissed after a look, whose old leader leaves while he is away, and who is
+///       then appointed to the same club again,
+/// Then the first look back records no departure: the leader left while nobody was looking.
+#[test]
+fn a_departure_while_the_manager_was_away_is_not_announced_on_his_return() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    let club = game.manager.team_id.clone().unwrap();
+    game.manager.fire("2027-02-23");
+    weekly_look(&mut game);
+    game.players[0].team_id = Some("elsewhere".into());
+    game.teams[0].match_roles.captain = None;
+    game.manager.hire(club);
     weekly_look(&mut game);
     assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
 }

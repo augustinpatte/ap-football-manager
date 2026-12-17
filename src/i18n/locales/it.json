@@ -7183,6 +7183,7 @@
       "bothInEleven": "Entrambi sono nell'undici probabile",
       "oneOutside": "Uno dei due è fuori dall'undici probabile",
       "bothOutside": "Nessuno dei due è nell'undici probabile"
-    }
+    },
+    "replyTo": "Rispondere al reclamo di {{player}}"
   }
 }

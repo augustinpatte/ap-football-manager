@@ -21,10 +21,10 @@ use season_harness::worlds::WorldSpec;
 struct Quiet;
 impl SeasonObserver for Quiet {}
 
-fn next_match(game: &Game, knockout: bool) -> Option<(usize, String, String, String, String)> {
+fn next_match(game: &Game, knockout: bool) -> Option<(usize, String, String, String)> {
     let club = game.manager.team_id.as_deref()?;
-    for (index, competition) in game.competitions.iter().enumerate() {
-        for fixture in &competition.fixtures {
+    for competition in &game.competitions {
+        for (index, fixture) in competition.fixtures.iter().enumerate() {
             let mine = fixture.home_team_id == club || fixture.away_team_id == club;
             let wanted = if knockout {
                 fixture.competition == FixtureCompetition::Cup
@@ -36,8 +36,7 @@ fn next_match(game: &Game, knockout: bool) -> Option<(usize, String, String, Str
                     index,
                     competition.id.clone(),
                     fixture.id.clone(),
-                    fixture.home_team_id.clone(),
-                    fixture.away_team_id.clone(),
+                    format!("{}|{}", fixture.home_team_id, fixture.away_team_id),
                 ));
             }
         }
@@ -47,7 +46,9 @@ fn next_match(game: &Game, knockout: bool) -> Option<(usize, String, String, Str
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
-    let out = args.get(1).ok_or("usage: <out.json> [seed] [days] [extra-time]")?;
+    let out = args
+        .get(1)
+        .ok_or("usage: <out.json> [seed] [days] [extra-time]")?;
     let seed: u64 = args.get(2).and_then(|v| v.parse().ok()).unwrap_or(7);
     let days: u32 = args.get(3).and_then(|v| v.parse().ok()).unwrap_or(30);
     let knockout = args.get(4).is_some_and(|v| v == "extra-time");
@@ -56,8 +57,9 @@ fn main() -> Result<(), String> {
     for day in 1..=days {
         play_day(&mut game, options, 1, day, &mut Quiet).map_err(|error| format!("{error}"))?;
     }
-    let (index, competition, fixture, home, away) = next_match(&game, knockout)
-        .ok_or("the manager's club has no such match left to play")?;
+    let (index, competition, fixture, sides) =
+        next_match(&game, knockout).ok_or("the manager's club has no such match left to play")?;
+    let (home, away) = sides.split_once('|').ok_or("sides")?;
     let replay = build_selected_fixture_replay(&game, index, &competition, &fixture)
         .map_err(|error| format!("{error:?}"))?;
     std::fs::write(out, &replay.replay_json).map_err(|e| e.to_string())?;
@@ -68,8 +70,11 @@ fn main() -> Result<(), String> {
             .map(|p| p.id.clone())
             .collect()
     };
-    let sides = serde_json::json!({ "home": ids(&home), "away": ids(&away) });
+    let sides = serde_json::json!({ "home": ids(home), "away": ids(away) });
     std::fs::write(format!("{out}.sides.json"), sides.to_string()).map_err(|e| e.to_string())?;
-    eprintln!("wrote {out} ({} bytes) for {home} v {away}", replay.replay_json.len());
+    eprintln!(
+        "wrote {out} ({} bytes) for {home} v {away}",
+        replay.replay_json.len()
+    );
     Ok(())
 }

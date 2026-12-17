@@ -95,10 +95,7 @@ function DetailRows({ detail, t }: { detail: Detail; t: TranslateFn }) {
         ))}
       </dl>
       {(detail.passSplit ?? []).length > 1 ? (
-        <ul
-          aria-label={t("analysis.detail.passSplit.title")}
-          className="mt-2 grid gap-1 text-body"
-        >
+        <ul aria-label={t("analysis.detail.passSplit.title")} className="mt-2 grid gap-1 text-body">
           {(detail.passSplit ?? []).map((split) => (
             <li key={split.family} className="tabular-nums text-fg">
               {t(`analysis.detail.passSplit.${split.family}`, {

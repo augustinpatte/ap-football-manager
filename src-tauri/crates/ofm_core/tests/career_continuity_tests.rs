@@ -232,6 +232,35 @@ fn a_ladder_that_was_never_given_fixtures_does_not_hold_a_leagueless_season_back
     }
 }
 
+/// Given a ladder that has fixtures to play and has not yet played a match (a pre-season table),
+/// When a leagueless manager's season is asked to be complete,
+/// Then it is not: it has a season ahead of it, and only a table with nothing to play is skipped.
+#[test]
+fn a_ladder_with_a_season_ahead_and_no_match_played_holds_a_leagueless_season_back() {
+    let mut game = world(Some(LEAGUELESS));
+    let mut upcoming = ladder("fr-d1", "FR", &["fr-a1", "fr-a2"]);
+    for entry in &mut upcoming.standings {
+        entry.played = 0;
+        entry.won = 0;
+        entry.lost = 0;
+        entry.points = 0;
+        entry.goals_for = 0;
+        entry.goals_against = 0;
+    }
+    upcoming.fixtures = vec![Fixture {
+        id: "fr-d1-f1".to_string(),
+        matchday: 1,
+        date: "2027-08-10".to_string(),
+        home_team_id: "fr-a1".to_string(),
+        away_team_id: "fr-a2".to_string(),
+        competition: FixtureCompetition::League,
+        status: FixtureStatus::Scheduled,
+        ..Default::default()
+    }];
+    game.competitions.push(upcoming);
+    assert!(!is_season_complete(&game));
+}
+
 /// Given a domestic ladder still playing,
 /// When a leagueless manager's season is asked to be complete,
 /// Then it is not: the rollover is not unconditional.

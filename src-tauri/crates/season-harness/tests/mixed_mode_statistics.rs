@@ -84,7 +84,9 @@ fn query(club: &str) -> PlayerStatsQuery {
 #[test]
 fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
     let game = WorldSpec::gate(1).build().expect("the world builds");
-    let club = game.league.as_ref().unwrap().fixtures[0].home_team_id.clone();
+    let club = game.league.as_ref().unwrap().fixtures[0]
+        .home_team_id
+        .clone();
     let fixtures = fixtures_of(&game, &club);
     assert!(fixtures.len() >= 3, "the club plays three matches");
 
@@ -116,20 +118,36 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
         "lines: {} players, {} teams; first player line {:?}",
         stats.player_matches.len(),
         stats.team_matches.len(),
-        stats.player_matches.first().map(|l| (&l.competition, &l.competition_id, l.season, &l.team_id))
+        stats.player_matches.first().map(|l| (
+            &l.competition,
+            &l.competition_id,
+            l.season,
+            &l.team_id
+        ))
     );
     let table = read(&game, &stats);
 
     // The most-used player: in all three matches (first of the club's players to appear thrice).
+    // A player in all three matches who passed in each (the classic engine logs only the passes
+    // of a chain of play, so not every player has any).
     let row = table
         .rows
         .iter()
-        .find(|r| r.appearances >= 3)
-        .expect("somebody played all three matches");
+        .find(|r| {
+            r.appearances >= 3
+                && r.pass_split.len() == 3
+                && r.pass_split.iter().all(|s| s.attempted > 0)
+        })
+        .expect("somebody played all three matches and passed in each definition");
     let families: Vec<&str> = row.pass_split.iter().map(|s| s.family.as_str()).collect();
     assert_eq!(families, ["chain", "spatial", "unknown"], "{row:?}");
     assert_eq!(
-        (row.passes_completed, row.passes_attempted, row.pass_accuracy, row.pass_family.clone()),
+        (
+            row.passes_completed,
+            row.passes_attempted,
+            row.pass_accuracy,
+            row.pass_family.clone()
+        ),
         (None, None, None, None),
         "no pooled passing across definitions"
     );
@@ -151,6 +169,15 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
             .sum();
         assert_eq!(split.attempted, expected, "{} attempts", split.family);
     }
+    let attempts: Vec<u32> = row.pass_split.iter().map(|s| s.attempted).collect();
+    assert!(
+        attempts.iter().all(|a| *a > 0),
+        "every definition has passes: {attempts:?}"
+    );
+    assert!(
+        attempts[0] != attempts[1],
+        "the two engines count differently, so a mislabel could be seen: {attempts:?}"
+    );
     // The managed engine has no tackle event and the old line holds none: only the classic
     // match's tackles are counted, over only its minutes.
     assert!(row.tackle_minutes > 0 && row.tackle_minutes < row.minutes);
@@ -166,8 +193,16 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
         .load_stats_state(&id)
         .expect("the stats come back");
     let again = read(&game, &reloaded);
-    let before: Vec<_> = table.rows.iter().map(|r| (&r.player_id, &r.pass_split)).collect();
-    let after: Vec<_> = again.rows.iter().map(|r| (&r.player_id, &r.pass_split)).collect();
+    let before: Vec<_> = table
+        .rows
+        .iter()
+        .map(|r| (&r.player_id, &r.pass_split))
+        .collect();
+    let after: Vec<_> = again
+        .rows
+        .iter()
+        .map(|r| (&r.player_id, &r.pass_split))
+        .collect();
     assert_eq!(before, after, "the reloaded career reads the same");
     assert_eq!(
         reloaded
@@ -186,10 +221,12 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
         "an old line stays unknown across a save: provenance is never guessed on the way"
     );
     // The fixture used a plain league, so the competition label is the league's.
-    assert!(stats
-        .team_matches
-        .iter()
-        .all(|l| l.competition == FixtureCompetition::League));
+    assert!(
+        stats
+            .team_matches
+            .iter()
+            .all(|l| l.competition == FixtureCompetition::League)
+    );
 }
 
 /// Given the same three matches with the two engines swapped,
@@ -198,7 +235,9 @@ fn a_player_in_both_engines_and_an_old_line_keeps_three_separate_definitions() {
 #[test]
 fn swapping_the_engines_swaps_the_definitions_on_the_real_path() {
     let game = WorldSpec::gate(1).build().expect("the world builds");
-    let club = game.league.as_ref().unwrap().fixtures[0].home_team_id.clone();
+    let club = game.league.as_ref().unwrap().fixtures[0]
+        .home_team_id
+        .clone();
     let fixtures = fixtures_of(&game, &club);
     let mut stats = StatsState::default();
     stats.append(record(&game, fixtures[0], &Engine::Managed));
@@ -211,13 +250,28 @@ fn swapping_the_engines_swaps_the_definitions_on_the_real_path() {
         &query(&club),
     )
     .expect("lines");
-    let row = table.rows.iter().find(|r| r.appearances >= 2).expect("a regular");
+    let row = table
+        .rows
+        .iter()
+        .find(|r| r.appearances >= 2)
+        .expect("a regular");
     let first = stats
         .player_matches
         .iter()
-        .find(|l| l.player_id == row.player_id && l.fixture_id == game.league.as_ref().unwrap().fixtures[fixtures[0]].id)
+        .find(|l| {
+            l.player_id == row.player_id
+                && l.fixture_id == game.league.as_ref().unwrap().fixtures[fixtures[0]].id
+        })
         .map(|l| u32::from(l.passes_attempted))
         .expect("his line in the first match");
-    let spatial = row.pass_split.iter().find(|s| s.family == "spatial").map(|s| s.attempted);
-    assert_eq!(spatial, Some(first), "the first match was played by the managed engine here");
+    let spatial = row
+        .pass_split
+        .iter()
+        .find(|s| s.family == "spatial")
+        .map(|s| s.attempted);
+    assert_eq!(
+        spatial,
+        Some(first),
+        "the first match was played by the managed engine here"
+    );
 }

@@ -7156,7 +7156,7 @@
       "moodChanged": "Suasana kini: {{mood}}.",
       "cohesionChanged": "Kekompakan kini: {{cohesion}}.",
       "leaderLeft": "{{player}}, salah satu pemimpin ruang ganti, telah meninggalkan klub.",
-      "concernAnswered": "Kamu menjawab keluhan {{player}}."
+      "concernAnswered": "Anda menjawab keluhan {{player}}."
     },
     "help": {
       "title": "Cara kerjanya",
@@ -7183,6 +7183,7 @@
       "bothInEleven": "Keduanya ada di susunan kemungkinan",
       "oneOutside": "Salah satunya di luar susunan kemungkinan",
       "bothOutside": "Keduanya di luar susunan kemungkinan"
-    }
+    },
+    "replyTo": "Jawab keluhan {{player}}"
   }
 }

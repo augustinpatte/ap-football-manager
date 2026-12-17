@@ -124,17 +124,18 @@ fn what_was_recorded_at_another_club_is_not_shown() {
 /// Then the view carries the evidence (starts, since when) and an observation, not an instruction.
 #[test]
 fn a_partnership_shows_its_evidence_and_where_it_stands_in_the_eleven() {
-    let mut game = game(vec![
-        played(player("a", 60), 6),
-        played(player("b", 60), 6),
-    ]);
+    let mut game = game(vec![played(player("a", 60), 6), played(player("b", 60), 6)]);
     game.dynamics.follow("club");
     for day in ["2027-01-10", "2027-01-17", "2027-01-24"] {
-        game.dynamics.record_eleven_on(&["a".into(), "b".into()], day);
+        game.dynamics
+            .record_eleven_on(&["a".into(), "b".into()], day);
     }
     let room = dressing_room(&game).expect("a room");
     let pair = &room.partnerships[0];
-    assert_eq!((pair.starts, pair.since.as_deref()), (3, Some("2027-01-10")));
+    assert_eq!(
+        (pair.starts, pair.since.as_deref()),
+        (3, Some("2027-01-10"))
+    );
     assert_eq!(pair.lineup, PartnershipLineup::BothInEleven);
 }
 
@@ -149,4 +150,38 @@ fn an_undated_partnership_claims_no_start() {
     }
     let room = dressing_room(&game).expect("a room");
     assert_eq!(room.partnerships[0].since, None);
+}
+
+/// Given a captain with a serious concern who has been answered, and an earlier answer to him,
+/// Then the room shows no options for him, the day of the newest answer, and the replies newest first.
+#[test]
+fn an_answered_concern_shows_no_options_the_newest_day_and_the_replies_newest_first() {
+    let mut cap = played(player("cap", 40), 12);
+    cap.morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::PlayingTime,
+        severity: 80,
+    });
+    let mut game = game(vec![cap, played(player("b", 60), 12)]);
+    game.teams[0].match_roles.captain = Some("cap".into());
+    game.dynamics.follow("club");
+    let room = dressing_room(&game).expect("a room");
+    assert!(room.concerns[0].influential && !room.concerns[0].options.is_empty());
+    assert_eq!(room.concerns[0].answered_on, None);
+
+    for day in ["2027-01-05", "2027-02-20"] {
+        game.dynamics.record_reply(domain::dynamics::ConcernReply {
+            date: day.into(),
+            player_id: "cap".into(),
+            player_name: "CAP".into(),
+            response: domain::dynamics::ConcernResponse::Listen,
+            trust_before: 50,
+            trust_after: 52,
+            still_unresolved: true,
+        });
+    }
+    let room = dressing_room(&game).expect("a room");
+    assert!(room.concerns[0].options.is_empty(), "answered lately");
+    assert_eq!(room.concerns[0].answered_on.as_deref(), Some("2027-02-20"));
+    let days: Vec<&str> = room.replies.iter().map(|r| r.date.as_str()).collect();
+    assert_eq!(days, ["2027-02-20", "2027-01-05"]);
 }

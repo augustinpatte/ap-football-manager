@@ -452,12 +452,8 @@ pub fn pending_decisions(game: &Game) -> Vec<PendingDecision> {
 
 /// The job offers in the inbox that no answer has been given to.
 fn open_job_offers(game: &Game) -> Vec<PendingDecision> {
-    game.messages
-        .iter()
-        .filter(|message| {
-            message.category == domain::message::MessageCategory::JobOffer
-                && message.actions.iter().any(|action| !action.resolved)
-        })
+    crate::job_offers::open_job_offers(game)
+        .into_iter()
         .map(|message| PendingDecision {
             kind: DecisionKind::JobOffer,
             id: message.id.clone(),
@@ -773,7 +769,8 @@ mod tests {
     #[test]
     fn a_job_offer_stops_a_run_for_a_manager_with_no_club() {
         let mut game = unemployed_game();
-        game.messages.push(job_offer("job_offer_old_2025-06-01", "old"));
+        game.messages
+            .push(job_offer("job_offer_old_2025-06-01", "old"));
         let mut run_state = FastForward::begin(
             &game,
             &request("2025-06-25", InterruptPolicy::StopForDecisions),
@@ -783,7 +780,8 @@ mod tests {
         for _ in 0..3 {
             assert_eq!(run_state.step(&mut game, &mut no_host, &mut |_| {}), None);
         }
-        game.messages.push(job_offer("job_offer_new_2025-06-18", "new"));
+        game.messages
+            .push(job_offer("job_offer_new_2025-06-18", "new"));
         let stop = run_state.step(&mut game, &mut no_host, &mut |_| {});
         let Some(StopReason::Decisions { decisions }) = stop else {
             panic!("the run did not stop for the job offer: {stop:?}");
@@ -818,7 +816,78 @@ mod tests {
         assert_eq!(summary.stop, StopReason::TargetReached);
         assert_eq!(summary.progress.days_done, 7);
         assert_eq!(summary.passed_decisions.len(), 1);
-        assert_eq!(summary.passed_decisions[0].decision.kind, DecisionKind::JobOffer);
+        assert_eq!(
+            summary.passed_decisions[0].decision.kind,
+            DecisionKind::JobOffer
+        );
+    }
+
+    /// Given a job offer already answered, one of another category with an open action, and an
+    ///   employed manager who is offered a job,
+    /// Then none of them stops a run: only an unanswered job offer to a manager with no club does.
+    #[test]
+    fn only_an_unanswered_offer_to_a_manager_with_no_club_stops_a_run() {
+        use domain::message::{ActionType, InboxMessage, MessageAction, MessageCategory};
+        let action = |resolved| MessageAction {
+            id: "a".into(),
+            label: String::new(),
+            action_type: ActionType::Acknowledge,
+            resolved,
+            label_key: None,
+        };
+        let message = |id: &str, category, resolved| {
+            InboxMessage::new(
+                id.into(),
+                String::new(),
+                String::new(),
+                String::new(),
+                "2025-06-17".into(),
+            )
+            .with_category(category)
+            .with_action(action(resolved))
+        };
+        let mut unemployed = unemployed_game();
+        let mut run_state = FastForward::begin(
+            &unemployed,
+            &request("2025-06-25", InterruptPolicy::StopForDecisions),
+            &mut no_host,
+        )
+        .unwrap();
+        unemployed.messages.push(message(
+            "job_offer_answered",
+            MessageCategory::JobOffer,
+            true,
+        ));
+        unemployed
+            .messages
+            .push(message("some_other", MessageCategory::PlayerMorale, false));
+        let stop = loop {
+            if let Some(stop) = run_state.step(&mut unemployed, &mut no_host, &mut |_| {}) {
+                break stop;
+            }
+        };
+        assert_eq!(stop, StopReason::TargetReached);
+
+        let mut employed = game_on((2025, 6, 15));
+        let mut run_state = FastForward::begin(
+            &employed,
+            &request("2025-06-25", InterruptPolicy::StopForDecisions),
+            &mut no_host,
+        )
+        .unwrap();
+        employed
+            .messages
+            .push(job_offer("job_offer_new_2025-06-18", "new"));
+        let stop = loop {
+            if let Some(stop) = run_state.step(&mut employed, &mut no_host, &mut |_| {}) {
+                break stop;
+            }
+        };
+        assert_eq!(
+            stop,
+            StopReason::TargetReached,
+            "an employed manager's run does not stop for it"
+        );
     }
 
     /// Given a player counter-offers while a decision-mode advance is running, when the next

@@ -7156,7 +7156,7 @@
       "moodChanged": "Nálada je teď: {{mood}}.",
       "cohesionChanged": "Sehranost je teď: {{cohesion}}.",
       "leaderLeft": "{{player}}, jeden z lídrů kabiny, opustil klub.",
-      "concernAnswered": "Odpověděli jste na stížnost hráče {{player}}."
+      "concernAnswered": "Na stížnost hráče {{player}} bylo odpovězeno."
     },
     "help": {
       "title": "Jak to funguje",
@@ -7183,6 +7183,7 @@
       "bothInEleven": "Oba jsou v pravděpodobné sestavě",
       "oneOutside": "Jeden z nich není v pravděpodobné sestavě",
       "bothOutside": "Ani jeden není v pravděpodobné sestavě"
-    }
+    },
+    "replyTo": "Odpovědět na stížnost hráče {{player}}"
   }
 }

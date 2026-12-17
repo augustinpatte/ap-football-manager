@@ -112,7 +112,9 @@ fn non_ladder_tables(game: &Game) -> Vec<String> {
 fn play_leagueless_seasons(game: &mut Game, seasons: u32) -> Vec<Rollover> {
     let others = non_ladder_tables(game);
     assert!(
-        others.iter().any(|id| id.starts_with("world-cup-qualifying")),
+        others
+            .iter()
+            .any(|id| id.starts_with("world-cup-qualifying")),
         "the world must hold an international table that never starts, or this test proves nothing: {others:?}"
     );
     let mut rollovers = Vec::new();
@@ -151,7 +153,9 @@ fn duplicate_payouts(game: &Game) -> Vec<String> {
             .iter()
             .filter(|t| matches!(t.kind, FinancialTransactionKind::PrizeMoney))
         {
-            *per_description.entry(entry.description.as_str()).or_default() += 1;
+            *per_description
+                .entry(entry.description.as_str())
+                .or_default() += 1;
         }
         for (description, count) in per_description.into_iter().filter(|(_, n)| *n > 1) {
             findings.push(format!("{}: {count} payouts of {description}", team.id));
@@ -174,7 +178,9 @@ fn archive_findings(game: &Game) -> Vec<String> {
         seasons.sort_unstable();
         let unique: BTreeSet<u32> = seasons.iter().copied().collect();
         if unique.len() != seasons.len() {
-            findings.push(format!("{competition}: a season is archived twice: {seasons:?}"));
+            findings.push(format!(
+                "{competition}: a season is archived twice: {seasons:?}"
+            ));
         }
         if seasons.windows(2).any(|pair| pair[1] > pair[0] + 1) {
             findings.push(format!("{competition}: archived seasons skip: {seasons:?}"));
@@ -262,7 +268,9 @@ fn an_unemployed_run_to_a_date_crosses_the_rollovers_without_reporting_a_firing(
     let mut game = WorldSpec::gate(5).build().expect("the world builds");
     dismiss(&mut game);
     let start = game.clock.current_date.date_naive();
-    let target = (start + chrono::Duration::days(700)).format("%Y-%m-%d").to_string();
+    let target = (start + chrono::Duration::days(700))
+        .format("%Y-%m-%d")
+        .to_string();
     let summary = run(
         &mut game,
         &FastForwardRequest {
@@ -280,7 +288,10 @@ fn an_unemployed_run_to_a_date_crosses_the_rollovers_without_reporting_a_firing(
         summary.season_summaries.len()
     );
     assert!(
-        summary.season_summaries.iter().all(|s| s.without_user_division),
+        summary
+            .season_summaries
+            .iter()
+            .all(|s| s.without_user_division),
         "an unemployed manager's rollover must carry no table of theirs"
     );
     assert!(game.manager.team_id.is_none());
@@ -322,13 +333,19 @@ fn an_unemployed_run_for_decisions_stops_at_the_season_end_and_resumes() {
             _ => break summary,
         }
     };
-    eprintln!("stopped for {} job offer(s) before the season ended", stops.len());
+    eprintln!(
+        "stopped for {} job offer(s) before the season ended",
+        stops.len()
+    );
     assert_eq!(first.stop, StopReason::SeasonComplete);
     assert!(
         end_of_season::is_season_complete(&game),
         "it stopped when the season was over"
     );
-    assert!(first.season_summaries.is_empty(), "the player's rollover was not taken for them");
+    assert!(
+        first.season_summaries.is_empty(),
+        "the player's rollover was not taken for them"
+    );
     end_of_season::advance_to_next_season(&mut game).expect("the player rolls it over");
     let resume_from = game.clock.current_date.date_naive();
     let target = (resume_from + chrono::Duration::days(30))

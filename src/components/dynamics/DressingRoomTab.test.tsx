@@ -252,7 +252,7 @@ describe("DressingRoomTab", () => {
     const onGameUpdate = vi.fn();
     show(vi.fn(), onGameUpdate);
 
-    const group = await screen.findByRole("group", { name: "Ana Captain" });
+    const group = await screen.findByRole("group", { name: /dynamics\.replyTo.*Ana Captain/ });
     const labels = within(group)
       .getAllByRole("button")
       .map((b) => b.textContent);
@@ -261,6 +261,52 @@ describe("DressingRoomTab", () => {
 
     await waitFor(() => expect(service.respondToConcern).toHaveBeenCalledWith("cap", "listen"));
     await waitFor(() => expect(onGameUpdate).toHaveBeenCalledWith(updated));
+  });
+
+  /**
+   * Given an answer is accepted and the refreshed room no longer offers him any,
+   * Then focus is not left on the page body: it moves to his row, and answering again announces again.
+   */
+  it("keeps keyboard focus in the room after an answer", async () => {
+    const rooms = [
+      room(),
+      room({
+        concerns: [
+          {
+            playerId: "cap",
+            name: "Ana Captain",
+            category: "Contract",
+            serious: true,
+            influential: true,
+            options: [],
+            answeredOn: "2027-02-22",
+          },
+        ],
+      }),
+    ];
+    service.getDressingRoom.mockImplementation(
+      async () => rooms[service.respondToConcern.mock.calls.length > 0 ? 1 : 0],
+    );
+    service.respondToConcern.mockResolvedValue({
+      manager: { team_id: "club" },
+    } as unknown as GameStateData);
+    const view = show(vi.fn(), vi.fn());
+    const listen = await screen.findByRole("button", { name: "dynamics.reply.listen" });
+    listen.focus();
+    fireEvent.click(listen);
+    await waitFor(() => expect(service.respondToConcern).toHaveBeenCalledTimes(1));
+    view.rerender(
+      <DressingRoomTab
+        gameState={{ ...gameState, career_token: 2 } as GameStateData}
+        onSelectPlayer={vi.fn()}
+        onGameUpdate={vi.fn()}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "dynamics.reply.listen" })).toBeNull(),
+    );
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(document.activeElement?.id).toBe("concern-cap");
   });
 
   /**

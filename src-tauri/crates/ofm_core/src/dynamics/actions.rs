@@ -22,7 +22,9 @@ pub const NOT_INFLUENTIAL: &str = "be.error.dynamics.notInfluential";
 pub const ANSWERED_LATELY: &str = "be.error.dynamics.concernAnsweredLately";
 pub const RESPONSE_NOT_AVAILABLE: &str = "be.error.dynamics.responseNotAvailable";
 
-/// Days before the same player can be answered again; a talk's own cooldown is the same field.
+/// Days before the same player can be answered again. Read from the record of answers
+/// (`DynamicsState::concern_replies`), not from a player's talk cooldown, which other code treats as
+/// "talked today".
 pub const ANSWER_COOLDOWN_DAYS: i64 = 14;
 /// What a reply can move his trust in the manager: a hearing, a reminder of what was promised, a
 /// brush-off. Never his morale (a serious grievance allows none) and never the grievance itself.
@@ -74,18 +76,11 @@ pub fn is_influential(game: &Game, club_id: &str, player_id: &str, on: NaiveDate
 }
 
 /// The senior of the manager's club who may be answered now, or why not.
-fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, String), &'static str> {
-    let club = game.manager.team_id.clone().ok_or(NO_SERIOUS_CONCERN)?;
+fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, &'a str), &'static str> {
+    let club = game.manager.team_id.as_deref().ok_or(NO_SERIOUS_CONCERN)?;
     let today = game.clock.current_date.date_naive();
-    let player = game
-        .players
-        .iter()
-        .find(|p| {
-            p.id == player_id
-                && p.team_id.as_deref() == Some(club.as_str())
-                && p.squad_role == SquadRole::Senior
-                && !p.retired
-        })
+    let player = super::seniors(game, club)
+        .find(|p| p.id == player_id)
         .ok_or(NO_SERIOUS_CONCERN)?;
     let serious = player
         .morale_core
@@ -95,15 +90,15 @@ fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, String
     if !serious {
         return Err(NO_SERIOUS_CONCERN);
     }
-    if !is_influential(game, &club, player_id, today) {
+    if !is_influential(game, club, player_id, today) {
         return Err(NOT_INFLUENTIAL);
     }
-    let on_cooldown = player
-        .morale_core
-        .talk_cooldown_until
-        .as_deref()
-        .and_then(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
-        .is_some_and(|until| until > today);
+    let on_cooldown = game.dynamics.club_id == club
+        && game.dynamics.concern_replies.iter().any(|reply| {
+            reply.player_id == player_id
+                && NaiveDate::parse_from_str(&reply.date, "%Y-%m-%d")
+                    .is_ok_and(|day| day + chrono::Duration::days(ANSWER_COOLDOWN_DAYS) > today)
+        });
     if on_cooldown {
         return Err(ANSWERED_LATELY);
     }
@@ -160,9 +155,6 @@ pub fn respond_to_concern(
     }
     let today = game.clock.current_date.date_naive();
     let date = today.format("%Y-%m-%d").to_string();
-    let until = (today + chrono::Duration::days(ANSWER_COOLDOWN_DAYS))
-        .format("%Y-%m-%d")
-        .to_string();
     let club = game.manager.team_id.clone().ok_or(NO_SERIOUS_CONCERN)?;
     let player = game
         .players
@@ -187,7 +179,6 @@ pub fn respond_to_concern(
     let before = player.morale_core.manager_trust;
     let after = (i16::from(before) + change).clamp(0, 100) as u8;
     player.morale_core.manager_trust = after;
-    player.morale_core.talk_cooldown_until = Some(until);
     let reply = ConcernReply {
         date: date.clone(),
         player_id: player_id.to_string(),

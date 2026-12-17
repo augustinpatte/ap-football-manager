@@ -7183,6 +7183,7 @@
       "bothInEleven": "Beide stehen in der voraussichtlichen Elf",
       "oneOutside": "Einer der beiden steht nicht in der voraussichtlichen Elf",
       "bothOutside": "Keiner der beiden steht in der voraussichtlichen Elf"
-    }
+    },
+    "replyTo": "Auf die Beschwerde von {{player}} antworten"
   }
 }

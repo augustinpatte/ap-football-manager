@@ -554,6 +554,18 @@ pub fn apply_for_job(game: &mut Game, team_id: &str) -> JobApplicationResult {
     }
 }
 
+/// The job offers in the inbox that nobody has answered: the one definition of an open offer
+/// (the expiry above marks what it closes as resolved).
+pub(crate) fn open_job_offers(game: &Game) -> Vec<&domain::message::InboxMessage> {
+    game.messages
+        .iter()
+        .filter(|message| {
+            message.category == MessageCategory::JobOffer
+                && message.actions.iter().any(|action| !action.resolved)
+        })
+        .collect()
+}
+
 /// Handles accept/decline response to an inbox job offer message.
 pub fn apply_job_offer_response(
     game: &mut Game,

@@ -7183,6 +7183,7 @@
       "bothInEleven": "Both are in the likely eleven",
       "oneOutside": "One of the two is outside the likely eleven",
       "bothOutside": "Neither is in the likely eleven"
-    }
+    },
+    "replyTo": "Answer {{player}}'s concern"
   }
 }

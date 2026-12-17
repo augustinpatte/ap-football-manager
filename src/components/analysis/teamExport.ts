@@ -1,5 +1,6 @@
 import type { ExportDocument } from "../../lib/exports/exportTable";
 import type { AnalysisQuery, Summary, TeamAnalysis } from "../../services/teamAnalysisService";
+import { figure, percent } from "./analysis.helpers";
 import type { AnalysisNames } from "./shared";
 
 type TranslateFn = (key: string, options?: Record<string, string | number>) => string;
@@ -43,6 +44,17 @@ export function teamExport(
       `${t("analysis.season.label")}: ${analysis.season} · ${competition} · ${venue} · ${window}`,
       t("analysis.export.ratios"),
       t("export.missing"),
+      t("analysis.passNote"),
+      // Passes of two definitions are never one figure: each is written out, as on the screen.
+      ...((analysis.summary.detail.passSplit ?? []).length > 1
+        ? (analysis.summary.detail.passSplit ?? []).map((split) =>
+            t(`analysis.detail.passSplit.${split.family}`, {
+              matches: split.matches,
+              perMatch: split.perMatch === null ? "–" : figure(split.perMatch),
+              accuracy: split.accuracy === null ? "–" : percent(split.accuracy),
+            }),
+          )
+        : []),
     ],
     sections: [
       {

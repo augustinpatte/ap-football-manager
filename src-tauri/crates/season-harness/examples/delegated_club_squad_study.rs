@@ -418,7 +418,9 @@ fn observe(mut game: Game, club: &str, label: &str, days: u32, out: &str, flags:
         // GAMEPLAY28.1: the club's quality on the day it changes, in true ratings, with the stage
         // of any exchange in hand, so a transaction's net effect is read where it happens.
         let (xi_now, best18_now, _) = quality(&game, club);
-        if moved || (xi_now - last_quality.0).abs() > 0.004 || (best18_now - last_quality.1).abs() > 0.004
+        if moved
+            || (xi_now - last_quality.0).abs() > 0.004
+            || (best18_now - last_quality.1).abs() > 0.004
         {
             let all: HashSet<String> = game.teams.iter().map(|t| t.id.clone()).collect();
             let registered = commitments_by_club(&game.players, &all)

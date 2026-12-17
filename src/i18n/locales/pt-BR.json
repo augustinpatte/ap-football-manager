@@ -7168,7 +7168,7 @@
     "startsTogether": "Jogos juntos como titulares: {{count}}",
     "outlookLabel": "Próximo jogo: {{outlook}}",
     "reply": {
-      "listen": "Ouvi-lo",
+      "listen": "Escutá-lo",
       "explain": "Explicar por quê",
       "discuss": "Rever o que foi prometido",
       "decline": "Agora não"
@@ -7183,6 +7183,7 @@
       "bothInEleven": "Ambos estão no onze provável",
       "oneOutside": "Um dos dois está fora do onze provável",
       "bothOutside": "Nenhum dos dois está no onze provável"
-    }
+    },
+    "replyTo": "Responder à queixa de {{player}}"
   }
 }

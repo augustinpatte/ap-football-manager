@@ -7183,6 +7183,7 @@
       "bothInEleven": "两人都在预计首发中",
       "oneOutside": "两人中有一人不在预计首发中",
       "bothOutside": "两人都不在预计首发中"
-    }
+    },
+    "replyTo": "回应 {{player}} 的不满"
   }
 }

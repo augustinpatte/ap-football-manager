@@ -53,6 +53,8 @@ fn band_changes(
 /// only takes note: nothing is announced that did not change.
 pub fn weekly_look(game: &mut Game) {
     let Some(club) = game.manager.team_id.clone() else {
+        // Nobody is led while there is no club: what was held would be read as departures on return.
+        game.dynamics.leaders.clear();
         return;
     };
     let today = game.clock.current_date.date_naive();
@@ -174,12 +176,7 @@ fn leader_departures(
             })
     };
     for id in &game.dynamics.leaders {
-        let still_here = game.players.iter().any(|p| {
-            p.id == *id
-                && p.team_id.as_deref() == Some(club)
-                && p.squad_role == SquadRole::Senior
-                && !p.retired
-        });
+        let still_here = super::seniors(game, club).any(|p| p.id == *id);
         let Some(name) = name_of(id).filter(|_| !still_here) else {
             continue;
         };

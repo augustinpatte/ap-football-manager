@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useKeyedQuery } from "../../hooks/useKeyedQuery";
@@ -347,16 +347,29 @@ function Concerns({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [announced, setAnnounced] = useState("");
+  // The player just answered: once his buttons are gone, focus moves to his row, not to the page.
+  const [answeredId, setAnsweredId] = useState<string | null>(null);
+  const headingId = useId();
+  useEffect(() => {
+    if (!answeredId) return;
+    const concern = room.concerns.find((c) => c.playerId === answeredId);
+    if (concern && concern.options.length > 0) return;
+    document.getElementById(`concern-${answeredId}`)?.focus();
+    setAnsweredId(null);
+  }, [answeredId, room.concerns]);
   const answer = async (concern: Concern, response: ConcernResponse) => {
     if (busy) return;
     setBusy(true);
     setError(null);
+    // Cleared first, so answering the same player again announces again.
+    setAnnounced("");
     try {
       const game = await respondToConcern(concern.playerId, response);
       setAnnounced(t("dynamics.event.concernAnswered", { player: concern.name }));
+      setAnsweredId(concern.playerId);
       onAnswered(game);
     } catch (failure) {
-      setError(resolveTranslatedErrorMessage(failure, t));
+      setError(`${concern.name}: ${resolveTranslatedErrorMessage(failure, t)}`);
     } finally {
       setBusy(false);
     }
@@ -372,7 +385,12 @@ function Concerns({
             <p className="text-caption text-fg-muted">{t("dynamics.concernHelp")}</p>
             <ul className="flex flex-col gap-3">
               {room.concerns.map((c) => (
-                <li key={c.playerId} className="flex flex-col gap-1">
+                <li
+                  key={c.playerId}
+                  id={`concern-${c.playerId}`}
+                  tabIndex={-1}
+                  className="flex flex-col gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <PlayerLink id={c.playerId} name={c.name} onSelectPlayer={onSelectPlayer} />
                     <span className="flex items-center gap-2 text-caption text-fg-muted">
@@ -384,19 +402,22 @@ function Concerns({
                     </span>
                   </div>
                   {c.options.length > 0 ? (
-                    <div role="group" aria-label={c.name} className="flex flex-wrap gap-2">
+                    <fieldset className="flex min-w-0 flex-wrap gap-2 border-0 p-0">
+                      <legend className="sr-only">
+                        {t("dynamics.replyTo", { player: c.name })}
+                      </legend>
                       {c.options.map((option) => (
                         <Button
                           key={option}
                           size="sm"
                           variant="outline"
-                          disabled={busy}
+                          aria-disabled={busy}
                           onClick={() => void answer(c, option)}
                         >
                           {t(`dynamics.reply.${option}`)}
                         </Button>
                       ))}
-                    </div>
+                    </fieldset>
                   ) : c.answeredOn ? (
                     <p className="text-caption text-fg-muted">
                       {t("dynamics.answeredOn", { date: formatDate(c.answeredOn, i18n.language) })}
@@ -419,12 +440,14 @@ function Concerns({
           </p>
         ) : null}
         {room.replies.length > 0 ? (
-          <section aria-label={t("dynamics.yourAnswers")} className="mt-2 flex flex-col gap-1">
-            <h3 className="text-caption font-bold text-fg">{t("dynamics.yourAnswers")}</h3>
+          <section aria-labelledby={headingId} className="mt-2 flex flex-col gap-1">
+            <h4 id={headingId} className="text-caption font-bold text-fg">
+              {t("dynamics.yourAnswers")}
+            </h4>
             <ul className="flex flex-col gap-1 text-caption text-fg-muted">
               {room.replies.slice(0, 5).map((reply) => (
                 <li key={`${reply.date}|${reply.playerId}|${reply.response}`}>
-                  {formatDate(reply.date, i18n.language)} ·{" "}
+                  {formatDate(reply.date, i18n.language)} <span aria-hidden="true">·</span>{" "}
                   {t("dynamics.replyLine", {
                     player: reply.playerName,
                     response: t(`dynamics.reply.${reply.response}`),
@@ -470,9 +493,15 @@ function Partnerships({
                 <span className="flex flex-col text-caption text-fg-muted">
                   <span>
                     {t("dynamics.startsTogether", { count: p.starts })}
-                    {p.since
-                      ? ` · ${t("dynamics.partnershipSince", { date: formatDate(p.since, i18n.language) })}`
-                      : ""}
+                    {p.since ? (
+                      <>
+                        {" "}
+                        <span aria-hidden="true">·</span>{" "}
+                        {t("dynamics.partnershipSince", {
+                          date: formatDate(p.since, i18n.language),
+                        })}
+                      </>
+                    ) : null}
                   </span>
                   <span>{t(`dynamics.lineup.${p.lineup}`)}</span>
                 </span>

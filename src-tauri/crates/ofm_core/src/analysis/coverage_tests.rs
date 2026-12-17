@@ -175,7 +175,10 @@ fn a_players_passes_count_where_the_engine_recorded_them() {
 }
 
 /// One player's rows over the given sides, read through the real aggregation.
-fn rows(teams: &[TeamMatchStatsRecord], players: &[PlayerMatchStatsRecord]) -> Vec<super::players::PlayerRow> {
+fn rows(
+    teams: &[TeamMatchStatsRecord],
+    players: &[PlayerMatchStatsRecord],
+) -> Vec<super::players::PlayerRow> {
     let game = crate::test_support::empty_game();
     let coverage = Coverage::of(teams, players, 2026);
     super::players::rows_of(&game, players.iter(), &coverage)
@@ -188,13 +191,16 @@ fn passing(fixture: &str, completed: u8, attempted: u8) -> PlayerMatchStatsRecor
 }
 
 /// Given a player who played one classic match (24 of 26 passes in the chain log) and one managed
-///       match (200 of 327 passes),
+///       match (200 of 255 passes),
 /// When his row is read,
 /// Then no pooled pass total or accuracy is given for him: each definition is shown with its own
 ///      minutes, counts and rate, and neither number is the other's denominator.
 #[test]
 fn a_player_in_both_engines_has_each_definition_but_no_pooled_passing() {
-    let teams = [line("chain", MatchCoverage::CLASSIC), line("spatial", MatchCoverage::SPATIAL)];
+    let teams = [
+        line("chain", MatchCoverage::CLASSIC),
+        line("spatial", MatchCoverage::SPATIAL),
+    ];
     let players = [passing("chain", 24, 26), {
         let mut managed = passing("spatial", 200, 255);
         managed.passes_completed = 200;
@@ -219,10 +225,18 @@ fn a_player_in_both_engines_has_each_definition_but_no_pooled_passing() {
 ///      mislabelled its matches would show here (the negative control of the split).
 #[test]
 fn swapping_the_engine_tags_swaps_the_definitions_the_figures_are_filed_under() {
-    let teams = [line("a", MatchCoverage::SPATIAL), line("b", MatchCoverage::CLASSIC)];
+    let teams = [
+        line("a", MatchCoverage::SPATIAL),
+        line("b", MatchCoverage::CLASSIC),
+    ];
     let players = [passing("a", 24, 26), passing("b", 200, 255)];
     let row = &rows(&teams, &players)[0];
-    let figure = |family: &str| row.pass_split.iter().find(|s| s.family == family).map(|s| s.attempted);
+    let figure = |family: &str| {
+        row.pass_split
+            .iter()
+            .find(|s| s.family == family)
+            .map(|s| s.attempted)
+    };
     assert_eq!(figure("spatial"), Some(26));
     assert_eq!(figure("chain"), Some(255));
 }
@@ -231,7 +245,10 @@ fn swapping_the_engine_tags_swaps_the_definitions_the_figures_are_filed_under() 
 /// Then his figures are given as before, with the definition named.
 #[test]
 fn a_player_of_one_definition_keeps_his_pooled_figures_and_names_it() {
-    let teams = [line("a", MatchCoverage::SPATIAL), line("b", MatchCoverage::SPATIAL)];
+    let teams = [
+        line("a", MatchCoverage::SPATIAL),
+        line("b", MatchCoverage::SPATIAL),
+    ];
     let players = [passing("a", 40, 50), passing("b", 30, 50)];
     let row = &rows(&teams, &players)[0];
     assert_eq!(row.passes_completed, Some(70));
@@ -245,7 +262,10 @@ fn a_player_of_one_definition_keeps_his_pooled_figures_and_names_it() {
 /// Then the old line's passes are filed as `unknown` and are not added to the managed ones.
 #[test]
 fn an_old_lines_passes_are_unknown_and_never_joined_to_a_known_definition() {
-    let teams = [line("new", MatchCoverage::SPATIAL), line("old", MatchCoverage::default())];
+    let teams = [
+        line("new", MatchCoverage::SPATIAL),
+        line("old", MatchCoverage::default()),
+    ];
     let players = [passing("new", 40, 50), passing("old", 20, 25)];
     let row = &rows(&teams, &players)[0];
     assert_eq!(row.pass_accuracy, None);

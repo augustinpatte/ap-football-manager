@@ -7183,6 +7183,7 @@
       "bothInEleven": "Ambos estão no onze provável",
       "oneOutside": "Um dos dois está fora do onze provável",
       "bothOutside": "Nenhum dos dois está no onze provável"
-    }
+    },
+    "replyTo": "Responder à queixa de {{player}}"
   }
 }

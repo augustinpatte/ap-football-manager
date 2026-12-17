@@ -1552,15 +1552,46 @@ mod tests {
             .find(|p| p.extension().is_some_and(|x| x == "db"))
             .expect("the save file");
         let database = db::game_database::GameDatabase::open_save(&db_file).unwrap();
-        let changed = database
-            .conn()
-            .execute(
-                "UPDATE interactive_match_checkpoint \
-                 SET payload = json_set(payload, '$.session.world_digest', '0000000000000000')",
-                [],
-            )
-            .unwrap();
-        assert_eq!(changed, 1, "the saved match's digest was rewritten");
+        // Rewritten through the repository's own writer, so the envelope's checksum is valid and
+        // only the engine's digest is wrong: the refusal must come from the digest, not from damage.
+        let mut stored = db::interactive_match_repo::load(database.conn())
+            .expect("the checkpoint reads")
+            .expect("one is stored")
+            .expect("it is readable before the change");
+        let mut payload: serde_json::Value =
+            serde_json::from_str(&stored.payload).expect("the payload is JSON");
+        // The engine's digest of the world, wherever the envelope nests it.
+        fn rewrite_digests(value: &mut serde_json::Value) -> usize {
+            match value {
+                serde_json::Value::Object(map) => {
+                    let mut changed = 0;
+                    for (key, inner) in map.iter_mut() {
+                        if key == "world_digest" && inner.is_string() {
+                            *inner = serde_json::json!("0000000000000000");
+                            changed += 1;
+                        } else {
+                            changed += rewrite_digests(inner);
+                        }
+                    }
+                    changed
+                }
+                serde_json::Value::Array(items) => items.iter_mut().map(rewrite_digests).sum(),
+                _ => 0,
+            }
+        }
+        assert!(
+            rewrite_digests(&mut payload) >= 1,
+            "the checkpoint carries a world digest to rewrite"
+        );
+        stored.payload = payload.to_string();
+        db::interactive_match_repo::replace(database.conn(), Some(&stored)).expect("rewritten");
+        assert!(
+            matches!(
+                db::interactive_match_repo::load(database.conn()),
+                Ok(Some(Ok(_)))
+            ),
+            "the rewritten checkpoint is intact as an envelope: its checksum matches"
+        );
         drop(database);
 
         let resumed = reload(&mut saves, &save_id);

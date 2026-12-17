@@ -3932,7 +3932,7 @@
         "alreadyWelcomed": "Bu oyuncu zaten karşılandı.",
         "noSeriousConcern": "Bu oyuncunun yanıtlanacak ciddi bir şikâyeti yok.",
         "notInfluential": "Bu şekilde yalnızca bir lidere veya etkili bir oyuncuya yanıt verilebilir.",
-        "concernAnsweredLately": "Ona kısa süre önce yanıt verildi; yeniden yanıtlamadan önce biraz bekle.",
+        "concernAnsweredLately": "Ona kısa süre önce yanıt verildi; yeniden yanıtlamadan önce biraz bekleyin.",
         "responseNotAvailable": "Bu yanıt şu anda onun için mümkün değil."
       },
       "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz."
@@ -5832,7 +5832,7 @@
       "incomingLoanOffer": "Oyuncularından biri için bir kiralama talebi",
       "freeAgentCounterOffer": "Serbest bir oyuncu karşı teklif yaptı",
       "transferDeadline": "Transfer dönemi, görüşmeler sürerken kapanıyor",
-      "jobOffer": "Bir kulüp size iş teklif etti"
+      "jobOffer": "Bir kulüp sana iş teklif etti"
     },
     "resume": "Devam et",
     "threeMonths": "3 ay simüle et",
@@ -7156,7 +7156,7 @@
       "moodChanged": "Moral artık: {{mood}}.",
       "cohesionChanged": "Uyum artık: {{cohesion}}.",
       "leaderLeft": "Soyunma odasının liderlerinden {{player}} kulüpten ayrıldı.",
-      "concernAnswered": "{{player}} oyuncusunun şikâyetine yanıt verdin."
+      "concernAnswered": "{{player}} oyuncusunun şikâyetine yanıt verdiniz."
     },
     "help": {
       "title": "Nasıl işliyor",
@@ -7183,6 +7183,7 @@
       "bothInEleven": "İkisi de muhtemel ilk on birde",
       "oneOutside": "İkisinden biri muhtemel ilk on birin dışında",
       "bothOutside": "İkisi de muhtemel ilk on birde değil"
-    }
+    },
+    "replyTo": "{{player}} oyuncusunun şikâyetini yanıtlayın"
   }
 }

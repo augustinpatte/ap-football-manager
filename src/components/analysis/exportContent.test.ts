@@ -136,6 +136,58 @@ describe("playersExport pass definitions", () => {
   });
 });
 
+describe("teamExport pass definitions", () => {
+  /** Given a team with matches of both engines, Then the export says each definition's figures and
+   *  carries no pooled pass accuracy figure. */
+  it("writes each definition out and no pooled accuracy", () => {
+    const summary = {
+      played: 2,
+      wins: 1,
+      draws: 1,
+      losses: 0,
+      goalsForPerMatch: 1,
+      goalsAgainstPerMatch: 1,
+      pointsPerLeagueMatch: 2,
+      detail: {
+        measuredMatches: 2,
+        passAccuracy: null,
+        passSplit: [
+          {
+            family: "chain",
+            matches: 1,
+            completed: 24,
+            attempted: 26,
+            perMatch: 26,
+            accuracy: 92.3,
+          },
+          {
+            family: "spatial",
+            matches: 1,
+            completed: 200,
+            attempted: 327,
+            perMatch: 327,
+            accuracy: 61.2,
+          },
+        ],
+      },
+    } as unknown as Summary;
+    const analysis = {
+      teamId: "a",
+      season: 2026,
+      matches: [],
+      summary,
+      home: summary,
+      away: summary,
+      standing: null,
+    } as unknown as TeamAnalysis;
+    const query: AnalysisQuery = { teamId: "a", competition: "league", venue: "any" };
+    const csv = toCsv(teamExport(analysis, query, names, "today", t));
+    expect(csv).toContain("analysis.detail.passSplit.chain");
+    expect(csv).toContain("analysis.detail.passSplit.spatial");
+    expect(rowOf(csv, "analysis.export.passAccuracyPercent")?.slice(1)).toEqual(["", "", ""]);
+  });
+});
+
 describe("teamExport", () => {
   /** Given a selection nobody measured, then the summary's measured figures are blank cells. */
   it("leaves the unmeasured summary figures blank", () => {
