@@ -65,3 +65,27 @@ pub fn build_fm24_career(path: &Path, club_id: &str, seed: u64) -> Result<Game, 
     begin_career(&mut game, club_id, CareerScope::default(), stats)?;
     Ok(game)
 }
+
+/// Place the manager at `club_id` the way a save made before the playability rule held them,
+/// bypassing the appointment that would now refuse the club. Only for the study of such a save:
+/// the previous club is left vacant and the club's own competitions join the scope.
+pub fn strand_manager_at(game: &mut Game, club_id: &str) {
+    if let Some(previous) = game.manager.team_id.clone()
+        && let Some(team) = game.teams.iter_mut().find(|team| team.id == previous)
+    {
+        team.manager_id = None;
+    }
+    let manager_id = game.manager.id.clone();
+    game.manager.hire(club_id.to_string());
+    if let Some(team) = game.teams.iter_mut().find(|team| team.id == club_id) {
+        team.manager_id = Some(manager_id);
+    }
+    let joined: Vec<String> = game
+        .competitions
+        .iter()
+        .filter(|competition| competition.participant_ids.iter().any(|id| id == club_id))
+        .map(|competition| competition.id.clone())
+        .collect();
+    game.active_competition_ids.extend(joined);
+    game.sync_user_manager_record();
+}

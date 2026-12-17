@@ -214,6 +214,11 @@ pub(super) fn send_season_end_messages(
 
     // Each check reads the live ledger rather than a snapshot: the three emits
     // below are interleaved with the checks, so a snapshot would go stale.
+    // A manager with no division of their own has no finish to review and no prize to be paid.
+    if summary.without_user_division {
+        send_new_season_notice(game, season + 1, last_fixture_date);
+        return;
+    }
     let payout_msg_id = format!("season_payout_{}", season);
     let user_prize_money = division_prize_money(user_position, settled.user_tier);
     if settled.user_prize_posted && !crate::inbox::already_emitted(game, &payout_msg_id) {
@@ -284,6 +289,11 @@ pub(super) fn send_season_end_messages(
         crate::inbox::emit(game, msg);
     }
 
+    send_new_season_notice(game, next_season, last_fixture_date);
+}
+
+/// The league office's note that the new season's fixtures are out, sent once.
+fn send_new_season_notice(game: &mut Game, next_season: u32, last_fixture_date: &str) {
     let sched_msg_id = format!("new_season_{}", next_season);
     if !crate::inbox::already_emitted(game, &sched_msg_id) {
         let mut sched_params = std::collections::HashMap::new();

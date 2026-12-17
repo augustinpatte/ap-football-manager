@@ -60,6 +60,12 @@ pub struct EndOfSeasonSummary {
     /// Every domestic cup of this season the club entered, whoever won it.
     #[serde(default)]
     pub user_cup_results: Vec<UserCupResult>,
+    /// The manager had no division of their own (no club, or a club no domestic league lists):
+    /// the world was rolled over on the domestic ladder's season, and the table, position,
+    /// champion and awards above are empty rather than another league's. Absent in a summary
+    /// written before the field existed, which had a division.
+    #[serde(default)]
+    pub without_user_division: bool,
 }
 
 /// The user's division change at a rollover, with what the inbox message and the summary say.

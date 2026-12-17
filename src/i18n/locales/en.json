@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Setting up your career",
     "preparingBody": "The game is loading the world and building its competitions and squads. A large world can take a minute or two. Please keep this window open.",
-    "preparingElapsed": "{{seconds}} s elapsed"
+    "preparingElapsed": "{{seconds}} s elapsed",
+    "clubNotPlayable": "This club has no domestic league in this world, so it cannot be managed. You can still scout it, trade with it and face it in competitions."
   },
   "youthAcademy": {
     "title": "Youth Academy",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Only a recent arrival can be welcomed.",
         "alreadyWelcomed": "This player has already been welcomed."
-      }
+      },
+      "clubNotPlayable": "This club has no domestic league the game can play, so it cannot be managed."
     },
     "sender": {
       "boardOfDirectors": "Board of Directors",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "You can only apply for clubs that are a step up from your current one.",
     "switchConfirmTitle": "Leave your current club?",
     "switchConfirmBody": "Accepting this opportunity will end your tenure at {{currentClub}} and move you to {{newClub}}.",
-    "switchConfirmAccept": "Accept new role"
+    "switchConfirmAccept": "Accept new role",
+    "notPlayable": "That club has no domestic league to play in, so it cannot be managed.",
+    "currentClubNotPlayable": "{{club}} has no domestic league the game can play. You can stay and let the world move on, or apply to a club that can be managed."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Southeast State Series",

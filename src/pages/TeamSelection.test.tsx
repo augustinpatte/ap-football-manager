@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, waitFor, render, screen } from "@testing-library/react";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -143,5 +143,42 @@ describe("TeamSelection", () => {
     fireEvent.click(screen.getByText("teamSelect.manage"));
 
     expect(await screen.findByRole("status")).toHaveTextContent("teamSelect.preparingTitle");
+  });
+
+  /**
+   * Given the selected club has no domestic league the game can play
+   * When the backend says so
+   * Then the confirm button is disabled and the screen says why, instead of letting the player
+   *      begin a career that can never finish a season.
+   */
+  it("blocks_a_club_without_a_playable_league_and_says_why", async () => {
+    vi.mocked(invoke).mockImplementation(async (command) =>
+      command === "get_club_playability" ? { playable: false, league_id: null } : undefined,
+    );
+    render(
+      <ThemeProvider>
+        <TeamSelection />
+      </ThemeProvider>,
+    );
+
+    expect(await screen.findByRole("note")).toHaveTextContent("teamSelect.clubNotPlayable");
+    const confirm = screen.getByText("teamSelect.manage").closest("button");
+    expect(confirm).toBeDisabled();
+    expect(invoke).toHaveBeenCalledWith("get_club_playability", { teamId: "team-1" });
+  });
+
+  it("leaves_a_playable_club_confirmable", async () => {
+    vi.mocked(invoke).mockImplementation(async (command) =>
+      command === "get_club_playability" ? { playable: true, league_id: "epl" } : undefined,
+    );
+    render(
+      <ThemeProvider>
+        <TeamSelection />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("get_club_playability", { teamId: "team-1" }));
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByText("teamSelect.manage").closest("button")).toBeEnabled();
   });
 });

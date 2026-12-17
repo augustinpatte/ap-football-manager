@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Preparando tu carrera",
     "preparingBody": "El juego está cargando el mundo y construyendo sus competiciones y plantillas. Un mundo grande puede tardar uno o dos minutos. Mantén esta ventana abierta.",
-    "preparingElapsed": "{{seconds}} s transcurridos"
+    "preparingElapsed": "{{seconds}} s transcurridos",
+    "clubNotPlayable": "Este club no tiene una liga nacional en este mundo, así que no se puede dirigir. Aún puedes ojearlo, negociar con él y enfrentarte a él en competiciones."
   },
   "youthAcademy": {
     "title": "Cantera",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Solo se puede dar la bienvenida a un recién llegado.",
         "alreadyWelcomed": "A este jugador ya se le dio la bienvenida."
-      }
+      },
+      "clubNotPlayable": "Este club no tiene una liga nacional que el juego pueda disputar, así que no se puede dirigir."
     },
     "sender": {
       "boardOfDirectors": "Junta Directiva",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Solo puedes solicitar puestos en clubes que supongan un paso adelante respecto al actual.",
     "switchConfirmTitle": "¿Dejar tu club actual?",
     "switchConfirmBody": "Aceptar esta oportunidad pondrá fin a tu etapa en {{currentClub}} y te llevará a {{newClub}}.",
-    "switchConfirmAccept": "Aceptar nuevo cargo"
+    "switchConfirmAccept": "Aceptar nuevo cargo",
+    "notPlayable": "Ese club no tiene una liga nacional en la que jugar, así que no se puede dirigir.",
+    "currentClubNotPlayable": "{{club}} no tiene una liga nacional que el juego pueda disputar. Puedes quedarte y dejar que el mundo avance, o solicitar un puesto en un club que sí se pueda dirigir."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Serie Estatal del Sudeste",

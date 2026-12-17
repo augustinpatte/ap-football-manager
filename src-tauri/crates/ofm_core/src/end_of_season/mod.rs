@@ -247,14 +247,18 @@ pub fn is_season_complete(game: &Game) -> bool {
             });
             return !(countrymen_still_playing || concurrent_league_still_playing);
         }
-        // Fallback when user has no known league (e.g. international-only):
-        // all league tables must complete before rollover is available.
-        let all_leagues: Vec<&League> = game
+        // A manager with no division of their own (unemployed, or at a club no domestic league
+        // lists) has no table to wait for, so the season is the world's domestic one: every
+        // country ladder has played out. Only those count. An international table (World Cup
+        // qualifying runs for two seasons, and its fixtures never count for standings, so it
+        // never "starts") or a continental phase is no season of its own and must not hold the
+        // rollover for ever; its unfinished edition is kept by the regeneration, not renewed.
+        let ladder: Vec<&League> = game
             .competitions
             .iter()
-            .filter(|c| c.rules.format == CompetitionFormat::LeagueTable)
+            .filter(|c| berths::is_ladder_tier(c))
             .collect();
-        return !all_leagues.is_empty() && all_leagues.into_iter().all(is_league_season_ended);
+        return !ladder.is_empty() && ladder.into_iter().all(is_league_season_ended);
     }
     // Legacy single-league path.
     let leagues: Vec<&League> = game.league.iter().collect();
@@ -905,7 +909,32 @@ fn manage_international_calendar(
 /// primary competition when the user has no club in any division (e.g. an
 /// unemployed manager) or for legacy single-league saves.
 pub fn user_division<'a>(game: &'a Game, user_team_id: &str) -> Option<&'a League> {
-    club_league_table(game, user_team_id).or(game.league.as_ref())
+    club_league_table(game, user_team_id).or_else(|| {
+        // The single-league mirror stands in only for a save that predates `competitions`. With
+        // competitions present it points at whatever sorts first, which is not the user's
+        // division, and a summary read from it would show another league's table as theirs.
+        game.competitions
+            .is_empty()
+            .then_some(game.league.as_ref())
+            .flatten()
+    })
+}
+
+/// The domestic division whose season a manager with no division of their own is rolled over
+/// on: the ladder tier that finished last, the top flight on a tie. It dates the rollover and
+/// names its season; nothing of it is attributed to the manager.
+fn reference_ladder_division(game: &Game) -> Option<&League> {
+    game.competitions
+        .iter()
+        .filter(|competition| {
+            berths::is_ladder_tier(competition) && is_league_season_ended(competition)
+        })
+        .max_by(|left, right| {
+            division_finished_on(left)
+                .cmp(&division_finished_on(right))
+                .then_with(|| right.priority.cmp(&left.priority))
+                .then_with(|| right.id.cmp(&left.id))
+        })
 }
 
 /// The league table a club contests, for any club. `None` when no league table lists it (a cup
@@ -1076,15 +1105,24 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
 
     // The summary, board review, and manager career must reflect the division
     // the user's club actually contests — not whichever competition happens to
-    // be first in the list.
+    // be first in the list. A manager with no division of their own (unemployed, or at a club
+    // no domestic league lists) still rolls the world over, on the season of the domestic
+    // ladder; the summary then carries no table, no position and no award, because none of
+    // them is the manager's.
     let user_team_id = game.manager.team_id.clone().unwrap_or_default();
-    let league = match user_division(game, &user_team_id) {
-        Some(l) => l,
-        None => return EndOfSeasonSummary::default(),
-    };
+    let user_has_division = user_division(game, &user_team_id).is_some();
+    let league =
+        match user_division(game, &user_team_id).or_else(|| reference_ladder_division(game)) {
+            Some(l) => l,
+            None => return EndOfSeasonSummary::default(),
+        };
 
     let season = league.season;
-    let league_name = league.name.clone();
+    let league_name = if user_has_division {
+        league.name.clone()
+    } else {
+        String::new()
+    };
     // Messages should be dated on the last match day, not on the clock date
     // (which may already be one day ahead due to process_day advancing the clock).
     let last_fixture_date = league
@@ -1097,10 +1135,15 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         .to_string();
 
     // 1. Compute final standings
-    let final_standings = league.sorted_standings();
-
-    // 2. Compute the user's division's awards before resetting stats
-    let awards = compute_division_season_awards(game, league);
+    let (final_standings, awards) = if user_has_division {
+        // 2. Compute the user's division's awards before resetting stats
+        (
+            league.sorted_standings(),
+            compute_division_season_awards(game, league),
+        )
+    } else {
+        (Vec::new(), SeasonAwards::default())
+    };
 
     // The winners are remembered for the people the memory follows, dated by the last match.
     let division_id = league.id.clone();
@@ -1122,11 +1165,20 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
         (user_position, user_standing.as_ref()),
         &awards,
     );
+    summary.without_user_division = !user_has_division;
 
-    crate::career_memory::observe_awards(game, &awards, season, &division_id, &last_fixture_date);
+    if user_has_division {
+        crate::career_memory::observe_awards(
+            game,
+            &awards,
+            season,
+            &division_id,
+            &last_fixture_date,
+        );
 
-    // The season as it stands: before the statistics reset and before any new-season transaction.
-    crate::season_review::capture(game, &summary, &division_id);
+        // The season as it stands: before the statistics reset and before any new-season transaction.
+        crate::season_review::capture(game, &summary, &division_id);
+    }
 
     let settled = settle_finished_divisions(game, &user_team_id);
 
@@ -1146,9 +1198,11 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
     record_manager_season(game, user_standing.as_ref(), user_position, &user_team_id);
 
     // 6b. Evaluate board objectives and adjust satisfaction
-    let obj_delta = crate::board_objectives::evaluate_objectives(game);
-    let new_sat = (game.manager.satisfaction as i16 + obj_delta as i16).clamp(0, 100) as u8;
-    game.manager.satisfaction = new_sat;
+    if user_has_division {
+        let obj_delta = crate::board_objectives::evaluate_objectives(game);
+        let new_sat = (game.manager.satisfaction as i16 + obj_delta as i16).clamp(0, 100) as u8;
+        game.manager.satisfaction = new_sat;
+    }
     // Clear objectives for next season (will be regenerated on first process_day)
     game.board_objectives.clear();
 
@@ -1178,7 +1232,9 @@ pub fn process_end_of_season(game: &mut Game) -> EndOfSeasonSummary {
     notify_user_division_change(game, division_change.as_ref(), &last_fixture_date);
 
     describe_the_renewed_world(&mut summary, game, division_change.as_ref(), &user_team_id);
-    crate::season_review::seal(game, &summary);
+    if user_has_division {
+        crate::season_review::seal(game, &summary);
+    }
 
     let preview_date = game.clock.current_date.to_rfc3339();
     let team_names: Vec<String> = game.teams.iter().map(|team| team.name.clone()).collect();

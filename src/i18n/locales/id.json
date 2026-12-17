@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Menyiapkan karier Anda",
     "preparingBody": "Game sedang memuat dunia dan membangun kompetisi serta skuad. Dunia yang besar bisa memakan satu atau dua menit. Biarkan jendela ini tetap terbuka.",
-    "preparingElapsed": "{{seconds}} detik berlalu"
+    "preparingElapsed": "{{seconds}} detik berlalu",
+    "clubNotPlayable": "Klub ini tidak punya liga domestik di dunia ini, jadi tidak bisa dilatih. Kamu tetap bisa mengintainya, bertransaksi dengannya, dan menghadapinya di kompetisi."
   },
   "youthAcademy": {
     "title": "Akademi",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Hanya pendatang baru yang bisa disambut.",
         "alreadyWelcomed": "Pemain ini sudah disambut."
-      }
+      },
+      "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih."
     },
     "sender": {
       "boardOfDirectors": "Dewan Direksi",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Kamu hanya dapat melamar ke klub yang satu tingkat lebih baik dari klub saat ini.",
     "switchConfirmTitle": "Tinggalkan klub saat ini?",
     "switchConfirmBody": "Menerima kesempatan ini akan mengakhiri masa kepemimpinan kamu di {{currentClub}} dan memindahkan kamu ke {{newClub}}.",
-    "switchConfirmAccept": "Terima peran baru"
+    "switchConfirmAccept": "Terima peran baru",
+    "notPlayable": "Klub itu tidak punya liga domestik untuk dimainkan, jadi tidak bisa dilatih.",
+    "currentClubNotPlayable": "{{club}} tidak punya liga domestik yang bisa dimainkan game. Kamu bisa tetap di sana dan membiarkan dunia terus berjalan, atau melamar ke klub yang bisa dilatih."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Seri Negara Bagian Tenggara",

@@ -384,7 +384,8 @@
     },
     "preparingTitle": "正在准备你的职业生涯",
     "preparingBody": "游戏正在加载世界并构建赛事与阵容。大型世界可能需要一两分钟。请保持此窗口打开。",
-    "preparingElapsed": "已用时 {{seconds}} 秒"
+    "preparingElapsed": "已用时 {{seconds}} 秒",
+    "clubNotPlayable": "该俱乐部在这个世界中没有国内联赛，因此无法执教。你仍然可以对其进行球探、与其交易，并在赛事中与其交手。"
   },
   "youthAcademy": {
     "title": "青训营",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "只能欢迎新近加盟的球员。",
         "alreadyWelcomed": "已经欢迎过这名球员。"
-      }
+      },
+      "clubNotPlayable": "该俱乐部没有游戏可以进行的国内联赛，因此无法执教。"
     },
     "sender": {
       "boardOfDirectors": "董事会",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "您只能申请比当前俱乐部级别更高的俱乐部。",
     "switchConfirmTitle": "离开当前俱乐部？",
     "switchConfirmBody": "接受此机会将结束您在 {{currentClub}} 的执教并加盟 {{newClub}}。",
-    "switchConfirmAccept": "接受新职位"
+    "switchConfirmAccept": "接受新职位",
+    "notPlayable": "该俱乐部没有可参加的国内联赛，因此无法执教。",
+    "currentClubNotPlayable": "{{club}}没有游戏可以进行的国内联赛。你可以留下并让世界继续运转，也可以申请一家可以执教的俱乐部。"
   },
   "competitionNames": {
     "brazilStateSoutheast": "东南部州系列赛",

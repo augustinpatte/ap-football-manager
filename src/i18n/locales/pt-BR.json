@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Preparando sua carreira",
     "preparingBody": "O jogo está carregando o mundo e montando as competições e os elencos. Um mundo grande pode levar um ou dois minutos. Mantenha esta janela aberta.",
-    "preparingElapsed": "{{seconds}} s decorridos"
+    "preparingElapsed": "{{seconds}} s decorridos",
+    "clubNotPlayable": "Este clube não tem um campeonato nacional neste mundo, então não pode ser treinado. Você ainda pode observá-lo, negociar com ele e enfrentá-lo em competições."
   },
   "youthAcademy": {
     "title": "Base",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Só é possível recepcionar um recém-chegado.",
         "alreadyWelcomed": "Este jogador já foi recepcionado."
-      }
+      },
+      "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, então não pode ser treinado."
     },
     "sender": {
       "boardOfDirectors": "Diretoria",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Você só pode se candidatar a clubes que representem um avanço em relação ao seu atual.",
     "switchConfirmTitle": "Deixar seu clube atual?",
     "switchConfirmBody": "Aceitar esta oportunidade encerrará sua passagem pelo {{currentClub}} e o levará ao {{newClub}}.",
-    "switchConfirmAccept": "Aceitar novo cargo"
+    "switchConfirmAccept": "Aceitar novo cargo",
+    "notPlayable": "Esse clube não tem um campeonato nacional para disputar, então não pode ser treinado.",
+    "currentClubNotPlayable": "{{club}} não tem um campeonato nacional que o jogo possa disputar. Você pode ficar e deixar o mundo avançar, ou se candidatar a um clube que possa ser treinado."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Série Estadual do Sudeste",

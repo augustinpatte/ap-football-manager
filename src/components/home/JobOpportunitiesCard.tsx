@@ -3,7 +3,12 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Briefcase, Star, MapPin, RefreshCw } from "lucide-react";
 import { Card, CardHeader, CardBody } from "../ui";
-import { getAvailableJobs, applyForJob, type JobOpportunity } from "../../services/jobService";
+import {
+  getAvailableJobs,
+  applyForJob,
+  getClubPlayability,
+  type JobOpportunity,
+} from "../../services/jobService";
 import { getTeamName } from "../../lib/helpers";
 import type { GameStateData } from "../../store/gameStore";
 import SwitchClubConfirmModal from "../SwitchClubConfirmModal";
@@ -33,7 +38,9 @@ export default function JobOpportunitiesCard({
     message: string;
   } | null>(null);
 
+  const [currentClubPlayable, setCurrentClubPlayable] = useState<boolean | null>(null);
   const currentDate = gameState.clock.current_date;
+  const currentTeamId = gameState.manager?.team_id ?? null;
   const currentClubName = getTeamName(gameState.teams, gameState.manager?.team_id ?? null);
 
   useEffect(() => {
@@ -51,6 +58,24 @@ export default function JobOpportunitiesCard({
       cancelled = true;
     };
   }, [currentDate]);
+
+  // A save made before the playability rule can hold a manager at a club with no league to play.
+  // The backend decides; the card only explains it and keeps the way out in view.
+  useEffect(() => {
+    if (!currentTeamId) {
+      setCurrentClubPlayable(null);
+      return;
+    }
+    let cancelled = false;
+    getClubPlayability(currentTeamId)
+      .then((answer) => {
+        if (!cancelled) setCurrentClubPlayable(answer.playable);
+      })
+      .catch((err) => console.warn("Club playability unavailable:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTeamId]);
 
   const submitApplication = async (job: JobOpportunity) => {
     setApplyingTo(job.team_id);
@@ -75,6 +100,11 @@ export default function JobOpportunitiesCard({
         setFeedback({
           type: "error",
           message: t("jobs.sameTeam"),
+        });
+      } else if (response.result === "not_playable") {
+        setFeedback({
+          type: "error",
+          message: t("jobs.notPlayable"),
         });
       } else if (response.result === "not_better_club") {
         setFeedback({
@@ -119,7 +149,13 @@ export default function JobOpportunitiesCard({
     }
   };
 
-  if (hideWhenEmpty && !loading && jobs.length === 0 && !feedback) {
+  if (
+    hideWhenEmpty &&
+    !loading &&
+    jobs.length === 0 &&
+    !feedback &&
+    currentClubPlayable !== false
+  ) {
     return null;
   }
 
@@ -143,6 +179,14 @@ export default function JobOpportunitiesCard({
         </div>
       </CardHeader>
       <CardBody>
+        {currentClubPlayable === false && (
+          <p
+            role="note"
+            className="mb-3 rounded-lg bg-warning-tint px-3 py-2 text-sm font-medium text-warning"
+          >
+            {t("jobs.currentClubNotPlayable", { club: currentClubName })}
+          </p>
+        )}
         {feedback && (
           <div
             className={`mb-3 rounded-lg px-3 py-2 text-sm font-medium ${

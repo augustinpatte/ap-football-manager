@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Kariyeriniz hazırlanıyor",
     "preparingBody": "Oyun dünyayı yüklüyor ve müsabakaları ile kadroları oluşturuyor. Büyük bir dünya bir iki dakika sürebilir. Lütfen bu pencereyi açık tutun.",
-    "preparingElapsed": "{{seconds}} sn geçti"
+    "preparingElapsed": "{{seconds}} sn geçti",
+    "clubNotPlayable": "Bu kulübün bu dünyada ulusal ligi yok, bu yüzden çalıştırılamaz. Yine de onu izleyebilir, onunla transfer yapabilir ve turnuvalarda karşılaşabilirsiniz."
   },
   "youthAcademy": {
     "title": "Altyapı",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Yalnızca yeni gelen bir oyuncu karşılanabilir.",
         "alreadyWelcomed": "Bu oyuncu zaten karşılandı."
-      }
+      },
+      "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz."
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Yalnızca mevcut kulübünüzden bir üst seviyedeki kulüplere başvurabilirsiniz.",
     "switchConfirmTitle": "Mevcut kulübünüzden ayrılıyor musunuz?",
     "switchConfirmBody": "Bu fırsatı kabul etmek {{currentClub}} kulübündeki görevinizi sonlandıracak ve sizi {{newClub}} kulübüne taşıyacak.",
-    "switchConfirmAccept": "Yeni görevi kabul et"
+    "switchConfirmAccept": "Yeni görevi kabul et",
+    "notPlayable": "Bu kulübün oynayacağı bir ulusal lig yok, bu yüzden çalıştırılamaz.",
+    "currentClubNotPlayable": "{{club}} kulübünün oyunun oynatabileceği bir ulusal ligi yok. Kalıp dünyanın ilerlemesine izin verebilir ya da çalıştırılabilen bir kulübe başvurabilirsiniz."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Güneydoğu Eyalet Serisi",

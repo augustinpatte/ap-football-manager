@@ -23,6 +23,8 @@ vi.mock("react-i18next", () => ({
       if (key === "jobs.sameTeam") return "You are already managing that club.";
       if (key === "jobs.notBetterClub")
         return "You can only apply for clubs that are a step up from your current one.";
+      if (key === "jobs.notPlayable") return "That club cannot be managed.";
+      if (key === "jobs.currentClubNotPlayable") return `${params?.club} has no league to play.`;
       if (key === "jobs.leaguePosition") return `Last Season: ${params?.position}`;
       if (key === "jobs.switchConfirmTitle") return "Leave your current club?";
       if (key === "jobs.switchConfirmBody")
@@ -34,14 +36,16 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const { getAvailableJobsMock, applyForJobMock } = vi.hoisted(() => ({
+const { getAvailableJobsMock, applyForJobMock, getClubPlayabilityMock } = vi.hoisted(() => ({
   getAvailableJobsMock: vi.fn(),
   applyForJobMock: vi.fn(),
+  getClubPlayabilityMock: vi.fn(),
 }));
 
 vi.mock("../../services/jobService", () => ({
   getAvailableJobs: (...args: unknown[]) => getAvailableJobsMock(...args),
   applyForJob: (...args: unknown[]) => applyForJobMock(...args),
+  getClubPlayability: (...args: unknown[]) => getClubPlayabilityMock(...args),
 }));
 
 function createGameState(): GameStateData {
@@ -100,6 +104,8 @@ describe("JobOpportunitiesCard", () => {
   beforeEach(() => {
     getAvailableJobsMock.mockReset();
     applyForJobMock.mockReset();
+    getClubPlayabilityMock.mockReset();
+    getClubPlayabilityMock.mockResolvedValue({ playable: true, league_id: "league-1" });
   });
 
   it("shows the loading spinner before jobs resolve", () => {
@@ -325,5 +331,42 @@ describe("JobOpportunitiesCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check for new positions" }));
 
     expect(await screen.findByText("Refreshed FC")).toBeInTheDocument();
+  });
+
+  it("explains that an application was refused because the club has no league", async () => {
+    getAvailableJobsMock.mockResolvedValue([
+      { team_id: "team2", team_name: "New FC", city: "Newville", reputation: 480, last_league_position: null },
+    ]);
+    applyForJobMock.mockResolvedValue({ result: "not_playable", game: createGameState() });
+
+    render(<JobOpportunitiesCard gameState={createGameState()} onGameUpdate={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByText("That club cannot be managed.")).toBeInTheDocument();
+  });
+
+  it("tells a manager at a club with no league why, and keeps the way out in view", async () => {
+    getAvailableJobsMock.mockResolvedValue([]);
+    getClubPlayabilityMock.mockResolvedValue({ playable: false, league_id: null });
+
+    render(
+      <JobOpportunitiesCard
+        gameState={createEmployedGameState()}
+        onGameUpdate={vi.fn()}
+        hideWhenEmpty
+      />,
+    );
+
+    expect(await screen.findByText("Old FC has no league to play.")).toBeInTheDocument();
+    expect(getClubPlayabilityMock).toHaveBeenCalledWith("team1");
+  });
+
+  it("stays quiet about the current club when it can be played", async () => {
+    getAvailableJobsMock.mockResolvedValue([]);
+
+    render(<JobOpportunitiesCard gameState={createEmployedGameState()} onGameUpdate={vi.fn()} />);
+
+    await screen.findByText("No positions currently available.");
+    expect(screen.queryByText(/has no league to play/)).not.toBeInTheDocument();
   });
 });

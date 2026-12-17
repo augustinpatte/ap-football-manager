@@ -28,6 +28,7 @@ pub mod catchup;
 pub mod clock;
 pub mod club;
 pub mod club_economy;
+pub mod club_playability;
 pub mod competition_completion;
 pub mod competition_flow;
 #[cfg(test)]

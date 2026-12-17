@@ -16,6 +16,7 @@ import {
   teamCompetitions,
 } from "./TeamSelection.helpers";
 import { failureReason } from "../utils/failureText";
+import { getClubPlayability } from "../services/jobService";
 
 type CompetitionSelection = Record<string, boolean>;
 type RegionSelection = Record<string, boolean>;
@@ -247,6 +248,27 @@ export function useTeamSelection({
   };
 
   const selectedTeam = teams.find((team) => team.id === selectedTeamId) ?? teams[0] ?? null;
+  // The backend owns what makes a club playable (a domestic league the game can run); the screen
+  // only asks. `null` while unanswered, so the confirm button is never blocked on a guess.
+  const selectedClubId = selectedTeam?.id ?? null;
+  const [clubPlayability, setClubPlayability] = useState<{
+    teamId: string;
+    playable: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!selectedClubId) return;
+    let cancelled = false;
+    getClubPlayability(selectedClubId)
+      .then((answer) => {
+        if (!cancelled) setClubPlayability({ teamId: selectedClubId, playable: answer.playable });
+      })
+      .catch((error) => console.warn("Club playability unavailable:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClubId]);
+  const selectedTeamPlayable =
+    clubPlayability && clubPlayability.teamId === selectedClubId ? clubPlayability.playable : null;
   const selectedTeamPlayers = selectedTeam ? getTeamPlayers(selectedTeam.id) : [];
   const selectedTeamXi = likelyXi(selectedTeamPlayers);
   const selectedTeamCompetitions = selectedTeam
@@ -442,6 +464,7 @@ export function useTeamSelection({
     getTeamPlayers,
     getTeamAvgOvr,
     selectedTeam,
+    selectedTeamPlayable,
     selectedTeamXi,
     selectedTeamCompetitions,
     mandatoryCompetitionIds,

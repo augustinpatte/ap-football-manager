@@ -410,7 +410,8 @@
     },
     "preparingTitle": "Preparazione della tua carriera",
     "preparingBody": "Il gioco sta caricando il mondo e costruendo competizioni e rose. Un mondo grande può richiedere uno o due minuti. Tieni aperta questa finestra.",
-    "preparingElapsed": "{{seconds}} s trascorsi"
+    "preparingElapsed": "{{seconds}} s trascorsi",
+    "clubNotPlayable": "Questo club non ha un campionato nazionale in questo mondo, quindi non può essere allenato. Puoi comunque osservarlo, trattare con lui e affrontarlo nelle competizioni."
   },
   "youthAcademy": {
     "title": "Settore giovanile",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Si può dare il benvenuto solo a un nuovo arrivato.",
         "alreadyWelcomed": "Questo giocatore è già stato accolto."
-      }
+      },
+      "clubNotPlayable": "Questo club non ha un campionato nazionale che il gioco possa disputare, quindi non può essere allenato."
     },
     "sender": {
       "boardOfDirectors": "Consiglio di amministrazione",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Puoi candidarti solo per club che rappresentano un passo avanti rispetto al tuo attuale.",
     "switchConfirmTitle": "Lasciare il tuo club attuale?",
     "switchConfirmBody": "Accettare questa opportunità terminerà il tuo incarico al {{currentClub}} e ti porterà al {{newClub}}.",
-    "switchConfirmAccept": "Accetta il nuovo ruolo"
+    "switchConfirmAccept": "Accetta il nuovo ruolo",
+    "notPlayable": "Quel club non ha un campionato nazionale in cui giocare, quindi non può essere allenato.",
+    "currentClubNotPlayable": "{{club}} non ha un campionato nazionale che il gioco possa disputare. Puoi restare e lasciare che il mondo vada avanti, oppure candidarti a un club che può essere allenato."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Serie Statale Sudorientale",

@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Připravuje se vaše kariéra",
     "preparingBody": "Hra načítá svět a vytváří soutěže a soupisky. Velký svět může trvat minutu nebo dvě. Nechte toto okno otevřené.",
-    "preparingElapsed": "uplynulo {{seconds}} s"
+    "preparingElapsed": "uplynulo {{seconds}} s",
+    "clubNotPlayable": "Tento klub nemá v tomto světě národní ligu, a nelze ho proto trénovat. Stále ho můžete sledovat, obchodovat s ním a potkat se s ním v soutěžích."
   },
   "youthAcademy": {
     "title": "Mládežnická akademie",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Přivítat lze jen nováčka.",
         "alreadyWelcomed": "Tento hráč už byl přivítán."
-      }
+      },
+      "clubNotPlayable": "Tento klub nemá národní ligu, kterou by hra mohla odehrát, a nelze ho proto trénovat."
     },
     "sender": {
       "boardOfDirectors": "Představenstvo",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Můžete se ucházet pouze o kluby, které znamenají posun vpřed oproti vašemu současnému angažmá.",
     "switchConfirmTitle": "Opustit stávající klub?",
     "switchConfirmBody": "Přijetím této příležitosti ukončíte své působení v týmu {{currentClub}} a přesunete se do týmu {{newClub}}.",
-    "switchConfirmAccept": "Přijmout novou roli"
+    "switchConfirmAccept": "Přijmout novou roli",
+    "notPlayable": "Tento klub nemá národní ligu, ve které by hrál, a nelze ho proto trénovat.",
+    "currentClubNotPlayable": "Klub {{club}} nemá národní ligu, kterou by hra mohla odehrát. Můžete zůstat a nechat svět běžet dál, nebo se ucházet o klub, který trénovat lze."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Jihovýchodní státní série",

@@ -384,7 +384,8 @@
     },
     "preparingTitle": "Deine Karriere wird vorbereitet",
     "preparingBody": "Das Spiel lädt die Welt und baut Wettbewerbe und Kader auf. Eine große Welt kann ein bis zwei Minuten dauern. Lass dieses Fenster bitte geöffnet.",
-    "preparingElapsed": "{{seconds}} s vergangen"
+    "preparingElapsed": "{{seconds}} s vergangen",
+    "clubNotPlayable": "Dieser Verein hat in dieser Welt keine nationale Liga und kann daher nicht trainiert werden. Du kannst ihn weiterhin beobachten, mit ihm handeln und in Wettbewerben auf ihn treffen."
   },
   "youthAcademy": {
     "title": "Jugendakademie",
@@ -3928,7 +3929,8 @@
       "dynamics": {
         "notNewcomer": "Nur ein Neuzugang kann begrüßt werden.",
         "alreadyWelcomed": "Dieser Spieler wurde bereits begrüßt."
-      }
+      },
+      "clubNotPlayable": "Dieser Verein hat keine nationale Liga, die das Spiel austragen kann, und kann daher nicht trainiert werden."
     },
     "sender": {
       "boardOfDirectors": "Vorstand",
@@ -5011,7 +5013,9 @@
     "notBetterClub": "Sie können sich nur bei Vereinen bewerben, die einen Aufstieg gegenüber Ihrem aktuellen Verein darstellen.",
     "switchConfirmTitle": "Aktuellen Verein verlassen?",
     "switchConfirmBody": "Wenn Sie diese Gelegenheit annehmen, beenden Sie Ihre Amtszeit bei {{currentClub}} und wechseln zu {{newClub}}.",
-    "switchConfirmAccept": "Neue Position annehmen"
+    "switchConfirmAccept": "Neue Position annehmen",
+    "notPlayable": "Dieser Verein hat keine nationale Liga, in der er spielt, und kann daher nicht trainiert werden.",
+    "currentClubNotPlayable": "{{club}} hat keine nationale Liga, die das Spiel austragen kann. Du kannst bleiben und die Welt weiterlaufen lassen oder dich bei einem Verein bewerben, der trainiert werden kann."
   },
   "competitionNames": {
     "brazilStateSoutheast": "Südost-Staatsserie",

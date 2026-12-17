@@ -24,6 +24,8 @@ pub enum JobApplicationResult {
     AlreadyEmployed,
     SameTeam,
     NotBetterClub,
+    /// The club has no domestic league the game can play, so it is no job a manager can take.
+    NotPlayable,
 }
 
 /// Predicate used while the manager is already employed: defines when a target
@@ -106,6 +108,9 @@ pub fn hire_manager(game: &mut Game, team_id: &str, date: &str) -> Result<String
         .ok_or_else(|| format!("Team {} not found", team_id))?;
     if team.manager_id.is_some() {
         return Err(format!("Team {} {}", team_id, VACANCY_SUBSTRING));
+    }
+    if !crate::club_playability::is_playable_club(game, team_id) {
+        return Err(crate::club_playability::NOT_PLAYABLE_ERROR_KEY.to_string());
     }
     let team_name = team.name.clone();
     let manager_id = game.manager.id.clone();
@@ -222,6 +227,9 @@ pub fn switch_manager_team(
     if new_team.manager_id.is_some() {
         return Err(format!("Team {} is not vacant", new_team_id));
     }
+    if !crate::club_playability::is_playable_club(game, new_team_id) {
+        return Err(crate::club_playability::NOT_PLAYABLE_ERROR_KEY.to_string());
+    }
 
     let previous_team_name = game
         .teams
@@ -299,8 +307,14 @@ fn find_eligible_clubs(game: &Game) -> Vec<JobOpportunity> {
             .map(|t| (t.id.clone(), t.reputation))
     });
 
+    // A manager whose own club offers no playable career is not "stepping up" by leaving it:
+    // any playable vacancy is a way out, whatever its reputation.
+    let stranded = current
+        .as_ref()
+        .is_some_and(|(id, _)| !crate::club_playability::is_playable_club(game, id));
+
     let eligible = |t: &domain::team::Team, gap: u32| -> bool {
-        if t.manager_id.is_some() {
+        if t.manager_id.is_some() || !crate::club_playability::is_playable_club(game, &t.id) {
             return false;
         }
         let diff = (t.reputation as i32 - mgr_rep as i32).unsigned_abs();
@@ -308,6 +322,7 @@ fn find_eligible_clubs(game: &Game) -> Vec<JobOpportunity> {
             return false;
         }
         match &current {
+            Some((cur_id, _)) if stranded => &t.id != cur_id,
             Some((cur_id, cur_rep)) => &t.id != cur_id && is_better_club(*cur_rep, t.reputation),
             None => true,
         }
@@ -445,6 +460,9 @@ pub fn apply_for_job(game: &mut Game, team_id: &str) -> JobApplicationResult {
         Some(_) => return JobApplicationResult::InvalidTeam,
     };
 
+    if !crate::club_playability::is_playable_club(game, team_id) {
+        return JobApplicationResult::NotPlayable;
+    }
     let team_rep = team.reputation;
     let mgr_rep = game.manager.reputation;
     let team_name = team.name.clone();
@@ -456,7 +474,8 @@ pub fn apply_for_job(game: &mut Game, team_id: &str) -> JobApplicationResult {
             .map(|t| (t.id.clone(), t.reputation))
     });
 
-    if let Some((_, cur_rep)) = &current_team
+    if let Some((cur_id, cur_rep)) = &current_team
+        && crate::club_playability::is_playable_club(game, cur_id)
         && !is_better_club(*cur_rep, team_rep)
     {
         return JobApplicationResult::NotBetterClub;

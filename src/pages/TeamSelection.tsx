@@ -49,6 +49,7 @@ export default function TeamSelection() {
     getTeamPlayers,
     getTeamAvgOvr,
     selectedTeam,
+    selectedTeamPlayable,
     selectedTeamXi,
     selectedTeamCompetitions,
     mandatoryCompetitionIds,
@@ -108,8 +109,9 @@ export default function TeamSelection() {
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={isConfirming}
-              className={`flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary-500 to-primary-600 px-6 py-2.5 font-heading text-sm font-bold uppercase tracking-wider text-white shadow-md transition-all hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/20 ${
+              disabled={isConfirming || selectedTeamPlayable === false}
+              aria-describedby={selectedTeamPlayable === false ? "club-not-playable" : undefined}
+              className={`flex items-center gap-2 rounded-lg bg-gradient-to-r disabled:opacity-50 from-primary-500 to-primary-600 px-6 py-2.5 font-heading text-sm font-bold uppercase tracking-wider text-white shadow-md transition-all hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/20 ${
                 isConfirming ? "cursor-wait opacity-70" : ""
               }`}
             >
@@ -130,6 +132,15 @@ export default function TeamSelection() {
 
       <div className="space-y-5 p-6">
         {isConfirming ? <CareerCreationStatus /> : null}
+        {selectedTeam && selectedTeamPlayable === false ? (
+          <Card accent="accent">
+            <CardBody className="py-3">
+              <p id="club-not-playable" role="note" className="text-body text-fg">
+                {t("teamSelect.clubNotPlayable")}
+              </p>
+            </CardBody>
+          </Card>
+        ) : null}
         {scopeMessage && (
           <Card accent="accent">
             <CardBody className="py-3">
