@@ -3,7 +3,6 @@ import type { MatchModeType } from "../../hooks/useAdvanceTime";
 import type { BlockerModal } from "../../hooks/useAdvanceTime.helpers";
 import type { DigestEntry, DigestStopReason } from "../../hooks/useDigestAdvance";
 import DashboardBlockerModal from "./DashboardBlockerModal";
-import DashboardCloseConfirmModal from "./DashboardCloseConfirmModal";
 import DashboardExitConfirmModal from "./DashboardExitConfirmModal";
 import DashboardExitSavingModal from "./DashboardExitSavingModal";
 import type { DashboardMatchModeMeta } from "./DashboardHeader";
@@ -17,14 +16,11 @@ interface DashboardOverlaysProps {
   handleConfirmMatch: () => void;
   handleExitToMenu: () => void | Promise<void>;
   handleNavigate: (tab: string) => void;
-  handleCloseQuit: (save: boolean) => void | Promise<void>;
   isExitingToMenu: boolean;
   matchMode: MatchModeType;
   setBlockerModal: (value: BlockerModal | null) => void;
-  setShowCloseConfirm: (value: boolean) => void;
   setShowExitConfirm: (value: boolean) => void;
   setShowMatchConfirm: (value: boolean) => void;
-  showCloseConfirm: boolean;
   showExitConfirm: boolean;
   showMatchConfirm: boolean;
   teams: TeamData[];
@@ -49,14 +45,11 @@ export default function DashboardOverlays({
   handleConfirmMatch,
   handleExitToMenu,
   handleNavigate,
-  handleCloseQuit,
   isExitingToMenu,
   matchMode,
   setBlockerModal,
-  setShowCloseConfirm,
   setShowExitConfirm,
   setShowMatchConfirm,
-  showCloseConfirm,
   showExitConfirm,
   showMatchConfirm,
   teams,
@@ -101,14 +94,6 @@ export default function DashboardOverlays({
             setShowExitConfirm(false);
             void handleExitToMenu();
           }}
-        />
-      ) : null}
-
-      {showCloseConfirm ? (
-        <DashboardCloseConfirmModal
-          onCancel={() => setShowCloseConfirm(false)}
-          onQuitWithoutSave={() => void handleCloseQuit(false)}
-          onSaveAndQuit={() => void handleCloseQuit(true)}
         />
       ) : null}
 

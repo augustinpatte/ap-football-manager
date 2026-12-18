@@ -65,23 +65,11 @@ export const backend = (() => {
 export const career = {
   save: vi.fn<() => Promise<void>>(),
   exit: vi.fn<() => Promise<void>>(),
-  closeRequested: null as null | ((event: { preventDefault: () => void }) => Promise<void> | void),
-  destroy: vi.fn(async () => undefined),
 };
 
 export const sessionMock = {
   saveGame: () => career.save(),
   exitToMenu: () => career.exit(),
-};
-
-export const windowMock = {
-  getCurrentWindow: () => ({
-    onCloseRequested: (handler: typeof career.closeRequested) => {
-      career.closeRequested = handler;
-      return Promise.resolve(() => undefined);
-    },
-    destroy: career.destroy,
-  }),
 };
 
 const SCHEDULED: MatchKeyEvent[] = [

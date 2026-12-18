@@ -6,6 +6,7 @@ import i18n, { changeAppLanguage } from "./i18n";
 import { PRODUCT_NAME } from "./lib/product";
 import { formatAppVersion } from "./lib/appVersion";
 import { rootFontSizeFor } from "./lib/uiScale";
+import AppCloseGuard from "./components/app/AppCloseGuard";
 import "./App.css";
 
 const MainMenu = lazy(() => import("./pages/MainMenu"));
@@ -64,6 +65,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <AppCloseGuard />
       <Suspense fallback={<LazyFallback />}>
         <Routes>
           <Route path="/" element={<MainMenu />} />

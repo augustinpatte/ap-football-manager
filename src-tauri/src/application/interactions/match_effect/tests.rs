@@ -510,3 +510,37 @@ fn each_engine_stamps_the_lines_of_the_match_it_played() {
         assert_eq!(line.coverage.pass_family(), PassFamily::Spatial);
     }
 }
+
+/// Given a managed match the file holds exactly, and then play that moves the clock on,
+/// When the backend is asked whether the file holds the career,
+/// Then it does not: match progress is an unsaved change the career revision never shows, and the
+///   session is not cleared over it. Once the state is saved again the match is closable.
+#[test]
+fn play_after_a_save_is_an_unsaved_change_and_blocks_a_quiet_close() {
+    let state = fresh();
+    start_interactive_match_internal(&state).expect("interactive");
+    state.note_current_state_saved();
+    assert!(
+        !state.has_unsaved_changes(),
+        "the file holds the match as it is"
+    );
+
+    to_half_time(&state);
+
+    assert!(
+        state.has_unsaved_changes(),
+        "the clock moved on after the save"
+    );
+    assert!(
+        !state.clear_game_if_saved(),
+        "the career is not cleared over the match"
+    );
+    assert!(
+        state.with_interactive_match(|_| ()).is_some(),
+        "the match is still there"
+    );
+
+    state.note_current_state_saved();
+    assert!(state.clear_game_if_saved());
+    assert!(state.with_interactive_match(|_| ()).is_none());
+}

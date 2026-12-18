@@ -400,6 +400,19 @@ pub async fn exit_to_menu(
     Ok(())
 }
 
+/// Ask the backend to close the running career for a window close, a quit or a save-and-exit.
+/// The decision is the backend's (see `application::saving::close_session`), never the screen's.
+#[tauri::command]
+pub async fn close_session(
+    request: crate::application::saving::CloseRequest,
+    state: State<'_, Arc<StateManager>>,
+    sm_state: State<'_, Arc<SaveManagerState>>,
+) -> Result<crate::application::saving::CloseOutcome, String> {
+    info!("[cmd] close_session {request:?}");
+    let mut sm = map_save_manager_lock_error(sm_state.0.lock())?;
+    crate::application::saving::close_session(&state, &mut sm, request)
+}
+
 /// World-building fixtures shared by the tests of several clusters in this
 /// module. Kept apart so each peel of `game.rs` can take its own tests with it
 /// without duplicating a fixture or reaching into a sibling.

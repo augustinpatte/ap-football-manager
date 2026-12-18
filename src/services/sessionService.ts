@@ -10,6 +10,7 @@ import type {
   YouthScoutingAssignment,
 } from "../store/types";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export function getActiveGame(): Promise<GameStateData> {
   return invoke("get_active_game");
@@ -31,6 +32,33 @@ export function saveGame(): Promise<SavedStamp> {
 
 export function exitToMenu(): Promise<void> {
   return invoke("exit_to_menu");
+}
+
+/** How the application is to be closed; the backend decides what that may cost (see `closeSession`). */
+export type CloseRequest = "ifSaved" | "save" | "discard";
+
+/**
+ * `closed`: the career is gone from the backend, so a late write cannot land in it and the window
+ * may be destroyed. `needsDecision`: the file does not hold the latest state; the career is still
+ * open and the player must choose.
+ */
+export type CloseOutcome = "closed" | "needsDecision";
+
+/**
+ * The one way the window or the application leaves a career. The backend compares the live state
+ * with what the file holds under its own locks, so this never trusts what the screen believes is
+ * saved. A refused save rejects with a translation key and leaves the career open.
+ */
+export function closeSession(request: CloseRequest): Promise<CloseOutcome> {
+  return invoke("close_session", { request });
+}
+
+/** Emitted by the backend when a window close or a quit arrives over state the file does not hold. */
+export const CLOSE_DECISION_EVENT = "close-needs-decision";
+
+/** Subscribes to [`CLOSE_DECISION_EVENT`]; resolves to the function that stops listening. */
+export function onCloseDecisionNeeded(handler: () => void): Promise<() => void> {
+  return listen(CLOSE_DECISION_EVENT, handler);
 }
 
 /** Standing row with team name already resolved by the backend. */

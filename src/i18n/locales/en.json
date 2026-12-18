@@ -216,7 +216,8 @@
     "title": "Unsaved Changes",
     "message": "You have unsaved changes. What would you like to do?",
     "saveQuit": "Save & Quit",
-    "quitNoSave": "Quit Without Saving"
+    "quitNoSave": "Quit Without Saving",
+    "failed": "Your career is still open and nothing was lost. It could not be closed safely: check free disk space and try again."
   },
   "onboarding": {
     "title": "Getting Started",

@@ -216,7 +216,8 @@
     "title": "Neuložené změny",
     "message": "Máte neuložené změny. Co chcete udělat?",
     "saveQuit": "Uložit a ukončit",
-    "quitNoSave": "Ukončit bez uložení"
+    "quitNoSave": "Ukončit bez uložení",
+    "failed": "Vaše kariéra je stále otevřená a nic se neztratilo. Nepodařilo se ji bezpečně zavřít: zkontrolujte volné místo na disku a zkuste to znovu."
   },
   "onboarding": {
     "title": "Začínáme",

@@ -208,7 +208,8 @@
     "title": "Alterações não salvas",
     "message": "Você tem alterações não salvas. O que deseja fazer?",
     "saveQuit": "Salvar e Sair",
-    "quitNoSave": "Sair sem salvar"
+    "quitNoSave": "Sair sem salvar",
+    "failed": "Sua carreira continua aberta e nada foi perdido. Não foi possível fechá-la com segurança: verifique o espaço livre em disco e tente novamente."
   },
   "exitConfirm": {
     "title": "Voltar ao Menu Principal?",

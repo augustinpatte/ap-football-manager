@@ -66,7 +66,7 @@ export function useLiveMatch<TFinish>(onFinished: (response: TFinish) => void) {
   const snapshot = useSyncExternalStore(director.subscribe, director.getSnapshot);
   const [notice, setNotice] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const { unsaved, setUnsaved, markSaved, trackMutation, progressAtRisk } = useUnsavedProgress();
+  const { unsaved, setUnsaved, markSaved } = useUnsavedProgress();
   const { enqueue, leaving, markLeaving } = useBackendQueue();
   const drawRef = useRef<(() => void) | null>(null);
   const orderCount = useRef(0);
@@ -75,32 +75,29 @@ export function useLiveMatch<TFinish>(onFinished: (response: TFinish) => void) {
   const orderSalt = useRef(newOrderSalt());
 
   /**
-   * Runs one engine call in the queue; a failure is shown and the match resynchronised. A call that
-   * `mutates` the match counts as unsaved progress from the moment it is asked for until it
-   * settles, and a failure of one leaves the match marked unsaved: the engine may have moved
-   * before the error came back, so the checkpoint cannot be assumed current.
+   * Runs one engine call in the queue; a failure is shown and the match resynchronised. A failure of a call
+   * that `mutates` the match leaves it marked unsaved: the engine may have moved before the error
+   * came back, so the checkpoint cannot be assumed current.
    */
   const call = useCallback(
     <T>(request: () => Promise<T>, mutates = false): Promise<T | null> => {
-      const run = () =>
-        enqueue(async () => {
-          if (leaving.current) return null;
-          try {
-            return await request();
-          } catch (error) {
-            if (mutates) setUnsaved(true);
-            setNotice(resolveBackendKeyError(error, tRef.current("match.interactive.matchFailed")));
-            director.halt();
-            // Whatever went wrong, show the match as the engine has it now, not as it was.
-            await getInteractiveMatchState(director.eventCursor)
-              .then((state) => director.ingestSnapshot(state))
-              .catch(() => undefined);
-            return null;
-          }
-        });
-      return mutates ? trackMutation(run) : run();
+      return enqueue(async () => {
+        if (leaving.current) return null;
+        try {
+          return await request();
+        } catch (error) {
+          if (mutates) setUnsaved(true);
+          setNotice(resolveBackendKeyError(error, tRef.current("match.interactive.matchFailed")));
+          director.halt();
+          // Whatever went wrong, show the match as the engine has it now, not as it was.
+          await getInteractiveMatchState(director.eventCursor)
+            .then((state) => director.ingestSnapshot(state))
+            .catch(() => undefined);
+          return null;
+        }
+      });
     },
-    [director, enqueue, setUnsaved, trackMutation],
+    [director, enqueue, setUnsaved],
   );
 
   const advance = useCallback(
@@ -242,7 +239,6 @@ export function useLiveMatch<TFinish>(onFinished: (response: TFinish) => void) {
     finishing,
     unsaved,
     markSaved,
-    progressAtRisk,
     enqueue,
     markLeaving,
     drawRef,

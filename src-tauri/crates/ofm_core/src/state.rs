@@ -1,5 +1,5 @@
 use crate::game::Game;
-use crate::interactive_match::InteractiveMatch;
+use crate::interactive_match::{InteractiveMatch, MatchProgress};
 use crate::live_match_manager::LiveMatchSession;
 use crate::spatial_runner::PreparedSpatialReplay;
 use crate::transactions::TransactionLedger;
@@ -43,6 +43,23 @@ fn cloned_option<T: Clone>(mutex: &Mutex<Option<T>>) -> Option<T> {
     lock.clone()
 }
 
+/// What a save file holds of the running career, as three values that are read together: the
+/// career, the revision of its state and how far the interactive match (if any) had been played.
+///
+/// The close decision compares the live state with this marker under the locks that guard the
+/// state, so "nothing happened since the last save" is a fact about the backend, never a belief
+/// the screen holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedMarker {
+    pub career_token: u64,
+    pub state_revision: u64,
+    pub match_progress: Option<MatchProgress>,
+    /// Counts every change to the stats lines, which live beside the game and carry no revision of
+    /// their own. A save reads it before it copies the stats, so a change that lands in between
+    /// can only make the state look unsaved, never saved.
+    pub stats_revision: u64,
+}
+
 /// The active session, behind mutexes.
 ///
 /// The fields are private on purpose: the whole point of `get_game` /
@@ -64,6 +81,10 @@ pub struct StateManager {
     last_career_token: AtomicU64,
     /// Outcomes of recent commands that carried a request id (see `crate::transactions`).
     transactions: Mutex<TransactionLedger>,
+    /// What the save file of the running career last held; a leaf lock, taken after the game and
+    /// the match.
+    saved_marker: Mutex<Option<SavedMarker>>,
+    stats_revision: AtomicU64,
 }
 
 impl Default for StateManager {
@@ -84,6 +105,8 @@ impl StateManager {
             active_save_id: Mutex::new(None),
             last_career_token: AtomicU64::new(0),
             transactions: Mutex::new(TransactionLedger::default()),
+            saved_marker: Mutex::new(None),
+            stats_revision: AtomicU64::new(0),
         }
     }
 
@@ -168,20 +191,76 @@ impl StateManager {
         })
     }
 
-    /// [`Self::clear_game`] only if the live career is still the one at `(career_token,
-    /// state_revision)`, decided under the game lock so no write can land between the check and the
-    /// clear. Returns whether it cleared. A save-and-exit uses it: a write that arrived while the
-    /// file was being written is not in the file, and clearing the career would drop it unseen.
-    pub fn clear_game_if_at(&self, career_token: u64, state_revision: u64) -> bool {
+    fn marker_with(&self, game: &Game, interactive: Option<&InteractiveMatch>) -> SavedMarker {
+        SavedMarker {
+            career_token: game.career_token,
+            state_revision: game.state_revision,
+            match_progress: interactive.map(InteractiveMatch::progress),
+            stats_revision: self.stats_revision.load(Ordering::SeqCst),
+        }
+    }
+
+    /// The marker of `game`, which the caller is holding the game lock for (it is read inside
+    /// `get_game`). Takes the match lock, in the order game, then match.
+    pub fn marker_while_game_locked(&self, game: &Game) -> SavedMarker {
+        let interactive = self.interactive_match.lock().unwrap();
+        self.marker_with(game, interactive.as_ref())
+    }
+
+    /// Records that the file now holds exactly `marker`. Called by the save, with the marker read
+    /// in the same moment as the snapshot it wrote.
+    pub fn note_saved(&self, marker: SavedMarker) {
+        set_option(&self.saved_marker, marker);
+    }
+
+    /// Records that the file holds the career as it is installed right now: a career just created
+    /// and written, or one just loaded.
+    pub fn note_current_state_saved(&self) {
+        let installed = self.active_game.lock().unwrap();
+        let interactive = self.interactive_match.lock().unwrap();
+        if let Some(game) = installed.as_ref() {
+            self.note_saved(self.marker_with(game, interactive.as_ref()));
+        }
+    }
+
+    /// Whether the running career, or the match in progress, has moved on since the file was
+    /// written. False when there is no career. Decided under the game and match locks.
+    pub fn has_unsaved_changes(&self) -> bool {
+        let installed = self.active_game.lock().unwrap();
+        let interactive = self.interactive_match.lock().unwrap();
+        let Some(game) = installed.as_ref() else {
+            return false;
+        };
+        let saved = cloned_option(&self.saved_marker);
+        saved != Some(self.marker_with(game, interactive.as_ref()))
+    }
+
+    /// [`Self::clear_game`] only if the file already holds the live career exactly (the career, its
+    /// revision and the match's progress). The comparison and the clear happen under the game and
+    /// match locks, so no write can land between them: the career that goes is the career that was
+    /// saved. Returns whether it cleared.
+    pub fn clear_game_if_saved(&self) -> bool {
+        let saved = cloned_option(&self.saved_marker);
+        self.clear_game_when(|live| saved == Some(*live))
+    }
+
+    /// [`Self::clear_game_if_saved`] against a marker the caller has just written.
+    pub fn clear_game_if_marked(&self, written: &SavedMarker) -> bool {
+        self.clear_game_when(|live| live == written)
+    }
+
+    fn clear_game_when(&self, accept: impl FnOnce(&SavedMarker) -> bool) -> bool {
         {
             let mut installed = self.active_game.lock().unwrap();
-            let unchanged = installed.as_ref().is_some_and(|g| {
-                g.career_token == career_token && g.state_revision == state_revision
-            });
-            if !unchanged {
+            let mut interactive = self.interactive_match.lock().unwrap();
+            let Some(game) = installed.as_ref() else {
+                return false;
+            };
+            if !accept(&self.marker_with(game, interactive.as_ref())) {
                 return false;
             }
             *installed = None;
+            *interactive = None;
         }
         self.clear_game();
         true
@@ -195,9 +274,11 @@ impl StateManager {
         clear_option(&self.live_match);
         clear_option(&self.interactive_match);
         clear_option(&self.spatial_replay);
+        clear_option(&self.saved_marker);
     }
 
     pub fn set_stats_state(&self, stats: StatsState) {
+        self.stats_revision.fetch_add(1, Ordering::SeqCst);
         set_option(&self.active_stats, stats);
     }
 
@@ -212,14 +293,17 @@ impl StateManager {
     where
         F: FnOnce(&mut StatsState) -> R,
     {
+        self.stats_revision.fetch_add(1, Ordering::SeqCst);
         with_option_mut(&self.active_stats, f)
     }
 
     pub fn clear_stats_state(&self) {
+        self.stats_revision.fetch_add(1, Ordering::SeqCst);
         clear_option(&self.active_stats);
     }
 
     pub fn append_stats_state(&self, stats: StatsState) {
+        self.stats_revision.fetch_add(1, Ordering::SeqCst);
         let mut lock = self.active_stats.lock().unwrap();
         match lock.as_mut() {
             Some(current) => current.append(stats),

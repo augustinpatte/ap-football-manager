@@ -216,7 +216,8 @@
     "title": "Perubahan Belum Disimpan",
     "message": "Ada perubahan yang belum disimpan. Bagaimana kamu ingin melanjutkan?",
     "saveQuit": "Simpan & Keluar",
-    "quitNoSave": "Keluar Tanpa Menyimpan"
+    "quitNoSave": "Keluar Tanpa Menyimpan",
+    "failed": "Karier kamu masih terbuka dan tidak ada yang hilang. Karier tidak dapat ditutup dengan aman: periksa ruang disk yang tersisa dan coba lagi."
   },
   "onboarding": {
     "title": "Memulai",

@@ -37,6 +37,8 @@ pub(crate) fn load_saved_career(
     let manager = format!("{} {}", game.manager.first_name, game.manager.last_name);
     install_career(state, game, stats, Some(save_id.to_string()));
     super::interactive_match::restore_saved_match(state, saves, save_id);
+    // The match restored from the file is part of what the file holds.
+    state.note_current_state_saved();
     Ok(manager)
 }
 
@@ -55,7 +57,12 @@ fn install_career_stamped(
     let revision = state.set_game(game);
     state.set_stats_state(stats);
     match save_id {
-        Some(id) => state.set_save_id(id),
+        Some(id) => {
+            state.set_save_id(id);
+            // A career with a save id was just written or just read from that save, so the file
+            // holds it as it stands.
+            state.note_current_state_saved();
+        }
         None => state.clear_save_id(),
     }
     (career_token, revision)

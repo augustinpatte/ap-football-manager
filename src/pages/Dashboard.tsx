@@ -7,7 +7,6 @@ import { applyExtraTranslations } from "../lib/extraTranslations";
 import type { JSX } from "react";
 import { useNavigate } from "react-router-dom";
 import { getActiveSaveId, exitToMenu } from "../services/sessionService";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import type { MatchModeType } from "../hooks/useAdvanceTime";
 import { useGameStore } from "../store/gameStore";
@@ -124,7 +123,6 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setGameState,
     setGameActive,
     clearGame,
-    isDirty,
     saveCareer,
   } = useGameStore();
   const { t } = useTranslation();
@@ -412,44 +410,6 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     }
   }, [saveCareer]);
 
-  // Intercept window close to warn about unsaved changes
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const isClosingRef = useRef(false);
-  useEffect(() => {
-    const appWindow = getCurrentWindow();
-    const unlisten = appWindow.onCloseRequested(async (event) => {
-      if (isClosingRef.current) return;
-      if (isDirty) {
-        event.preventDefault();
-        setShowCloseConfirm(true);
-      }
-    });
-    return () => {
-      unlisten.then((fn) => fn());
-    };
-  }, [isDirty]);
-
-  const handleCloseQuit = async (save: boolean) => {
-    setShowCloseConfirm(false);
-    setSaveError(null);
-    if (save) {
-      try {
-        if (!(await saveCareer())) {
-          // A later change is not in the file: closing now would drop it, so the window stays open
-          // and the player is told why. The next close is intercepted again (the screen is dirty).
-          setSaveError(SAVE_SUPERSEDED);
-          return;
-        }
-      } catch (err) {
-        console.error("Auto-save on close failed:", err);
-        setSaveError(err);
-        return;
-      }
-    }
-    isClosingRef.current = true;
-    await getCurrentWindow().destroy();
-  };
-
   const MODE_META: Record<MatchModeType, DashboardMatchModeMeta> = {
     live: {
       label: t("continueMenu.goToField"),
@@ -648,14 +608,11 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
         handleConfirmMatch={handleConfirmMatch}
         handleExitToMenu={handleExitToMenu}
         handleNavigate={handleNavigate}
-        handleCloseQuit={handleCloseQuit}
         isExitingToMenu={isExitingToMenu}
         matchMode={matchMode}
         setBlockerModal={setBlockerModal}
-        setShowCloseConfirm={setShowCloseConfirm}
         setShowExitConfirm={setShowExitConfirm}
         setShowMatchConfirm={setShowMatchConfirm}
-        showCloseConfirm={showCloseConfirm}
         showExitConfirm={showExitConfirm}
         showMatchConfirm={showMatchConfirm}
         teams={gameState.teams}

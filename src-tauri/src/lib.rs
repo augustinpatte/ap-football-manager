@@ -1,6 +1,7 @@
 mod application;
 mod atomic_file;
 mod build_info;
+mod close_guard;
 mod commands;
 mod crash;
 mod main_window;
@@ -86,6 +87,7 @@ pub fn run() {
                 .max_file_size(5_000_000) // 5 MB per log file
                 .build(),
         )
+        .on_window_event(close_guard::on_window_event)
         .manage(state_manager.clone())
         .manage(Arc::new(report::prepared::PreparedUploads::default()))
         .setup(move |app| {
@@ -457,6 +459,7 @@ pub fn run() {
             commands::dynamics::welcome_newcomer,
             commands::dynamics::respond_to_concern,
             exit_to_menu,
+            close_session,
             get_settings,
             save_settings,
             clear_all_saves,
@@ -491,7 +494,8 @@ pub fn run() {
             commands::report::crash_notice,
             commands::report::dismiss_crash_notice
         ])
-        .run(context);
+        .build(context)
+        .map(|app| app.run(close_guard::on_run_event));
 
     if let Err(error) = result {
         // `panic_any(error)` used to be the whole of this. It carried a `tauri::Error`, which no

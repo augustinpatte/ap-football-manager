@@ -1,4 +1,6 @@
-use super::{exit_to_menu, persist_active_game, test_seam};
+use super::{
+    close_session, exit_to_menu, persist_active_game, test_seam, CloseOutcome, CloseRequest,
+};
 use chrono::{TimeZone, Utc};
 use db::save_manager::SaveManager;
 use domain::manager::Manager;
@@ -179,4 +181,220 @@ fn an_exit_that_finds_the_career_already_gone_is_not_refused() {
 
     assert!(f.state.get_game(|_| ()).is_none());
     assert!(f.saves.load_game(&f.save_id).is_ok());
+}
+
+// ---- the close boundary: the backend, not a screen's cache, decides what may be closed over
+
+/// A write that lands once, after the first snapshot: the in-flight mutation whose answer has not
+/// reached the screen when the player closes.
+fn write_once_after_the_snapshot(state: &Arc<StateManager>, cash: i64) {
+    let writer = Arc::clone(state);
+    let fired = std::sync::atomic::AtomicBool::new(false);
+    test_seam::set_after_the_snapshot(
+        state,
+        Box::new(move || {
+            if !fired.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                writer
+                    .update_game(|g| g.teams[0].finance += cash)
+                    .expect("a later write");
+            }
+        }),
+    );
+}
+
+fn saved_fixture() -> Fixture {
+    let mut f = fixture();
+    persist_active_game(&f.state, &mut f.saves).expect("an opening save");
+    f
+}
+
+/// Given a career the file holds, and then a write the screen has not yet heard of,
+/// When the window is asked to close if everything is saved,
+/// Then the backend refuses (the career is still there, with the write) and asks for a decision.
+#[test]
+fn a_clean_looking_screen_cannot_close_over_a_write_the_file_does_not_hold() {
+    let mut f = saved_fixture();
+    let base = finance(&f.state);
+    f.state
+        .update_game(|g| g.teams[0].finance += 40)
+        .expect("a write the screen has not seen");
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::IfSaved);
+
+    assert_eq!(outcome, Ok(CloseOutcome::NeedsDecision));
+    assert_eq!(finance(&f.state), base + 40, "the career is untouched");
+    assert!(f.state.has_unsaved_changes());
+}
+
+/// Given a career the file holds exactly,
+/// When the window is asked to close if everything is saved,
+/// Then the session is gone, and a write that arrives late finds no career to land in.
+#[test]
+fn closing_a_saved_career_surrenders_the_session_to_no_late_writer() {
+    let mut f = saved_fixture();
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::IfSaved);
+
+    assert_eq!(outcome, Ok(CloseOutcome::Closed));
+    assert!(f.state.get_game(|_| ()).is_none());
+    assert!(f.state.get_save_id().is_none());
+    assert!(
+        f.state.update_game(|g| g.teams[0].finance += 1).is_none(),
+        "a late write is refused, not written into a session nobody will save"
+    );
+}
+
+/// Given a write that lands after the close's first snapshot, while the file is being written,
+/// When the player saves and closes,
+/// Then the first pass is not mistaken for the whole career: a second pass saves the write, and
+///   the file (read back from SQLite) holds it before the session is surrendered.
+#[test]
+fn save_and_close_keeps_a_write_that_outran_the_first_snapshot() {
+    let mut f = saved_fixture();
+    let base = finance(&f.state);
+    write_once_after_the_snapshot(&f.state, 500);
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::Save);
+
+    assert_eq!(outcome, Ok(CloseOutcome::Closed));
+    assert!(f.state.get_game(|_| ()).is_none());
+    assert_eq!(
+        f.saves.load_game(&f.save_id).expect("loads").teams[0].finance,
+        base + 500
+    );
+}
+
+/// Given a writer that outruns every save,
+/// When the player saves and closes,
+/// Then the close is refused with a translation key and the career stays open with the writes it
+///   has, rather than closing over any of them.
+#[test]
+fn save_and_close_gives_up_without_closing_when_every_save_is_outrun() {
+    let mut f = saved_fixture();
+    let base = finance(&f.state);
+    write_after_the_snapshot(&f.state, 5);
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::Save);
+
+    assert_eq!(
+        outcome,
+        Err("be.error.saveSupersededByLaterChange".to_string())
+    );
+    assert!(
+        finance(&f.state) > base,
+        "the career is still open, with its writes"
+    );
+    assert!(f.state.get_save_id().is_some());
+}
+
+/// Given a save that cannot be written,
+/// When the player saves and closes,
+/// Then the close fails and the career stays open, so nothing is lost and the player can retry.
+#[test]
+fn save_and_close_does_not_close_when_the_file_cannot_be_written() {
+    let mut f = saved_fixture();
+    f.state
+        .update_game(|g| g.teams[0].finance += 3)
+        .expect("a write");
+    std::fs::remove_dir_all(&f.dir).expect("the save folder goes away");
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::Save);
+
+    assert!(outcome.is_err(), "a failed save is not a close");
+    assert!(f.state.get_game(|_| ()).is_some());
+    assert!(f.state.get_save_id().is_some());
+}
+
+/// Given unsaved changes,
+/// When the player explicitly quits without saving,
+/// Then the session closes and the file keeps what it last held.
+#[test]
+fn discard_closes_and_leaves_the_file_as_it_was() {
+    let mut f = saved_fixture();
+    let base = finance(&f.state);
+    f.state
+        .update_game(|g| g.teams[0].finance += 9)
+        .expect("a write");
+
+    let outcome = close_session(&f.state, &mut f.saves, CloseRequest::Discard);
+
+    assert_eq!(outcome, Ok(CloseOutcome::Closed));
+    assert_eq!(
+        f.saves.load_game(&f.save_id).expect("loads").teams[0].finance,
+        base
+    );
+}
+
+/// Given a career that was closed,
+/// When another close arrives (a second Cmd+Q, a repeated click),
+/// Then every kind of close reports Closed and nothing is written or destroyed.
+#[test]
+fn a_repeated_close_is_harmless() {
+    let mut f = saved_fixture();
+    assert_eq!(
+        close_session(&f.state, &mut f.saves, CloseRequest::Save),
+        Ok(CloseOutcome::Closed)
+    );
+
+    for request in [
+        CloseRequest::Save,
+        CloseRequest::IfSaved,
+        CloseRequest::Discard,
+    ] {
+        assert_eq!(
+            close_session(&f.state, &mut f.saves, request),
+            Ok(CloseOutcome::Closed)
+        );
+    }
+    assert!(f.saves.load_game(&f.save_id).is_ok());
+}
+
+/// Given stats lines appended after the save (they carry no game revision of their own),
+/// When the window is asked to close if everything is saved,
+/// Then the backend sees them as unsaved.
+#[test]
+fn stats_appended_after_a_save_are_unsaved_changes() {
+    let mut f = saved_fixture();
+    assert!(!f.state.has_unsaved_changes());
+    f.state
+        .append_stats_state(domain::stats::StatsState::default());
+
+    assert!(f.state.has_unsaved_changes());
+    assert_eq!(
+        close_session(&f.state, &mut f.saves, CloseRequest::IfSaved),
+        Ok(CloseOutcome::NeedsDecision)
+    );
+}
+
+/// Given a career that was never written to its file,
+/// When the window is asked to close if everything is saved,
+/// Then it is not closed: the backend never assumes a career it has no record of writing is saved.
+#[test]
+fn a_career_with_no_record_of_a_save_is_not_closed_over() {
+    let mut f = fixture();
+
+    assert_eq!(
+        close_session(&f.state, &mut f.saves, CloseRequest::IfSaved),
+        Ok(CloseOutcome::NeedsDecision)
+    );
+    assert!(f.state.get_game(|_| ()).is_some());
+}
+
+/// Given a different career installed between the file being written and the session being
+///   cleared,
+/// When the first career's marker is offered to clear,
+/// Then the other career is not cleared.
+#[test]
+fn a_marker_of_another_career_clears_nothing() {
+    let f = saved_fixture();
+    let written = f
+        .state
+        .get_game(|g| f.state.marker_while_game_locked(g))
+        .expect("a game");
+    let mut other = f.state.get_game(|g| g.clone()).expect("a game");
+    other.career_token += 1;
+    f.state.set_game(other);
+
+    assert!(!f.state.clear_game_if_marked(&written));
+    assert!(f.state.get_game(|_| ()).is_some());
 }

@@ -9,10 +9,6 @@ vi.mock(
   async () => (await import("./interactiveMatchTestBackend")).sessionMock,
 );
 vi.mock(
-  "@tauri-apps/api/window",
-  async () => (await import("./interactiveMatchTestBackend")).windowMock,
-);
-vi.mock(
   "../../services/interactiveMatchService",
   async () => (await import("./interactiveMatchTestBackend")).serviceMock,
 );

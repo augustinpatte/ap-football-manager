@@ -216,7 +216,8 @@
     "title": "Kaydedilmemiş Değişiklikler",
     "message": "Kaydedilmemiş değişiklikler var. Ne yapmak istiyorsunuz?",
     "saveQuit": "Kaydet ve Çık",
-    "quitNoSave": "Kaydetmeden Çık"
+    "quitNoSave": "Kaydetmeden Çık",
+    "failed": "Kariyeriniz hâlâ açık ve hiçbir şey kaybolmadı. Güvenli şekilde kapatılamadı: boş disk alanını kontrol edin ve tekrar deneyin."
   },
   "onboarding": {
     "title": "Başlangıç",

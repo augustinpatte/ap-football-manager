@@ -30,9 +30,6 @@ const setGameActiveMock = vi.fn();
 const clearGameMock = vi.fn();
 let saveCareerResult = true;
 const loadSettingsMock = vi.fn();
-const destroyMock = vi.fn();
-let closeRequested: ((event: { preventDefault: () => void }) => Promise<void>) | undefined;
-let isDirty = false;
 let hasActiveGameFlag = true;
 
 function createGameState(): GameStateData {
@@ -219,16 +216,6 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
 }));
 
-vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({
-    onCloseRequested: vi.fn((handler: (event: { preventDefault: () => void }) => Promise<void>) => {
-      closeRequested = handler;
-      return Promise.resolve(() => {});
-    }),
-    destroy: destroyMock,
-  }),
-}));
-
 vi.mock("@tauri-apps/api/event", () => ({
   listen: listenMock,
 }));
@@ -241,7 +228,6 @@ vi.mock("../store/gameStore", () => ({
     setGameActive: setGameActiveMock,
     setGameState: setGameStateMock,
     clearGame: clearGameMock,
-    isDirty,
     saveCareer: async () => {
       await invokeMock("save_game");
       return saveCareerResult;
@@ -402,12 +388,9 @@ describe("Dashboard", () => {
   beforeEach(async () => {
     await i18nReady;
     await i18n.changeLanguage("en");
-    isDirty = false;
     hasActiveGameFlag = true;
     setGameActiveMock.mockReset();
     resetCareerSessionForTests();
-    closeRequested = undefined;
-    destroyMock.mockReset();
     gameState = createGameState();
     backendFinanceSnapshot = createBackendFinanceSnapshot();
     matchConfirmState.visible = false;
@@ -444,12 +427,6 @@ describe("Dashboard", () => {
     });
   }
 
-  async function requestWindowClose() {
-    const preventDefault = vi.fn();
-    await act(async () => closeRequested?.({ preventDefault }));
-    expect(preventDefault).toHaveBeenCalledOnce();
-  }
-
   for (const { code } of SUPPORTED_LANGUAGES) {
     /** Given a live-match save refusal, when saving in this locale, then the real i18n hook shows the reason and retains the game. */
     it(`explains a refused save in ${code}`, async () => {
@@ -462,25 +439,6 @@ describe("Dashboard", () => {
       expect(alert).not.toHaveTextContent("be.error.");
       expect(clearGameMock).not.toHaveBeenCalled();
       expect(navigateMock).not.toHaveBeenCalled();
-    });
-
-    /** Given a dirty career with a live match, when Save & Quit is refused, then the window and game remain and another close is intercepted. */
-    it(`keeps the window after a refused Save & Quit in ${code}`, async () => {
-      await i18n.changeLanguage(code);
-      isDirty = true;
-      render(<Dashboard />);
-      refuseCommand("save_game", "be.error.liveMatch.inProgress");
-      await requestWindowClose();
-      fireEvent.click(screen.getByRole("button", { name: i18n.t("closeConfirm.saveQuit") }));
-      const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent(i18n.t("be.error.liveMatch.inProgress"));
-      expect(alert).not.toHaveTextContent("be.error.");
-      expect(destroyMock).not.toHaveBeenCalled();
-      expect(clearGameMock).not.toHaveBeenCalled();
-      await requestWindowClose();
-      expect(
-        screen.getByRole("button", { name: i18n.t("closeConfirm.saveQuit") }),
-      ).toBeInTheDocument();
     });
 
     /** Given a live match, when Save & Exit is refused, then the translated reason is shown, the game remains and exit can be retried. */
@@ -504,47 +462,6 @@ describe("Dashboard", () => {
     });
   }
 
-  /** Given a dirty career, when Save & Quit succeeds, then saving precedes closing the window. */
-  it("closes the window after a successful save", async () => {
-    isDirty = true;
-    render(<Dashboard />);
-    let finishSave: (() => void) | undefined;
-    const save = new Promise<void>((resolve) => {
-      finishSave = resolve;
-    });
-    const original = invokeMock.getMockImplementation();
-    invokeMock.mockImplementation((command, ...args: unknown[]) =>
-      command === "save_game" ? save : original?.(command, ...args),
-    );
-    await requestWindowClose();
-    fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
-    expect(invokeMock).toHaveBeenCalledWith("save_game");
-    expect(destroyMock).not.toHaveBeenCalled();
-    await act(async () => finishSave?.());
-    await waitFor(() => expect(destroyMock).toHaveBeenCalledOnce());
-  });
-
-  /**
-   * Given a change that reached the career while Save & Quit was writing the file,
-   * When the save resolves,
-   * Then the window stays open and the player is told why (a live alert, in their language): closing
-   *      would drop a change the file does not hold, and a silent refusal reads as a frozen button.
-   */
-  it("does not close on a save that left a later change unsaved, and says why", async () => {
-    isDirty = true;
-    saveCareerResult = false;
-    render(<Dashboard />);
-    await requestWindowClose();
-    fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(i18n.t("be.error.saveSupersededByLaterChange"));
-    expect(alert).not.toHaveTextContent("be.error.");
-    expect(destroyMock).not.toHaveBeenCalled();
-    // The screen is still dirty, so the next close is intercepted again.
-    await requestWindowClose();
-  });
-
   /**
    * Given a change that reached the career while the Save button was writing the file,
    * Then no "saved" confirmation is shown and the player is told to save again.
@@ -567,55 +484,6 @@ describe("Dashboard", () => {
 
     await waitFor(() => expect(screen.getByTestId("save-flash")).toHaveTextContent(/^saved$/));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  /**
-   * Given a dirty career and a request to close the window,
-   * When the unsaved-changes dialog opens,
-   * Then it is a named dialog that holds focus, and Escape means Cancel: the window stays open and
-   *      nothing is saved or discarded (a keyboard user is never trapped, and never quits by accident).
-   */
-  it("asks about unsaved changes in a named dialog that Escape cancels", async () => {
-    isDirty = true;
-    render(<Dashboard />);
-    await requestWindowClose();
-
-    const dialog = screen.getByRole("dialog", { name: i18n.t("closeConfirm.title") });
-    expect(dialog).toContainElement(document.activeElement as HTMLElement);
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(destroyMock).not.toHaveBeenCalled();
-    expect(invokeMock).not.toHaveBeenCalledWith("save_game");
-  });
-
-  /** Given a dirty career, when the player explicitly chooses Quit Without Saving, then no save is attempted and the window closes. */
-  it("honors an explicit quit without saving", async () => {
-    isDirty = true;
-    render(<Dashboard />);
-    await requestWindowClose();
-    fireEvent.click(screen.getByRole("button", { name: "Quit Without Saving" }));
-    await waitFor(() => expect(destroyMock).toHaveBeenCalledOnce());
-    expect(invokeMock).not.toHaveBeenCalledWith("save_game");
-  });
-
-  /**
-   * Given a disk failure the game has no sentence for, when Save & Quit fails, then a message is
-   * visible (in the player's language, with a reference, not the raw error) and the unsaved career
-   * stays open.
-   */
-  it("keeps the window after another save failure", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    isDirty = true;
-    render(<Dashboard />);
-    refuseCommand("save_game", new Error("disk unavailable"));
-    await requestWindowClose();
-    fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/Reference: [0-9A-Z]{6}/);
-    expect(alert).not.toHaveTextContent("disk unavailable");
-    expect(destroyMock).not.toHaveBeenCalled();
   });
 
   /**

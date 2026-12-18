@@ -208,7 +208,8 @@
     "title": "Cambios sin guardar",
     "message": "Tienes cambios sin guardar. ¿Qué quieres hacer?",
     "saveQuit": "Guardar y Salir",
-    "quitNoSave": "Salir sin guardar"
+    "quitNoSave": "Salir sin guardar",
+    "failed": "Tu carrera sigue abierta y no se ha perdido nada. No se pudo cerrar con seguridad: comprueba el espacio libre en disco e inténtalo de nuevo."
   },
   "exitConfirm": {
     "title": "¿Salir al Menú Principal?",

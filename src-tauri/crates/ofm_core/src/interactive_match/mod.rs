@@ -123,6 +123,16 @@ impl std::fmt::Display for InteractiveError {
 
 // ------------------------------------------------------------------------ requests and views
 
+/// How far an interactive match has been played; see [`InteractiveMatch::progress`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MatchProgress {
+    pub clock_ms: u32,
+    pub commands: usize,
+    pub orders: usize,
+    pub events: usize,
+    pub completed: bool,
+}
+
 /// Which fixture an interactive match plays: the identity the application's live session holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FixtureIdentity {
@@ -384,6 +394,26 @@ impl InteractiveMatch {
 
     pub fn is_completed(&self) -> bool {
         matches!(self.stage, Stage::Completed(_))
+    }
+
+    /// Where the match stands, as counters that only ever grow while it is played: the simulated
+    /// clock, the commands the engine has answered, the orders the manager has been answered and
+    /// the events so far. A save records it with the career, so "the file holds this match as it
+    /// is now" is a comparison of two values, not a guess about what the screen saw.
+    pub fn progress(&self) -> MatchProgress {
+        match self.session() {
+            Some(session) => MatchProgress {
+                clock_ms: session.now_ms(),
+                commands: session.ledger().len(),
+                orders: self.orders.len(),
+                events: session.events().len(),
+                completed: false,
+            },
+            None => MatchProgress {
+                completed: true,
+                ..MatchProgress::default()
+            },
+        }
     }
 
     fn session(&self) -> Option<&MatchSession> {

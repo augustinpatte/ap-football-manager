@@ -1,5 +1,5 @@
 use db::save_manager::SaveManager;
-use ofm_core::state::StateManager;
+use ofm_core::state::{SavedMarker, StateManager};
 use std::collections::HashSet;
 use std::sync::MutexGuard;
 
@@ -11,10 +11,10 @@ pub(crate) fn exit_to_menu(
     let operation = super::live_session::savable_operation(state)?;
     let saved = state.get_save_id().is_some_and(|id| !id.is_empty());
     if saved {
-        let stamp = persist_game_under_operation(state, save_manager, &operation)?;
+        let (_, written) = persist_game_marked(state, save_manager, &operation)?;
         // The save does not stop the game: a write that landed after the snapshot is not in the
-        // file. Clear only the career the file holds; otherwise keep it open and say so.
-        let cleared = state.clear_game_if_at(stamp.career_token, stamp.state_revision);
+        // file. Clear only the state the file holds; otherwise keep it open and say so.
+        let cleared = state.clear_game_if_marked(&written);
         // Already gone (another exit won): nothing is left to keep or to retry.
         if !cleared && state.get_game(|_| ()).is_some() {
             return Err("be.error.saveSupersededByLaterChange".to_string());
@@ -24,6 +24,85 @@ pub(crate) fn exit_to_menu(
     }
     state.clear_save_id();
     Ok(saved)
+}
+
+/// How the player wants the application closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CloseRequest {
+    /// Close only if the file already holds everything: nothing is written, nothing is lost.
+    IfSaved,
+    /// Save, then close: the career is surrendered only once the file holds its latest state.
+    Save,
+    /// Close without saving: the one way a change is dropped, and only ever asked for explicitly.
+    Discard,
+}
+
+/// What a close request did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CloseOutcome {
+    /// The session is gone (or there was none): nothing can write to it any more.
+    Closed,
+    /// The file does not hold the latest state: the player must choose between saving and
+    /// discarding. The career is untouched.
+    NeedsDecision,
+}
+
+/// A save that a late writer outruns is repeated this many times before it is reported; each pass
+/// writes the newest state, so an ordinary burst of writes settles in one or two.
+const CLOSE_SAVE_ATTEMPTS: usize = 4;
+
+/// The one place the application decides whether it may close, and the only thing that surrenders
+/// the career for a window close, a quit or a save-and-exit. The decision is the backend's: it
+/// compares the live state with what the file holds under the state's own locks, so neither a
+/// screen that has not yet heard of a write nor a clean-looking one can close over a change the
+/// file never held. After `Closed`, a late write finds no career and is refused, not lost silently
+/// into a session nobody will save.
+pub(crate) fn close_session(
+    state: &StateManager,
+    save_manager: &mut SaveManager,
+    request: CloseRequest,
+) -> Result<CloseOutcome, String> {
+    match request {
+        CloseRequest::IfSaved => {
+            // Behind any save already running: its marker is what this compares with.
+            let _operation = super::live_session::operation();
+            let closed = state.clear_game_if_saved() || state.get_game(|_| ()).is_none();
+            if closed {
+                state.clear_save_id();
+                Ok(CloseOutcome::Closed)
+            } else {
+                Ok(CloseOutcome::NeedsDecision)
+            }
+        }
+        CloseRequest::Save => save_then_close(state, save_manager),
+        CloseRequest::Discard => {
+            let _operation = super::live_session::operation();
+            state.clear_game();
+            state.clear_save_id();
+            Ok(CloseOutcome::Closed)
+        }
+    }
+}
+
+fn save_then_close(
+    state: &StateManager,
+    save_manager: &mut SaveManager,
+) -> Result<CloseOutcome, String> {
+    for _ in 0..CLOSE_SAVE_ATTEMPTS {
+        if state.get_game(|_| ()).is_none() {
+            state.clear_save_id();
+            return Ok(CloseOutcome::Closed);
+        }
+        let operation = super::live_session::savable_operation(state)?;
+        let (_, written) = persist_game_marked(state, save_manager, &operation)?;
+        if state.clear_game_if_marked(&written) {
+            state.clear_save_id();
+            return Ok(CloseOutcome::Closed);
+        }
+    }
+    Err("be.error.saveSupersededByLaterChange".to_string())
 }
 
 /// The moment a save wrote: the career and the revision of the state the file now holds.
@@ -52,8 +131,18 @@ pub fn persist_active_game(
 fn persist_game_under_operation(
     state: &StateManager,
     save_manager: &mut SaveManager,
-    _operation: &MutexGuard<'_, ()>,
+    operation: &MutexGuard<'_, ()>,
 ) -> Result<SavedStamp, String> {
+    persist_game_marked(state, save_manager, operation).map(|(stamp, _)| stamp)
+}
+
+/// [`persist_game_under_operation`], also returning the full marker of what the file now holds
+/// (including the match in progress), which an exit compares with the live state before clearing it.
+fn persist_game_marked(
+    state: &StateManager,
+    save_manager: &mut SaveManager,
+    _operation: &MutexGuard<'_, ()>,
+) -> Result<(SavedStamp, SavedMarker), String> {
     let save_id = state
         .get_save_id()
         .filter(|id| !id.is_empty())
@@ -63,6 +152,7 @@ fn persist_game_under_operation(
         flushed,
         folded,
         in_progress,
+        marker,
     } = snapshot_for_save(state)?;
     #[cfg(test)]
     test_seam::after_the_snapshot_is_taken(state);
@@ -74,6 +164,7 @@ fn persist_game_under_operation(
         .get_stats_state(|stats| stats.clone())
         .unwrap_or_default();
     save_manager.save_game_with_stats_and_match(&game, &stats, &save_id, in_progress.as_ref())?;
+    state.note_saved(marker);
     let flushed: HashSet<String> = flushed.into_iter().collect();
     // Bookkeeping of what the file now holds, not a change the player made: the revision stays,
     // so the stamp this save returns still names the live state when nothing else was written.
@@ -88,7 +179,7 @@ fn persist_game_under_operation(
         },
         |_| false,
     );
-    Ok(stamp)
+    Ok((stamp, marker))
 }
 
 /// The career and the match in progress, read as one moment (see [`snapshot_for_save`]).
@@ -98,6 +189,8 @@ pub(crate) struct SaveSnapshot {
     pub flushed: Vec<String>,
     pub folded: Option<String>,
     pub in_progress: Option<db::interactive_match_repo::StoredMatch>,
+    /// What the file will hold once this snapshot is written, read in the same moment.
+    pub marker: SavedMarker,
 }
 
 /// The career and the match in progress as one moment.
@@ -113,20 +206,23 @@ pub(crate) fn snapshot_for_save(state: &StateManager) -> Result<SaveSnapshot, St
             #[cfg(test)]
             test_seam::after_the_career_is_read(state);
             let in_progress = match_in_progress(state);
+            let marker = state.marker_while_game_locked(game);
             (
                 game.clone(),
                 game.cash_journal_dirty_ids.clone(),
                 game.cash_journal_fold_pending.clone(),
                 in_progress,
+                marker,
             )
         })
         .ok_or_else(|| "be.error.noActiveGameSession".to_string())
-        .and_then(|(game, flushed, folded, in_progress)| {
+        .and_then(|(game, flushed, folded, in_progress, marker)| {
             Ok(SaveSnapshot {
                 game,
                 flushed,
                 folded,
                 in_progress: in_progress?,
+                marker,
             })
         })
 }

@@ -208,7 +208,8 @@
     "title": "Modifications non sauvegardées",
     "message": "Vous avez des modifications non sauvegardées. Que souhaitez-vous faire ?",
     "saveQuit": "Sauvegarder et Quitter",
-    "quitNoSave": "Quitter sans sauvegarder"
+    "quitNoSave": "Quitter sans sauvegarder",
+    "failed": "Votre carrière est toujours ouverte et rien n'a été perdu. Elle n'a pas pu être fermée en toute sécurité : vérifiez l'espace disque libre et réessayez."
   },
   "exitConfirm": {
     "title": "Quitter vers le Menu Principal ?",

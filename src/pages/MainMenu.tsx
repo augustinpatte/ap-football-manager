@@ -633,7 +633,9 @@ export default function MainMenu() {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
       }
-      await getCurrentWindow().destroy();
+      // `close`, not `destroy`: a career may still be open behind this menu, and only a close request
+      // passes the backend's guard that asks before leaving a state the file does not hold.
+      await getCurrentWindow().close();
     } catch (error) {
       console.error("Failed to exit app:", error);
     }

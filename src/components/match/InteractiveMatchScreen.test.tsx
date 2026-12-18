@@ -9,10 +9,6 @@ vi.mock(
   async () => (await import("./interactiveMatchTestBackend")).sessionMock,
 );
 vi.mock(
-  "@tauri-apps/api/window",
-  async () => (await import("./interactiveMatchTestBackend")).windowMock,
-);
-vi.mock(
   "../../services/interactiveMatchService",
   async () => (await import("./interactiveMatchTestBackend")).serviceMock,
 );
@@ -376,8 +372,6 @@ describe("InteractiveMatchScreen save controls", () => {
     career.exit.mockReset().mockImplementation(async () => {
       backend.state.calls.push("exit");
     });
-    career.destroy.mockClear();
-    career.closeRequested = null;
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
   });
   afterEach(() => {
@@ -503,53 +497,5 @@ describe("InteractiveMatchScreen save controls", () => {
     fireEvent.click(screen.getByRole("button", { name: exitName() }));
     await wall(50);
     expect(onExited).toHaveBeenCalledTimes(1);
-  });
-
-  /** Given a match played on since the last save, when the window is closed, then the close is held and the player is asked, and Save & Quit saves before the window goes. */
-  it("never closes the window silently over unsaved match progress", async () => {
-    await opened();
-    fireEvent.click(screen.getByRole("button", { name: tr("match.interactive.play") }));
-    await wall(1500);
-    const preventDefault = vi.fn();
-    await act(async () => {
-      await career.closeRequested?.({ preventDefault });
-    });
-    expect(preventDefault).toHaveBeenCalled();
-    expect(career.destroy).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: tr("closeConfirm.saveQuit") }));
-    await wall(100);
-    expect(career.save).toHaveBeenCalledTimes(1);
-    expect(career.destroy).toHaveBeenCalledTimes(1);
-  });
-
-  /** Given Save & Quit fails, when the window close was requested, then the window stays open and the reason is shown. */
-  it("keeps the window open when the save before closing fails", async () => {
-    await opened();
-    fireEvent.click(screen.getByRole("button", { name: tr("match.interactive.play") }));
-    await wall(1500);
-    career.save.mockRejectedValueOnce("be.error.noActiveSaveSession");
-    await act(async () => {
-      await career.closeRequested?.({ preventDefault: vi.fn() });
-    });
-    fireEvent.click(screen.getByRole("button", { name: tr("closeConfirm.saveQuit") }));
-    await wall(100);
-    expect(career.destroy).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(tr("be.error.noActiveSaveSession"));
-  });
-
-  /** Given the match was saved and nothing has happened since, when the window is closed, then it closes without a prompt. */
-  it("lets the window close once the match is saved and unchanged", async () => {
-    await opened();
-    fireEvent.click(screen.getByRole("button", { name: tr("match.interactive.play") }));
-    await wall(1500);
-    fireEvent.click(screen.getByRole("button", { name: tr("match.pause") }));
-    await wall(3000);
-    fireEvent.click(screen.getByRole("button", { name: saveName() }));
-    await wall(100);
-    const preventDefault = vi.fn();
-    await act(async () => {
-      await career.closeRequested?.({ preventDefault });
-    });
-    expect(preventDefault).not.toHaveBeenCalled();
   });
 });

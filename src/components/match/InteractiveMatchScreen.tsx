@@ -2,7 +2,6 @@ import InteractionLauncher from "../interactions/InteractionLauncher";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TabPanel, Tabs } from "../ui";
-import DashboardCloseConfirmModal from "../dashboard/DashboardCloseConfirmModal";
 import type { MatchKeyEvent } from "../../services/interactiveMatchService";
 import FormationSubstitutionsPanel from "./FormationSubstitutionsPanel";
 import { SubstitutionPanel, TacticsPanel, TeamLineup } from "./InteractiveMatchPanels";
@@ -51,7 +50,6 @@ export default function InteractiveMatchScreen<TFinish>({
   const save = useMatchSave({
     enqueue: live.enqueue,
     unsaved: live.unsaved,
-    progressAtRisk: live.progressAtRisk,
     markSaved: live.markSaved,
     markLeaving: live.markLeaving,
     halt: () => director.halt(),
@@ -175,13 +173,6 @@ export default function InteractiveMatchScreen<TFinish>({
         <p role="alert" className="bg-danger-tint px-6 py-2 text-body text-danger">
           {save.error}
         </p>
-      )}
-      {save.closePrompt && (
-        <DashboardCloseConfirmModal
-          onCancel={save.dismissClosePrompt}
-          onQuitWithoutSave={() => save.closeWindow(false)}
-          onSaveAndQuit={() => save.closeWindow(true)}
-        />
       )}
       {snapshot.rejectedFrames > 0 && (
         <p className="bg-warning-tint px-6 py-2 text-body text-fg">
