@@ -191,9 +191,9 @@
     "digestEventTransferWindow": "转会窗口开启或截止日",
     "digestContinue": "继续推进",
     "digestDayLimit": "暂无比赛",
-    "digestDayLimitDesc": "已过去60天，你的俱乐部仍没有比赛。可以继续推进，或返回主页。",
+    "digestDayLimitDesc": "已过去{{days}}天，您的俱乐部仍没有比赛。可以继续推进，或返回主页。",
     "digestSeasonComplete": "赛季结束",
-    "digestSeasonCompleteDesc": "你的赛季已结束。请查看总结，并从主页开始下一个赛季。",
+    "digestSeasonCompleteDesc": "您的赛季已结束。请查看总结，并从主页开始下一个赛季。",
     "digestError": "模拟出错",
     "analysis": "分析",
     "dressingRoom": "更衣室"

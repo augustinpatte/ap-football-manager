@@ -177,12 +177,7 @@ fn a_user_national_cup_is_still_to_win(
 /// did while they were employed. `None` when no club of theirs is in any league (a manager who
 /// never had one), which keeps the world-wide fallback.
 pub(crate) fn pacing_team_id(game: &Game) -> Option<String> {
-    let listed = |team_id: &str| {
-        game.competitions.iter().any(|competition| {
-            competition.rules.format == CompetitionFormat::LeagueTable
-                && competition.participant_ids.iter().any(|id| id == team_id)
-        })
-    };
+    let listed = |team_id: &str| club_league_table(game, team_id).is_some();
     if let Some(own) = game.manager.team_id.as_deref()
         && listed(own)
     {

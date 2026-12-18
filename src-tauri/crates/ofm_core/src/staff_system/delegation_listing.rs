@@ -386,6 +386,6 @@ pub(super) fn propose_exchange_listing(game: &mut Game, player_id: &str, incomin
         },
         "delegation.proposal.listForExchange",
         params,
-        "delegation.reason.listForExchange",
+        super::delegation_replacement::LIST_FOR_EXCHANGE_REASON,
     )
 }

@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Ouverture ou clôture du mercato",
     "digestContinue": "Continuer l'avance",
     "digestDayLimit": "Toujours pas de match",
-    "digestDayLimitDesc": "60 jours se sont écoulés sans match pour votre club. Continuez ou retournez au tableau de bord.",
+    "digestDayLimitDesc": "{{days}} jours se sont écoulés sans match pour votre club. Continuez ou retournez au tableau de bord.",
     "digestSeasonComplete": "Saison terminée",
     "digestSeasonCompleteDesc": "Votre saison est terminée. Passez-la en revue et lancez la suivante depuis le tableau de bord.",
     "digestError": "Erreur de simulation",

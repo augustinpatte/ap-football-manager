@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Abertura ou fecho da janela de transferências",
     "digestContinue": "Continuar a avançar",
     "digestDayLimit": "Ainda sem jogo",
-    "digestDayLimitDesc": "Passaram 60 dias sem um jogo do teu clube. Continua ou volta ao painel.",
+    "digestDayLimitDesc": "Passaram {{days}} dias sem um jogo do teu clube. Continua ou volta ao painel.",
     "digestSeasonComplete": "Época concluída",
     "digestSeasonCompleteDesc": "A tua época terminou. Revê-a e inicia a próxima a partir do painel.",
     "digestError": "Erro de simulação",

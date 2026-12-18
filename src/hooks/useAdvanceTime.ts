@@ -305,7 +305,7 @@ export function useAdvanceTime(
       } else if (result.action === "blocked") {
         stopReason = { kind: "blocked", blockers: result.blockers ?? [] };
       } else if (result.action === "day_limit") {
-        stopReason = { kind: "day_limit" };
+        stopReason = { kind: "day_limit", days: result.days_skipped ?? 0 };
       } else if (result.action === "season_complete") {
         stopReason = { kind: "season_complete" };
       } else if (result.action === "arrived") {

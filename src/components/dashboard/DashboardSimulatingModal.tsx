@@ -399,7 +399,7 @@ export default function DashboardSimulatingModal({
                   {t("dashboard.digestDayLimit")}
                 </p>
                 <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-                  {t("dashboard.digestDayLimitDesc")}
+                  {t("dashboard.digestDayLimitDesc", { days: stopReason.days })}
                 </p>
                 <div className="flex flex-col gap-2">
                   <button

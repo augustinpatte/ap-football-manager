@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Transfer window opening or deadline day",
     "digestContinue": "Keep Going",
     "digestDayLimit": "No match yet",
-    "digestDayLimitDesc": "60 days passed without a fixture for your club. Keep going, or return to the dashboard.",
+    "digestDayLimitDesc": "{{days}} days passed without a fixture for your club. Keep going, or return to the dashboard.",
     "digestSeasonComplete": "Season complete",
     "digestSeasonCompleteDesc": "Your season is over. Review it and start the next season from the dashboard.",
     "digestError": "Simulation error",

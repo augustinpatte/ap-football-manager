@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Apertura o chiusura della finestra di mercato",
     "digestContinue": "Continua ad avanzare",
     "digestDayLimit": "Ancora nessuna partita",
-    "digestDayLimitDesc": "Sono passati 60 giorni senza una partita per la tua squadra. Continua oppure torna alla dashboard.",
+    "digestDayLimitDesc": "Sono passati {{days}} giorni senza una partita per la tua squadra. Continua oppure torna alla dashboard.",
     "digestSeasonComplete": "Stagione completata",
     "digestSeasonCompleteDesc": "La tua stagione è finita. Rivedila e avvia la prossima dalla dashboard.",
     "digestError": "Errore di simulazione",

@@ -13,7 +13,7 @@ export type { DigestEntry } from "../components/dashboard/advanceRecap";
 export type DigestStopReason =
   | { kind: "match_day" }
   /** The run used its days with no match for the club; nothing was played on the user's behalf. */
-  | { kind: "day_limit" }
+  | { kind: "day_limit"; days: number }
   /** The user's season is over: the rollover is theirs to start. */
   | { kind: "season_complete" }
   | { kind: "blocked"; blockers: BlockerData[] }
@@ -166,6 +166,8 @@ export function useDigestAdvance(
           return;
         }
       }
+      // The run used its days and reached nothing: say so rather than end silently.
+      setStopReason({ kind: "day_limit", days: daysProcessed });
     } catch (err) {
       console.error("[useDigestAdvance] error during digest loop:", err);
       // A rejected call may still have played its day; the screen must not stay on the old one.

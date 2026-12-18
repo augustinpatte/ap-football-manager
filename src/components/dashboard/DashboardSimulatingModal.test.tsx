@@ -135,7 +135,7 @@ describe("DashboardSimulatingModal truthful stops", () => {
     render(
       <DashboardSimulatingModal
         digestEntries={[entryWith([])]}
-        stopReason={{ kind: "day_limit" }}
+        stopReason={{ kind: "day_limit", days: 60 }}
         onResume={onResume}
         onDismiss={vi.fn()}
       />,

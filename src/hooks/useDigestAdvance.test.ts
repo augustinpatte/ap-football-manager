@@ -574,4 +574,19 @@ describe("a digest run around Stop, unmount and career changes", () => {
     expect(mockedAdvanceOneDay).toHaveBeenCalledTimes(1);
     expect(result.current.stopReason).toEqual({ kind: "season_complete" });
   });
+
+  /**
+   * Given sixty quiet days in a row,
+   * When the run has used its days,
+   * Then it says so (with the count) instead of ending with nothing to read.
+   */
+  it("reports the day limit when sixty days pass with nothing to stop for", async () => {
+    mockedAdvanceOneDay.mockImplementation(async () => makeAdvancedResponse("2026-09-01"));
+    const { result } = renderHook(() => useDigestAdvance(apply, fired));
+    await act(async () => {
+      await result.current.startDigest();
+    });
+    expect(mockedAdvanceOneDay).toHaveBeenCalledTimes(60);
+    expect(result.current.stopReason).toEqual({ kind: "day_limit", days: 60 });
+  });
 });

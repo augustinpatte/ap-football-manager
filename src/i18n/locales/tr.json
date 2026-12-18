@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Transfer penceresinin açılışı veya kapanışı",
     "digestContinue": "İlerlemeye devam et",
     "digestDayLimit": "Henüz maç yok",
-    "digestDayLimitDesc": "Kulübünüzün maçı olmadan 60 gün geçti. Devam edin ya da panele dönün.",
+    "digestDayLimitDesc": "Kulübünüzün maçı olmadan {{days}} gün geçti. Devam edin ya da panele dönün.",
     "digestSeasonComplete": "Sezon tamamlandı",
     "digestSeasonCompleteDesc": "Sezonunuz sona erdi. Gözden geçirin ve yeni sezonu panelden başlatın.",
     "digestError": "Simülasyon hatası",

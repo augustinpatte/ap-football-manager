@@ -64,7 +64,7 @@ fn exchange_enabled() -> bool {
 }
 
 /// The reason a proposal carries when it was made for an exchange: nothing else uses it.
-const LIST_FOR_EXCHANGE_REASON: &str = "delegation.reason.listForExchange";
+pub(super) const LIST_FOR_EXCHANGE_REASON: &str = "delegation.reason.listForExchange";
 
 /// Days a plan may wait for the outgoing player to go, and, once he has, for the target to be
 /// approached.

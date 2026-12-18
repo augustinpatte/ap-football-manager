@@ -201,7 +201,7 @@ fn approvals_waiting(game: &Game) -> usize {
                     | ProposalAction::RegisterPlayer { .. }
                     | ProposalAction::PromoteYouth { .. }
                     | ProposalAction::ReleaseReturnPlace { .. }
-            ) || p.reason_key == "delegation.reason.listForExchange"
+            ) || p.reason_key == super::delegation_replacement::LIST_FOR_EXCHANGE_REASON
         })
         .count()
 }

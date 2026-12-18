@@ -416,6 +416,20 @@ pub fn create_live_match(
     create_live_match_with(game, fixture_index, mode, allows_extra_time, None)
 }
 
+/// Whether the managed engine is told to play extra time and a shootout for this match.
+///
+/// The classic engine is given the first leg's goals and settles a second leg on the aggregate.
+/// The managed engine's contract has no such field: it can only decide a tie on this match's own
+/// score. So it is asked to decide only where that is the tie's score, a single match or a second
+/// leg whose first leg was goalless. A second leg after a first leg with goals is left as it was
+/// (played to 90 minutes), which is a known gap rather than a tie decided on the wrong score.
+fn engine_decides_the_tie(
+    fixture_allows_extra_time: bool,
+    leg: Option<&crate::league_phase::KnockoutLeg>,
+) -> bool {
+    fixture_allows_extra_time && leg.is_none_or(|leg| leg.first_leg_goals == (0, 0))
+}
+
 /// Builds the spatial-contract input from the exact squad selection used by
 /// the normal match path. It only reads `game`; a failed M12 run therefore
 /// cannot alter the career before its report has passed validation.
@@ -470,8 +484,10 @@ pub fn adapt_spatial_fixture(
         fixture,
         game_seed: game.seed,
         neutral_venue: crate::league_phase::is_neutral_venue(league, &fixture.id),
-        // The same rule the classic engine is given: a first leg or a league match may end level.
-        allow_extra_time: crate::matchday::fixture_allows_extra_time(game, fixture_index),
+        allow_extra_time: engine_decides_the_tie(
+            crate::matchday::fixture_allows_extra_time(game, fixture_index),
+            crate::league_phase::knockout_leg(league, &fixture.id).as_ref(),
+        ),
         home,
         away,
         mindsets,
@@ -1064,5 +1080,44 @@ mod tests {
             .err()
             .expect("the core entry point must reject a completed fixture");
         assert_eq!(error, "be.error.liveMatch.fixtureNotScheduled");
+    }
+}
+
+#[cfg(test)]
+mod tie_rule_tests {
+    use super::engine_decides_the_tie;
+    use crate::league_phase::KnockoutLeg;
+
+    fn leg(first_leg_goals: (u8, u8)) -> KnockoutLeg {
+        KnockoutLeg {
+            allows_extra_time: true,
+            first_leg_goals,
+            neutral_venue: false,
+        }
+    }
+
+    /// Given a match that may not be a tie's deciding match, a single knockout match, a second leg
+    ///       after a goalless first leg and a second leg after a first leg with goals,
+    /// When the managed engine is asked whether to decide the tie,
+    /// Then only the matches whose own score is the tie's score are decided by it.
+    #[test]
+    fn the_engine_decides_only_a_tie_its_own_score_settles() {
+        assert!(
+            !engine_decides_the_tie(false, None),
+            "a league match may end level"
+        );
+        assert!(
+            engine_decides_the_tie(true, None),
+            "a single knockout match"
+        );
+        assert!(
+            engine_decides_the_tie(true, Some(&leg((0, 0)))),
+            "goalless first leg"
+        );
+        assert!(
+            !engine_decides_the_tie(true, Some(&leg((2, 0)))),
+            "the aggregate is not this match's score"
+        );
+        assert!(!engine_decides_the_tie(true, Some(&leg((0, 1)))));
     }
 }

@@ -191,7 +191,7 @@
     "digestEventTransferWindow": "Öffnung oder Deadline des Transferfensters",
     "digestContinue": "Weitermachen",
     "digestDayLimit": "Noch kein Spiel",
-    "digestDayLimitDesc": "60 Tage vergingen ohne Spiel für deinen Verein. Mach weiter oder kehre zum Dashboard zurück.",
+    "digestDayLimitDesc": "{{days}} Tage vergingen ohne Spiel für deinen Verein. Mach weiter oder kehre zum Dashboard zurück.",
     "digestSeasonComplete": "Saison beendet",
     "digestSeasonCompleteDesc": "Deine Saison ist vorbei. Sieh sie dir an und starte die nächste über das Dashboard.",
     "digestError": "Simulationsfehler",
