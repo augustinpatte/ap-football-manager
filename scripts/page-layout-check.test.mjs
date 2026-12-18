@@ -54,6 +54,18 @@ describe("page layout check", () => {
     ]);
   });
 
+  /** Given a replay whose sides are misread (14 home, 8 away), then it fails whatever it looks like. */
+  it("fails a pitch that does not show eleven a side", () => {
+    expect(
+      judge({ ...clean, pitchCounts: "Players on the pitch: 14 home · 8 away (22 in total)" }),
+    ).toEqual([
+      'the pitch does not show eleven a side at kick-off: "Players on the pitch: 14 home · 8 away (22 in total)"',
+    ]);
+    expect(
+      judge({ ...clean, pitchCounts: "Players on the pitch: 11 home · 11 away (22 in total)" }),
+    ).toEqual([]);
+  });
+
   /** Given a page that answers its load with an error alert, then it fails whatever its width. */
   it("fails a page showing an error alert", () => {
     expect(judge({ ...clean, alerts: ["Analysis could not be loaded."] })).toEqual([

@@ -139,6 +139,61 @@ describe("playersOnPitch", () => {
     expect(guessed.filter((player) => player.side === "home")).not.toHaveLength(11);
   });
 
+  /**
+   * Given a stored replay of two squads of different sizes (a home bench of 0 and an away bench of 8,
+   *       and the reverse), and nothing else known about the match,
+   * When the pitch is listed,
+   * Then the replay's own record decides the sides (the first eleven on the pitch at kick-off are the
+   *      home side, and the sides its events name agree): 11 and 11, whoever is on the bench.
+   * The half-split guess put some of the longer squad's players on the other side, so a stored
+   * replay opened from the schedule showed 14 home and 8 away.
+   */
+  it.each([
+    { homeBench: 0, awayBench: 8 },
+    { homeBench: 8, awayBench: 0 },
+    { homeBench: 5, awayBench: 2 },
+  ])("finds the sides of uneven squads from the document alone %#", (benches) => {
+    const uneven = buildReplayFixture(benches);
+    const unevenReplay = parsedReplay(parseM12Replay(uneven.json));
+
+    const players = playersOnPitch(
+      unevenReplay.frames[0],
+      unevenReplay.roster,
+      undefined,
+      unevenReplay.homeRosterSize,
+    );
+
+    expect(unevenReplay.homeRosterSize).toBe(uneven.homeIds.length);
+    expect(players.filter((player) => player.side === "home")).toHaveLength(11);
+    expect(players.filter((player) => player.side === "away")).toHaveLength(11);
+    expect(
+      players.every(
+        (player) => uneven.homeIds.includes(player.playerId) === (player.side === "home"),
+      ),
+    ).toBe(true);
+  });
+
+  /**
+   * Given a document whose record contradicts itself (an away event by a player the kick-off puts
+   *       among the home starters),
+   * Then no split is claimed from it, and the old guess is what remains, not a confident wrong one.
+   */
+  it("claims no split from a document that contradicts itself", () => {
+    const fixture = buildReplayFixture({ homeBench: 0, awayBench: 8 });
+    const document = JSON.parse(fixture.json);
+    document.events.push({ t_ms: 5, type: "shot", side: "away", player: "home-3" });
+
+    const contradicted = parsedReplay(parseM12Replay(JSON.stringify(document)));
+
+    expect(contradicted.homeRosterSize).toBeUndefined();
+  });
+
+  /** Given explicit home ids and a size, when splitting the roster, then the ids win. */
+  it("prefers explicit home ids over an inferred size", () => {
+    const indexes = homeRosterIndexes(["a", "b", "c", "d"], new Set(["b", "d"]), 3);
+    expect([...indexes]).toEqual([1, 3]);
+  });
+
   /** Given explicit home ids, when splitting the roster, then they override the roster order. */
   it("honours explicit home ids over roster order", () => {
     const indexes = homeRosterIndexes(["a", "b", "c", "d"], new Set(["b", "d"]));

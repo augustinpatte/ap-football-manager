@@ -1,12 +1,15 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
 import M12ReplayViewer from "../../components/match/M12ReplayViewer";
-import { gameState } from "./fixture.generated";
+import type { GameStateData } from "../../store/types";
 
 /** The names `MatchSimulation` gives a stored replay: every player the game knows (its mapping, repeated). */
-const PLAYER_NAMES = Object.fromEntries(
-  gameState.players.map((player) => [player.id, player.match_name || player.full_name]),
-);
+function playerNamesOf(game: GameStateData): Record<string, string> {
+  return Object.fromEntries(
+    game.players.map((player) => [player.id, player.match_name || player.full_name]),
+  );
+}
 
 /**
  * The live 2D match screen, played on a REAL M12 replay document: `?replaySrc=<url>` names a
@@ -18,11 +21,18 @@ const PLAYER_NAMES = Object.fromEntries(
 export function ReplayHarness() {
   const [replayJson, setReplayJson] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The career is read the way the app reads it, so the viewer is given the teams and players of
+  // the career the replay belongs to (the fixture's, or the one `answersSrc` names).
+  const [gameState, setGameState] = useState<GameStateData | null>(null);
 
   useEffect(() => {
-    // For the browser audit: the names the career gives its players, to confirm the viewer shows them.
-    (window as unknown as { __harnessPlayerNames?: Record<string, string> }).__harnessPlayerNames =
-      PLAYER_NAMES;
+    void invoke<GameStateData>("get_active_game").then((game) => {
+      // For the browser audit: the names the career gives its players, to confirm the viewer shows them.
+      (
+        window as unknown as { __harnessPlayerNames?: Record<string, string> }
+      ).__harnessPlayerNames = playerNamesOf(game);
+      setGameState(game);
+    });
     const source = new URLSearchParams(window.location.search).get("replaySrc");
     if (!source) {
       setProblem("The page needs ?replaySrc=<url of a real M12 replay>.");
@@ -49,13 +59,13 @@ export function ReplayHarness() {
       </p>
     );
   }
-  if (!replayJson) return null;
+  if (!replayJson || !gameState) return null;
   return (
     <M12ReplayViewer
       replayJson={replayJson}
       onFinish={() => {}}
       onBack={() => {}}
-      playerNames={PLAYER_NAMES}
+      playerNames={playerNamesOf(gameState)}
       teams={gameState.teams}
     />
   );

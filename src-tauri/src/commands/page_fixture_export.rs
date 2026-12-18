@@ -165,6 +165,23 @@ fn export_the_command_answers_for_the_page_harness() {
         Some(&fixture_id),
     )
     .expect("the match is prepared");
+    // Whether each club has a league the game can play, as Home and the club choice ask it.
+    let club_playability: std::collections::BTreeMap<String, super::jobs::ClubPlayabilityView> =
+        state
+            .get_game(|game| {
+                game.teams
+                    .iter()
+                    .map(|team| team.id.clone())
+                    .collect::<Vec<_>>()
+            })
+            .expect("a live game")
+            .into_iter()
+            .map(|team_id| {
+                let view = super::jobs::club_playability_internal(&state, &team_id)
+                    .expect("the club's playability");
+                (team_id, view)
+            })
+            .collect();
     let mut stats = std::collections::BTreeMap::new();
     for id in &squad_ids {
         let answer = super::stats::get_player_stats_overview_internal(&state, id)
@@ -179,6 +196,7 @@ fn export_the_command_answers_for_the_page_harness() {
          import type { AssistantRecommendation, CandidateView, StaffOverview } from \"../../services/staffService\";\n\
          import type { MatchSnapshot } from \"../../components/match/types\";\n\
          import type { PlayerAdvancedStatsSummary } from \"../../components/playerProfile/PlayerProfile.helpers\";\n\
+         import type { ClubPlayability } from \"../../services/jobService\";\n\
          import type { RecruitmentStatus, SeniorPlaces } from \"../../services/squadManagementService\";\n",
     );
     write_export(&mut module, "staffOverview", "StaffOverview", &overview);
@@ -210,6 +228,12 @@ fn export_the_command_answers_for_the_page_harness() {
         "playerStatsOverviews",
         "Record<string, PlayerAdvancedStatsSummary>",
         &stats,
+    );
+    write_export(
+        &mut module,
+        "clubPlayability",
+        "Record<string, ClubPlayability>",
+        &club_playability,
     );
     write_export(&mut module, "seniorPlaces", "SeniorPlaces", &senior_places);
     write_export(
@@ -319,12 +343,6 @@ fn export_a_real_post_match_answer_of_the_harness_career() {
 #[test]
 #[ignore = "writes a file from a saved career: set APFM_ANALYSIS_SAVE and APFM_ANALYSIS_OUT"]
 fn export_the_analysis_answers_of_a_saved_career() {
-    use super::stats;
-    use ofm_core::analysis::cohort::Benchmark;
-    use ofm_core::analysis::players::{PlayerStatsQuery, SortKey};
-    use ofm_core::analysis::team::AnalysisQuery;
-    use ofm_core::analysis::CompetitionScope;
-
     let (Some(source), Some(out)) = (
         std::env::var("APFM_ANALYSIS_SAVE").ok(),
         std::env::var_os("APFM_ANALYSIS_OUT"),
@@ -333,7 +351,97 @@ fn export_the_analysis_answers_of_a_saved_career() {
         return;
     };
     let (dir, id) = source.rsplit_once(':').expect("<saves dir>:<save id>");
-    let mut saves = db::save_manager::SaveManager::init(std::path::Path::new(dir)).expect("saves");
+    let provenance = serde_json::json!({ "source": "a saved career", "saveId": id });
+    export_the_answers_of_a_save(
+        std::path::Path::new(dir),
+        id,
+        std::path::Path::new(&out),
+        provenance,
+    );
+}
+
+/// A disposable career, made for this and for nothing else: a generated world (the gate's, seed 1),
+/// the user's club played forward on delegation until it has real fixtures, results, a dressing
+/// room and statistics, saved, and read back through the same commands the screens use. Written to
+/// `APFM_HARNESS_CAREER_OUT` (outside the repository: it carries a whole career). It is what
+/// `?answersSrc=` names for the analysis and dressing-room pages of the layout gate, so that no page
+/// is judged on an answer somebody typed in.
+#[test]
+#[ignore = "writes a file: set APFM_HARNESS_CAREER_OUT to the destination"]
+fn export_the_answers_of_a_disposable_played_career() {
+    use crate::application::career::install_career;
+    use crate::application::saving::persist_active_game;
+    use crate::application::time_advancement::advance_time_with_mode;
+    use season_harness::worlds::WorldSpec;
+
+    let Some(out) = std::env::var_os("APFM_HARNESS_CAREER_OUT") else {
+        eprintln!("APFM_HARNESS_CAREER_OUT is not set: nothing was exported");
+        return;
+    };
+    const SEED: u64 = 1;
+    const DAYS: u32 = 60;
+    let game = WorldSpec::gate(SEED).build().expect("a generated world");
+    let dir = tempfile::tempdir().expect("a temporary folder");
+    let mut saves = db::save_manager::SaveManager::init(dir.path()).expect("saves");
+    let id = saves
+        .create_save_with_stats(&game, &domain::stats::StatsState::default(), "harness")
+        .expect("the opening save");
+    let state = StateManager::new();
+    install_career(
+        &state,
+        game,
+        domain::stats::StatsState::default(),
+        Some(id.clone()),
+    );
+    let mut played = 0;
+    for _ in 0..DAYS {
+        if advance_time_with_mode(&state, "delegate").is_err() {
+            break;
+        }
+        played += 1;
+    }
+    persist_active_game(&state, &mut saves).expect("the career is saved");
+    let provenance = serde_json::json!({
+        "source": "a disposable generated career",
+        "world": "season_harness WorldSpec::gate",
+        "seed": SEED,
+        "daysPlayed": played,
+        "saveId": id,
+    });
+    export_the_answers_of_a_save(dir.path(), &id, std::path::Path::new(&out), provenance);
+    // The same career's next match, played by the real M12 engine, for the live match page: the
+    // player ids in it are this career's, so the names the viewer shows can be checked against it.
+    if let Some(replay_out) = std::env::var_os("APFM_HARNESS_REPLAY_OUT") {
+        let mut saves = db::save_manager::SaveManager::init(dir.path()).expect("saves");
+        let game = saves.load_game(&id).expect("the save loads");
+        let club = game.manager.team_id.clone().expect("a club");
+        let (competition_id, fixture_index, fixture_id) = next_fixture_of(&game, &club);
+        let replay = ofm_core::spatial_runner::build_selected_fixture_replay(
+            &game,
+            fixture_index,
+            &competition_id,
+            &fixture_id,
+        )
+        .expect("the real M12 engine plays the match");
+        std::fs::write(replay_out, replay.replay_json).expect("the replay is written");
+    }
+}
+
+/// What every page the layout gate mounts on a saved career asks of the backend, answered by the
+/// backend's own functions, with the career they came from and what is known of where it came from.
+fn export_the_answers_of_a_save(
+    dir: &std::path::Path,
+    id: &str,
+    out: &std::path::Path,
+    mut provenance: serde_json::Value,
+) {
+    use super::stats;
+    use ofm_core::analysis::cohort::Benchmark;
+    use ofm_core::analysis::players::{PlayerStatsQuery, SortKey};
+    use ofm_core::analysis::team::AnalysisQuery;
+    use ofm_core::analysis::CompetitionScope;
+
+    let mut saves = db::save_manager::SaveManager::init(dir).expect("saves");
     saves.load_saves().expect("index");
     let game = saves.load_game(id).expect("the save loads");
     let lines = saves.load_stats_state(id).expect("its statistics load");
@@ -454,7 +562,53 @@ fn export_the_analysis_answers_of_a_saved_career() {
             serde_json::to_value(outcome).expect("json"),
         );
     }
-    let document = serde_json::json!({ "gameState": wire, "answers": answers });
+    // What the shell around every page asks for the user's own club, answered for this career.
+    answers.insert(
+        format!("get_finance_snapshot:{club}"),
+        json(&super::finances::get_finance_snapshot_internal(&state, Some(&club)).expect("ok")),
+    );
+    answers.insert(
+        format!("get_club_league_standing:{club}"),
+        state
+            .get_game(|game| {
+                serde_json::to_value(ofm_core::slices::teams::query_club_league_standing(
+                    game, &club,
+                ))
+                .expect("json")
+            })
+            .expect("a live game"),
+    );
+    // Whether each club has a league the game can play: what Home and the club choice ask.
+    let clubs: Vec<String> = state
+        .get_game(|game| game.teams.iter().map(|team| team.id.clone()).collect())
+        .expect("a live game");
+    for team_id in &clubs {
+        answers.insert(
+            format!("get_club_playability:{team_id}"),
+            json(&crate::commands::jobs::club_playability_internal(&state, team_id).expect("ok")),
+        );
+    }
+    let (career_token, state_revision, date, manager) = state
+        .get_game(|game| {
+            (
+                game.career_token,
+                game.state_revision,
+                game.clock.current_date.to_rfc3339(),
+                format!("{} {}", game.manager.first_name, game.manager.last_name),
+            )
+        })
+        .expect("a live game");
+    provenance["careerToken"] = career_token.into();
+    provenance["stateRevision"] = state_revision.into();
+    provenance["gameDate"] = date.into();
+    provenance["manager"] = manager.into();
+    provenance["club"] = club.clone().into();
+    provenance["commands"] = answers.keys().cloned().collect::<Vec<_>>().into();
+    let document = serde_json::json!({
+        "gameState": wire,
+        "answers": answers,
+        "provenance": provenance,
+    });
     std::fs::write(out, serde_json::to_string(&document).expect("json")).expect("written");
 }
 

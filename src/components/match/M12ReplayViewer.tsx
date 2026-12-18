@@ -93,7 +93,10 @@ export default function M12ReplayViewer({
   const frame = replay ? frameAtOrBefore(replay.frames, time) : null;
   const end = replay?.frames[replay.frames.length - 1]?.t_ms ?? 0;
   const onPitch = useMemo(
-    () => (replay && frame ? playersOnPitch(frame, replay.roster, homePlayerIds) : []),
+    () =>
+      replay && frame
+        ? playersOnPitch(frame, replay.roster, homePlayerIds, replay.homeRosterSize)
+        : [],
     [frame, replay, homePlayerIds],
   );
   const homeOnPitch = onPitch.filter((player) => player.side === "home").length;

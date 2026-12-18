@@ -7,6 +7,7 @@ import type { SettingsResponse } from "../../store/settingsStore";
 import type { StyleGuideOptions } from "../styleGuide/styleGuideOptions";
 import * as fixture from "./fixture.generated";
 import * as commandFixture from "./fixture.commands.generated";
+import type { ClubPlayability } from "../../services/jobService";
 import {
   marketFinalize,
   marketNegotiation,
@@ -14,6 +15,9 @@ import {
   marketSearchPage,
 } from "./globalMarketFixture";
 import { type CommandHandlers, UNANSWERED } from "./harnessIpc";
+
+/** The recorded answers, indexed by any club id (the literal's own type only knows these ids). */
+const playabilityByClub: Record<string, ClubPlayability> = commandFixture.clubPlayability;
 
 /** The fixture holds one club, the user's: anything asked about another club is declined. */
 const USER_CLUB = fixture.gameState.manager.team_id;
@@ -267,6 +271,7 @@ export function fixtureHandlers(
     get_training_focus_attributes: () => fixture.trainingFocusAttributes,
     get_scouting_dossier: () => fixture.scoutingDossier,
     get_academy_review: () => fixture.academyReview,
+    get_club_playability: (args) => playabilityByClub[String(args.teamId)] ?? UNANSWERED,
     get_senior_places: () => commandFixture.seniorPlaces,
     get_recruitment_status: () => commandFixture.recruitmentStatus,
     get_transfer_deadline_summary: () => fixture.transferDeadlineSummary,

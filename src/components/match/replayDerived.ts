@@ -168,7 +168,7 @@ function tally(counts: SideCounts, event: ReplayEvent): void {
 }
 
 /** What the counts are read from: the events, who holds the ball in each frame, and the roster. */
-export type StatsSource = Pick<Replay, "events" | "roster"> & {
+export type StatsSource = Pick<Replay, "events" | "roster" | "homeRosterSize"> & {
   frames: ReadonlyArray<Pick<ReplayFrame, "t_ms" | "possession">>;
 };
 
@@ -192,7 +192,7 @@ export function statsAt(
   home.goals = frame.score.home;
   away.goals = frame.score.away;
 
-  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds);
+  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds, replay.homeRosterSize);
   const sideOf = new Map(
     replay.roster.map((id, index): [string, Side] => [
       id,
@@ -228,7 +228,7 @@ export function conditionsAt(
 ): ConditionEntry[] {
   const agents = frame.extras?.agents;
   if (!agents) return [];
-  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds);
+  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds, replay.homeRosterSize);
   const indexOf = new Map(replay.roster.map((id, index): [string, number] => [id, index]));
   return agents.flatMap((agent) => {
     const index = indexOf.get(agent.id);
@@ -258,7 +258,7 @@ export function lineupAt(
   time: number,
   homePlayerIds?: ReadonlySet<string>,
 ): Record<Side, LineupSide> {
-  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds);
+  const homeIndexes = homeRosterIndexes(replay.roster, homePlayerIds, replay.homeRosterSize);
   const result: Record<Side, LineupSide> = {
     home: { onPitch: [], bench: [], gone: [] },
     away: { onPitch: [], bench: [], gone: [] },

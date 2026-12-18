@@ -6,16 +6,21 @@
 //
 //   npm run dev                              # in another terminal
 //   node scripts/page-layout-check.mjs [http://localhost:1420] [--only a,b] [--shots <dir>]
-//                                      [--query "answersSrc=...&replaySrc=..."]
+//                                      [--answers <file>] [--replay <file>] [--query "a=b&c=d"]
 //
-// `--only` limits the pages, `--shots` writes a screenshot per case, and `--query` is appended to
-// every case URL: the harness pages that need a real saved career or replay take it there.
+// `--only` limits the pages and `--shots` writes a screenshot per case. `--answers` and `--replay`
+// name the files the analysis, dressing-room, club-choice and live-match pages need (what a real
+// disposable career answered, and a real M12 replay of it; the ignored test
+// `export_the_answers_of_a_disposable_played_career` writes both): they are served from a local
+// port for the run and passed as `answersSrc` and `replaySrc`. Without them those pages fail the
+// check by naming what they could not be given. `--query` is appended to every case URL.
 //
 // Exits 1 when a case fails. Not a CI gate yet: it needs Chrome and a running dev server. It also
 // needs Node 22 or later, for the built-in WebSocket (the project otherwise runs on Node 18+); on an
 // older Node it says so and exits rather than adding a dependency for a dev-only tool.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createReadStream, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -94,7 +99,15 @@ export const CASES = [
 ];
 
 /** What is wrong with one measured case; empty when it passes. */
-export function judge({ scrollWidth, innerWidth, unanswered, pastEdge, rendered, alerts = [] }) {
+export function judge({
+  scrollWidth,
+  innerWidth,
+  unanswered,
+  pastEdge,
+  rendered,
+  alerts = [],
+  pitchCounts = null,
+}) {
   const problems = [];
   if (scrollWidth > innerWidth) {
     problems.push(`the page scrolls sideways (${scrollWidth} > ${innerWidth})`);
@@ -104,6 +117,11 @@ export function judge({ scrollWidth, innerWidth, unanswered, pastEdge, rendered,
   if (!rendered) problems.push("nothing rendered");
   // A page that answers its load with an error alert is not a page that works, whatever its width.
   if (alerts.length > 0) problems.push(`visible alert: ${alerts.join(" | ")}`);
+  // Kick-off has eleven a side. The viewer's line counts them (the digits are the same in every
+  // language), so a replay whose sides are misread shows up here whatever the page looks like.
+  if (pitchCounts !== null && !/\b11\b[^0-9]+\b11\b/.test(pitchCounts)) {
+    problems.push(`the pitch does not show eleven a side at kick-off: "${pitchCounts}"`);
+  }
   return problems;
 }
 
@@ -117,15 +135,28 @@ const MEASURE = `JSON.stringify({
   pastEdge: window.__pageHarness ? window.__pageHarness.pastEdge() : [],
   rendered: (document.getElementById("root")?.childElementCount ?? 0) > 0,
   alerts: [...document.querySelectorAll('[role=alert]')].map((e) => e.innerText.slice(0, 120)),
+  pitchCounts: document.querySelector('[data-testid="replay-players-on-pitch"]')?.textContent ?? null,
 })`;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Which pages are mounted on a disposable career's answers (`answersSrc`) and which on a real
+ * replay (`replaySrc`). The other pages run on the committed fixture career, whose club-scoped
+ * answers a different career would not match.
+ */
+export const NEEDS_CAREER_ANSWERS = ["analysis", "dressingRoom", "liveMatch"];
+export const NEEDS_REPLAY = ["liveMatch"];
 
 function caseUrl(base, { page, scale, lang, theme }, extraQuery) {
   const query = new URLSearchParams({ theme: theme ?? "light", scale, lang });
   if (page) query.set("page", page);
   const extra = new URLSearchParams(extraQuery ?? "");
-  for (const [key, value] of extra) query.set(key, value);
+  for (const [key, value] of extra) {
+    if (key === "answersSrc" && !NEEDS_CAREER_ANSWERS.includes(page)) continue;
+    if (key === "replaySrc" && !NEEDS_REPLAY.includes(page)) continue;
+    query.set(key, value);
+  }
   return `${base}/style-guide.html?${query}`;
 }
 
@@ -150,6 +181,8 @@ async function measure(call, base, testCase, options) {
   }
   await wait(1200);
   const measured = JSON.parse(await evaluate(call, MEASURE));
+  // The style guide itself is a design reference whose demos show error states on purpose.
+  if (!testCase.page) measured.alerts = [];
   if (options.shots) {
     const picture = await call("Page.captureScreenshot", { format: "png" });
     if (picture.result?.data) {
@@ -160,7 +193,43 @@ async function measure(call, base, testCase, options) {
   return measured;
 }
 
+/** Serves `files` ({ name: path }) on a free local port, readable from the page (CORS), until closed. */
+export async function serveFiles(files) {
+  const server = createServer((request, response) => {
+    const name = decodeURIComponent((request.url ?? "/").slice(1));
+    const path = files[name];
+    if (!path) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, {
+      "content-type": "application/json",
+      "content-length": statSync(path).size,
+      "access-control-allow-origin": "*",
+    });
+    createReadStream(path).pipe(response);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+}
+
 async function main(base, options) {
+  const served = {};
+  if (options.answers) served["answers.json"] = options.answers;
+  if (options.replay) served["replay.json"] = options.replay;
+  const files = Object.keys(served).length > 0 ? await serveFiles(served) : null;
+  const sources = new URLSearchParams(options.query ?? "");
+  if (files && options.answers) sources.set("answersSrc", `${files.origin}/answers.json`);
+  if (files && options.replay) sources.set("replaySrc", `${files.origin}/replay.json`);
+  options = { ...options, query: sources.toString() };
+  try {
+    await runCases(base, options);
+  } finally {
+    files?.close();
+  }
+}
+
+async function runCases(base, options) {
   const profile = mkdtempSync(join(tmpdir(), "page-layout-check-"));
   const chrome = launchChrome(profile);
   // Listen at once: a failed start (no Chrome on PATH) is reported, not thrown unhandled.
@@ -209,5 +278,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     only: flag("--only")?.split(","),
     shots: flag("--shots"),
     query: flag("--query"),
+    answers: flag("--answers"),
+    replay: flag("--replay"),
   });
 }

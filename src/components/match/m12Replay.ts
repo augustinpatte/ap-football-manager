@@ -77,6 +77,11 @@ export type Replay = {
   home_stats?: TeamTotals;
   away_stats?: TeamTotals;
   player_stats?: PlayerTotals[];
+  /**
+   * How many of the roster's first entries are the home squad, read from the document itself by
+   * `inferHomeRosterSize` (the document does not say). Absent when its record does not decide it.
+   */
+  homeRosterSize?: number;
 };
 
 /** Why a stored document cannot be played. Each reason has its own player-facing message. */
@@ -182,8 +187,47 @@ export function parseM12Replay(source: string): ReplayParseResult {
       home_stats: replay.home_stats,
       away_stats: replay.away_stats,
       player_stats: Array.isArray(replay.player_stats) ? replay.player_stats : undefined,
+      homeRosterSize: inferHomeRosterSize(roster, frames, events),
     },
   };
+}
+
+/**
+ * How many of the roster's first entries are the home squad, from the document's own record, or
+ * undefined when it does not decide. The roster lists the home squad and then the away squad (the
+ * order the viewer has always relied on), but the squads need not be the same size, so halving it
+ * misfiles players. Two things in the document say where the home squad ends:
+ *
+ * - at kick-off each side has eleven on the pitch, home first: the home squad ends after the
+ *   eleventh player on the pitch and cannot reach past the twelfth;
+ * - an event names the side of the player it is about: a home player's index is inside the home
+ *   squad, an away player's outside it.
+ *
+ * The squad's bench sits between its last starter and the other side's first, and has no event to
+ * place it, so the split is taken at the latest point the record allows (the away squad's first
+ * starter). A record that contradicts itself claims nothing.
+ */
+export function inferHomeRosterSize(
+  roster: string[],
+  frames: ReplayFrame[],
+  events: ReplayEvent[],
+): number | undefined {
+  let atLeast = 1;
+  let atMost = roster.length - 1;
+  const starters = frames[0]?.players.flatMap((player, index) => (player.on_pitch ? [index] : []));
+  if (starters && starters.length === 22) {
+    atLeast = Math.max(atLeast, starters[10] + 1);
+    atMost = Math.min(atMost, starters[11]);
+  }
+  const indexOf = new Map(roster.map((id, index) => [id, index]));
+  for (const event of events) {
+    const actor = event.player ?? (event.own_goal ? undefined : event.scorer);
+    const index = actor === undefined ? undefined : indexOf.get(actor);
+    if (index === undefined) continue;
+    if (event.side === "home") atLeast = Math.max(atLeast, index + 1);
+    else if (event.side === "away") atMost = Math.min(atMost, index);
+  }
+  return atLeast <= atMost ? atMost : undefined;
 }
 
 /** The last frame recorded at or before `time` (frames are sorted by `t_ms`). */
@@ -211,16 +255,19 @@ export type PitchPlayer = {
 
 /**
  * Which roster entries are the home side's. The replay document does not say, so an explicit set
- * of ids (from the game state) wins; otherwise the roster is assumed home-first and split in
- * half, which only holds when both sides list the same number of players.
+ * of ids (from the game state) wins; then the split the document's own record decides
+ * (`inferHomeRosterSize`); only when neither is known is the roster assumed home-first and split in
+ * half, which holds only when both sides list the same number of players.
  */
 export function homeRosterIndexes(
   roster: string[],
   homePlayerIds?: ReadonlySet<string>,
+  homeRosterSize?: number,
 ): Set<number> {
   const home = new Set<number>();
+  const split = homeRosterSize ?? roster.length / 2;
   roster.forEach((playerId, index) => {
-    const isHome = homePlayerIds ? homePlayerIds.has(playerId) : index < roster.length / 2;
+    const isHome = homePlayerIds ? homePlayerIds.has(playerId) : index < split;
     if (isHome) home.add(index);
   });
   return home;
@@ -231,8 +278,9 @@ export function playersOnPitch(
   frame: ReplayFrame,
   roster: string[],
   homePlayerIds?: ReadonlySet<string>,
+  homeRosterSize?: number,
 ): PitchPlayer[] {
-  const home = homeRosterIndexes(roster, homePlayerIds);
+  const home = homeRosterIndexes(roster, homePlayerIds, homeRosterSize);
   const counters = { home: 0, away: 0 };
   const result: PitchPlayer[] = [];
   frame.players.forEach((player, rosterIndex) => {
