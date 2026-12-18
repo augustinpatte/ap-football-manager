@@ -4,9 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { TrainingFocusAttributesData } from "../../store/types";
 import TrainingSettingsPanel from "./TrainingSettingsPanel";
 
+const translateCalls = vi.hoisted(() => [] as Array<[string, Record<string, unknown> | undefined]>);
+
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, string | number>) => {
+      translateCalls.push([key, params]);
       const scheduleText: Record<string, string> = {
         "training.schedules.Intense.label": "Intense",
         "training.schedules.Intense.desc": "Six training days, one rest day",
@@ -165,5 +168,23 @@ describe("TrainingSettingsPanel", () => {
     expect(onSetSchedule).toHaveBeenCalledWith("Intense");
     expect(onSetTraining).toHaveBeenCalledWith("Technical", "Medium");
     expect(onSetTraining).toHaveBeenCalledWith("Physical", "High");
+  });
+
+  /**
+   * Given the two sentences that are set as HTML (they carry <strong>), with values interpolated
+   *       into them (a day, an intensity, attribute names),
+   * When they are drawn,
+   * Then each interpolation asks for its values to be escaped: `escapeValue` is off globally, so a
+   *      value with markup in it (from any translation source) would otherwise become markup.
+   */
+  it("escapes the values it interpolates into the sentences it sets as HTML", () => {
+    translateCalls.length = 0;
+    renderPanel("Technical", { Technical: focus("Technical", ["passing"]) });
+
+    for (const key of ["training.todayIs", "training.currentlyTraining"]) {
+      const call = translateCalls.find(([asked]) => asked === key);
+      expect(call, key).toBeDefined();
+      expect(call?.[1]?.interpolation, key).toEqual({ escapeValue: true });
+    }
   });
 });

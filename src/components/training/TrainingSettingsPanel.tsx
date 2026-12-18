@@ -123,6 +123,8 @@ export default function TrainingSettingsPanel({
                 __html: t("training.todayIs", {
                   day: t(`training.days.${dayKeys[todayWeekday]}`),
                   type: isTodayTraining ? t("training.aTrainingDay") : t("training.aRestDay"),
+                  // Set as HTML below, with escaping off globally: the values are escaped here.
+                  interpolation: { escapeValue: true },
                 }),
               }}
             />
@@ -210,6 +212,8 @@ export default function TrainingSettingsPanel({
                     __html: t("training.currentlyTraining", {
                       attrs: attributeNames(activeFocusAttrs),
                       intensity: t(`training.intensities.${currentIntensity}.label`),
+                      // Set as HTML below, with escaping off globally: the values are escaped here.
+                      interpolation: { escapeValue: true },
                     }),
                   }}
                 />
