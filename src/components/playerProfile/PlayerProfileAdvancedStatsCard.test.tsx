@@ -84,8 +84,10 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
             minutes: 5_000,
             shots: 140,
             shotsOnTarget: 60,
-            passesCompleted: 900,
-            passesAttempted: 1_100,
+            passSplit: [
+              { family: "chain", minutes: 5_000, completed: 900, attempted: 1_100, accuracy: 81.8 },
+            ],
+            passesUnattributedAttempted: 0,
             tacklesWon: 40,
             interceptions: 30,
             foulsCommitted: 25,
@@ -99,7 +101,9 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
       screen.getByText(/^Forwards in Second Division this season\. Players with the 450 minutes/),
     ).toBeInTheDocument();
     expect(screen.getByText("Career: 140")).toBeInTheDocument();
-    expect(screen.getByText("Career: 900 / 1100")).toBeInTheDocument();
+    // The career's passes name their definition: a bare "900 / 1100" would claim they are one thing.
+    expect(screen.getByText(/^Career: Classic engine: 900 of 1100 passes/)).toBeInTheDocument();
+    expect(screen.queryByText("Career: 900 / 1100")).not.toBeInTheDocument();
   });
 
   /**
@@ -166,8 +170,8 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
             minutes: 900,
             shots: 20,
             shotsOnTarget: 10,
-            passesCompleted: 0,
-            passesAttempted: 0,
+            passSplit: [],
+            passesUnattributedAttempted: 0,
             tacklesWon: 9,
             interceptions: 6,
             foulsCommitted: 5,
@@ -180,6 +184,108 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
     expect(screen.queryByText("0 / 0")).not.toBeInTheDocument();
     expect(screen.queryByText("Career: 0 / 0")).not.toBeInTheDocument();
     expect(screen.getByText("Career: 20")).toBeInTheDocument();
+  });
+
+  const CAREER_BASE = {
+    minutes: 5_000,
+    shots: 140,
+    shotsOnTarget: 60,
+    tacklesWon: 40,
+    interceptions: 30,
+    foulsCommitted: 25,
+  };
+
+  /**
+   * Given a career across both engines (classic and managed) with its passes split by definition,
+   * When the card renders,
+   * Then each definition has its own career line and no pooled count appears anywhere.
+   */
+  it("shows a career across both engines by definition, never pooled", () => {
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={{
+          ...SUMMARY,
+          career: {
+            ...CAREER_BASE,
+            passSplit: [
+              { family: "chain", minutes: 1_800, completed: 380, attempted: 490, accuracy: 77.6 },
+              { family: "spatial", minutes: 900, completed: 180, attempted: 230, accuracy: 78.3 },
+            ],
+            passesUnattributedAttempted: 0,
+          },
+        }}
+        t={i18n.t}
+      />,
+    );
+
+    expect(screen.getByText(/^Career: Classic engine: 380 of 490 passes/)).toBeInTheDocument();
+    expect(screen.getByText(/^Career: Managed engine: 180 of 230 passes/)).toBeInTheDocument();
+    expect(screen.queryByText(/560 \/ 720/)).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given passes no definition can claim (folded away before definitions were kept),
+   * When the card renders,
+   * Then they are named as not counted, not added to a definition and not dropped silently.
+   */
+  it("says how many career passes no definition can claim", () => {
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={{
+          ...SUMMARY,
+          career: {
+            ...CAREER_BASE,
+            passSplit: [
+              { family: "chain", minutes: 90, completed: 20, attempted: 25, accuracy: 80 },
+            ],
+            passesUnattributedAttempted: 300,
+          },
+        }}
+        t={i18n.t}
+      />,
+    );
+
+    expect(screen.getByText(/300 passes have no recorded definition/)).toBeInTheDocument();
+  });
+
+  /**
+   * Given a season in which the engine recorded passes and the player made none (a measured zero),
+   *       and one in which it recorded none,
+   * Then the first reads "0 / 0" with no rate and the second reads as absent: unmeasured is not zero.
+   */
+  it("tells a measured zero from passes that were not recorded", () => {
+    const withPasses = (passes: PlayerAdvancedStatsSummary["metrics"]["passes"]) => ({
+      ...SUMMARY,
+      metrics: { ...SUMMARY.metrics, passes },
+    });
+    const measured = render(
+      <PlayerProfileAdvancedStatsCard
+        summary={withPasses({
+          completed: 0,
+          attempted: 0,
+          accuracy: null,
+          percentile: null,
+          family: "spatial",
+        })}
+        t={i18n.t}
+      />,
+    );
+    expect(screen.getByText("0 / 0")).toBeInTheDocument();
+    measured.unmount();
+
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={withPasses({
+          completed: 0,
+          attempted: 0,
+          accuracy: null,
+          percentile: null,
+          family: null,
+        })}
+        t={i18n.t}
+      />,
+    );
+    expect(screen.queryByText("0 / 0")).not.toBeInTheDocument();
   });
 
   /**

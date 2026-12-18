@@ -2252,6 +2252,7 @@
     },
     "percentileScope": "{{group}} di {{league}} musim ini: {{peers}} pemain sudah mencapai {{minutes}} menit yang diperlukan untuk diperingkat. Angka dan persentil hanya mencakup kompetisi itu.",
     "careerLine": "Karier: {{value}}",
+    "passesUnattributed": "{{count}} umpan tidak memiliki definisi yang tercatat (mesin yang menghitungnya tidak dicatat), sehingga tidak ditambahkan ke angka mana pun.",
     "noPercentile": {
       "noLeague": "Tidak ada liga pembanding: total karier ditampilkan tanpa persentil.",
       "noMatches": "Belum ada pertandingan liga musim ini yang tercatat: total karier ditampilkan tanpa persentil.",

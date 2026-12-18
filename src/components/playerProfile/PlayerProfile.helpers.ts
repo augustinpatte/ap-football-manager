@@ -23,6 +23,11 @@ interface PlayerAdvancedPassMetric {
   family?: PassFamilyName | null;
   /** The passes by definition when more than one is present. */
   split?: PassFigures[];
+  /**
+   * Passes attempted that no definition can claim: in none of the figures above, and said so
+   * rather than added to a definition they may not belong to.
+   */
+  unattributedAttempted?: number;
 }
 
 /** The competition edition and position the figures are read in; the backend names them. */
@@ -49,8 +54,10 @@ export interface PlayerCareerTotals {
   minutes: number;
   shots: number;
   shotsOnTarget: number;
-  passesCompleted: number;
-  passesAttempted: number;
+  /** The career's passes by definition of a pass: never one pooled count. */
+  passSplit: PassFigures[];
+  /** Passes attempted that no definition can claim. */
+  passesUnattributedAttempted: number;
   tacklesWon: number;
   interceptions: number;
   foulsCommitted: number;
@@ -134,14 +141,6 @@ function calculatePer90(total: number, minutesPlayed: number): number | null {
   return roundTo((total * 90) / minutesPlayed, 1);
 }
 
-function calculatePassAccuracy(completed: number, attempted: number): number | null {
-  if (attempted <= 0) {
-    return null;
-  }
-
-  return roundTo((completed / attempted) * 100, 1);
-}
-
 /**
  * What the squad data alone can say before the backend's overview arrives: totals and per-90
  * rates, no percentiles. Percentiles need a league peer group and each stat's direction, which
@@ -155,7 +154,6 @@ export function buildPlayerAdvancedStats(player: PlayerData): PlayerAdvancedStat
   );
   const shots = statValue(player.stats.shots);
   const shotsOnTarget = statValue(player.stats.shots_on_target);
-  const passesCompleted = statValue(player.stats.passes_completed);
   const passesAttempted = statValue(player.stats.passes_attempted);
   const tacklesWon = statValue(player.stats.tackles_won);
   const interceptions = statValue(player.stats.interceptions);
@@ -174,13 +172,15 @@ export function buildPlayerAdvancedStats(player: PlayerData): PlayerAdvancedStat
         percentile: null,
       },
       passes: {
-        completed: passesCompleted,
-        attempted: passesAttempted,
-        accuracy: calculatePassAccuracy(passesCompleted, passesAttempted),
+        // The fallback totals carry no engine, and a season can mix two definitions: no count or
+        // rate is made of them, and they are said to be unattributed (as the backend says).
+        completed: 0,
+        attempted: 0,
+        accuracy: null,
         percentile: null,
-        // The fallback totals carry no engine: no definition is claimed for them.
-        family: passesAttempted > 0 ? "unknown" : null,
+        family: null,
         split: [],
+        unattributedAttempted: passesAttempted,
       },
       tacklesWon: {
         total: tacklesWon,

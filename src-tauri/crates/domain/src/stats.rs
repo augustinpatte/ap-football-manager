@@ -33,6 +33,23 @@ pub struct StatsState {
     pub newest_season: u32,
 }
 
+/// A player's passes under one definition of a pass, over the minutes they were recorded in.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct PassSums {
+    pub minutes: u32,
+    pub completed: u32,
+    pub attempted: u32,
+}
+
+impl PassSums {
+    fn add(&mut self, record: &PlayerMatchStatsRecord) {
+        self.minutes += u32::from(record.minutes_played);
+        self.completed += u32::from(record.passes_completed);
+        self.attempted += u32::from(record.passes_attempted);
+    }
+}
+
 /// The sums the statistics overviews read, over lines that are no longer kept one by one.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -46,9 +63,33 @@ pub struct PlayerStatsTotals {
     pub tackles_won: u32,
     pub interceptions: u32,
     pub fouls_committed: u32,
+    /// Of `passes_completed` and `passes_attempted`, what was counted under each definition of a
+    /// pass, with the minutes it was recorded over (schema v081). Folded lines lose their team
+    /// line's provenance, so it is kept here: passes of different definitions are never one
+    /// quantity. What the three leave out of the pooled total (a line no definition could claim, or
+    /// totals folded before this was kept) has no recorded definition.
+    pub chain_passes: PassSums,
+    pub spatial_passes: PassSums,
+    pub unknown_passes: PassSums,
 }
 
 impl PlayerStatsTotals {
+    /// [`Self::add`], and the passes filed under `family` when the match's provenance says which
+    /// definition they follow (`None`: no definition can claim them).
+    pub fn add_with_pass_family(
+        &mut self,
+        record: &PlayerMatchStatsRecord,
+        family: Option<PassFamily>,
+    ) {
+        self.add(record);
+        match family {
+            Some(PassFamily::Chain) => self.chain_passes.add(record),
+            Some(PassFamily::Spatial) => self.spatial_passes.add(record),
+            Some(PassFamily::Unknown) => self.unknown_passes.add(record),
+            None => {}
+        }
+    }
+
     pub fn add(&mut self, record: &PlayerMatchStatsRecord) {
         self.minutes_played += u32::from(record.minutes_played);
         self.shots += u32::from(record.shots);
@@ -157,6 +198,29 @@ impl StatsState {
                 record.season < first_kept && *latest > LATEST_LINES_KEPT_PER_SUBJECT;
         }
 
+        // The definition of each side's passes, read before either set of lines is thinned: a
+        // player line is filed by the team line of the club he played for in that match.
+        let sides_with_passes: std::collections::HashSet<(&str, &str)> = self
+            .player_matches
+            .iter()
+            .filter(|record| record.passes_attempted > 0)
+            .map(|record| (record.fixture_id.as_str(), record.team_id.as_str()))
+            .collect();
+        let team_lines: HashMap<(&str, &str), &TeamMatchStatsRecord> = self
+            .team_matches
+            .iter()
+            .map(|line| ((line.fixture_id.as_str(), line.team_id.as_str()), line))
+            .collect();
+        let families: Vec<Option<PassFamily>> = self
+            .player_matches
+            .iter()
+            .map(|record| {
+                let side = (record.fixture_id.as_str(), record.team_id.as_str());
+                team_lines
+                    .get(&side)
+                    .and_then(|team| team.player_pass_family(sides_with_passes.contains(&side)))
+            })
+            .collect();
         let mut players: HashMap<String, PlayerStatsTotals> = self
             .player_totals
             .drain(..)
@@ -165,6 +229,7 @@ impl StatsState {
         let mut index = 0;
         self.player_matches.retain(|record| {
             let fold = folded_players[index];
+            let family = families[index];
             index += 1;
             if fold {
                 players
@@ -173,7 +238,7 @@ impl StatsState {
                         player_id: record.player_id.clone(),
                         ..PlayerStatsTotals::default()
                     })
-                    .add(record);
+                    .add_with_pass_family(record, family);
             }
             !fold
         });
@@ -451,6 +516,44 @@ impl TeamMatchStatsRecord {
             .unwrap_or(self.tackles_won > 0)
     }
 
+    /// Whether a match engine measured the line's detail. A line that records its provenance says
+    /// so itself (an engine that measured shots and the rest wrote it, whatever the values). An
+    /// older line is read by the inference the game has always used: any detail counter is
+    /// non-zero (the rule `PlayerSeasonStats::backfill_detail_minutes` already uses).
+    pub fn is_measured(&self) -> bool {
+        if self.coverage.is_recorded() {
+            return [
+                MatchCoverage::SHOTS,
+                MatchCoverage::PASSES,
+                MatchCoverage::TACKLES,
+                MatchCoverage::INTERCEPTIONS,
+                MatchCoverage::FOULS,
+            ]
+            .into_iter()
+            .any(|metric| self.coverage.measures(metric) == Some(true));
+        }
+        self.shots > 0
+            || self.shots_on_target > 0
+            || self.passes_attempted > 0
+            || self.tackles_won > 0
+            || self.interceptions > 0
+            || self.fouls_committed > 0
+    }
+
+    /// The definition of the passes this side's players recorded in the match, or `None` when they
+    /// recorded none (the engine did not, or a line from before provenance whose players show no
+    /// pass). The one rule the season's rows, the folded totals and the career line all file a
+    /// match's passes by. `a_player_passed` says whether any of the side's player lines holds a
+    /// pass: all that can be said for a line that predates provenance, whose passes are then of
+    /// `Unknown` definition.
+    pub fn player_pass_family(&self, a_player_passed: bool) -> Option<PassFamily> {
+        match self.coverage.measures(MatchCoverage::PLAYER_PASSES) {
+            Some(true) => Some(self.coverage.pass_family()),
+            Some(false) => None,
+            None => (self.is_measured() && a_player_passed).then_some(PassFamily::Unknown),
+        }
+    }
+
     /// Whether the engine counted passes, and in which family. Only a line that records its
     /// provenance can say; an older line's passes are used where present and are of unknown family.
     pub fn counts_passes(&self) -> bool {
@@ -543,6 +646,129 @@ mod tests {
 
     fn all(ids: &[&str]) -> HashSet<String> {
         ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    /// Ten seasons of one match each for one player, the first five under `early` and the rest
+    /// under `late` provenance, appended one season at a time (which folds the oldest five).
+    fn seasons_under(early: MatchCoverage, late: MatchCoverage) -> StatsState {
+        let mut stats = StatsState::default();
+        for season in 2030..2040 {
+            let mut team = team_line("club", season, 1);
+            team.coverage = if season < 2035 { early } else { late };
+            stats.append(StatsState::with_lines(
+                vec![line("regular", season, 1, 90)],
+                vec![team],
+            ));
+        }
+        stats
+    }
+
+    /// Given five seasons of classic matches followed by five of managed ones, appended until the
+    ///       oldest five are folded away,
+    /// When the folded totals are read,
+    /// Then the folded passes are kept under the definition they were counted in (not pooled with
+    ///      the managed ones), with the minutes they were recorded over.
+    #[test]
+    fn folding_keeps_each_definition_of_a_pass_apart() {
+        let stats = seasons_under(MatchCoverage::CLASSIC, MatchCoverage::SPATIAL);
+        assert_eq!(
+            stats.player_matches.len(),
+            5,
+            "the managed five are kept as lines"
+        );
+
+        let folded = &stats.player_totals[0];
+
+        assert_eq!(
+            folded.passes_attempted,
+            5 * 25,
+            "the pooled total is unchanged"
+        );
+        assert_eq!(
+            (
+                folded.chain_passes.minutes,
+                folded.chain_passes.completed,
+                folded.chain_passes.attempted
+            ),
+            (5 * 90, 5 * 20, 5 * 25)
+        );
+        assert_eq!(folded.spatial_passes, PassSums::default());
+        assert_eq!(folded.unknown_passes, PassSums::default());
+    }
+
+    /// Given the same history with the engine tags swapped, Then the folded figures follow the tags.
+    #[test]
+    fn folding_follows_the_tags_not_the_order() {
+        let stats = seasons_under(MatchCoverage::SPATIAL, MatchCoverage::CLASSIC);
+        let folded = &stats.player_totals[0];
+        assert_eq!(folded.spatial_passes.attempted, 5 * 25);
+        assert_eq!(folded.chain_passes, PassSums::default());
+    }
+
+    /// Given matches from before provenance (their team lines say nothing of the engine) whose
+    ///       players recorded passes,
+    /// Then the folded passes are `unknown`: kept apart from the known definitions, not relabelled.
+    #[test]
+    fn folding_an_old_match_keeps_it_unknown() {
+        let stats = seasons_under(MatchCoverage::default(), MatchCoverage::SPATIAL);
+        let folded = &stats.player_totals[0];
+        assert_eq!(folded.unknown_passes.attempted, 5 * 25);
+        assert_eq!(folded.chain_passes, PassSums::default());
+        assert_eq!(folded.spatial_passes, PassSums::default());
+    }
+
+    /// Given a folded line whose team line is gone, or whose team line says its engine recorded no
+    ///       player passes,
+    /// Then its passes stay in the pooled total but belong to no definition.
+    #[test]
+    fn folding_a_line_no_definition_can_claim_files_it_nowhere() {
+        let no_player_passes =
+            MatchCoverage::from_bits(MatchCoverage::SPATIAL.bits() & !MatchCoverage::PLAYER_PASSES);
+        let mut stats = StatsState::default();
+        for season in 2030..2040 {
+            let mut team = team_line("club", season, 1);
+            team.coverage = no_player_passes;
+            // Two lines: one whose team line says no player passes were recorded, and one whose
+            // team line was never kept at all.
+            stats.append(StatsState::with_lines(
+                vec![
+                    line("regular", season, 1, 90),
+                    line("regular", season, 2, 90),
+                ],
+                vec![team],
+            ));
+        }
+        let folded = &stats.player_totals[0];
+        assert!(
+            folded.passes_attempted > 0,
+            "the passes are still in the pooled total"
+        );
+        assert_eq!(folded.chain_passes, PassSums::default());
+        assert_eq!(folded.spatial_passes, PassSums::default());
+        assert_eq!(folded.unknown_passes, PassSums::default());
+    }
+
+    /// Given a measured zero (the engine recorded passes and the player made none),
+    /// Then the fold keeps his minutes under that definition with no attempts: measured, not absent.
+    #[test]
+    fn folding_keeps_a_measured_zero_as_minutes_without_attempts() {
+        let mut stats = StatsState::default();
+        for season in 2030..2040 {
+            let mut none_made = line("regular", season, 1, 90);
+            none_made.passes_completed = 0;
+            none_made.passes_attempted = 0;
+            let mut team = team_line("club", season, 1);
+            team.coverage = MatchCoverage::SPATIAL;
+            stats.append(StatsState::with_lines(vec![none_made], vec![team]));
+        }
+        let folded = &stats.player_totals[0];
+        assert_eq!(
+            (
+                folded.spatial_passes.minutes,
+                folded.spatial_passes.attempted
+            ),
+            (5 * 90, 0)
+        );
     }
 
     /// Given each way a match can end for a player's cards

@@ -23,6 +23,11 @@ pub struct PlayerAdvancedPassMetricDto {
     /// The passes by definition, one entry per family present.
     #[serde(default)]
     pub split: Vec<ofm_core::analysis::players::PassFigures>,
+    /// Passes attempted that no definition can claim (totals folded before definitions were kept,
+    /// a match whose team line is gone, season totals that carry none): counted nowhere in the
+    /// figures above, and said so rather than added to a definition they may not belong to.
+    #[serde(default)]
+    pub unattributed_attempted: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -64,14 +69,17 @@ pub enum NoPercentile {
 }
 
 /// Every recorded match, at every club: shown beside the season's figures, never ranked.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerCareerTotalsDto {
     pub minutes: u32,
     pub shots: u32,
     pub shots_on_target: u32,
-    pub passes_completed: u32,
-    pub passes_attempted: u32,
+    /// The career's passes by definition of a pass: never one pooled count, because a classic
+    /// chain-of-play log and the managed engine's every-pass count are different quantities.
+    pub pass_split: Vec<ofm_core::analysis::players::PassFigures>,
+    /// Passes attempted that no definition can claim (see `PlayerAdvancedPassMetricDto`).
+    pub passes_unattributed_attempted: u32,
     pub tackles_won: u32,
     pub interceptions: u32,
     pub fouls_committed: u32,

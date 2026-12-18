@@ -2252,6 +2252,7 @@
     },
     "percentileScope": "{{group}} in {{league}} this season. Players with the {{minutes}} minutes needed to be ranked: {{peers}}. Figures and percentiles cover that competition only.",
     "careerLine": "Career: {{value}}",
+    "passesUnattributed": "{{count}} passes have no recorded definition (the engine that counted them was not recorded), so they are not added to any figure.",
     "noPercentile": {
       "noLeague": "No league to be compared in: career totals are shown, without percentiles.",
       "noMatches": "No match recorded in this season's league yet: career totals are shown, without percentiles.",

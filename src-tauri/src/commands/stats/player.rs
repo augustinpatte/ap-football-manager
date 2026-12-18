@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use domain::player::{Player, PlayerSeasonStats};
 use domain::stats::{PlayerMatchStatsRecord, PlayerStatsTotals, StatsState};
-use ofm_core::analysis::players::{self, PlayerRow, Standing};
+use ofm_core::analysis::players::{self, PassFigures, PlayerRow, Standing};
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 
@@ -12,7 +12,7 @@ use super::dto::{
     PlayerCareerTotalsDto, PlayerMatchHistoryEntryDto, PlayerStatsOverviewDto,
     PlayerStatsOverviewMetricsDto,
 };
-use super::shared::{calculate_pass_accuracy, competition_label, opponent_name};
+use super::shared::{competition_label, opponent_name};
 
 /// A player on the roster, or a retiree kept in the archive: both have a history page. A
 /// retiree has no club, so he has totals and rates but no peer group and no percentiles.
@@ -26,13 +26,18 @@ fn find_player_or_retiree(game: &Game, player_id: &str) -> Option<Player> {
 
 /// What the history holds of a player: the totals folded from seasons whose lines are no longer
 /// kept, plus every line still kept (see `domain::stats::StatsState::player_history_totals`).
-fn totals_from_history(totals: &PlayerStatsTotals) -> PlayerCareerTotalsDto {
+fn totals_from_history(
+    totals: &PlayerStatsTotals,
+    pass_split: Vec<PassFigures>,
+) -> PlayerCareerTotalsDto {
     PlayerCareerTotalsDto {
         minutes: totals.minutes_played,
         shots: totals.shots,
         shots_on_target: totals.shots_on_target,
-        passes_completed: totals.passes_completed,
-        passes_attempted: totals.passes_attempted,
+        passes_unattributed_attempted: totals
+            .passes_attempted
+            .saturating_sub(pass_split.iter().map(|figures| figures.attempted).sum()),
+        pass_split,
         tackles_won: totals.tackles_won,
         interceptions: totals.interceptions,
         fouls_committed: totals.fouls_committed,
@@ -49,8 +54,9 @@ fn totals_from_season_stats(stats: &PlayerSeasonStats) -> PlayerCareerTotalsDto 
         minutes: stats.detail_minutes_played,
         shots: stats.shots,
         shots_on_target: stats.shots_on_target,
-        passes_completed: stats.passes_completed,
-        passes_attempted: stats.passes_attempted,
+        // Season totals carry no engine: no definition can claim them.
+        pass_split: Vec::new(),
+        passes_unattributed_attempted: stats.passes_attempted,
         tackles_won: stats.tackles_won,
         interceptions: stats.interceptions,
         fouls_committed: stats.fouls_committed,
@@ -70,19 +76,30 @@ fn unranked_metrics(totals: &PlayerCareerTotalsDto) -> PlayerStatsOverviewMetric
     PlayerStatsOverviewMetricsDto {
         shots: per(totals.shots),
         shots_on_target: per(totals.shots_on_target),
-        passes: PlayerAdvancedPassMetricDto {
-            completed: totals.passes_completed,
-            attempted: totals.passes_attempted,
-            accuracy: calculate_pass_accuracy(totals.passes_completed, totals.passes_attempted),
-            percentile: None,
-            // Season and career totals are folded without the engine that counted each pass: they
-            // are named as of no recorded definition rather than guessed to be one.
-            family: (totals.passes_attempted > 0).then(|| "unknown".to_string()),
-            split: Vec::new(),
-        },
+        passes: career_pass_metric(totals),
         tackles_won: per(totals.tackles_won),
         interceptions: per(totals.interceptions),
         fouls_committed: per(totals.fouls_committed),
+    }
+}
+
+/// The headline passes of an unranked card, which reads the career: the figures of the one
+/// definition the whole career follows, or none. Two definitions, or passes no definition can claim
+/// beside them, are not one quantity: the counts and rate are withheld and `split` and
+/// `unattributed_attempted` say what there is. (The same rule as a season's row.)
+fn career_pass_metric(totals: &PlayerCareerTotalsDto) -> PlayerAdvancedPassMetricDto {
+    let single = match totals.pass_split.as_slice() {
+        [only] if totals.passes_unattributed_attempted == 0 => Some(only),
+        _ => None,
+    };
+    PlayerAdvancedPassMetricDto {
+        completed: single.map_or(0, |figures| figures.completed),
+        attempted: single.map_or(0, |figures| figures.attempted),
+        accuracy: single.and_then(|figures| figures.accuracy),
+        percentile: None,
+        family: single.map(|figures| figures.family.clone()),
+        split: totals.pass_split.clone(),
+        unattributed_attempted: totals.passes_unattributed_attempted,
     }
 }
 
@@ -112,6 +129,7 @@ fn ranked_metrics(row: &PlayerRow) -> PlayerStatsOverviewMetricsDto {
             percentile: percentile("passAccuracy"),
             family: row.pass_family.clone(),
             split: row.pass_split.clone(),
+            unattributed_attempted: 0,
         },
         tackles_won: metric(row.tackles_won, row.tackles_per_90, "tacklesPer90"),
         interceptions: metric(
@@ -183,7 +201,9 @@ fn overview_of(
     let history = stats
         .player_history_totals(&HashSet::from([player.id.clone()]))
         .remove(&player.id)
-        .map(|totals| totals_from_history(&totals));
+        .map(|totals| {
+            totals_from_history(&totals, players::career_pass_figures(stats, &player.id))
+        });
     let season_rating_rated = ofm_core::match_rating::is_rated(player.stats.avg_rating);
 
     let standing = league_standing(game, stats, &player);

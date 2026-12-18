@@ -101,23 +101,10 @@ pub(crate) fn outcome_of(line: &TeamMatchStatsRecord) -> Outcome {
     }
 }
 
-/// Whether a match engine measured the line's detail. A line that records its provenance says so
-/// itself (an engine that measured shots and the rest wrote it, whatever the values). An older
-/// line is read by the inference the game has always used: any detail counter is non-zero (the
-/// rule `PlayerSeasonStats::backfill_detail_minutes` already uses for player seasons).
+/// Whether a match engine measured the line's detail: the rule lives with the line
+/// (`TeamMatchStatsRecord::is_measured`), where the folded totals read it too.
 pub(crate) fn is_measured(line: &TeamMatchStatsRecord) -> bool {
-    use domain::stats::MatchCoverage as C;
-    if line.coverage.is_recorded() {
-        return [C::SHOTS, C::PASSES, C::TACKLES, C::INTERCEPTIONS, C::FOULS]
-            .into_iter()
-            .any(|metric| line.coverage.measures(metric) == Some(true));
-    }
-    line.shots > 0
-        || line.shots_on_target > 0
-        || line.passes_attempted > 0
-        || line.tackles_won > 0
-        || line.interceptions > 0
-        || line.fouls_committed > 0
+    line.is_measured()
 }
 
 /// The editions under way. A line belongs to "this season" when it is of the current edition of

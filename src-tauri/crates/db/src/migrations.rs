@@ -15,7 +15,7 @@ pub const MIGRATION_COUNT: usize = MIGRATIONS.len();
 /// **Lowering this is almost always wrong.** A save written by a release with N migrations
 /// reports `user_version = N` and expects every column those migrations added; a build with
 /// fewer can neither open it nor recreate it.
-const EXPECTED_MIGRATION_COUNT: usize = 80;
+const EXPECTED_MIGRATION_COUNT: usize = 81;
 
 // Compile-time rather than a test: adding or removing a migration should fail the build, not
 // merely turn a suite red.
@@ -220,6 +220,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("v079_dynamics.sql", include_str!("sql/v079_dynamics.sql")),
     // V80: What the engine that wrote a team's match line measured
     ("v080_match_coverage.sql", include_str!("sql/v080_match_coverage.sql")),
+    (
+        "v081_player_pass_definitions.sql",
+        include_str!("sql/v081_player_pass_definitions.sql"),
+    ),
 ];
 
 /// All migrations for a per-save game database.
@@ -938,6 +942,53 @@ mod tests {
         }
     }
 
+    /// Given a real v080 save with folded player totals,
+    /// When it is migrated, twice,
+    /// Then every total keeps its figures and its passes have no recorded definition: nothing is
+    ///      reconstructed for passes folded before definitions were kept.
+    #[test]
+    fn pass_definitions_v081_upgrades_a_v080_save_without_inventing_a_definition() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        Migrations::new(
+            MIGRATIONS
+                .iter()
+                .take(80)
+                .map(|(_, sql)| M::up(sql))
+                .collect(),
+        )
+        .to_latest(&mut conn)
+        .unwrap();
+        conn.execute(
+            "INSERT INTO player_stat_totals (player_ref, minutes_played, shots, shots_on_target,
+                passes_completed, passes_attempted, tackles_won, interceptions, fouls_committed)
+             VALUES (1, 900, 10, 4, 240, 300, 12, 8, 6)",
+            [],
+        )
+        .unwrap();
+
+        for _ in 0..2 {
+            all_migrations().to_latest(&mut conn).unwrap();
+            let row: (u32, u32, u32, u32, u32) = conn
+                .query_row(
+                    "SELECT passes_attempted, chain_passes_attempted, spatial_pass_minutes,
+                            unknown_passes_completed, unknown_pass_minutes
+                     FROM player_stat_totals",
+                    [],
+                    |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                        ))
+                    },
+                )
+                .expect("v081 must add the columns to a real v080 save");
+            assert_eq!(row, (300, 0, 0, 0, 0));
+        }
+    }
+
     /// Given a real v048 save, when migrated twice, then the archive table exists and is empty.
     #[test]
     fn edition_archive_v049_upgrades_a_v048_save_without_touching_competitions() {
@@ -1260,6 +1311,7 @@ mod tests {
     ("v078_match_competition.sql", 0x2d1061705086e823),
     ("v079_dynamics.sql", 0xcb4f8deaf9aa92db),
     ("v080_match_coverage.sql", 0xbf5cba961b4dc92c),
+    ("v081_player_pass_definitions.sql", 0x34b07c2657daaad0),
     ];
 
     /// Given the two feature branches that both first called their migration `v062`

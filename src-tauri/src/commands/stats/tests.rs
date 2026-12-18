@@ -297,7 +297,12 @@ fn get_player_stats_overview_falls_back_to_current_season_totals_for_legacy_save
     assert_eq!(overview.no_percentile, Some(NoPercentile::NoMatches));
     assert_eq!(overview.metrics.shots.total, 20);
     assert_eq!(overview.metrics.shots.per90, Some(4.0));
-    assert_eq!(overview.metrics.passes.accuracy, Some(80.0));
+    // Season totals carry no definition of a pass (they may mix two): no rate is made of them, and
+    // the passes are said to be unattributed rather than shown or dropped.
+    assert_eq!(overview.metrics.passes.accuracy, None);
+    assert_eq!(overview.metrics.passes.family, None);
+    assert_eq!(overview.metrics.passes.attempted, 0);
+    assert_eq!(overview.metrics.passes.unattributed_attempted, 100);
     assert_eq!(overview.metrics.shots.percentile, None);
 }
 
@@ -999,4 +1004,168 @@ fn an_unmeasured_player_is_told_apart_from_a_short_one() {
     let overview = get_player_stats_overview_internal(&state_of(players, stats), "m-0").unwrap();
 
     assert_eq!(overview.no_percentile, Some(NoPercentile::NotMeasured));
+}
+
+// --- the career's passes: by definition, never pooled -------------------------------------------
+
+/// A match of a season no league table holds (so the card reads the career, unranked) in which
+/// `player-1` made `completed` of `attempted` passes, its team line recording `coverage`.
+fn career_match(
+    stats: &mut StatsState,
+    fixture: &str,
+    coverage: domain::stats::MatchCoverage,
+    completed: u8,
+    attempted: u8,
+) {
+    let template = sample_stats_state().player_matches[0].clone();
+    stats.player_matches.push(PlayerMatchStatsRecord {
+        fixture_id: fixture.to_string(),
+        season: 2024,
+        competition_id: String::new(),
+        minutes_played: 90,
+        passes_completed: completed,
+        passes_attempted: attempted,
+        ..template
+    });
+    stats.team_matches.push(TeamMatchStatsRecord {
+        fixture_id: fixture.to_string(),
+        season: 2024,
+        competition_id: String::new(),
+        team_id: "team-1".to_string(),
+        coverage,
+        ..sample_team_stats_state().team_matches[0].clone()
+    });
+}
+
+fn career_overview(stats: StatsState) -> super::dto::PlayerStatsOverviewDto {
+    let state = StateManager::new();
+    state.set_game(make_game(vec![make_player(
+        "player-1",
+        "team-1",
+        Position::Striker,
+    )]));
+    state.set_stats_state(stats);
+    get_player_stats_overview_internal(&state, "player-1").unwrap()
+}
+
+/// Given a career of two classic matches and one managed match,
+/// When the profile is read,
+/// Then no pooled count or rate is given: each definition is shown with its own figures.
+#[test]
+fn a_career_across_both_engines_is_shown_by_definition_and_not_pooled() {
+    use domain::stats::MatchCoverage;
+    let mut stats = StatsState::default();
+    career_match(&mut stats, "a", MatchCoverage::CLASSIC, 20, 25);
+    career_match(&mut stats, "b", MatchCoverage::CLASSIC, 18, 24);
+    career_match(&mut stats, "c", MatchCoverage::SPATIAL, 180, 230);
+
+    let passes = career_overview(stats).metrics.passes;
+
+    assert_eq!((passes.completed, passes.attempted), (0, 0));
+    assert_eq!(passes.accuracy, None);
+    assert_eq!(passes.family, None);
+    let split: Vec<(&str, u32, u32)> = passes
+        .split
+        .iter()
+        .map(|figures| {
+            (
+                figures.family.as_str(),
+                figures.completed,
+                figures.attempted,
+            )
+        })
+        .collect();
+    assert_eq!(split, [("chain", 38, 49), ("spatial", 180, 230)]);
+    assert_eq!(passes.unattributed_attempted, 0);
+}
+
+/// Given a career of one definition, Then its figures are given and the definition named.
+#[test]
+fn a_career_of_one_definition_keeps_its_figures_and_names_it() {
+    use domain::stats::MatchCoverage;
+    let mut stats = StatsState::default();
+    career_match(&mut stats, "a", MatchCoverage::SPATIAL, 20, 25);
+    career_match(&mut stats, "b", MatchCoverage::SPATIAL, 30, 35);
+
+    let passes = career_overview(stats).metrics.passes;
+
+    assert_eq!((passes.completed, passes.attempted), (50, 60));
+    assert_eq!(passes.family.as_deref(), Some("spatial"));
+    assert!(passes.accuracy.is_some());
+}
+
+/// Given the same two matches with their engine tags swapped, Then the figures follow the tags.
+#[test]
+fn a_careers_definitions_follow_the_tags_not_the_numbers() {
+    use domain::stats::MatchCoverage;
+    let mut stats = StatsState::default();
+    career_match(&mut stats, "a", MatchCoverage::SPATIAL, 20, 25);
+    career_match(&mut stats, "b", MatchCoverage::CLASSIC, 180, 230);
+
+    let passes = career_overview(stats).metrics.passes;
+
+    let attempted = |family: &str| {
+        passes
+            .split
+            .iter()
+            .find(|figures| figures.family == family)
+            .map(|figures| figures.attempted)
+    };
+    assert_eq!(attempted("spatial"), Some(25));
+    assert_eq!(attempted("chain"), Some(230));
+}
+
+/// Given passes folded away before definitions were recorded (totals with no definition) beside a
+///       classic match still on record,
+/// Then the classic figures are not topped up with them: they are counted as unattributed, and the
+///      headline figures are withheld because the career is not all of one known definition.
+#[test]
+fn folded_passes_with_no_definition_are_unattributed_not_added() {
+    use domain::stats::{MatchCoverage, PlayerStatsTotals};
+    let mut stats = StatsState::default();
+    career_match(&mut stats, "a", MatchCoverage::CLASSIC, 20, 25);
+    stats.player_totals.push(PlayerStatsTotals {
+        player_id: "player-1".to_string(),
+        minutes_played: 900,
+        passes_completed: 240,
+        passes_attempted: 300,
+        ..Default::default()
+    });
+
+    let passes = career_overview(stats).metrics.passes;
+
+    assert_eq!((passes.completed, passes.attempted), (0, 0));
+    assert_eq!(passes.accuracy, None);
+    assert_eq!(passes.unattributed_attempted, 300);
+    assert_eq!(passes.split.len(), 1);
+    assert_eq!(passes.split[0].attempted, 25);
+}
+
+/// Given a player who made no pass in a match whose engine recorded passes, Then it is a measured
+///       zero: the definition is named with no attempts and no rate.
+#[test]
+fn a_measured_zero_career_is_named_with_no_rate() {
+    use domain::stats::MatchCoverage;
+    let mut stats = StatsState::default();
+    career_match(&mut stats, "a", MatchCoverage::SPATIAL, 0, 0);
+
+    let passes = career_overview(stats).metrics.passes;
+
+    assert_eq!(passes.family.as_deref(), Some("spatial"));
+    assert_eq!((passes.attempted, passes.accuracy), (0, None));
+}
+
+/// Given a match whose engine recorded no player passes, Then nothing is claimed for it.
+#[test]
+fn an_unmeasured_career_names_no_definition() {
+    use domain::stats::MatchCoverage;
+    let mut stats = StatsState::default();
+    let none =
+        MatchCoverage::from_bits(MatchCoverage::SPATIAL.bits() & !MatchCoverage::PLAYER_PASSES);
+    career_match(&mut stats, "a", none, 0, 0);
+
+    let passes = career_overview(stats).metrics.passes;
+
+    assert_eq!(passes.family, None);
+    assert!(passes.split.is_empty());
 }

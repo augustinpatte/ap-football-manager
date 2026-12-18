@@ -35,8 +35,12 @@ function formatPercentage(value: number | null): string {
   return Number.isInteger(value) ? `${value}%` : `${value.toFixed(1)}%`;
 }
 
-function formatPasses(completed: number, attempted: number): string {
-  return attempted > 0 ? `${completed} / ${attempted}` : "-";
+/**
+ * "completed / attempted" when passes were measured under one definition (a measured zero reads
+ * "0 / 0", with no rate); "-" when they were not recorded or are withheld.
+ */
+function formatPasses(completed: number, attempted: number, measured: boolean): string {
+  return measured || attempted > 0 ? `${completed} / ${attempted}` : "-";
 }
 
 function AdvancedStatCard({
@@ -47,7 +51,7 @@ function AdvancedStatCard({
   percentile,
   percentileLabel,
   percentileUnavailableLabel,
-  careerLine,
+  careerLines,
 }: {
   label: string;
   primaryValue: string;
@@ -56,7 +60,7 @@ function AdvancedStatCard({
   percentile: number | null;
   percentileLabel: string;
   percentileUnavailableLabel: string;
-  careerLine: string | null;
+  careerLines: string[];
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -84,7 +88,11 @@ function AdvancedStatCard({
           </span>
         </span>
       </div>
-      {careerLine && <p className="mt-1 text-caption text-fg-muted tabular-nums">{careerLine}</p>}
+      {careerLines.map((line) => (
+        <p key={line} className="mt-1 text-caption text-fg-muted tabular-nums">
+          {line}
+        </p>
+      ))}
     </PlayerProfileStatCard>
   );
 }
@@ -132,6 +140,13 @@ function ScopeNote({ summary, t }: PlayerProfileAdvancedStatsCardProps) {
           </ul>
         </>
       )}
+      {(summary.metrics.passes.unattributedAttempted ?? 0) > 0 && (
+        <p>
+          {t("playerProfile.passesUnattributed", {
+            count: summary.metrics.passes.unattributedAttempted,
+          })}
+        </p>
+      )}
       {summary.metrics.passes.family && (
         <p>
           {t("analysis.players.column.passDefinition")}:{" "}
@@ -170,6 +185,8 @@ export default function PlayerProfileAdvancedStatsCard({
   };
 
   const career = summary.career;
+  const careerLine = (value: number | undefined): string[] =>
+    value === undefined ? [] : [t("playerProfile.careerLine", { value })];
   const rows = [
     {
       id: "shots",
@@ -178,7 +195,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.shots.per90),
       percentile: summary.metrics.shots.percentile,
-      career: career?.shots,
+      career: careerLine(career?.shots),
     },
     {
       id: "shotsOnTarget",
@@ -187,7 +204,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.shotsOnTarget.per90),
       percentile: summary.metrics.shotsOnTarget.percentile,
-      career: career?.shotsOnTarget,
+      career: careerLine(career?.shotsOnTarget),
     },
     {
       id: "passes",
@@ -197,13 +214,27 @@ export default function PlayerProfileAdvancedStatsCard({
       primaryValue: formatPasses(
         summary.metrics.passes.completed,
         summary.metrics.passes.attempted,
+        Boolean(summary.metrics.passes.family),
       ),
       secondaryLabel: labels.passAccuracy,
       secondaryValue: formatPercentage(summary.metrics.passes.accuracy),
       percentile: summary.metrics.passes.percentile,
-      career: career?.passesAttempted
-        ? formatPasses(career.passesCompleted, career.passesAttempted)
-        : null,
+      // Each definition on its own line, never one pooled count; what no definition can claim is
+      // named, not added.
+      career: career
+        ? [
+            ...passSplitLines(t, career.passSplit).map((line) =>
+              t("playerProfile.careerLine", { value: line }),
+            ),
+            ...(career.passesUnattributedAttempted > 0
+              ? [
+                  t("playerProfile.passesUnattributed", {
+                    count: career.passesUnattributedAttempted,
+                  }),
+                ]
+              : []),
+          ]
+        : [],
     },
     {
       id: "tacklesWon",
@@ -212,7 +243,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.tacklesWon.per90),
       percentile: summary.metrics.tacklesWon.percentile,
-      career: career?.tacklesWon,
+      career: careerLine(career?.tacklesWon),
     },
     {
       id: "interceptions",
@@ -221,7 +252,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.interceptions.per90),
       percentile: summary.metrics.interceptions.percentile,
-      career: career?.interceptions,
+      career: careerLine(career?.interceptions),
     },
     {
       id: "foulsCommitted",
@@ -230,7 +261,7 @@ export default function PlayerProfileAdvancedStatsCard({
       secondaryLabel: labels.per90,
       secondaryValue: formatRate(summary.metrics.foulsCommitted.per90),
       percentile: summary.metrics.foulsCommitted.percentile,
-      career: career?.foulsCommitted,
+      career: careerLine(career?.foulsCommitted),
     },
   ];
 
@@ -273,11 +304,7 @@ export default function PlayerProfileAdvancedStatsCard({
               percentile={row.percentile}
               percentileLabel={labels.percentile}
               percentileUnavailableLabel={labels.percentileUnavailable}
-              careerLine={
-                row.career === undefined || row.career === null
-                  ? null
-                  : t("playerProfile.careerLine", { value: row.career })
-              }
+              careerLines={row.career}
             />
           ))}
         </div>

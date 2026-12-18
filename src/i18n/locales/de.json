@@ -2252,6 +2252,7 @@
     },
     "percentileScope": "{{league}}, {{group}}, diese Saison. Spieler mit den für eine Einstufung nötigen {{minutes}} Minuten: {{peers}}. Zahlen und Perzentile gelten nur für diesen Wettbewerb.",
     "careerLine": "Karriere: {{value}}",
+    "passesUnattributed": "{{count}} Pässe haben keine erfasste Definition (welche Engine sie gezählt hat, wurde nicht festgehalten) und werden deshalb zu keiner Zahl addiert.",
     "noPercentile": {
       "noLeague": "Keine Liga zum Vergleich: Es werden Karrierewerte ohne Perzentile angezeigt.",
       "noMatches": "In dieser Ligasaison ist noch kein Spiel erfasst: Es werden Karrierewerte ohne Perzentile angezeigt.",

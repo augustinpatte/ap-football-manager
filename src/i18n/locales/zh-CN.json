@@ -2252,6 +2252,7 @@
     },
     "percentileScope": "本赛季{{league}}的{{group}}：有 {{peers}} 名球员达到排名所需的 {{minutes}} 分钟。数据与百分位仅涵盖该赛事。",
     "careerLine": "生涯：{{value}}",
+    "passesUnattributed": "有 {{count}} 次传球没有记录统计口径（未记录由哪个引擎统计），因此不计入任何数字。",
     "noPercentile": {
       "noLeague": "没有可比较的联赛：显示生涯总计，不含百分位。",
       "noMatches": "本赛季联赛尚无比赛记录：显示生涯总计，不含百分位。",

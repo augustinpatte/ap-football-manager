@@ -250,7 +250,12 @@ describe("PlayerProfile.helpers", (): void => {
     expect(summary.metrics.shots.total).toBe(20);
     expect(summary.metrics.shots.per90).toBe(4);
     expect(summary.metrics.shotsOnTarget.per90).toBe(2);
-    expect(summary.metrics.passes.accuracy).toBe(80);
+    // Season totals carry no definition of a pass (a season can mix two): no rate is made of them
+    // and the passes are said to be unattributed, as the backend's own overview says.
+    expect(summary.metrics.passes.accuracy).toBeNull();
+    expect(summary.metrics.passes.family).toBeNull();
+    expect(summary.metrics.passes.attempted).toBe(0);
+    expect(summary.metrics.passes.unattributedAttempted).toBe(100);
     expect(summary.metrics.tacklesWon.per90).toBe(1.8);
     expect(summary.metrics.interceptions.per90).toBe(1.2);
     expect(summary.metrics.foulsCommitted.per90).toBe(1);

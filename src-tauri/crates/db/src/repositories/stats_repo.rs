@@ -1,6 +1,7 @@
 use domain::league::FixtureCompetition;
 use domain::stats::{
-    PlayerMatchStatsRecord, PlayerStatsTotals, StatsState, TeamMatchStatsRecord, TeamStatsTotals,
+    PassSums, PlayerMatchStatsRecord, PlayerStatsTotals, StatsState, TeamMatchStatsRecord,
+    TeamStatsTotals,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::HashMap;
@@ -43,8 +44,11 @@ fn insert_totals(conn: &Connection, stats: &StatsState) -> Result<(), String> {
     let mut player = conn
         .prepare(
             "INSERT INTO player_stat_totals (player_ref, minutes_played, shots, shots_on_target,
-                passes_completed, passes_attempted, tackles_won, interceptions, fouls_committed)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                passes_completed, passes_attempted, tackles_won, interceptions, fouls_committed,
+                chain_pass_minutes, chain_passes_completed, chain_passes_attempted,
+                spatial_pass_minutes, spatial_passes_completed, spatial_passes_attempted,
+                unknown_pass_minutes, unknown_passes_completed, unknown_passes_attempted)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
         )
         .map_err(write_error)?;
     for t in &stats.player_totals {
@@ -59,6 +63,15 @@ fn insert_totals(conn: &Connection, stats: &StatsState) -> Result<(), String> {
                 t.tackles_won,
                 t.interceptions,
                 t.fouls_committed,
+                t.chain_passes.minutes,
+                t.chain_passes.completed,
+                t.chain_passes.attempted,
+                t.spatial_passes.minutes,
+                t.spatial_passes.completed,
+                t.spatial_passes.attempted,
+                t.unknown_passes.minutes,
+                t.unknown_passes.completed,
+                t.unknown_passes.attempted,
             ])
             .map_err(write_error)?;
     }
@@ -626,6 +639,15 @@ pub fn load_stats_state(conn: &Connection) -> Result<StatsState, String> {
     Ok(stats)
 }
 
+/// The three columns (minutes, completed, attempted) of one definition's folded passes, from `first`.
+fn pass_sums(row: &rusqlite::Row<'_>, first: usize) -> Result<PassSums, String> {
+    Ok(PassSums {
+        minutes: row.get(first).map_err(load_error)?,
+        completed: row.get(first + 1).map_err(load_error)?,
+        attempted: row.get(first + 2).map_err(load_error)?,
+    })
+}
+
 type LoadedTotals = (Vec<PlayerStatsTotals>, Vec<TeamStatsTotals>, u64);
 
 fn load_totals(conn: &Connection, ids: &HashMap<i64, String>) -> Result<LoadedTotals, String> {
@@ -634,7 +656,10 @@ fn load_totals(conn: &Connection, ids: &HashMap<i64, String>) -> Result<LoadedTo
     let mut statement = conn
         .prepare(
             "SELECT player_ref, minutes_played, shots, shots_on_target, passes_completed,
-                    passes_attempted, tackles_won, interceptions, fouls_committed
+                    passes_attempted, tackles_won, interceptions, fouls_committed,
+                    chain_pass_minutes, chain_passes_completed, chain_passes_attempted,
+                    spatial_pass_minutes, spatial_passes_completed, spatial_passes_attempted,
+                    unknown_pass_minutes, unknown_passes_completed, unknown_passes_attempted
              FROM player_stat_totals ORDER BY player_ref",
         )
         .map_err(load_error)?;
@@ -650,6 +675,9 @@ fn load_totals(conn: &Connection, ids: &HashMap<i64, String>) -> Result<LoadedTo
             tackles_won: row.get(6).map_err(load_error)?,
             interceptions: row.get(7).map_err(load_error)?,
             fouls_committed: row.get(8).map_err(load_error)?,
+            chain_passes: pass_sums(row, 9)?,
+            spatial_passes: pass_sums(row, 12)?,
+            unknown_passes: pass_sums(row, 15)?,
         });
     }
     let mut team_totals = Vec::new();
@@ -1240,6 +1268,22 @@ mod tests {
             tackles_won: 6,
             interceptions: 7,
             fouls_committed: 8,
+            // Nine more distinct numbers: a column swapped between definitions would be seen.
+            chain_passes: PassSums {
+                minutes: 21,
+                completed: 22,
+                attempted: 23,
+            },
+            spatial_passes: PassSums {
+                minutes: 31,
+                completed: 32,
+                attempted: 33,
+            },
+            unknown_passes: PassSums {
+                minutes: 41,
+                completed: 42,
+                attempted: 43,
+            },
         }];
         stats.team_totals = vec![TeamStatsTotals {
             team_id: "home".to_string(),

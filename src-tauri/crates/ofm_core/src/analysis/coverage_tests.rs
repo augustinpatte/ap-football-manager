@@ -292,3 +292,170 @@ fn a_measured_zero_is_told_from_an_unmeasured_match() {
     assert_eq!(row.passes_attempted, None);
     assert!(row.pass_split.is_empty());
 }
+
+// --- the career line: the same join, over every line still kept ---------------------------------
+
+fn career(
+    teams: &[TeamMatchStatsRecord],
+    players: &[PlayerMatchStatsRecord],
+) -> Vec<super::players::PassFigures> {
+    let stats = domain::stats::StatsState::with_lines(players.to_vec(), teams.to_vec());
+    super::players::career_pass_figures(&stats, "p")
+}
+
+fn figures(split: &[super::players::PassFigures]) -> Vec<(&str, u32, u32, u32)> {
+    split
+        .iter()
+        .map(|s| (s.family.as_str(), s.minutes, s.completed, s.attempted))
+        .collect()
+}
+
+/// Given a career of one classic match and one managed match (in different seasons),
+/// When the career's passes are read,
+/// Then each definition has its own minutes, counts and rate, and nothing is added across them.
+#[test]
+fn a_career_in_both_engines_is_split_by_definition_and_never_pooled() {
+    let mut managed_team = line("spatial", MatchCoverage::SPATIAL);
+    managed_team.season = 2027;
+    let mut managed = passing("spatial", 200, 255);
+    managed.season = 2027;
+    let teams = [line("chain", MatchCoverage::CLASSIC), managed_team];
+    let split = career(&teams, &[passing("chain", 24, 26), managed]);
+
+    assert_eq!(
+        figures(&split),
+        [("chain", 90, 24, 26), ("spatial", 90, 200, 255)]
+    );
+    assert_eq!(split[0].accuracy.map(|a| a.round()), Some(92.0));
+}
+
+/// Given the same two matches with their engine tags swapped,
+/// Then the figures follow the tags, not the order or the size of the numbers.
+#[test]
+fn a_careers_figures_follow_the_tags_not_the_order() {
+    let teams = [
+        line("a", MatchCoverage::SPATIAL),
+        line("b", MatchCoverage::CLASSIC),
+    ];
+    let split = career(&teams, &[passing("a", 24, 26), passing("b", 200, 255)]);
+    assert_eq!(
+        figures(&split),
+        [("chain", 90, 200, 255), ("spatial", 90, 24, 26)]
+    );
+}
+
+/// Given a match from before provenance beside a managed one,
+/// Then the old match is `unknown` and is never joined to a known definition.
+#[test]
+fn an_old_match_in_a_career_is_unknown_not_relabelled() {
+    let teams = [
+        line("new", MatchCoverage::SPATIAL),
+        line("old", MatchCoverage::default()),
+    ];
+    let split = career(&teams, &[passing("new", 40, 50), passing("old", 20, 25)]);
+    assert_eq!(
+        figures(&split),
+        [("spatial", 90, 40, 50), ("unknown", 90, 20, 25)]
+    );
+}
+
+/// Given a player who made no pass in a match whose engine recorded passes, and one in which it
+///       recorded none,
+/// Then the first is a measured zero (its definition is present with no attempts and no rate) and
+///      the second adds nothing: unmeasured is not zero.
+#[test]
+fn a_careers_measured_zero_is_not_an_unmeasured_match() {
+    let split = career(&[line("m", MatchCoverage::SPATIAL)], &[passing("m", 0, 0)]);
+    assert_eq!(figures(&split), [("spatial", 90, 0, 0)]);
+    assert_eq!(split[0].accuracy, None);
+
+    let mut unrecorded = line("u", MatchCoverage::SPATIAL);
+    unrecorded.coverage =
+        MatchCoverage::from_bits(MatchCoverage::SPATIAL.bits() & !MatchCoverage::PLAYER_PASSES);
+    assert!(career(&[unrecorded], &[passing("u", 0, 0)]).is_empty());
+}
+
+/// Given a player who moved clubs between two matches of one definition,
+/// Then both count under it: the join is by the club he played for in that match.
+#[test]
+fn a_transferred_players_matches_join_the_team_line_of_the_club_he_played_for() {
+    let mut elsewhere_team = line("second", MatchCoverage::CLASSIC);
+    elsewhere_team.team_id = "other-club".to_string();
+    let mut elsewhere = passing("second", 18, 20);
+    elsewhere.team_id = "other-club".to_string();
+    let teams = [line("first", MatchCoverage::CLASSIC), elsewhere_team];
+    let split = career(&teams, &[passing("first", 24, 26), elsewhere]);
+    assert_eq!(figures(&split), [("chain", 180, 42, 46)]);
+}
+
+/// Given a player line whose team line is no longer kept (folded away),
+/// Then its passes are in no definition: they are not guessed into one.
+#[test]
+fn a_line_whose_team_line_is_gone_is_in_no_definition() {
+    let split = career(
+        &[line("kept", MatchCoverage::CLASSIC)],
+        &[passing("kept", 24, 26), passing("folded-away", 30, 40)],
+    );
+    assert_eq!(figures(&split), [("chain", 90, 24, 26)]);
+}
+
+/// Given another player's lines among the kept ones, Then they are not his.
+#[test]
+fn a_careers_passes_are_only_his_own() {
+    let mut other = passing("a", 99, 100);
+    other.player_id = "someone-else".to_string();
+    let split = career(
+        &[line("a", MatchCoverage::CLASSIC)],
+        &[passing("a", 24, 26), other],
+    );
+    assert_eq!(figures(&split), [("chain", 90, 24, 26)]);
+}
+
+/// Given ten seasons, five classic then five managed, once with every line kept and once played out
+///       season by season (which folds the oldest five into totals),
+/// When the career's passes are read,
+/// Then they are the same: the fold filed the old passes under their definitions before dropping
+///      the lines, so folding changes nothing the career line shows.
+#[test]
+fn folding_old_seasons_changes_nothing_in_the_career_line() {
+    let mut teams = Vec::new();
+    let mut players = Vec::new();
+    for season in 2030..2040u32 {
+        let fixture = format!("f-{season}");
+        let mut team = line(
+            &fixture,
+            if season < 2035 {
+                MatchCoverage::CLASSIC
+            } else {
+                MatchCoverage::SPATIAL
+            },
+        );
+        team.season = season;
+        let mut mine = passing(&fixture, 20, 25);
+        mine.season = season;
+        teams.push(team);
+        players.push(mine);
+    }
+    let mut played_out = domain::stats::StatsState::default();
+    for (team, mine) in teams.iter().zip(&players) {
+        played_out.append(domain::stats::StatsState::with_lines(
+            vec![mine.clone()],
+            vec![team.clone()],
+        ));
+    }
+    assert_eq!(
+        played_out.player_matches.len(),
+        5,
+        "the oldest five were folded"
+    );
+    let kept_all = domain::stats::StatsState::with_lines(players, teams);
+
+    let folded = super::players::career_pass_figures(&played_out, "p");
+    let kept = super::players::career_pass_figures(&kept_all, "p");
+
+    assert_eq!(
+        figures(&kept),
+        [("chain", 450, 100, 125), ("spatial", 450, 100, 125)]
+    );
+    assert_eq!(figures(&folded), figures(&kept));
+}

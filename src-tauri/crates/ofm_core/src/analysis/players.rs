@@ -248,9 +248,13 @@ impl<'a> Coverage<'a> {
         player_lines: &'a [PlayerMatchStatsRecord],
         season: u32,
     ) {
-        // Sides whose team line says what its engine measured are settled by that; the others are
-        // read from their player lines as before.
-        let mut unrecorded: HashSet<(&'a str, &'a str)> = HashSet::new();
+        // The sides with a player line holding a pass: all that can be said of a match from
+        // before provenance, whose passes are then of a definition nobody can name.
+        let sides_with_passes: HashSet<(&'a str, &'a str)> = player_lines
+            .iter()
+            .filter(|l| l.season == season && l.passes_attempted > 0)
+            .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
+            .collect();
         for line in team_lines.iter().filter(|l| l.season == season) {
             let side = (line.fixture_id.as_str(), line.team_id.as_str());
             if is_measured(line) {
@@ -259,30 +263,74 @@ impl<'a> Coverage<'a> {
             if line.counts_tackles() {
                 self.tackling.insert(side);
             }
-            match line
-                .coverage
-                .measures(domain::stats::MatchCoverage::PLAYER_PASSES)
-            {
-                Some(true) => {
-                    self.passing.insert(side, line.coverage.pass_family());
-                }
-                Some(false) => {}
-                None => {
-                    unrecorded.insert(side);
-                }
+            // The one rule that files a match's passes under a definition, shared with the fold.
+            if let Some(family) = line.player_pass_family(sides_with_passes.contains(&side)) {
+                self.passing.insert(side, family);
             }
         }
-        let measured = &self.measured;
-        let inferred: Vec<(&'a str, &'a str)> = player_lines
-            .iter()
-            .filter(|l| l.season == season && l.passes_attempted > 0)
-            .map(|l| (l.fixture_id.as_str(), l.team_id.as_str()))
-            .filter(|side| measured.contains(side) && unrecorded.contains(side))
-            .collect();
-        // A line from before provenance: its passes are used, of a definition nobody can name.
-        self.passing
-            .extend(inferred.into_iter().map(|side| (side, PassFamily::Unknown)));
     }
+}
+
+/// One player's passes over every match on record, by the definition they were counted in, in
+/// family order: the career line's own figures. Lines still kept are filed by the season's join
+/// (`Coverage`), so a match's definition is the one its own club's team line recorded, and a line
+/// whose team line is gone or says its engine recorded no passes is in no definition. What the
+/// fold already removed keeps its definitions in the totals (`PlayerStatsTotals`), filed by the
+/// same rule before either line was dropped. Nothing is added across definitions; what no
+/// definition can claim (and passes folded before definitions were kept) is the caller's to
+/// account for.
+pub fn career_pass_figures(stats: &domain::stats::StatsState, player_id: &str) -> Vec<PassFigures> {
+    let mut coverage = Coverage::default();
+    let seasons: std::collections::BTreeSet<u32> = stats
+        .player_matches
+        .iter()
+        .filter(|line| line.player_id == player_id)
+        .map(|line| line.season)
+        .collect();
+    for season in seasons {
+        coverage.add(&stats.team_matches, &stats.player_matches, season);
+    }
+    let mut by_family: BTreeMap<PassFamily, (u32, u32, u32)> = BTreeMap::new();
+    if let Some(folded) = stats
+        .player_totals
+        .iter()
+        .find(|t| t.player_id == player_id)
+    {
+        for (family, sums) in [
+            (PassFamily::Chain, folded.chain_passes),
+            (PassFamily::Spatial, folded.spatial_passes),
+            (PassFamily::Unknown, folded.unknown_passes),
+        ] {
+            let held = by_family.entry(family).or_default();
+            held.0 += sums.minutes;
+            held.1 += sums.completed;
+            held.2 += sums.attempted;
+        }
+    }
+    for line in stats
+        .player_matches
+        .iter()
+        .filter(|line| line.player_id == player_id)
+    {
+        let side = (line.fixture_id.as_str(), line.team_id.as_str());
+        if let Some(family) = coverage.passing.get(&side) {
+            let held = by_family.entry(*family).or_default();
+            held.0 += u32::from(line.minutes_played);
+            held.1 += u32::from(line.passes_completed);
+            held.2 += u32::from(line.passes_attempted);
+        }
+    }
+    by_family
+        .into_iter()
+        .filter(|(_, (minutes, _, _))| *minutes > 0)
+        .map(|(family, (minutes, completed, attempted))| PassFigures {
+            family: family.label().to_string(),
+            minutes,
+            completed,
+            attempted,
+            accuracy: ratio(completed * 100, attempted),
+        })
+        .collect()
 }
 
 #[derive(Default)]
