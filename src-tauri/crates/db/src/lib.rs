@@ -12,6 +12,7 @@ pub mod save_index;
 pub mod save_index_manager;
 pub mod save_load_error;
 pub mod save_manager;
+mod scratch_dir;
 #[cfg(test)]
 pub(crate) mod stored_text;
 

@@ -6,6 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use crate::scratch_dir::ScratchDir;
+
 use domain::player::{Player, Position};
 use ofm_core::game::Game;
 use ofm_core::generator;
@@ -6016,39 +6018,5 @@ mod tests {
 
         assert_eq!(sm.load_saves().unwrap().len(), 2);
         assert_eq!(quarantined_index_files(&saves_dir).len(), 1);
-    }
-}
-
-/// A scratch folder removed when it goes out of scope, for work that must not touch the saves.
-struct ScratchDir(PathBuf);
-
-impl ScratchDir {
-    fn new() -> Result<Self, String> {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or_default();
-        let path =
-            std::env::temp_dir().join(format!("apfm-save-copy-{}-{nanos}", std::process::id()));
-        fs::create_dir_all(&path).map_err(|error| {
-            log::error!("[save_manager] cannot create a scratch folder {path:?}: {error}");
-            SaveLoadError::Unknown.i18n_key()
-        })?;
-        Ok(Self(path))
-    }
-
-    fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for ScratchDir {
-    fn drop(&mut self) {
-        if let Err(error) = fs::remove_dir_all(&self.0) {
-            log::warn!(
-                "[save_manager] cannot remove scratch folder {:?}: {error}",
-                self.0
-            );
-        }
     }
 }
