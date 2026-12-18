@@ -163,11 +163,17 @@ impl SaveManager {
                 continue;
             }
 
+            // Read-only, and only a save at this build's schema: a career the player has not
+            // opened is never upgraded by being listed, and an older one keeps its blank names
+            // until they open it.
             let db_path = self.saves_dir.join(&save.db_filename);
-            let Ok(db) = GameDatabase::open(&db_path) else {
+            let Ok(inspected) = GameDatabase::inspect(&db_path) else {
                 continue;
             };
-            let Ok(game) = GamePersistenceReader::read_game(&db) else {
+            if !inspected.is_current() {
+                continue;
+            }
+            let Ok(game) = GamePersistenceReader::read_game(&inspected.db) else {
                 continue;
             };
 
@@ -817,8 +823,28 @@ impl SaveManager {
     ///
     /// The custom tactics library is kept (maintainer ruling on #883): it is the manager's own
     /// toolkit, not something the old career was told.
+    /// [`Self::load_game`] on a throwaway copy of the career's file: opening for play upgrades and
+    /// repairs what it opens (and rewrites it), and a new game begun *from* a career must not do
+    /// that to the career it only borrows its world from. The copy, and the backups its upgrade
+    /// makes, live in a scratch folder that is removed afterwards.
+    fn load_game_from_a_copy(&mut self, save_id: &str) -> Result<Game, String> {
+        self.ensure_save_index_ready()?;
+        let entry = self
+            .save_index
+            .find(save_id)
+            .ok_or_else(|| save_not_found_error(save_id))?
+            .clone();
+        let scratch = ScratchDir::new()?;
+        let copy = scratch.path().join(&entry.db_filename);
+        fs::copy(self.saves_dir.join(&entry.db_filename), &copy).map_err(|error| {
+            log::error!("[save_manager] cannot copy save {save_id} to read it: {error}");
+            SaveLoadError::Unknown.i18n_key()
+        })?;
+        SaveManager::init(scratch.path())?.load_game(save_id)
+    }
+
     pub fn new_game_from_save(&mut self, source_save_id: &str) -> Result<Game, String> {
-        let mut game = self.load_game(source_save_id)?;
+        let mut game = self.load_game_from_a_copy(source_save_id)?;
 
         // Strip session-specific data
         game.messages.clear();
@@ -5990,5 +6016,39 @@ mod tests {
 
         assert_eq!(sm.load_saves().unwrap().len(), 2);
         assert_eq!(quarantined_index_files(&saves_dir).len(), 1);
+    }
+}
+
+/// A scratch folder removed when it goes out of scope, for work that must not touch the saves.
+struct ScratchDir(PathBuf);
+
+impl ScratchDir {
+    fn new() -> Result<Self, String> {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        let path =
+            std::env::temp_dir().join(format!("apfm-save-copy-{}-{nanos}", std::process::id()));
+        fs::create_dir_all(&path).map_err(|error| {
+            log::error!("[save_manager] cannot create a scratch folder {path:?}: {error}");
+            SaveLoadError::Unknown.i18n_key()
+        })?;
+        Ok(Self(path))
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        if let Err(error) = fs::remove_dir_all(&self.0) {
+            log::warn!(
+                "[save_manager] cannot remove scratch folder {:?}: {error}",
+                self.0
+            );
+        }
     }
 }

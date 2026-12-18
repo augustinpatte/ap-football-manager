@@ -1,3 +1,4 @@
+use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -7,7 +8,6 @@ use ofm_core::game::Game;
 
 use crate::game_database::GameDatabase;
 use crate::game_persistence::GamePersistenceReader;
-use crate::repositories::meta_repo;
 
 /// A single entry in the save index, representing one save session.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -250,15 +250,23 @@ pub fn save_entry_metadata_from_game(game: &Game) -> (String, String) {
     (manager_name, team_name)
 }
 
-/// Validate a single `.db` file: check schema and extract metadata.
+/// Validate a single `.db` file: check schema and extract metadata, reading it only.
+///
+/// An older honest save is listed as it is, without being upgraded: its names are read only when
+/// its schema is this build's (the readers are written for it), and stay empty until the player
+/// opens the career and it is upgraded then.
 fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
-    let db = GameDatabase::open(path)?;
+    let inspected = GameDatabase::inspect(path).map_err(|error| error.i18n_key())?;
+    let conn = inspected.db.conn();
 
-    if !db.validate_schema()? {
-        return Err(save_index_load_error());
-    }
-
-    let meta = meta_repo::load_meta(db.conn())?
+    let (save_id, save_name, created_at, last_played_at) = conn
+        .query_row(
+            "SELECT save_id, save_name, created_at, last_played_at FROM game_meta WHERE id = 'singleton'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .optional()
+        .map_err(|_| save_index_load_error())?
         .ok_or_else(|| "be.error.gamePersistence.gameMetaMissing".to_string())?;
 
     let checksum = compute_checksum(path)?;
@@ -269,19 +277,23 @@ fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
         .unwrap_or("unknown.db")
         .to_string();
 
-    let (manager_name, team_name) = GamePersistenceReader::read_game(&db)
-        .map(|game| save_entry_metadata_from_game(&game))
-        .unwrap_or_default();
+    let (manager_name, team_name) = if inspected.is_current() {
+        GamePersistenceReader::read_game(&inspected.db)
+            .map(|game| save_entry_metadata_from_game(&game))
+            .unwrap_or_default()
+    } else {
+        Default::default()
+    };
 
     Ok(SaveEntry {
-        id: meta.save_id.clone(),
-        name: meta.save_name,
+        id: save_id,
+        name: save_name,
         manager_name,
         team_name,
         db_filename: filename,
         checksum,
-        created_at: meta.created_at,
-        last_played_at: meta.last_played_at,
+        created_at,
+        last_played_at,
     })
 }
 

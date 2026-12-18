@@ -163,6 +163,21 @@ fn reconcile_run2_dev_save(conn: &mut Connection, path: Option<&Path>) -> Result
     Ok(true)
 }
 
+/// A save opened only to be looked at (see [`GameDatabase::inspect`]).
+pub struct InspectedSave {
+    /// A read-only connection: any write through it fails.
+    pub db: GameDatabase,
+    /// The schema version the file is at, which may be older than this build's.
+    pub schema_version: i64,
+}
+
+impl InspectedSave {
+    /// True when the file is at this build's schema, so the readers written for it apply as they are.
+    pub fn is_current(&self) -> bool {
+        self.schema_version == MIGRATION_COUNT as i64
+    }
+}
+
 /// Represents an open per-save game database with migrations applied.
 pub struct GameDatabase {
     conn: Connection,
@@ -256,6 +271,43 @@ impl GameDatabase {
         Ok(Self {
             conn,
             path: Some(path.to_path_buf()),
+        })
+    }
+
+    /// Open an existing save to look at it, never to change it: the connection is read-only, no
+    /// backup is made and no migration runs. Listing the careers, rebuilding the index and any other
+    /// browsing go through here, so a career the player has not opened stays byte-for-byte what they
+    /// last wrote. An upgrade is something opening a career for play does ([`Self::open_save`]).
+    ///
+    /// A save from a newer build and a file whose tables contradict its version are refused as
+    /// `open_save` refuses them; an older honest save is returned as it is, with its version, and
+    /// only tables every version has may be read from it.
+    pub fn inspect(path: &Path) -> Result<InspectedSave, SaveLoadError> {
+        debug!("[game_db] inspecting save at {:?}", path);
+        let conn =
+            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
+                error!("[game_db] failed to inspect save at {:?}: {}", path, e);
+                SaveLoadError::Corrupted
+            })?;
+        let schema_version: i64 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(|error| {
+                error!("[game_db] cannot read schema version of save {path:?}: {error}");
+                SaveLoadError::Corrupted
+            })?;
+        if schema_version > MIGRATION_COUNT as i64 {
+            return Err(SaveLoadError::IncompatibleVersion {
+                save_version: schema_version,
+                supported: MIGRATION_COUNT as i64,
+            });
+        }
+        verify_layout_matches_version(&conn, schema_version as usize, path)?;
+        Ok(InspectedSave {
+            db: Self {
+                conn,
+                path: Some(path.to_path_buf()),
+            },
+            schema_version,
         })
     }
 
