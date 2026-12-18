@@ -992,7 +992,7 @@ fn run(
         .filter(|p| {
             p.team_id.is_some()
                 && p.contract_end()
-                    .is_some_and(|e| e.as_bytes() <= b"2026-06-30")
+                    .is_some_and(|e| e.as_bytes() <= b"2026-06-30".as_slice())
         })
         .count();
     let initial_free = game.players.iter().filter(|p| p.team_id.is_none()).count();

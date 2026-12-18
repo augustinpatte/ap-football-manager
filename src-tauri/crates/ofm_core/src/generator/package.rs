@@ -2067,11 +2067,17 @@ fn extract_archive_entries(
         if entry.is_dir() {
             continue;
         }
+        // The name as stored, for any message: a name that is not valid UTF-8 is read lossily here
+        // and refused below, never used as a path.
+        let label = String::from_utf8_lossy(entry.name_raw()).into_owned();
         if entry.is_symlink() {
-            errors.push(PackageError::new(SYMLINK_ERROR, entry.name()));
+            errors.push(PackageError::new(SYMLINK_ERROR, &label));
             continue;
         }
-        let entry_name = entry.name().to_string();
+        let Ok(entry_name) = entry.name().map(|name| name.to_string()) else {
+            errors.push(PackageError::new(READ_FAILED, &label));
+            continue;
+        };
         let Some(dest) = safe_entry_path(dest_dir, &entry_name) else {
             errors.push(PackageError::new(ZIPSLIP_ERROR, &entry_name));
             continue;
@@ -2163,7 +2169,9 @@ pub fn read_package_manifest_from_ofm(path: &Path) -> Option<WorldMetaDef> {
         if entry.is_dir() {
             continue;
         }
-        let name = entry.name().to_string();
+        let Ok(name) = entry.name().map(|name| name.to_string()) else {
+            continue;
+        };
         let lower = name.to_ascii_lowercase();
         if !lower.ends_with(".json") && !lower.ends_with(".yaml") && !lower.ends_with(".yml") {
             continue;
@@ -2206,7 +2214,10 @@ pub fn read_logo_from_ofm(archive_path: &Path, logo_path: &str) -> Option<String
         if entry.is_dir() {
             continue;
         }
-        let entry_lower = entry.name().to_ascii_lowercase();
+        let Ok(entry_name) = entry.name() else {
+            continue;
+        };
+        let entry_lower = entry_name.to_ascii_lowercase();
         // Match the relative path or the file's trailing suffix.
         if entry_lower != logo_lower && !entry_lower.ends_with(&format!("/{logo_lower}")) {
             continue;
