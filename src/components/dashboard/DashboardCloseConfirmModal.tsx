@@ -1,4 +1,4 @@
-import { type JSX, useId } from "react";
+import { type JSX, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button, Dialog } from "../ui";
@@ -28,12 +28,26 @@ export default function DashboardCloseConfirmModal({
   const { t } = useTranslation();
   const titleId = useId();
   const messageId = useId();
+  const workingRef = useRef<HTMLParagraphElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const wasBusy = useRef(false);
+
+  // The pressed button is disabled while an attempt runs, which would drop focus out of the dialog
+  // (and let Tab reach the page behind it). Focus moves to the status line, and back to the first
+  // choice when the attempt ends without closing the window.
+  useEffect(() => {
+    if (busy) workingRef.current?.focus();
+    else if (wasBusy.current) saveRef.current?.focus();
+    wasBusy.current = busy;
+  }, [busy]);
 
   return (
     <Dialog
       labelledBy={titleId}
       describedBy={messageId}
-      onClose={onCancel}
+      busy={busy}
+      // Escape is Cancel, but not while an attempt is running: the attempt would carry on unseen.
+      onClose={busy ? () => undefined : onCancel}
       className="mx-auto w-full max-w-sm rounded-2xl p-6"
     >
       <h3 id={titleId} className="font-heading text-heading font-bold uppercase text-fg">
@@ -42,13 +56,23 @@ export default function DashboardCloseConfirmModal({
       <p id={messageId} className="mt-2 text-body text-fg-muted">
         {t("closeConfirm.message")}
       </p>
+      {busy && (
+        <p
+          ref={workingRef}
+          tabIndex={-1}
+          role="status"
+          className="mt-3 text-body text-fg-muted focus:outline-none"
+        >
+          {t("closeConfirm.working")}
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 rounded-lg bg-danger-tint px-3 py-2 text-body text-danger">
           {error}
         </p>
       )}
       <div className="mt-6 flex flex-col gap-2">
-        <Button className="w-full" disabled={busy} onClick={onSaveAndQuit}>
+        <Button ref={saveRef} className="w-full" disabled={busy} onClick={onSaveAndQuit}>
           {t("closeConfirm.saveQuit")}
         </Button>
         <Button

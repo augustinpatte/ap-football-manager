@@ -142,11 +142,16 @@ export default function SaveRecoveryPanel({
         </div>
       )}
 
-      {notice && (
-        <p
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={`rounded-lg px-3 py-2 text-body ${notice.kind === "error" ? "bg-danger-tint text-danger" : "bg-positive-tint text-positive"}`}
-        >
+      {/* The status region exists before it has text, so a success is announced reliably. */}
+      <div role="status" aria-live="polite">
+        {notice?.kind === "ok" && (
+          <p className="rounded-lg bg-positive-tint px-3 py-2 text-body text-positive">
+            {notice.text}
+          </p>
+        )}
+      </div>
+      {notice?.kind === "error" && (
+        <p role="alert" className="rounded-lg bg-danger-tint px-3 py-2 text-body text-danger">
           {notice.text}
         </p>
       )}
@@ -155,13 +160,16 @@ export default function SaveRecoveryPanel({
         <p className="text-body text-fg-muted">{t("saveRecovery.noBackups")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {backups.map((backup) => (
+          {backups.map((backup, index) => (
             <li
               key={backup.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-panel px-3 py-2"
             >
               <div className="flex min-w-0 flex-col">
-                <span className="truncate font-bold text-fg">
+                <span
+                  id={`backup-name-${index}-${headingId}`}
+                  className="truncate font-bold text-fg"
+                >
                   {backup.usable
                     ? resolveBackendText(backup.save_name, backup.save_name)
                     : t("saveRecovery.unreadableName")}
@@ -183,6 +191,7 @@ export default function SaveRecoveryPanel({
               </div>
               <Button
                 variant="outline"
+                aria-describedby={`backup-name-${index}-${headingId}`}
                 disabled={busy || !backup.usable}
                 onClick={() => void restore(backup)}
               >

@@ -414,3 +414,63 @@ Current behavior (silent fallback) changes to:
 
 See TODO list in active session. Follow strict TDD (Red→Green→Refactor) with atomic
 commits using Conventional Commits 1.0.0.
+
+## Closing, recovery, backups and rollback (RC29.1)
+
+This section records how the application decides whether it may close, and what the player can do to
+keep or recover a career. The rules are the backend's; the screen only asks and reports.
+
+### Closing is decided by the backend
+
+`StateManager` remembers what the save file last held as a `SavedMarker`: the career token, the state
+revision, how far an interactive match has been played and a revision of the stats lines (which carry
+none of their own). The marker is read in the same moment as the snapshot a save writes and is stored
+only after the file is written. `application::saving::close_session` is the one boundary every close
+goes through:
+
+| Request | Effect |
+|---|---|
+| `ifSaved` | Under the game and match locks, clears the career only if the live state equals the marker. Otherwise `needsDecision`; nothing is lost. |
+| `save` | Saves, then clears only if the live state equals what that save wrote; a write that landed after the snapshot makes another pass (four at most), then `be.error.saveSupersededByLaterChange`. A failed save closes nothing. |
+| `discard` | Clears without saving. It is only ever the player's explicit choice. |
+
+After `closed`, a late write finds no career and is refused instead of landing in a session nobody will
+save. Window close, Cmd+W and Cmd+Q all reach it: Rust intercepts the window's close request
+(`close_guard::on_window_event`) and the application menu's **Quit** item is the app's own (macOS's
+built-in Quit calls `terminate:`, which skips every window event), so the guard emits
+`close-needs-decision` and one dialog (`AppCloseGuard`) asks. **Not covered:** Quit from the Dock menu,
+logout and shutdown call `terminate:` directly; a Rust build with `forbid(unsafe_code)` cannot hook
+that. Auto-save is the mitigation for those.
+
+### What a listing may and may not do
+
+Listing, rebuilding the index and reading a career for a new game never open a career for play and
+never change one of its bytes. A career left with a hot rollback journal by a crash is read through a
+recovered **copy** (the journal and the file are copied together and SQLite rolls back in the copy),
+so it stays listed with the names of its last committed state. A career another process holds, or a
+disk that does not answer, is reported as unreadable *for now* and is not called damaged; an index
+that would hide it is not saved. Older careers are listed with their schema version and with the
+manager and club read from the two tables every version has; a career too old to read them says so
+(`menu.olderVersionNotice`) instead of showing a name or "unemployed" the file never gave.
+
+### Backups, duplicates and restores
+
+All three are snapshots of the **committed** state made with SQLite's `VACUUM INTO` into a temporary
+file, proved readable (same schema version, `integrity_check`), and only then given their final name.
+A failure leaves no partial file and the source untouched.
+
+* **Back up** writes `saves/backups/<save-id>.manual.<UTC time>.db`. At most ten manual copies are
+  kept per career; only the oldest *usable* ones beyond that are removed, never the newest, never one
+  that cannot be read, never the automatic upgrade copy.
+* The automatic copy made before a schema upgrade (`<save-id>.db.pre-v063.bak`) is listed too, with
+  the schema it is at: it is the way back to an older build.
+* **Duplicate** and **Restore as new career** install a snapshot as a *new* career with its own id.
+  Nothing is overwritten; deleting the old one is a separate, confirmed step.
+
+### Rolling back to the previous build
+
+Opening a career with this build upgrades its file (v081 is current) after the automatic copy above.
+An older build cannot read the upgraded file. To go back: close the game, install the older build, and
+restore the career's automatic copy (or any earlier backup) as a new career with *this* build's
+Load Game screen **before** uninstalling it, or copy the `.bak` file to a `.db` name inside the saves
+folder of the older build. Always keep the whole saves folder copy the first time a build is tried.

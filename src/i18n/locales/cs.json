@@ -219,7 +219,8 @@
     "message": "Máte neuložené změny. Co chcete udělat?",
     "saveQuit": "Uložit a ukončit",
     "quitNoSave": "Ukončit bez uložení",
-    "failed": "Vaše kariéra je stále otevřená a nic se neztratilo. Nepodařilo se ji bezpečně zavřít: zkontrolujte volné místo na disku a zkuste to znovu."
+    "failed": "Vaše kariéra je stále otevřená a nic se neztratilo. Nepodařilo se ji bezpečně zavřít: zkontrolujte volné místo na disku a zkuste to znovu.",
+    "working": "Probíhá… čekejte, prosím."
   },
   "onboarding": {
     "title": "Začínáme",
@@ -7211,7 +7212,7 @@
     "copyName": "{{name}} (kopie)",
     "restoredName": "{{name}} (obnovená)",
     "noBackups": "Zatím žádné zálohy.",
-    "kindManual": "Záloha, kterou jste vytvořili",
+    "kindManual": "Ručně vytvořená záloha",
     "kindPreUpgrade": "Automatická kopie vytvořená před aktualizací (verze uložení {{version}})",
     "kindPreUpgradeUnknown": "Automatická kopie vytvořená před aktualizací",
     "restore": "Obnovit jako novou kariéru",

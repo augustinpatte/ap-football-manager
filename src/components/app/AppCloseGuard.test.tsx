@@ -80,6 +80,25 @@ describe("AppCloseGuard", () => {
     await waitFor(() => expect(destroyMock).toHaveBeenCalledOnce());
   });
 
+  /**
+   * Given a Save & Quit that is still running,
+   * When Escape is pressed,
+   * Then the dialog stays: Escape is Cancel, and a cancel that did not cancel would leave the quit
+   *      carrying on with nothing on screen to report its failure. The player is told it is working.
+   */
+  it("ignores Escape while an attempt is running and says it is working", async () => {
+    await askedToClose();
+    closeSessionMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: saveQuit() }));
+
+    const dialog = screen.getByRole("dialog", { name: i18n.t("closeConfirm.title") });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(i18n.t("closeConfirm.working"));
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
   /** Given Save & Quit is already running, when it is clicked again, then the backend is asked once. */
   it("ignores a second choice while one is running", async () => {
     await askedToClose();

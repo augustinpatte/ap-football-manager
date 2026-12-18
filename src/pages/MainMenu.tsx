@@ -12,6 +12,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { SavedCareer } from "../services/saveRecoveryService";
 import { listen } from "@tauri-apps/api/event";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -38,16 +39,7 @@ const PackageBuildStep = lazy(() => import("../components/menu/PackageBuildStep"
 const WorldDatabaseStep = lazy(() => import("../components/menu/WorldDatabaseStep"));
 const GenerationStep = lazy(() => import("../components/menu/WorldSelect"));
 
-interface SaveEntry {
-  id: string;
-  name: string;
-  manager_name: string;
-  team_name: string;
-  db_filename: string;
-  checksum: string;
-  created_at: string;
-  last_played_at: string;
-}
+type SaveEntry = SavedCareer;
 
 /**
  * Earliest year a career may start. Historical world packages recreate eras

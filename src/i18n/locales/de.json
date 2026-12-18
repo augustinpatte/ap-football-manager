@@ -211,7 +211,8 @@
     "message": "Du hast nicht gespeicherte Änderungen. Was möchtest du tun?",
     "saveQuit": "Speichern & Beenden",
     "quitNoSave": "Ohne Speichern beenden",
-    "failed": "Deine Karriere ist weiterhin geöffnet und nichts ist verloren gegangen. Sie konnte nicht sicher geschlossen werden: Prüfe den freien Speicherplatz und versuche es erneut."
+    "failed": "Deine Karriere ist weiterhin geöffnet und nichts ist verloren gegangen. Sie konnte nicht sicher geschlossen werden: Prüfe den freien Speicherplatz und versuche es erneut.",
+    "working": "Wird ausgeführt… bitte warten."
   },
   "exitConfirm": {
     "title": "Zum Hauptmenü?",

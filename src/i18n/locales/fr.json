@@ -211,7 +211,8 @@
     "message": "Vous avez des modifications non sauvegardées. Que souhaitez-vous faire ?",
     "saveQuit": "Sauvegarder et Quitter",
     "quitNoSave": "Quitter sans sauvegarder",
-    "failed": "Votre carrière est toujours ouverte et rien n'a été perdu. Elle n'a pas pu être fermée en toute sécurité : vérifiez l'espace disque libre et réessayez."
+    "failed": "Votre carrière est toujours ouverte et rien n'a été perdu. Elle n'a pas pu être fermée en toute sécurité : vérifiez l'espace disque libre et réessayez.",
+    "working": "Opération en cours… veuillez patienter."
   },
   "exitConfirm": {
     "title": "Quitter vers le Menu Principal ?",
@@ -3945,8 +3946,8 @@
       "clubNotPlayable": "Ce club n'a pas de championnat national que le jeu puisse jouer : il ne peut pas être dirigé.",
       "saveBackup": {
         "failed": "La copie n'a pas pu être faite, donc rien n'a été modifié. Vérifiez l'espace disque libre et que le dossier des sauvegardes est accessible en écriture.",
-        "notFound": "Cette sauvegarde n'existe plus.",
-        "unusable": "Cette sauvegarde est illisible, elle ne peut donc pas être restaurée. Elle n'a pas été modifiée."
+        "notFound": "Cette copie de secours n'existe plus.",
+        "unusable": "Cette copie de secours est illisible, elle ne peut donc pas être restaurée. Elle n'a pas été modifiée."
       }
     },
     "sender": {
@@ -7201,17 +7202,17 @@
   },
   "saveRecovery": {
     "title": "Copies et récupération",
-    "explain": "Une sauvegarde est une copie d'une carrière telle qu'elle a été enregistrée la dernière fois. La restaurer la ramène comme une nouvelle carrière ; rien n'est jamais écrasé.",
+    "explain": "Une copie de secours est une copie d'une carrière telle qu'elle a été enregistrée la dernière fois. La restaurer la ramène comme une nouvelle carrière ; rien n'est jamais écrasé.",
     "career": "Carrière",
-    "backUp": "Sauvegarder",
+    "backUp": "Faire une copie de secours",
     "duplicate": "Dupliquer",
-    "backupDone": "Sauvegarde effectuée de {{name}}.",
+    "backupDone": "Copie de secours effectuée pour {{name}}.",
     "duplicateDone": "{{name}} créée.",
     "restoreDone": "Restaurée sous le nom {{name}}.",
     "copyName": "{{name}} (copie)",
     "restoredName": "{{name}} (restaurée)",
-    "noBackups": "Aucune sauvegarde pour l'instant.",
-    "kindManual": "Sauvegarde que vous avez faite",
+    "noBackups": "Aucune copie de secours pour l'instant.",
+    "kindManual": "Copie de secours que vous avez faite",
     "kindPreUpgrade": "Copie automatique faite avant une mise à niveau (version de sauvegarde {{version}})",
     "kindPreUpgradeUnknown": "Copie automatique faite avant une mise à niveau",
     "restore": "Restaurer comme nouvelle carrière",

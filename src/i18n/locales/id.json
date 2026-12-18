@@ -219,7 +219,8 @@
     "message": "Ada perubahan yang belum disimpan. Bagaimana kamu ingin melanjutkan?",
     "saveQuit": "Simpan & Keluar",
     "quitNoSave": "Keluar Tanpa Menyimpan",
-    "failed": "Karier kamu masih terbuka dan tidak ada yang hilang. Karier tidak dapat ditutup dengan aman: periksa ruang disk yang tersisa dan coba lagi."
+    "failed": "Karier kamu masih terbuka dan tidak ada yang hilang. Karier tidak dapat ditutup dengan aman: periksa ruang disk yang tersisa dan coba lagi.",
+    "working": "Sedang diproses… mohon tunggu."
   },
   "onboarding": {
     "title": "Memulai",

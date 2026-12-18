@@ -31,18 +31,7 @@ function clubLine(
   return t("managersWorld.unemployed");
 }
 
-interface SaveEntry {
-  id: string;
-  name: string;
-  manager_name: string;
-  team_name: string;
-  db_filename: string;
-  checksum: string;
-  created_at: string;
-  last_played_at: string;
-  /** The schema the file was last written at; absent for an index written by an older build. */
-  schema_version?: number | null;
-}
+type SaveEntry = SavedCareer;
 
 interface SavesListProps {
   saves: SaveEntry[];

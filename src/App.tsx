@@ -49,11 +49,16 @@ function App() {
   }, []);
 
   // The Quit item in the application menu is the app's own (so a quit can be held over unsaved
-  // play); the OS cannot translate it, so it is labelled here, in the language shown.
+  // play); the OS cannot translate it, so it is labelled here. It follows i18next's own language
+  // change, not the setting, because the setting changes first and the bundle loads after it.
   useEffect(() => {
     if (!isTauri() || !loaded) return;
-    void setQuitMenuText(i18n.t("app.quitMenu", { name: PRODUCT_NAME })).catch(() => undefined);
-  }, [loaded, settings.language]);
+    const label = () =>
+      void setQuitMenuText(i18n.t("app.quitMenu", { name: PRODUCT_NAME })).catch(() => undefined);
+    label();
+    i18n.on("languageChanged", label);
+    return () => i18n.off("languageChanged", label);
+  }, [loaded]);
 
   useEffect(() => {
     const size = rootFontSizeFor(settings.ui_scale);

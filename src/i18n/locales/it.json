@@ -219,7 +219,8 @@
     "message": "Hai modifiche non salvate. Cosa vuoi fare?",
     "saveQuit": "Salva ed esci",
     "quitNoSave": "Esci senza salvare",
-    "failed": "La tua carriera è ancora aperta e non è andato perso nulla. Non è stato possibile chiuderla in sicurezza: controlla lo spazio libero su disco e riprova."
+    "failed": "La tua carriera è ancora aperta e non è andato perso nulla. Non è stato possibile chiuderla in sicurezza: controlla lo spazio libero su disco e riprova.",
+    "working": "Operazione in corso… attendi, per favore."
   },
   "onboarding": {
     "title": "Per iniziare",

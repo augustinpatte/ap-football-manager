@@ -211,7 +211,8 @@
     "message": "Tens alterações não guardadas. O que queres fazer?",
     "saveQuit": "Guardar e Sair",
     "quitNoSave": "Sair sem guardar",
-    "failed": "A tua carreira continua aberta e nada se perdeu. Não foi possível fechá-la em segurança: verifica o espaço livre no disco e tenta novamente."
+    "failed": "A tua carreira continua aberta e nada se perdeu. Não foi possível fechá-la em segurança: verifica o espaço livre no disco e tenta novamente.",
+    "working": "A processar… aguarda, por favor."
   },
   "exitConfirm": {
     "title": "Sair para o Menu Principal?",

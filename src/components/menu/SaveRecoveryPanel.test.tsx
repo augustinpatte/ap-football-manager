@@ -72,7 +72,7 @@ describe("SaveRecoveryPanel", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(i18n.t("be.error.saveBackup.failed"));
     expect(alert).not.toHaveTextContent("be.error.");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   /** Given Duplicate, then the new career is handed to the list under a "(copy)" name. */
@@ -130,7 +130,10 @@ describe("SaveRecoveryPanel", () => {
       ),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole("button", { name: i18n.t("saveRecovery.restore") })[1]);
+    const restoreButtons = screen.getAllByRole("button", { name: i18n.t("saveRecovery.restore") });
+    // Each restore button is described by its own copy, so a screen reader says which one.
+    expect(restoreButtons[1]).toHaveAccessibleDescription(/First career/);
+    fireEvent.click(restoreButtons[1]);
 
     await waitFor(() =>
       expect(restoreMock).toHaveBeenCalledWith(upgrade.id, "First career (restored)"),
