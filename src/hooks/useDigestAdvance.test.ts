@@ -335,15 +335,19 @@ describe("a digest run around Stop, unmount and career changes", () => {
     vi.clearAllMocks();
     mockedAdvanceOneDay.mockReset();
     mockedGetActiveGame.mockReset();
+    // clearAllMocks keeps queued once-values: a test that never consumed its own would otherwise
+    // decide the next one.
+    mockedDetectAttentionEvents.mockReset();
+    mockedDetectAttentionEvents.mockReturnValue([]);
     useGameStore.setState({ gameState: null, careerEpoch: 0, closedCareerToken: null });
   });
 
   /**
-   * Given Stop was pressed while no command was in flight yet
+   * Given Stop was pressed while the first day was in flight
    * When the run reaches its next day boundary
-   * Then no day is dispatched.
+   * Then no further day is dispatched.
    */
-  it("dispatches nothing when Stop is pressed before the command starts", async () => {
+  it("sends no second day when Stop is pressed while the first is in flight", async () => {
     const { result } = renderHook(() => useDigestAdvance(apply, fired));
     let pending!: Promise<void>;
     const first = deferred();

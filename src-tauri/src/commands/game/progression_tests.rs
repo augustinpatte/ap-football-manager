@@ -320,7 +320,7 @@ const FLOWS: [(&str, Flow); 3] = [
     ("skip-to-match-day", skip_to_match_day),
 ];
 
-fn run_matrix(seeds: &[u64], target: u32, history_depth_years: u32) {
+fn run_matrix(seeds: &[u64], target: u32, history_depth_years: u32, must_reach_competitive: bool) {
     for &seed in seeds {
         for (flow, run) in FLOWS {
             let (state, _dir) = start(seed, history_depth_years);
@@ -337,6 +337,17 @@ fn run_matrix(seeds: &[u64], target: u32, history_depth_years: u32) {
                 trace.first_friendly.is_some(),
                 "seed {seed} {flow}: no friendly in {target} days from {started}"
             );
+            if must_reach_competitive {
+                assert!(
+                    trace.first_competitive.is_some(),
+                    "seed {seed} {flow}: no competitive match in {target} days from {started}"
+                );
+                assert!(
+                    trace.windows.len() > 1,
+                    "seed {seed} {flow}: the transfer window never changed state: {:?}",
+                    trace.windows
+                );
+            }
         }
     }
 }
@@ -347,18 +358,19 @@ fn run_matrix(seeds: &[u64], target: u32, history_depth_years: u32) {
 ///      match day of a new career is the July 4 friendly: that is where Continue pauses on purpose.
 #[test]
 fn a_new_career_crosses_its_first_match_day_whichever_way_time_is_advanced() {
-    run_matrix(&[11], 40, 0);
+    run_matrix(&[11], 40, 0, false);
 }
 
 /// The full matrix: three distinct seeds, ninety-five days each, with the app's default history
 /// depth. About twenty minutes in a debug build, so it is run on demand:
 /// `cargo test --release --lib progression_tests -- --ignored --nocapture`.
 #[test]
-#[ignore = "27 careers of ninety-five days; run with --release -- --ignored"]
+#[ignore = "nine careers of ninety-five days; run with --release -- --ignored"]
 fn a_new_career_keeps_moving_for_ninety_five_days_whichever_way_time_is_advanced() {
     run_matrix(
         &[11, 23, 37],
         DAYS_TO_CROSS,
         startup::DEFAULT_GENERATED_HISTORY_DEPTH_YEARS,
+        true,
     );
 }

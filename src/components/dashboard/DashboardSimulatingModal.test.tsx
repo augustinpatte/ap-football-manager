@@ -130,6 +130,17 @@ describe("DashboardSimulatingModal truthful stops", () => {
    * Given a run that used its days with no match for the club,
    * Then the footer says so, never "Match Day", and offers to keep going.
    */
+  it("still says Match Day when the run did arrive on one", () => {
+    render(
+      <DashboardSimulatingModal
+        digestEntries={[entryWith([])]}
+        stopReason={{ kind: "match_day" }}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("dashboard.digestMatchDay")).toBeInTheDocument();
+  });
+
   it("says a run ended on the day limit without calling it a match day", () => {
     const onResume = vi.fn();
     render(

@@ -5697,9 +5697,22 @@ mod tests {
             .map(|p| p.id.as_str())
             .collect();
         assert_eq!(kept, vec!["ordinary"]);
-        let again = manager.load_game(&id).unwrap();
-        assert_eq!(again.delegation.proposals.len(), 1);
-        assert!(again.delegation.recruitment.replacement.is_none());
+        // The file itself, read through a fresh connection: a second `load_game` would retire the
+        // plan again in memory and say nothing about what was written back.
+        let db =
+            GameDatabase::open_save(&dir.path().join("saves").join(format!("{id}.db"))).unwrap();
+        let on_disk = GamePersistenceReader::read_game(&db).unwrap();
+        assert!(on_disk.delegation.recruitment.replacement.is_none());
+        assert!(on_disk.delegation.sales.listed.is_empty());
+        assert_eq!(
+            on_disk
+                .delegation
+                .proposals
+                .iter()
+                .map(|p| p.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["ordinary"]
+        );
     }
 
     /// Given a save at the current format whose roster somehow still holds a retiree, when it is

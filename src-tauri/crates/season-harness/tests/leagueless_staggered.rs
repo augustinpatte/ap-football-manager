@@ -503,6 +503,16 @@ fn a_dismissal_does_not_move_a_ladders_calendar_for_good() {
     let employed = employed_trajectory();
     let (_, dismissed) = dismissed_trajectory();
 
+    assert_eq!(
+        dismissed.len(),
+        ROLLOVERS as usize,
+        "every rollover was observed"
+    );
+    assert_eq!(
+        employed.len(),
+        dismissed.len(),
+        "both runs observed the same rollovers"
+    );
     let mut findings = Vec::new();
     for ((stage, dismissed_windows), (_, employed_windows)) in dismissed.iter().zip(&employed) {
         for window in dismissed_windows {

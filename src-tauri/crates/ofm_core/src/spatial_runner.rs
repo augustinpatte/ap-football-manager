@@ -688,7 +688,7 @@ pub(crate) mod tests {
             }
         }
         eprintln!(
-            "60 managed knockout ties: {extra_time} went to extra time, {shootouts} to penalties"
+            "40 managed knockout ties: {extra_time} went to extra time, {shootouts} to penalties"
         );
         assert!(
             extra_time > 0,

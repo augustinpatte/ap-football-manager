@@ -2058,4 +2058,35 @@ mod tests {
         assert_eq!(response["action"], "season_complete", "{response}");
         assert_eq!(clock_date(&state), "2025-06-15");
     }
+
+    /// Given the next match falls on exactly the 60th day,
+    /// When "continue to the next event" has used its 60 days,
+    /// Then it has arrived: the cap does not hide a match that is today.
+    #[test]
+    fn continue_to_the_next_event_arrives_when_the_sixtieth_day_is_the_match_day() {
+        let state = StateManager::new();
+        state.set_game(game_whose_next_match_is_in(60));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::advance_to_next_event_internal(&state).unwrap();
+
+        assert_eq!(response["action"], "arrived", "{response}");
+        assert_eq!(response["days_skipped"], 60);
+    }
+
+    /// Given the user's season is complete,
+    /// When "continue to the next event" is asked for,
+    /// Then it stops at once as "season_complete" and plays nothing.
+    #[test]
+    fn continue_to_the_next_event_stops_at_a_completed_season() {
+        let state = StateManager::new();
+        state.set_game(game_whose_season_has_just_ended());
+        state.set_stats_state(StatsState::default());
+
+        let response = super::advance_to_next_event_internal(&state).unwrap();
+
+        assert_eq!(response["action"], "season_complete", "{response}");
+        assert_eq!(response["days_skipped"], 0);
+        assert_eq!(clock_date(&state), "2025-06-15");
+    }
 }
