@@ -1,8 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
+import { useGameStore } from "../store/gameStore";
 import type { GameStateData } from "../store/gameStore";
-import type { BlockerData } from "../services/advanceTimeService";
+import type { BlockerData, OneDayResponse } from "../services/advanceTimeService";
 import { advanceOneDay } from "../services/advanceTimeService";
+import { getActiveGame } from "../services/sessionService";
 import { buildAdvanceRecap, detectAttentionEvents } from "../components/dashboard/advanceRecap";
 import type { AttentionEventKind, DigestEntry } from "../components/dashboard/advanceRecap";
 
@@ -18,6 +20,53 @@ export type DigestStopReason =
 
 const MAX_DIGEST_DAYS = 60;
 
+type DayOutcome = "advanced" | "fired" | "match_day" | "blocked" | "invalid";
+
+/**
+ * Puts what `advance_one_day` answered on screen and names what it was. A day that was played
+ * (`advanced`, `fired`) always carries its snapshot; a day that was not (`match_day`, `blocked`)
+ * carries the unchanged game, applied only when it differs from the one shown, so asking again
+ * does not mark a saved career as changed. An answer that is neither (a played day with no game,
+ * an action this client does not know) is `invalid`.
+ */
+function settleDay(
+  result: OneDayResponse,
+  setGameState: (state: GameStateData) => void,
+): DayOutcome {
+  const game = result.game as GameStateData | undefined;
+  switch (result.action) {
+    case "advanced":
+    case "fired":
+      if (!game) return "invalid";
+      setGameState(game);
+      return result.action;
+    case "match_day":
+    case "blocked":
+      if (game && differsFromShown(game)) setGameState(game);
+      return result.action;
+    default:
+      return "invalid";
+  }
+}
+
+function differsFromShown(game: GameStateData): boolean {
+  const shown = useGameStore.getState().gameState;
+  return (
+    !shown ||
+    shown.career_token !== game.career_token ||
+    shown.state_revision !== game.state_revision
+  );
+}
+
+/** Best effort: the store's own fences drop whatever is older than what is already shown. */
+async function reconcileWithBackend(setGameState: (state: GameStateData) => void): Promise<void> {
+  try {
+    setGameState(await getActiveGame());
+  } catch (err) {
+    console.warn("[useDigestAdvance] could not refresh the game after a failed day:", err);
+  }
+}
+
 export function useDigestAdvance(
   setGameState: (state: GameStateData) => void,
   onFired: () => void,
@@ -26,9 +75,19 @@ export function useDigestAdvance(
   const [isAborting, setIsAborting] = useState(false);
   const [entries, setEntries] = useState<DigestEntry[]>([]);
   const [stopReason, setStopReason] = useState<DigestStopReason | null>(null);
-  // Abort flag so an in-flight loop can be cancelled (e.g. on unmount).
+  // Stop means "do not dispatch another day". It never un-plays a day the backend already
+  // committed: that day's snapshot is applied whatever the flag says.
   const abortRef = useRef(false);
   const inFlightRef = useRef(false);
+
+  // Leaving the screen stops the loop at its next day boundary; an answer already on its way is
+  // still applied through the store, which fences stale and closed-career snapshots itself.
+  useEffect(
+    () => () => {
+      abortRef.current = true;
+    },
+    [],
+  );
 
   const startDigest = async (options?: { resume?: boolean; ignoreBlockers?: boolean }) => {
     if (inFlightRef.current) return;
@@ -41,6 +100,11 @@ export function useDigestAdvance(
     if (!options?.resume) setEntries([]);
     setStopReason(null);
 
+    // The career this run was started in. Everything that talks to the player (feed, stop reason,
+    // dismissal modal) and every further day belongs to it alone.
+    const startedInCareer = useGameStore.getState().careerEpoch;
+    const inStartedCareer = () => useGameStore.getState().careerEpoch === startedInCareer;
+
     let daysProcessed = 0;
     // "Continue anyway" covers the blockers it was given for, i.e. the first day; the next
     // day's blockers are asked about again.
@@ -48,6 +112,7 @@ export function useDigestAdvance(
 
     try {
       while (daysProcessed < MAX_DIGEST_DAYS) {
+        if (!inStartedCareer()) return;
         if (abortRef.current) {
           setStopReason({ kind: "stopped" });
           return;
@@ -56,45 +121,48 @@ export function useDigestAdvance(
         const result = await advanceOneDay(ignoreBlockers);
         ignoreBlockers = false;
 
-        if (abortRef.current) {
-          setStopReason({ kind: "stopped" });
+        const outcome = settleDay(result, setGameState);
+        if (!inStartedCareer()) return;
+
+        if (outcome === "invalid") {
+          // The command broke its contract: the backend may have played a day we were not told
+          // about. Show what it holds now and stop, instead of asking for more days.
+          await reconcileWithBackend(setGameState);
+          setStopReason({ kind: "error" });
           return;
         }
-
-        if (result.action === "fired") {
-          if (result.game) setGameState(result.game as GameStateData);
+        if (outcome === "fired") {
           setStopReason({ kind: "fired" });
           onFired();
           return;
         }
-
-        if (result.action === "match_day") {
+        if (outcome === "match_day") {
           setStopReason({ kind: "match_day" });
           return;
         }
-
-        if (result.action === "blocked") {
+        if (outcome === "blocked") {
           setStopReason({ kind: "blocked", blockers: result.blockers ?? [] });
           return;
         }
 
-        // action === "advanced"
-        if (result.game) {
-          const game = result.game as GameStateData;
-          setGameState(game);
-          const recap = buildAdvanceRecap(game, result.date, result.results ?? []);
-          setEntries((prev) => [...prev, { date: result.date, recap }]);
-          daysProcessed++;
-          const events = detectAttentionEvents(game, recap);
-          if (events.length > 0) {
-            setStopReason({ kind: "event", events });
-            return;
-          }
+        // outcome === "advanced": the day happened, so it is recorded even if Stop was pressed.
+        const game = result.game as GameStateData;
+        const recap = buildAdvanceRecap(game, result.date, result.results ?? []);
+        setEntries((prev) => [...prev, { date: result.date, recap }]);
+        daysProcessed++;
+        const events = detectAttentionEvents(game, recap);
+        if (events.length > 0) {
+          setStopReason({ kind: "event", events });
+          return;
         }
       }
     } catch (err) {
       console.error("[useDigestAdvance] error during digest loop:", err);
-      setStopReason({ kind: "error" });
+      // A rejected call may still have played its day; the screen must not stay on the old one.
+      if (inStartedCareer()) {
+        await reconcileWithBackend(setGameState);
+        setStopReason({ kind: "error" });
+      }
     } finally {
       inFlightRef.current = false;
       setIsRunning(false);
