@@ -69,6 +69,22 @@ dressing room and a real M12 replay), written by ignored tests with provenance
 live match were previously unanswered fixtures and could not pass; they now do. It is still a
 browser rendering a page harness, not the macOS WebView and not the packaged app.
 
+## The candidate package (built, not operated)
+
+`~/apfm-scratch/rc29/release/AP-Football-Manager_0.3.0_arm64.dmg`: a **new** installer; the GAMEPLAY28.1
+installer (`34830a98…`) and every earlier one were not touched.
+
+| Item | Value |
+|---|---|
+| SHA-256 | `dccb2b77fb5fa450f64a2ef8b53cb8e1815e97da5f08ea8914f51d93cbd3418e` |
+| Size | 18,841,247 bytes (app 35 MB) |
+| Built from | commit `d87adab8` with a clean tree (`git status --porcelain` empty); its only difference from the functional commit `b675fb86`, on which every gate above ran, is this report |
+| Binary-reported revision | the source digest `cc555faac55704c0` is in the binary (menu footer `CC555FA…`); the WebView logs `v0.3.0-nightly · d87adab` at startup |
+| Checks | `hdiutil verify` valid; ad-hoc signature verifies (**not notarised**); Mach-O arm64 only; the bundle holds `Info.plist`, the executable, the signature resources, two data files (`default_names.json`, `default_nations.json`) and the icon: no database, save or engine source; 0 occurrences of a home-directory path in the binary |
+| Smoke launch | started with a temporary `HOME`: ran 10 s, created its own data folder, loaded the WebView, logged its startup line and answered `get_settings` and `get_active_game`; stopped by its PID. **A launch is not an acceptance test**: no window was operated |
+| Owner data | both owner saves and the world database were not opened, copied or touched by this work |
+| Rollback | **back up the whole app-data folder before the first launch.** A save opened by this build is upgraded to v081 (one additive migration) and the GAMEPLAY28.1 build, at v080, cannot read it back. Earlier installers are intact |
+
 ## Not done (open, in priority order)
 
 These are the brief's own requirements that this session did not deliver. None is claimed.
