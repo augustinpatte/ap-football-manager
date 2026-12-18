@@ -304,9 +304,17 @@ export function useAdvanceTime(
         setShowFiredModal(true);
       } else if (result.action === "blocked") {
         stopReason = { kind: "blocked", blockers: result.blockers ?? [] };
-      } else {
-        // "arrived": the skip landed on the user's match day.
+      } else if (result.action === "day_limit") {
+        stopReason = { kind: "day_limit" };
+      } else if (result.action === "season_complete") {
+        stopReason = { kind: "season_complete" };
+      } else if (result.action === "arrived") {
+        // The skip landed on the user's match day.
         stopReason = { kind: "match_day" };
+      } else {
+        // An answer this client does not know must not be dressed up as a match day.
+        console.error(`[useAdvanceTime] ${label}: unexpected action`, result.action);
+        setAdvanceError(t("notifications.blockers.advanceFailed"));
       }
       showStaticDigest(merged, stopReason);
     } catch (err) {

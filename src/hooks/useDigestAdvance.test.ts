@@ -557,4 +557,21 @@ describe("a digest run around Stop, unmount and career changes", () => {
     expect(apply).toHaveBeenCalledWith(refreshed);
     expect(result.current.stopReason).toEqual({ kind: "error" });
   });
+
+  /**
+   * Given the backend reports the user's season over,
+   * When the run asks for another day,
+   * Then it stops there ("season_complete") and asks for nothing more.
+   */
+  it("stops on a completed season without asking for another day", async () => {
+    mockedAdvanceOneDay.mockResolvedValue(
+      stampedResponse("2026-05-30", { career_token: 1, state_revision: 1 }, "season_complete"),
+    );
+    const { result } = renderHook(() => useDigestAdvance(apply, fired));
+    await act(async () => {
+      await result.current.startDigest();
+    });
+    expect(mockedAdvanceOneDay).toHaveBeenCalledTimes(1);
+    expect(result.current.stopReason).toEqual({ kind: "season_complete" });
+  });
 });

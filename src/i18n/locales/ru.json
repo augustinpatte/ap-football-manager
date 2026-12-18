@@ -190,6 +190,10 @@
     "digestEventUserNews": "Новости о вашем клубе или игроках",
     "digestEventTransferWindow": "Открытие или закрытие трансферного окна",
     "digestContinue": "Продолжить продвижение",
+    "digestDayLimit": "Матчей пока нет",
+    "digestDayLimitDesc": "Прошло 60 дней без матчей вашего клуба. Продолжайте или вернитесь на главную панель.",
+    "digestSeasonComplete": "Сезон завершён",
+    "digestSeasonCompleteDesc": "Ваш сезон окончен. Просмотрите итоги и начните следующий сезон с главной панели.",
     "digestError": "Ошибка симуляции",
     "analysis": "Аналитика",
     "dressingRoom": "Раздевалка"

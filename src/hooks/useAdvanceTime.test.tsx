@@ -3,7 +3,7 @@ import { useState, type JSX } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 
-import type { GameStateData } from "../store/gameStore";
+import { useGameStore, type GameStateData } from "../store/gameStore";
 import { useAdvanceTime } from "./useAdvanceTime";
 
 const navigateMock = vi.fn();
@@ -27,6 +27,7 @@ function HookHarness(props: {
   const {
     advanceError,
     blockerModal,
+    digestStopReason,
     handleConfirmMatch,
     handleContinue,
     handleSkipToMatchDay,
@@ -55,6 +56,7 @@ function HookHarness(props: {
         Continue anyway
       </button>
       {advanceError ? <p role="alert">{advanceError}</p> : null}
+      <div data-testid="stop-reason">{digestStopReason?.kind ?? "none"}</div>
       <div data-testid="show-match-confirm">{String(showMatchConfirm)}</div>
       <div data-testid="blocker-count">{blockerModal?.blockers.length ?? 0}</div>
     </div>
@@ -492,6 +494,78 @@ describe("useAdvanceTime", (): void => {
 
     await waitFor((): void => {
       expect(mockedInvoke).toHaveBeenCalledWith("skip_to_match_day", { ignoreBlockers: true });
+    });
+  });
+
+  /**
+   * Given a skip whose answer names what ended it,
+   * When the answer is read,
+   * Then the digest says exactly that: only "arrived" is a match day, and a run that used its days
+   * or found the season over never claims one.
+   */
+  it.each([
+    ["arrived", "match_day"],
+    ["day_limit", "day_limit"],
+    ["season_complete", "season_complete"],
+  ])("shows a skip answered '%s' as '%s'", async (action, stopKind): Promise<void> => {
+    mockedInvoke.mockImplementation(async (command: string) => {
+      if (command === "check_blocking_actions") return [];
+      if (command === "skip_to_match_day") {
+        return {
+          action,
+          days_skipped: 60,
+          results: [],
+          game: { clock: { current_date: "2026-09-02T00:00:00Z" } },
+        };
+      }
+      throw new Error(`unexpected command ${command}`);
+    });
+    render(<HookHarness hasMatchToday={false} defaultMatchMode="live" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+
+    await waitFor((): void => {
+      expect(screen.getByTestId("stop-reason")).toHaveTextContent(stopKind);
+    });
+  });
+
+  it("does not present an unknown skip answer as a match day", async (): Promise<void> => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockedInvoke.mockImplementation(async (command: string) => {
+      if (command === "check_blocking_actions") return [];
+      if (command === "skip_to_match_day") {
+        return { action: "teleported", days_skipped: 1, results: [], game: { clock: {} } };
+      }
+      throw new Error(`unexpected command ${command}`);
+    });
+    render(<HookHarness hasMatchToday={false} defaultMatchMode="live" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByTestId("stop-reason")).toHaveTextContent("none");
+  });
+
+  /**
+   * Given the board dismisses the manager during a single Continue,
+   * When the backend answers "fired",
+   * Then the new state is applied and the dismissal dialog is raised.
+   */
+  it("raises the dismissal dialog when a single Continue ends in a dismissal", async (): Promise<void> => {
+    useGameStore.setState({ showFiredModal: false });
+    mockedInvoke.mockImplementation(async (command: string) => {
+      if (command === "check_blocking_actions") return [];
+      if (command === "advance_time_with_mode") {
+        return { action: "fired", game: { clock: { current_date: "2026-09-02T00:00:00Z" } } };
+      }
+      throw new Error(`unexpected command ${command}`);
+    });
+    render(<HookHarness hasMatchToday={false} defaultMatchMode="delegate" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor((): void => {
+      expect(useGameStore.getState().showFiredModal).toBe(true);
     });
   });
 });

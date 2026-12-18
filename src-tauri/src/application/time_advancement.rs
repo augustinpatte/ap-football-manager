@@ -109,6 +109,9 @@ fn advance_day_in_mode(
             return Ok((blocked_response(blockers), None));
         }
     }
+    // A dismissal is a transition made by today's processing; an unemployed manager's quiet days
+    // must not announce an old one again.
+    let was_employed = game.manager.team_id.is_some();
     // Before anything is played, so a round drawn by today's results is known to be new.
     ofm_core::turn::begin_day(game);
     let round_context = ofm_core::matchday::user_league_round_context(game);
@@ -117,7 +120,7 @@ fn advance_day_in_mode(
         "[cmd] advance_time_with_mode: date={}, user_team_id={:?}, user_fixture={:?}",
         today, game.manager.team_id, user_fixture
     );
-    match (mode, user_fixture) {
+    let mut played = match (mode, user_fixture) {
         ("live" | "spectator", Some(fixture)) => {
             advance_live_matchday(game, mode, fixture, &today, round_context, captures)
                 .map(|(response, session)| (response, Some(session)))
@@ -130,7 +133,16 @@ fn advance_day_in_mode(
             advance_simulated_day(game, mode, &today, round_context, captures),
             None,
         )),
+    };
+    if was_employed && game.manager.team_id.is_none() {
+        if let Ok((response, _)) = &mut played {
+            if response.action == "advanced" {
+                info!("[cmd] advance_time_with_mode: manager fired on date={today}");
+                response.action = "fired".to_string();
+            }
+        }
     }
+    played
 }
 
 fn blocked_response(blockers: Vec<serde_json::Value>) -> AdvanceTimeWithModeResponse {
@@ -646,6 +658,73 @@ mod tests {
             mirror.as_deref(),
             Some("staged-elsewhere"),
             "the mirror is restored, so the game the player returns to is the one they left"
+        );
+    }
+
+    /// What a refused kickoff must not change: the date, every fixture's id, date and status,
+    /// and what the player was told.
+    fn what_a_refused_kickoff_must_leave_alone(state: &StateManager) -> String {
+        state
+            .get_game(|game| {
+                let fixtures: Vec<String> = game
+                    .competitions
+                    .iter()
+                    .flat_map(|competition| &competition.fixtures)
+                    .map(|fixture| format!("{}@{}:{:?}", fixture.id, fixture.date, fixture.status))
+                    .collect();
+                format!(
+                    "{} | {:?} | messages={} news={}",
+                    game.clock.current_date,
+                    fixtures,
+                    game.messages.len(),
+                    game.news.len()
+                )
+            })
+            .expect("a game is loaded")
+    }
+
+    /// **Given** a career just loaded with its calendar repair still pending, and a user fixture
+    /// today that cannot kick off,
+    /// **when** the manager starts the match and is refused, then tries again,
+    /// **then** the refusal played nothing and moved no date, the one-shot repair counts as done
+    /// (it is a correction committed on its own, not part of the refused day), and the retry
+    /// neither repeats it nor tells the player twice.
+    ///
+    /// `begin_day` runs before the fallible kickoff and `update_game` keeps every in-place
+    /// change even when the closure returns `Err`; this pins what that does and does not leave.
+    #[test]
+    fn a_refused_kickoff_after_the_day_start_repair_leaves_the_day_unplayed_and_the_retry_clean() {
+        let today = "2036-05-01";
+        let ours = league("eng-d1", vec![scheduled("f1", today, "eng-00", "eng-01")]);
+        let mut game = game_with(vec![ours], None);
+        game.calendar_repair_pending = true;
+        let state = StateManager::new();
+        state.set_game(game);
+        let before = what_a_refused_kickoff_must_leave_alone(&state);
+
+        let first = advance_time_with_mode(&state, "live");
+        let after_the_refusal = what_a_refused_kickoff_must_leave_alone(&state);
+        let second = advance_time_with_mode(&state, "live");
+        let after_the_retry = what_a_refused_kickoff_must_leave_alone(&state);
+
+        assert!(
+            first.is_err() && second.is_err(),
+            "a side with nobody cannot play"
+        );
+        assert_eq!(
+            before, after_the_refusal,
+            "the refused day changed the game"
+        );
+        assert_eq!(
+            after_the_refusal, after_the_retry,
+            "the retry changed the game again"
+        );
+        let repair_pending = state
+            .get_game(|game| game.calendar_repair_pending)
+            .expect("a game is loaded");
+        assert!(
+            !repair_pending,
+            "the one-shot repair ran once and is not left to run again"
         );
     }
 

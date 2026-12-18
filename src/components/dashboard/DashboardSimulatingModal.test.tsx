@@ -124,3 +124,42 @@ describe("DashboardSimulatingModal attention-event stop", () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 });
+
+describe("DashboardSimulatingModal truthful stops", () => {
+  /**
+   * Given a run that used its days with no match for the club,
+   * Then the footer says so, never "Match Day", and offers to keep going.
+   */
+  it("says a run ended on the day limit without calling it a match day", () => {
+    const onResume = vi.fn();
+    render(
+      <DashboardSimulatingModal
+        digestEntries={[entryWith([])]}
+        stopReason={{ kind: "day_limit" }}
+        onResume={onResume}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("dashboard.digestDayLimit")).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.digestMatchDay")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("dashboard.digestContinue"));
+    expect(onResume).toHaveBeenCalledOnce();
+  });
+
+  it("says a run ended because the season is complete and offers only the way back", () => {
+    const onDismiss = vi.fn();
+    render(
+      <DashboardSimulatingModal
+        digestEntries={[entryWith([])]}
+        stopReason={{ kind: "season_complete" }}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    expect(screen.getByText("dashboard.digestSeasonComplete")).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.digestContinue")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("dashboard.digestReturnHome"));
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});

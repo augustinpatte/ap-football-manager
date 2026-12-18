@@ -181,6 +181,10 @@ pub fn skip_to_match_day_internal(
     enum Step {
         /// Stop before processing: it's the user's match day.
         MatchDay,
+        /// The player's own season is over: the rollover is theirs to start.
+        SeasonComplete,
+        /// The run used its days without reaching a match.
+        DayLimit,
         /// The skip ends here with this response (fired / blocked).
         Terminal(serde_json::Value),
         /// Quiet day processed; keep skipping.
@@ -188,11 +192,8 @@ pub fn skip_to_match_day_internal(
     }
 
     let mut days_skipped = 0u32;
-    loop {
-        if days_skipped >= 60 {
-            break;
-        }
-
+    // What ended the run, by the `action` the response names it with.
+    let action = loop {
         let mut captures = Vec::new();
         let step = state
             .update_game(|game| {
@@ -208,6 +209,14 @@ pub fn skip_to_match_day_internal(
                         today, days_skipped
                     );
                     return Step::MatchDay;
+                }
+                // After the match check, so a match that falls on the last allowed day is still
+                // reported as a match day rather than as the cap.
+                if ofm_core::end_of_season::is_season_complete(game) {
+                    return Step::SeasonComplete;
+                }
+                if days_skipped >= MAX_DAYS_PER_RUN {
+                    return Step::DayLimit;
                 }
 
                 ofm_core::turn::process_day_with_capture(game, &mut |capture| {
@@ -259,29 +268,34 @@ pub fn skip_to_match_day_internal(
         }
 
         match step {
-            Step::MatchDay => break,
+            Step::MatchDay => break "arrived",
+            Step::SeasonComplete => break "season_complete",
+            Step::DayLimit => break "day_limit",
             Step::Terminal(response) => return Ok(response),
             Step::Advanced => days_skipped += 1,
         }
-    }
+    };
 
     // The screen's copy, as every other response of this command and of `advance_time` carries.
     let game = state
         .get_game(|g| g.ui_clone())
         .ok_or("be.error.noActiveGameSession")?;
     info!(
-        "[cmd] skip_to_match_day: arrived_after_days={}, final_date={}",
+        "[cmd] skip_to_match_day: {action} after_days={}, final_date={}",
         days_skipped,
         game.clock.current_date.format("%Y-%m-%d")
     );
     let results = collect_advance_results(&game, &start_date);
     Ok(serde_json::json!({
-        "action": "arrived",
+        "action": action,
         "game": game,
         "days_skipped": days_skipped,
         "results": results
     }))
 }
+
+/// Days one multi-day run may play before it hands control back.
+const MAX_DAYS_PER_RUN: u32 = 60;
 
 /// Advance exactly one day, surfacing what happened so the frontend can build a
 /// per-day digest feed instead of a silent batch spinner.
@@ -290,6 +304,7 @@ pub fn skip_to_match_day_internal(
 /// auto-simulate their own match or skip past an unresolved blocker:
 ///   - `match_day`  — user has a scheduled fixture today; game state unchanged
 ///   - `blocked`    — action-required blocker exists; game state unchanged
+///   - `season_complete` — the player's season is over; nothing is played
 ///   - `fired`      — manager was dismissed during today's processing
 ///   - `advanced`   — quiet day processed successfully; game state updated
 ///
@@ -315,6 +330,17 @@ pub fn advance_one_day_internal(
                 info!("[cmd] advance_one_day: match_day={}", today);
                 return serde_json::json!({
                     "action": "match_day",
+                    "game": game.ui_clone(),
+                    "date": today,
+                    "results": []
+                });
+            }
+
+            // A completed season is the player's to close; a run in progress must not play past it.
+            if ofm_core::end_of_season::is_season_complete(game) {
+                info!("[cmd] advance_one_day: season_complete date={}", today);
+                return serde_json::json!({
+                    "action": "season_complete",
                     "game": game.ui_clone(),
                     "date": today,
                     "results": []
@@ -467,16 +493,18 @@ pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json
         Terminal(serde_json::Value),
         /// Day processed and it produced an attention event: stop after it.
         AdvancedThenStop,
+        /// The player's own season is over: the rollover is theirs to start.
+        SeasonComplete,
+        /// The run used its days without reaching anything.
+        DayLimit,
         /// Quiet day processed; keep going.
         Advanced,
     }
 
     let mut days_skipped = 0u32;
-    loop {
-        if days_skipped >= 60 {
-            break;
-        }
-
+    // "arrived" is an arrival: a match day or an attention event. Running out of days, or of
+    // season, is named for what it is.
+    let action = loop {
         let mut captures = Vec::new();
         let step = state
             .update_game(|game| {
@@ -486,6 +514,12 @@ pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json
                 // rather than auto-simulated — detected across the user's competitions.
                 if game.user_has_scheduled_match_on(&today) {
                     return Step::MatchDay;
+                }
+                if ofm_core::end_of_season::is_season_complete(game) {
+                    return Step::SeasonComplete;
+                }
+                if days_skipped >= MAX_DAYS_PER_RUN {
+                    return Step::DayLimit;
                 }
 
                 let high_priority_before = count_high_priority_messages(game);
@@ -535,28 +569,30 @@ pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json
         }
 
         match step {
-            Step::MatchDay => break,
+            Step::MatchDay => break "arrived",
+            Step::SeasonComplete => break "season_complete",
+            Step::DayLimit => break "day_limit",
             Step::Terminal(response) => return Ok(response),
             Step::AdvancedThenStop => {
                 days_skipped += 1;
-                break;
+                break "arrived";
             }
             Step::Advanced => days_skipped += 1,
         }
-    }
+    };
 
     // The screen's copy, as every other response of this command and of `advance_time` carries.
     let game = state
         .get_game(|g| g.ui_clone())
         .ok_or("be.error.noActiveGameSession")?;
     info!(
-        "[cmd] advance_to_next_event: stopped_after_days={}, final_date={}",
+        "[cmd] advance_to_next_event: {action} after_days={}, final_date={}",
         days_skipped,
         game.clock.current_date.format("%Y-%m-%d")
     );
     let results = collect_advance_results(&game, &start_date);
     Ok(serde_json::json!({
-        "action": "arrived",
+        "action": action,
         "game": game,
         "days_skipped": days_skipped,
         "results": results
@@ -1802,5 +1838,243 @@ mod tests {
             })
             .flatten();
         assert_eq!(kept, Some(1), "the server's game keeps the history");
+    }
+
+    /// The user's one fixture, `days` after the clock, in a game with nothing else to stop on.
+    fn game_whose_next_match_is_in(days: i64) -> Game {
+        let mut game = make_game_with_competition_matchday();
+        // Early October: no transfer window opens or closes in the next two months.
+        game.clock.current_date = Utc.with_ymd_and_hms(2025, 10, 1, 12, 0, 0).unwrap();
+        // The first day of a new game brings its welcome mail, which blocks until read: play it
+        // and read it, so what follows is the quiet stretch the scenario is about.
+        // No saved XI and a deep squad: a random injury cannot raise the XI blockers (nobody is
+        // in a saved XI, and healthy players can always fill one), so nothing but the calendar
+        // can end the run. The match is never played in these tests.
+        game.teams[0].starting_xi_ids.clear();
+        for n in 100..110 {
+            game.players.push(make_player(
+                &format!("p{n}"),
+                &format!("Reserve {n}"),
+                "team1",
+                Position::Midfielder,
+            ));
+        }
+        game.competitions[0].fixtures[0].date = "2099-01-01".to_string();
+        ofm_core::turn::process_day_with_capture(&mut game, &mut |_| {});
+        for message in &mut game.messages {
+            message.read = true;
+        }
+        let day = game.clock.current_date + chrono::Duration::days(days);
+        game.competitions[0].fixtures[0].date = day.format("%Y-%m-%d").to_string();
+        game
+    }
+
+    fn fixture_status(state: &StateManager) -> FixtureStatus {
+        state
+            .get_game(|game| game.competitions[0].fixtures[0].status.clone())
+            .expect("the game is loaded")
+    }
+
+    /// Given an employed manager whose next match is more than 60 quiet days away,
+    /// When the skip runs out of days before any match,
+    /// Then it says so ("day_limit"), never "arrived", and plays no match of the user's.
+    #[test]
+    fn a_skip_that_hits_the_day_cap_does_not_claim_a_match_day() {
+        let state = StateManager::new();
+        state.set_game(game_whose_next_match_is_in(100));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::skip_to_match_day_internal(&state, false).unwrap();
+
+        assert_eq!(response["action"], "day_limit", "{response}");
+        assert_eq!(response["days_skipped"], 60);
+        assert_eq!(clock_date(&state), "2025-12-01", "60 days after 2025-10-02");
+        assert_eq!(fixture_status(&state), FixtureStatus::Scheduled);
+    }
+
+    /// Given the match falls on exactly the 60th day,
+    /// When the skip has used its 60 days,
+    /// Then it has arrived on the match day: the cap does not hide a match that is today.
+    #[test]
+    fn a_skip_whose_sixtieth_day_is_the_match_day_arrives() {
+        let state = StateManager::new();
+        state.set_game(game_whose_next_match_is_in(60));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::skip_to_match_day_internal(&state, false).unwrap();
+
+        assert_eq!(response["action"], "arrived");
+        assert_eq!(response["days_skipped"], 60);
+        assert_eq!(clock_date(&state), "2025-12-01");
+    }
+
+    /// Given the match falls on the 59th day, the skip arrives one day early of the cap.
+    #[test]
+    fn a_skip_that_reaches_a_match_before_the_cap_arrives() {
+        let state = StateManager::new();
+        state.set_game(game_whose_next_match_is_in(59));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::skip_to_match_day_internal(&state, false).unwrap();
+
+        assert_eq!(response["action"], "arrived");
+        assert_eq!(response["days_skipped"], 59);
+    }
+
+    /// The same three outcomes for "continue to the next event": the cap is not a match day.
+    #[test]
+    fn continue_to_the_next_event_does_not_claim_a_match_day_at_the_cap() {
+        let state = StateManager::new();
+        state.set_game(game_whose_next_match_is_in(100));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::advance_to_next_event_internal(&state).unwrap();
+
+        assert_eq!(response["action"], "day_limit", "{response}");
+        assert_eq!(response["days_skipped"], 60);
+        assert_eq!(fixture_status(&state), FixtureStatus::Scheduled);
+    }
+
+    /// A user league of two clubs with both legs played: the season is over, the rollover is the
+    /// player's to start.
+    fn game_whose_season_has_just_ended() -> Game {
+        let mut game = make_game_with_competition_matchday();
+        let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+        let mut second_leg = game.competitions[0].fixtures[0].clone();
+        second_leg.id = "fx-2".to_string();
+        second_leg.home_team_id = "team2".to_string();
+        second_leg.away_team_id = "team1".to_string();
+        game.competitions[0].fixtures.push(second_leg);
+        for fixture in &mut game.competitions[0].fixtures {
+            fixture.status = FixtureStatus::Completed;
+            fixture.result = Some(domain::league::MatchResult::default());
+            fixture.date = today.clone();
+        }
+        game.competitions[0].participant_ids = vec!["team1".to_string(), "team2".to_string()];
+        game
+    }
+
+    /// Given the user's own season has been completed,
+    /// When the player skips to the match day,
+    /// Then it stops at once as "season_complete" instead of waiting months for a match that the
+    ///      next season has not drawn yet, and the clock has not moved.
+    #[test]
+    fn a_skip_stops_at_a_completed_season_instead_of_rolling_on() {
+        let state = StateManager::new();
+        state.set_game(game_whose_season_has_just_ended());
+        state.set_stats_state(StatsState::default());
+        assert!(state
+            .get_game(ofm_core::end_of_season::is_season_complete)
+            .unwrap());
+
+        let response = super::skip_to_match_day_internal(&state, false).unwrap();
+
+        assert_eq!(response["action"], "season_complete");
+        assert_eq!(response["days_skipped"], 0);
+        assert_eq!(clock_date(&state), "2025-06-15");
+    }
+
+    /// The employed → unemployed transition, in every way of playing a single day: plain Continue
+    /// (a quiet day), delegate (the user's match day), and the digest's one day. Same fixture,
+    /// same verdict.
+    fn game_the_board_dismisses_today(match_today: bool) -> Game {
+        let mut game = if match_today {
+            make_game_with_competition_matchday()
+        } else {
+            make_game(22)
+        };
+        game.manager.satisfaction = 1;
+        game.manager.warning_stage = 2;
+        game
+    }
+
+    #[test]
+    fn the_digest_reports_the_dismissal_of_a_quiet_day_as_fired() {
+        let state = StateManager::new();
+        state.set_game(game_the_board_dismisses_today(false));
+        state.set_stats_state(StatsState::default());
+
+        let response = super::advance_one_day_internal(&state, true).unwrap();
+
+        assert_eq!(response["action"], "fired");
+        assert!(state.get_game(|g| g.manager.team_id.is_none()).unwrap());
+    }
+
+    #[test]
+    fn continue_reports_the_dismissal_of_a_quiet_day_as_fired() {
+        let state = StateManager::new();
+        state.set_game(game_the_board_dismisses_today(false));
+        state.set_stats_state(StatsState::default());
+
+        let response =
+            super::advance_time_with_blockers_internal(&state, "delegate", true).unwrap();
+
+        assert_eq!(response.action, "fired");
+        assert!(response.game.is_some(), "the screen needs the new state");
+    }
+
+    #[test]
+    fn a_delegated_match_day_reports_the_dismissal_as_fired() {
+        let state = StateManager::new();
+        state.set_game(game_the_board_dismisses_today(true));
+        state.set_stats_state(StatsState::default());
+
+        let response =
+            super::advance_time_with_blockers_internal(&state, "delegate", true).unwrap();
+
+        assert_eq!(response.action, "fired");
+    }
+
+    /// Given a manager who is already unemployed,
+    /// When a single Continue plays a day,
+    /// Then it is a plain advance: an old dismissal is not announced again.
+    #[test]
+    fn continue_does_not_announce_a_dismissal_that_already_happened() {
+        let state = StateManager::new();
+        let mut game = game_the_board_dismisses_today(false);
+        game.manager.fire("2025-06-10");
+        state.set_game(game);
+        state.set_stats_state(StatsState::default());
+
+        let response =
+            super::advance_time_with_blockers_internal(&state, "delegate", true).unwrap();
+
+        assert_eq!(response.action, "advanced");
+    }
+
+    /// Given the user's season is complete,
+    /// When the digest asks for another day,
+    /// Then nothing is played: it answers "season_complete" with the clock where it was.
+    #[test]
+    fn the_digest_does_not_play_past_a_completed_season() {
+        let state = StateManager::new();
+        state.set_game(game_whose_season_has_just_ended());
+        state.set_stats_state(StatsState::default());
+
+        let response = super::advance_one_day_internal(&state, true).unwrap();
+
+        assert_eq!(response["action"], "season_complete", "{response}");
+        assert_eq!(clock_date(&state), "2025-06-15");
+    }
+
+    /// Given an unemployed manager and a world whose domestic ladders have all played out,
+    /// When the digest asks for another day,
+    /// Then it stops there too: waiting months for a match in a finished season is not an option.
+    #[test]
+    fn the_digest_does_not_play_an_unemployed_managers_world_past_its_season() {
+        let state = StateManager::new();
+        let mut game = game_whose_season_has_just_ended();
+        game.manager.fire("2025-06-10");
+        state.set_game(game);
+        state.set_stats_state(StatsState::default());
+        let over = state
+            .get_game(ofm_core::end_of_season::is_season_complete)
+            .unwrap();
+        assert!(over, "the fixture is a finished world: {over}");
+
+        let response = super::advance_one_day_internal(&state, true).unwrap();
+
+        assert_eq!(response["action"], "season_complete", "{response}");
+        assert_eq!(clock_date(&state), "2025-06-15");
     }
 }

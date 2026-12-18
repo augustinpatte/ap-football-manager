@@ -393,6 +393,51 @@ export default function DashboardSimulatingModal({
               </div>
             )}
 
+            {stopReason.kind === "day_limit" && (
+              <div className="bg-gray-50 rounded-lg px-4 py-3 dark:bg-navy-700/60">
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  {t("dashboard.digestDayLimit")}
+                </p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                  {t("dashboard.digestDayLimitDesc")}
+                </p>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={onResume}
+                    className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700"
+                  >
+                    {t("dashboard.digestContinue")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDismiss}
+                    className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-700"
+                  >
+                    {t("dashboard.digestClose")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {stopReason.kind === "season_complete" && (
+              <div className="bg-primary-50 rounded-lg px-4 py-3 dark:bg-primary-900/20">
+                <p className="text-sm font-semibold text-primary-800 dark:text-primary-300 mb-1">
+                  {t("dashboard.digestSeasonComplete")}
+                </p>
+                <p className="text-xs text-primary-700 dark:text-primary-400 mb-3">
+                  {t("dashboard.digestSeasonCompleteDesc")}
+                </p>
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  className="w-full rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
+                >
+                  {t("dashboard.digestReturnHome")}
+                </button>
+              </div>
+            )}
+
             {stopReason.kind === "event" && (
               <div className="bg-sky-50 rounded-lg px-4 py-3 dark:bg-sky-900/20">
                 <div className="flex items-center gap-2 mb-2">

@@ -41,6 +41,10 @@ export interface AdvanceTimeWithModeResponse {
 }
 
 export interface SkipToMatchDayResponse {
+  /**
+   * What ended the run: "arrived" (a match is today), "day_limit" (60 days passed with no match),
+   * "season_complete" (the user's season is over), "blocked" or "fired".
+   */
   action: string;
   game?: GameStateData;
   blockers?: BlockerData[];
@@ -90,7 +94,7 @@ export async function skipToMatchDay(ignoreBlockers = false): Promise<SkipToMatc
 
 /** Per-day response used by the digest feed loop. */
 export interface OneDayResponse {
-  /** "advanced" | "match_day" | "blocked" | "fired" */
+  /** "advanced" | "match_day" | "season_complete" | "blocked" | "fired" */
   action: string;
   game?: GameStateData;
   /** YYYY-MM-DD of the day that was checked or processed. */

@@ -12,6 +12,10 @@ export type { DigestEntry } from "../components/dashboard/advanceRecap";
 
 export type DigestStopReason =
   | { kind: "match_day" }
+  /** The run used its days with no match for the club; nothing was played on the user's behalf. */
+  | { kind: "day_limit" }
+  /** The user's season is over: the rollover is theirs to start. */
+  | { kind: "season_complete" }
   | { kind: "blocked"; blockers: BlockerData[] }
   | { kind: "event"; events: AttentionEventKind[] }
   | { kind: "fired" }
@@ -20,11 +24,12 @@ export type DigestStopReason =
 
 const MAX_DIGEST_DAYS = 60;
 
-type DayOutcome = "advanced" | "fired" | "match_day" | "blocked" | "invalid";
+type DayOutcome = "advanced" | "fired" | "match_day" | "season_complete" | "blocked" | "invalid";
 
 /**
  * Puts what `advance_one_day` answered on screen and names what it was. A day that was played
- * (`advanced`, `fired`) always carries its snapshot; a day that was not (`match_day`, `blocked`)
+ * (`advanced`, `fired`) always carries its snapshot; a day that was not (`match_day`,
+ * `season_complete`, `blocked`)
  * carries the unchanged game, applied only when it differs from the one shown, so asking again
  * does not mark a saved career as changed. An answer that is neither (a played day with no game,
  * an action this client does not know) is `invalid`.
@@ -41,6 +46,7 @@ function settleDay(
       setGameState(game);
       return result.action;
     case "match_day":
+    case "season_complete":
     case "blocked":
       if (game && differsFromShown(game)) setGameState(game);
       return result.action;
@@ -138,6 +144,10 @@ export function useDigestAdvance(
         }
         if (outcome === "match_day") {
           setStopReason({ kind: "match_day" });
+          return;
+        }
+        if (outcome === "season_complete") {
+          setStopReason({ kind: "season_complete" });
           return;
         }
         if (outcome === "blocked") {

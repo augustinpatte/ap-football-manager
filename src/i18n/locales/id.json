@@ -190,6 +190,10 @@
     "digestEventUserNews": "Berita tentang klub atau para pemain",
     "digestEventTransferWindow": "Pembukaan jendela transfer atau hari batas akhir",
     "digestContinue": "Lanjutkan",
+    "digestDayLimit": "Belum ada pertandingan",
+    "digestDayLimitDesc": "60 hari berlalu tanpa pertandingan untuk klub Anda. Lanjutkan, atau kembali ke dasbor.",
+    "digestSeasonComplete": "Musim selesai",
+    "digestSeasonCompleteDesc": "Musim Anda telah berakhir. Tinjau, lalu mulai musim berikutnya dari dasbor.",
     "digestError": "Kesalahan simulasi",
     "analysis": "Analisis",
     "dressingRoom": "Ruang ganti"

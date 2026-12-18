@@ -190,6 +190,10 @@
     "digestEventUserNews": "Novinky o vašem klubu nebo hráčích",
     "digestEventTransferWindow": "Otevření nebo uzávěrka přestupového okna",
     "digestContinue": "Pokračovat v postupu",
+    "digestDayLimit": "Zatím žádný zápas",
+    "digestDayLimitDesc": "Uplynulo 60 dní bez zápasu vašeho klubu. Pokračujte, nebo se vraťte na přehled.",
+    "digestSeasonComplete": "Sezóna skončila",
+    "digestSeasonCompleteDesc": "Vaše sezóna skončila. Projděte si ji a novou zahajte z přehledu.",
     "digestError": "Chyba simulace",
     "analysis": "Analýza",
     "dressingRoom": "Kabina"

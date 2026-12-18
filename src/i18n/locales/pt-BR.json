@@ -190,6 +190,10 @@
     "digestEventUserNews": "Notícias sobre seu clube ou jogadores",
     "digestEventTransferWindow": "Abertura ou fechamento da janela de transferências",
     "digestContinue": "Continuar avançando",
+    "digestDayLimit": "Ainda sem partida",
+    "digestDayLimitDesc": "Passaram-se 60 dias sem uma partida do seu clube. Continue avançando ou volte ao painel.",
+    "digestSeasonComplete": "Temporada concluída",
+    "digestSeasonCompleteDesc": "Sua temporada terminou. Revise-a e comece a próxima pelo painel.",
     "digestError": "Erro de simulação",
     "analysis": "Análise",
     "dressingRoom": "Vestiário"
