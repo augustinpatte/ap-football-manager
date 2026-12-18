@@ -5,13 +5,17 @@
 // or renders nothing. Round 2's layout rule: no sideways scroll at 960×640, at any UI scale.
 //
 //   npm run dev                              # in another terminal
-//   node scripts/page-layout-check.mjs [http://localhost:1420]
+//   node scripts/page-layout-check.mjs [http://localhost:1420] [--only a,b] [--shots <dir>]
+//                                      [--query "answersSrc=...&replaySrc=..."]
+//
+// `--only` limits the pages, `--shots` writes a screenshot per case, and `--query` is appended to
+// every case URL: the harness pages that need a real saved career or replay take it there.
 //
 // Exits 1 when a case fails. Not a CI gate yet: it needs Chrome and a running dev server. It also
 // needs Node 22 or later, for the built-in WebSocket (the project otherwise runs on Node 18+); on an
 // older Node it says so and exits rather than adding a dependency for a dev-only tool.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -26,11 +30,49 @@ import {
 
 export { chromeCommand, nodeProblem };
 
-const WINDOWS = [
-  { width: 1280, height: 800, scale: "normal", lang: "en" },
-  { width: 960, height: 640, scale: "normal", lang: "en" },
-  // The reviewer's worst case for #956: German labels at extra-large scale in the minimum window.
-  { width: 960, height: 640, scale: "xlarge", lang: "de" },
+/**
+ * Every page the harness can mount: the Dashboard tabs and the routes of their own. Kept in step
+ * with `HARNESS_PAGES` and `ROUTE_PAGES` (src/dev/pageHarness/harnessPage.ts) by the test beside
+ * this file, so a page added there cannot be left out of the gate.
+ */
+export const ALL_PAGES = [
+  "home",
+  "inbox",
+  "squad",
+  "tactics",
+  "training",
+  "staff",
+  "scouting",
+  "youth",
+  "finances",
+  "transfers",
+  "globalMarket",
+  "schedule",
+  "tournaments",
+  "news",
+  "manager",
+  "analysis",
+  "dressingRoom",
+  "settings",
+  "mainMenu",
+  "liveMatch",
+  "matchPrep",
+  "teamSelection",
+  "interactions",
+];
+
+/**
+ * The windows every page is measured in: the three review sizes, both UI scales that change
+ * layout, the three languages with the longest labels, and both themes. The worst case is German
+ * at extra-large in the 960×640 minimum (#956).
+ */
+export const WINDOWS = [
+  { width: 960, height: 640, scale: "xlarge", lang: "de", theme: "dark" },
+  { width: 960, height: 640, scale: "normal", lang: "en", theme: "light" },
+  { width: 1280, height: 800, scale: "normal", lang: "fr", theme: "light" },
+  { width: 1280, height: 800, scale: "xlarge", lang: "de", theme: "dark" },
+  { width: 1440, height: 900, scale: "normal", lang: "en", theme: "dark" },
+  { width: 1440, height: 900, scale: "xlarge", lang: "fr", theme: "light" },
 ];
 
 /**
@@ -38,23 +80,21 @@ const WINDOWS = [
  * stacks under the table, and the longest labels (German) at the two narrowest widths.
  */
 const GLOBAL_MARKET_WINDOWS = [
-  { width: 1440, height: 900, scale: "normal", lang: "en" },
-  { width: 1280, height: 800, scale: "normal", lang: "en" },
-  { width: 1024, height: 768, scale: "normal", lang: "en" },
-  { width: 900, height: 650, scale: "normal", lang: "en" },
-  { width: 640, height: 800, scale: "normal", lang: "en" },
-  { width: 1024, height: 768, scale: "normal", lang: "de" },
-  { width: 960, height: 640, scale: "xlarge", lang: "de" },
+  { width: 1024, height: 768, scale: "normal", lang: "en", theme: "light" },
+  { width: 900, height: 650, scale: "normal", lang: "en", theme: "light" },
+  { width: 640, height: 800, scale: "normal", lang: "en", theme: "light" },
+  { width: 1024, height: 768, scale: "normal", lang: "de", theme: "light" },
 ];
 
-/** Every page at every base window; `page: undefined` is the style guide itself. */
+/** Every page at every window, the style guide itself at the old three, and the market's extras. */
 export const CASES = [
-  ...[undefined, "home", "squad"].flatMap((page) => WINDOWS.map((window) => ({ page, ...window }))),
+  ...WINDOWS.slice(0, 2).map((window) => ({ page: undefined, ...window })),
+  ...ALL_PAGES.flatMap((page) => WINDOWS.map((window) => ({ page, ...window }))),
   ...GLOBAL_MARKET_WINDOWS.map((window) => ({ page: "globalMarket", ...window })),
 ];
 
 /** What is wrong with one measured case; empty when it passes. */
-export function judge({ scrollWidth, innerWidth, unanswered, pastEdge, rendered }) {
+export function judge({ scrollWidth, innerWidth, unanswered, pastEdge, rendered, alerts = [] }) {
   const problems = [];
   if (scrollWidth > innerWidth) {
     problems.push(`the page scrolls sideways (${scrollWidth} > ${innerWidth})`);
@@ -62,55 +102,80 @@ export function judge({ scrollWidth, innerWidth, unanswered, pastEdge, rendered 
   if (pastEdge.length > 0) problems.push(`past the right edge: ${pastEdge.join(", ")}`);
   if (unanswered.length > 0) problems.push(`unanswered commands: ${unanswered.join(", ")}`);
   if (!rendered) problems.push("nothing rendered");
+  // A page that answers its load with an error alert is not a page that works, whatever its width.
+  if (alerts.length > 0) problems.push(`visible alert: ${alerts.join(" | ")}`);
   return problems;
 }
 
-const MEASURE = `(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 2500));
-  const harness = window.__pageHarness;
-  return JSON.stringify({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-    unanswered: harness ? harness.unanswered : [],
-    pastEdge: harness ? harness.pastEdge() : [],
-    rendered: (document.getElementById("root")?.childElementCount ?? 0) > 0,
-  });
-})()`;
+const READY = `Boolean(window.__pageHarness) && document.readyState === "complete" &&
+  (document.getElementById("root")?.childElementCount ?? 0) > 0`;
 
-function caseUrl(base, { page, scale, lang }) {
-  const query = new URLSearchParams({ theme: "light", scale, lang });
+const MEASURE = `JSON.stringify({
+  scrollWidth: document.documentElement.scrollWidth,
+  innerWidth: window.innerWidth,
+  unanswered: window.__pageHarness ? window.__pageHarness.unanswered : [],
+  pastEdge: window.__pageHarness ? window.__pageHarness.pastEdge() : [],
+  rendered: (document.getElementById("root")?.childElementCount ?? 0) > 0,
+  alerts: [...document.querySelectorAll('[role=alert]')].map((e) => e.innerText.slice(0, 120)),
+})`;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function caseUrl(base, { page, scale, lang, theme }, extraQuery) {
+  const query = new URLSearchParams({ theme: theme ?? "light", scale, lang });
   if (page) query.set("page", page);
+  const extra = new URLSearchParams(extraQuery ?? "");
+  for (const [key, value] of extra) query.set(key, value);
   return `${base}/style-guide.html?${query}`;
 }
 
-async function measure(call, base, testCase) {
+async function evaluate(call, expression) {
+  const reply = await call("Runtime.evaluate", { expression, returnByValue: true });
+  return reply.result?.result?.value;
+}
+
+async function measure(call, base, testCase, options) {
   await call("Emulation.setDeviceMetricsOverride", {
     width: testCase.width,
     height: testCase.height,
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await call("Page.navigate", { url: caseUrl(base, testCase) });
-  await new Promise((resolve) => setTimeout(resolve, 3000));
-  const reply = await call("Runtime.evaluate", {
-    expression: MEASURE,
-    awaitPromise: true,
-    returnByValue: true,
-  });
-  return JSON.parse(reply.result.result.value);
+  await call("Page.navigate", { url: caseUrl(base, testCase, options.query) });
+  // Poll for the harness instead of sleeping a fixed time, then give the page's own loads a beat
+  // to settle: a command answered late is still answered, one never answered stays listed.
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    await wait(200);
+    if ((await evaluate(call, READY)) === true) break;
+  }
+  await wait(1200);
+  const measured = JSON.parse(await evaluate(call, MEASURE));
+  if (options.shots) {
+    const picture = await call("Page.captureScreenshot", { format: "png" });
+    if (picture.result?.data) {
+      const name = `${testCase.page ?? "styleguide"}-${testCase.width}x${testCase.height}-${testCase.scale}-${testCase.lang}-${testCase.theme ?? "light"}.png`;
+      writeFileSync(join(options.shots, name), Buffer.from(picture.result.data, "base64"));
+    }
+  }
+  return measured;
 }
 
-async function main(base) {
+async function main(base, options) {
   const profile = mkdtempSync(join(tmpdir(), "page-layout-check-"));
   const chrome = launchChrome(profile);
   // Listen at once: a failed start (no Chrome on PATH) is reported, not thrown unhandled.
   const exited = new Promise((resolve) => chrome.once("exit", resolve));
   let failed = 0;
+  let cases = CASES;
+  if (options.shots) mkdirSync(options.shots, { recursive: true });
   try {
     const { socket, call } = await connect(await devtools(profile, chrome));
-    for (const testCase of CASES) {
-      const problems = judge(await measure(call, base, testCase));
-      const label = `${testCase.page ?? "style guide"} ${testCase.width}×${testCase.height} ${testCase.scale} ${testCase.lang}`;
+    cases = options.only
+      ? CASES.filter((testCase) => options.only.includes(testCase.page ?? "styleguide"))
+      : CASES;
+    for (const testCase of cases) {
+      const problems = judge(await measure(call, base, testCase, options));
+      const label = `${testCase.page ?? "style guide"} ${testCase.width}×${testCase.height} ${testCase.scale} ${testCase.lang} ${testCase.theme ?? "light"}`;
       console.log(
         `${problems.length === 0 ? "ok  " : "FAIL"} ${label}${problems.length ? `: ${problems.join("; ")}` : ""}`,
       );
@@ -124,7 +189,7 @@ async function main(base) {
     }
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
-  console.log(`${CASES.length - failed} of ${CASES.length} cases pass`);
+  console.log(`${cases.length - failed} of ${cases.length} cases pass`);
   process.exitCode = failed > 0 ? 1 : 0;
 }
 
@@ -134,5 +199,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.error(problem);
     process.exit(1);
   }
-  await main(process.argv[2] ?? "http://localhost:1420");
+  const args = process.argv.slice(2);
+  const flag = (name) => {
+    const at = args.indexOf(name);
+    return at >= 0 ? args[at + 1] : undefined;
+  };
+  const base = args.find((arg) => arg.startsWith("http")) ?? "http://localhost:1420";
+  await main(base, {
+    only: flag("--only")?.split(","),
+    shots: flag("--shots"),
+    query: flag("--query"),
+  });
 }

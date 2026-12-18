@@ -439,6 +439,36 @@ describe("YouthAcademyTab", () => {
     expect(onSelectPlayer).toHaveBeenCalledWith("player-young");
   });
 
+  /**
+   * Given the prospects table with its screen-reader-only "Actions" header (absolutely positioned),
+   * When it is drawn,
+   * Then its sideways scroller is itself positioned: otherwise that header escapes the clip and
+   *      the whole window scrolls sideways (1182 > 960 at the minimum size in German, extra large).
+   */
+  it("contains the table's hidden header inside its own scroller", async () => {
+    const state = createGameState([
+      createPlayer({
+        id: "p1",
+        full_name: "Rising Star",
+        date_of_birth: "2008-01-01",
+        squad_role: "Youth",
+      }),
+    ]);
+    mockedInvoke.mockImplementation(async (command: string) => {
+      if (command === "get_academy_review") return null;
+      if (command === "get_squad") return state.players.filter((p) => p.team_id === "team-1");
+      if (command === "get_staff") return makeEmptyStaffSlice();
+      return state;
+    });
+
+    render(<YouthAcademyTab gameState={state} onSelectPlayer={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText("Rising Star")).toBeInTheDocument());
+
+    const scroller = screen.getByRole("table").closest(".overflow-x-auto");
+    expect(scroller).not.toBeNull();
+    expect(scroller).toHaveClass("relative");
+  });
+
   // Regression (issue #250): the prospects list is rendered from the cached
   // get_squad fetch, which only refreshes on remount or when the game clock
   // advances. Promoting a player must patch that cache from the mutation

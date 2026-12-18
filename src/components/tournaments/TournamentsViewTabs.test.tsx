@@ -34,6 +34,17 @@ describe("TournamentsViewTabs", () => {
     ]);
   });
 
+  /**
+   * Given five tabs in the narrowest workspace,
+   * Then they wrap onto a second row instead of running past the window's edge (the History tab
+   * was cut off at 960 wide in German, extra large).
+   */
+  it("wraps its tabs instead of overflowing", () => {
+    renderTabs();
+
+    expect(screen.getAllByRole("button")[0].parentElement).toHaveClass("flex-wrap");
+  });
+
   it("calls the standings tab a bracket in a knockout competition", () => {
     renderTabs({ isKnockout: true });
 

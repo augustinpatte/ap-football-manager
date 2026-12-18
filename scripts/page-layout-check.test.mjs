@@ -1,6 +1,14 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CASES, chromeCommand, judge, nodeProblem } from "./page-layout-check.mjs";
+import {
+  ALL_PAGES,
+  CASES,
+  WINDOWS,
+  chromeCommand,
+  judge,
+  nodeProblem,
+} from "./page-layout-check.mjs";
 
 describe("the Node check", () => {
   /** Given a Node without the built-in WebSocket (before 22), then the check says why it can't run. */
@@ -46,34 +54,56 @@ describe("page layout check", () => {
     ]);
   });
 
+  /** Given a page that answers its load with an error alert, then it fails whatever its width. */
+  it("fails a page showing an error alert", () => {
+    expect(judge({ ...clean, alerts: ["Analysis could not be loaded."] })).toEqual([
+      "visible alert: Analysis could not be loaded.",
+    ]);
+  });
+
   /**
-   * Given the cases, then they include the reviewer's worst case for #956 (German, extra large,
-   * 960×640) on the style guide's long toolbar and on every harness page.
+   * Given the harness's own page lists,
+   * Then the gate measures exactly those pages: a page added to the harness cannot be left out,
+   * and a page the harness dropped cannot linger as a case that measures nothing.
    */
-  it("covers German at extra large in the minimum window", () => {
+  it("measures every page the harness can mount", () => {
+    const source = readFileSync("src/dev/pageHarness/harnessPage.ts", "utf8");
+    const keysOf = (name) => {
+      const block = source.match(new RegExp(`export const ${name} = \\{([\\s\\S]*?)\\} as const`));
+      return [...block[1].matchAll(/^\s{2}(\w+):/gm)].map((match) => match[1]);
+    };
+    expect([...ALL_PAGES].sort()).toEqual(
+      [...keysOf("HARNESS_PAGES"), ...keysOf("ROUTE_PAGES")].sort(),
+    );
+    expect(ALL_PAGES).toHaveLength(23);
+  });
+
+  /**
+   * Given the reviewer's worst case for #956 (German, extra large, 960×640),
+   * Then it is measured on every page, and the matrix spans the three review sizes, both scales,
+   * three languages and both themes.
+   */
+  it("measures every page in German at extra large in the minimum window, and across the matrix", () => {
     const worst = CASES.filter(
       (c) => c.lang === "de" && c.scale === "xlarge" && c.width === 960 && c.height === 640,
     );
-    expect(worst.map((c) => c.page ?? "style guide").sort()).toEqual([
-      "globalMarket",
-      "home",
-      "squad",
-      "style guide",
-    ]);
+    expect(
+      worst
+        .map((c) => c.page)
+        .filter(Boolean)
+        .sort(),
+    ).toEqual(expect.arrayContaining([...ALL_PAGES].sort()));
+    const has = (key) => new Set(WINDOWS.map((window) => window[key]));
+    expect(has("scale")).toEqual(new Set(["normal", "xlarge"]));
+    expect(has("lang")).toEqual(new Set(["en", "fr", "de"]));
+    expect(has("theme")).toEqual(new Set(["light", "dark"]));
+    expect([...has("width")].sort()).toEqual([1280, 1440, 960]);
   });
 
   /** Given the Global Market, then the review windows and a narrow column are all measured. */
   it("measures the Global Market at the review widths", () => {
     const market = CASES.filter((c) => c.page === "globalMarket");
-    expect(market.map((c) => `${c.width}×${c.height}`).sort()).toEqual([
-      "1024×768",
-      "1024×768",
-      "1280×800",
-      "1440×900",
-      "640×800",
-      "900×650",
-      "960×640",
-    ]);
+    expect(new Set(market.map((c) => c.width))).toEqual(new Set([640, 900, 960, 1024, 1280, 1440]));
   });
 });
 

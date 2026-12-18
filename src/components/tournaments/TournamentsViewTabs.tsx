@@ -55,7 +55,7 @@ export default function TournamentsViewTabs({
     // aria-pressed rather than the ARIA tab pattern: role="tab" also promises
     // arrow-key navigation and an aria-controls'd panel, and announcing
     // "tab 1 of 4" without those is worse than a plain group of toggles.
-    <div className="flex gap-2 mb-5">
+    <div className="flex flex-wrap gap-2 mb-5">
       {tabs.map((tab) => (
         <button
           key={tab.id}

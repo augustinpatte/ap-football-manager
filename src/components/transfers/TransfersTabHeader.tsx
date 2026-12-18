@@ -35,53 +35,58 @@ export function TransfersBudgetHeader({ state }: TransfersBudgetHeaderProps) {
   return (
     myTeam && (
       <Card accent="primary" className="mb-5">
-        <div className="bg-gradient-to-r from-navy-700 to-navy-800 p-5 rounded-t-xl flex items-center gap-6">
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-heading font-bold text-white uppercase tracking-wide flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-accent-400" />
-                {t("transfers.centre")}
-              </h2>
-              <Badge variant={transferWindowVariant} size="sm">
-                {transferWindowBadge}
-              </Badge>
+        {/* Container-relative: the cards sit beside the text only when the workspace (not the window, which also holds the sidebar) is wide enough; otherwise they wrap beneath it. */}
+        <div className="@container bg-gradient-to-r from-navy-700 to-navy-800 p-5 rounded-t-xl">
+          <div className="flex flex-col gap-4 @split:flex-row @split:items-center @split:gap-6">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-heading font-bold text-white uppercase tracking-wide flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-accent-400" />
+                  {t("transfers.centre")}
+                </h2>
+                <Badge variant={transferWindowVariant} size="sm">
+                  {transferWindowBadge}
+                </Badge>
+              </div>
+              <p className="text-gray-300 dark:text-gray-300 text-xs mt-0.5">
+                {t("transfers.transferWindow", { team: myTeam.name })}
+              </p>
+              <p className="text-gray-300 text-xs mt-1">{transferWindowSummary}</p>
+              {nextTransferWindowLine && (
+                <p className="text-gray-400 text-xs mt-0.5">{nextTransferWindowLine}</p>
+              )}
+              {agreedDealsRegistrationLine && (
+                <p className="text-gray-400 text-xs mt-0.5">{agreedDealsRegistrationLine}</p>
+              )}
             </div>
-            <p className="text-gray-300 dark:text-gray-300 text-xs mt-0.5">
-              {t("transfers.transferWindow", { team: myTeam.name })}
-            </p>
-            <p className="text-gray-300 text-xs mt-1">{transferWindowSummary}</p>
-            {nextTransferWindowLine && (
-              <p className="text-gray-400 text-xs mt-0.5">{nextTransferWindowLine}</p>
-            )}
-            {agreedDealsRegistrationLine && (
-              <p className="text-gray-400 text-xs mt-0.5">{agreedDealsRegistrationLine}</p>
-            )}
-          </div>
-          <div className="hidden md:flex gap-4">
-            <div className="bg-white/5 rounded-xl px-4 py-2 text-center">
-              <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
-                {t("finances.transferBudget")}
-              </p>
-              <p className="font-heading font-bold text-lg text-accent-400">
-                {formatVal(myTeam.transfer_budget)}
-              </p>
-            </div>
-            <div
-              data-testid="wage-budget-card"
-              className="bg-white/5 rounded-xl px-4 py-2 text-center"
-            >
-              <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
-                {t("finances.wageBudget")}
-              </p>
-              <p className="font-heading font-bold text-lg text-white">
-                {formatWeeklyWage(weeklyWageBudget, "compact")}
-              </p>
-            </div>
-            <div className="bg-white/5 rounded-xl px-4 py-2 text-center">
-              <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
-                {t("transfers.listed")}
-              </p>
-              <p className="font-heading font-bold text-lg text-white">{myListedPlayers.length}</p>
+            <div className="flex flex-wrap gap-3 @split:gap-4">
+              <div className="bg-white/5 rounded-xl px-4 py-2 text-center">
+                <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
+                  {t("finances.transferBudget")}
+                </p>
+                <p className="font-heading font-bold text-lg text-accent-400">
+                  {formatVal(myTeam.transfer_budget)}
+                </p>
+              </div>
+              <div
+                data-testid="wage-budget-card"
+                className="bg-white/5 rounded-xl px-4 py-2 text-center"
+              >
+                <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
+                  {t("finances.wageBudget")}
+                </p>
+                <p className="font-heading font-bold text-lg text-white">
+                  {formatWeeklyWage(weeklyWageBudget, "compact")}
+                </p>
+              </div>
+              <div className="bg-white/5 rounded-xl px-4 py-2 text-center">
+                <p className="text-xs text-gray-300 dark:text-gray-300 font-heading uppercase tracking-wider">
+                  {t("transfers.listed")}
+                </p>
+                <p className="font-heading font-bold text-lg text-white">
+                  {myListedPlayers.length}
+                </p>
+              </div>
             </div>
           </div>
         </div>

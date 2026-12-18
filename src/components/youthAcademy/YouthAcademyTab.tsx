@@ -445,7 +445,8 @@ export default function YouthAcademyTab({
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
+              {/* `relative`: the table's sr-only header cell is absolutely positioned, and in an unpositioned scroller it escapes the clip and widens the whole window. */}
               {/* The longest labels (German at the minimum window) make the table wider than its card: it scrolls inside the card instead of past the window. */}
               <table className="w-full text-left border-collapse">
                 <thead>
