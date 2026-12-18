@@ -5,8 +5,8 @@
 //
 // Run: `npm run check:docs` (it only reads `git ls-files`, so untracked scratch is never scanned).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, normalize, sep } from "node:path";
 
 /**
  * Paths that older reports name and that never existed in this repository (reports written in
@@ -40,8 +40,29 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuf
   );
 
 const problems = [];
-const exists = (path) =>
-  existsSync(path) && (statSync(path).isFile() || statSync(path).isDirectory());
+/**
+ * True when `path` names a file or directory spelled exactly as it is on disk. macOS and Windows
+ * resolve a path spelled in the wrong case to the real file; Linux (CI, a contributor's clone) does not, so a
+ * mention that only the first two resolve is a broken link. Each segment is looked up in its
+ * directory listing instead of trusting the host's case rules.
+ */
+const exists = (path) => {
+  let dir = ".";
+  for (const part of normalize(path).split(sep)) {
+    if (part === "" || part === ".") continue;
+    if (part !== "..") {
+      let names;
+      try {
+        names = readdirSync(dir);
+      } catch {
+        return false;
+      }
+      if (!names.includes(part)) return false;
+    }
+    dir = join(dir, part);
+  }
+  return existsSync(dir) && (statSync(dir).isFile() || statSync(dir).isDirectory());
+};
 
 for (const file of files) {
   let text;

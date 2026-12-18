@@ -66,7 +66,7 @@ mod revision_tests {
         git(root, &["init", "-q"]);
         std::fs::write(app.join("Cargo.toml"), "[package]").unwrap();
         std::fs::write(app.join("src/lib.rs"), "fn a() {}").unwrap();
-        std::fs::write(root.join("docs/readme.md"), "one").unwrap();
+        std::fs::write(root.join("docs/README.md"), "one").unwrap();
         git(root, &["add", "-A"]);
         git(root, &["commit", "-q", "-m", "one"]);
 
@@ -74,7 +74,7 @@ mod revision_tests {
         assert_eq!(clean.len(), 16, "{clean}");
 
         // None of these are the app: docs, other tests, the e2e crate, a commit that changes only them.
-        std::fs::write(root.join("docs/readme.md"), "two").unwrap();
+        std::fs::write(root.join("docs/README.md"), "two").unwrap();
         std::fs::write(app.join("tests/architecture.rs"), "fn t() {}").unwrap();
         std::fs::write(app.join("crates/mcp-e2e/test.rs"), "fn t() {}").unwrap();
         // A linked crate's integration tests, and a crate the app does not link, are not the app.
