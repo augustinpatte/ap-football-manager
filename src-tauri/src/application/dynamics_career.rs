@@ -3,9 +3,13 @@
 //! Not a check run by CI: it takes minutes a season.
 //!
 //! ```text
-//! APFM_DYN_CAREER="label|save:DIR:ID or fm24:CLUB or generated|seasons|seed|work dir|switch club|full" \
+//! APFM_DYN_CAREER="label|save:DIR:ID or fm24:CLUB or generated|seasons|seed|work dir|switch club|full|quiet" \
 //!   cargo test --release --lib dynamics_career -- --ignored --nocapture
 //! ```
+//!
+//! `quiet` as the last part is the matched control: the same career with the manager saying
+//! nothing (no talk, meeting or welcome), so a run with and without interaction differ in that
+//! alone.
 //!
 //! Every season: no club over 30 registration commitments, the books reconcile, a save and load
 //! give back the same world and dressing room, the dressing room stays bounded, reading it changes
@@ -360,6 +364,7 @@ fn dynamics_career() {
         .map(|s| s.to_string());
     std::fs::create_dir_all(&work).expect("work");
     let full_delegation = parts.get(6) == Some(&"full");
+    let manager_speaks = parts.get(7) != Some(&"quiet");
 
     let mut run = Run {
         label,
@@ -395,7 +400,9 @@ fn dynamics_career() {
                 run.line("unfinished", &unfinished(&game));
                 break;
             }
-            manage(&mut game, &mut run);
+            if manager_speaks {
+                manage(&mut game, &mut run);
+            }
             play_day(&mut game, options, season, day, &mut kept).expect("day");
         }
         run.line(
