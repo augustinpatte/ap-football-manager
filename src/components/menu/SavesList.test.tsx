@@ -4,6 +4,13 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n, { i18nReady } from "../../i18n";
 import SavesList from "./SavesList";
 
+vi.mock("../../services/saveRecoveryService", () => ({
+  listSaveBackups: async () => [],
+  backupSave: vi.fn(),
+  duplicateSave: vi.fn(),
+  restoreSaveBackup: vi.fn(),
+}));
+
 // Uses the real i18n instance rather than a mocked `t`, because two of these
 // tests are about what i18next itself does with the value: resolving a
 // backend-generated key, and escaping player text before it reaches
@@ -13,7 +20,15 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
-function save(overrides: Partial<{ id: string; name: string }> = {}) {
+function save(
+  overrides: Partial<{
+    id: string;
+    name: string;
+    manager_name: string;
+    team_name: string;
+    schema_version: number | null;
+  }> = {},
+) {
   return {
     id: "save-1",
     name: "Old Save",
@@ -36,6 +51,7 @@ function renderList(saves: ReturnType<typeof save>[], confirmDeleteId: string | 
       onLoad={vi.fn()}
       onDelete={vi.fn()}
       onConfirmDelete={vi.fn()}
+      onCareerAdded={vi.fn()}
       onClose={vi.fn()}
     />,
   );
@@ -49,14 +65,18 @@ describe("SavesList", () => {
   it("resolves a save name the game generated as a translation key", () => {
     renderList([save({ name: "be.save.defaultName?manager=Jane%20Doe" })]);
 
-    expect(screen.getByText("Jane Doe's Career")).toBeInTheDocument();
+    // Named in the list and again in the career picker of the recovery panel: both resolved.
+    expect(screen.getAllByText("Jane Doe's Career").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 
   it("translates that name into the player's language", async () => {
     await i18n.changeLanguage("fr");
     renderList([save({ name: "be.save.defaultName?manager=Jane%20Doe" })]);
 
-    expect(screen.getByText("Carrière de Jane Doe")).toBeInTheDocument();
+    // Named in the list and again in the career picker of the recovery panel: both resolved.
+    expect(screen.getAllByText("Carrière de Jane Doe").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 
   // Saves written before the key existed, and any the player renamed, are
@@ -64,7 +84,9 @@ describe("SavesList", () => {
   it("shows a plain save name unchanged", () => {
     renderList([save({ name: "My 1997 run" })]);
 
-    expect(screen.getByText("My 1997 run")).toBeInTheDocument();
+    // Named in the list and again in the career picker of the recovery panel: both resolved.
+    expect(screen.getAllByText("My 1997 run").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 
   // `menu.deleteConfirm` carries its own <strong> markup, so it is rendered
@@ -78,6 +100,7 @@ describe("SavesList", () => {
         onLoad={vi.fn()}
         onDelete={vi.fn()}
         onConfirmDelete={vi.fn()}
+        onCareerAdded={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -98,5 +121,27 @@ describe("SavesList", () => {
 
     const close = screen.getByRole("button", { name: "Close" });
     expect(close).toHaveClass("focus-visible:ring-focus");
+  });
+
+  /**
+   * Given a career written by a version too old to read its names without upgrading it,
+   * When the list is shown,
+   * Then it says why there are no details, with the save version, and does not call the manager
+   *      unemployed (a claim the file never made).
+   */
+  it("explains an older career without names instead of calling it unemployed", () => {
+    renderList([save({ manager_name: "", team_name: "", schema_version: 12 })]);
+
+    expect(
+      screen.getByText(i18n.t("menu.olderVersionNotice", { version: 12 })),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(i18n.t("managersWorld.unemployed"))).not.toBeInTheDocument();
+  });
+
+  /** Given a manager with a name and no club, then the list still says unemployed (the real case). */
+  it("still shows unemployed for a manager who has no club", () => {
+    renderList([save({ team_name: "", schema_version: 81 })]);
+
+    expect(screen.getByText(i18n.t("managersWorld.unemployed"))).toBeInTheDocument();
   });
 });

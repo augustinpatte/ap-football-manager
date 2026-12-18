@@ -26,7 +26,8 @@
     "mainMenu": "Menu Utama",
     "worldEditor": "Editor Dunia",
     "startupOptionsRejected": "Pengaturan karier itu tidak bisa digunakan. Kembali ke layar dunia dan periksa tahun mulai, fase mulai, dan berapa banyak riwayat masa lalu yang dibuat.",
-    "reportBug": "Laporkan bug"
+    "reportBug": "Laporkan bug",
+    "olderVersionNotice": "Detail ditampilkan setelah karier lama ini (versi simpanan {{version}}) dibuka. Membukanya meningkatkannya, setelah cadangan otomatis."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "Situasi berubah sebelum tanggapan Anda tiba (karier lain, klub lain, atau kekhawatiran lain). Buka ruang ganti lagi dan lihat kembali.",
         "responseNotAvailable": "Jawaban itu tidak tersedia untuknya sekarang."
       },
-      "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih."
+      "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih.",
+      "saveBackup": {
+        "failed": "Salinan tidak dapat dibuat, jadi tidak ada yang diubah. Periksa ruang disk yang tersisa dan pastikan folder simpanan dapat ditulisi.",
+        "notFound": "Cadangan itu sudah tidak ada.",
+        "unusable": "Cadangan itu tidak dapat dibaca sehingga tidak bisa dipulihkan. Cadangan dibiarkan apa adanya."
+      }
     },
     "sender": {
       "boardOfDirectors": "Dewan Direksi",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Keduanya di luar susunan kemungkinan"
     },
     "replyTo": "Jawab keluhan {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Salinan & pemulihan",
+    "explain": "Cadangan adalah salinan karier seperti saat terakhir disimpan. Memulihkannya mengembalikannya sebagai karier baru; tidak ada yang pernah ditimpa.",
+    "career": "Karier",
+    "backUp": "Cadangkan",
+    "duplicate": "Duplikat",
+    "backupDone": "Cadangan {{name}} dibuat.",
+    "duplicateDone": "{{name}} dibuat.",
+    "restoreDone": "Dipulihkan sebagai {{name}}.",
+    "copyName": "{{name}} (salinan)",
+    "restoredName": "{{name}} (dipulihkan)",
+    "noBackups": "Belum ada cadangan.",
+    "kindManual": "Cadangan yang kamu buat",
+    "kindPreUpgrade": "Salinan otomatis sebelum peningkatan (versi simpanan {{version}})",
+    "kindPreUpgradeUnknown": "Salinan otomatis sebelum peningkatan",
+    "restore": "Pulihkan sebagai karier baru",
+    "unreadableName": "Salinan tidak terbaca",
+    "unreadable": "Salinan ini tidak dapat dibaca: {{reason}}",
+    "failed": "Itu tidak berhasil dan tidak ada yang diubah. Kariermu persis seperti sebelumnya."
   }
 }

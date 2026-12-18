@@ -26,7 +26,8 @@
     "mainMenu": "Hauptmenü",
     "worldEditor": "Welt-Editor",
     "startupOptionsRejected": "Diese Karriereeinstellungen konnten nicht verwendet werden. Geh zurück zum Weltbildschirm und prüfe Startjahr, Startphase und wie viel Vorgeschichte erzeugt werden soll.",
-    "reportBug": "Fehler melden"
+    "reportBug": "Fehler melden",
+    "olderVersionNotice": "Die Details erscheinen, sobald diese ältere Karriere (Speicherstand-Version {{version}}) geöffnet wird. Beim Öffnen wird sie nach einem automatischen Backup aktualisiert."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "Die Lage hat sich geändert, bevor deine Antwort ankam (andere Karriere, anderer Verein oder anderes Anliegen). Öffne die Kabine neu und sieh noch einmal hin.",
         "responseNotAvailable": "Diese Antwort ist für ihn derzeit nicht möglich."
       },
-      "clubNotPlayable": "Dieser Verein hat keine nationale Liga, die das Spiel austragen kann, und kann daher nicht trainiert werden."
+      "clubNotPlayable": "Dieser Verein hat keine nationale Liga, die das Spiel austragen kann, und kann daher nicht trainiert werden.",
+      "saveBackup": {
+        "failed": "Die Kopie konnte nicht erstellt werden, daher wurde nichts geändert. Prüfe den freien Speicherplatz und ob in den Speicherordner geschrieben werden kann.",
+        "notFound": "Dieses Backup gibt es nicht mehr.",
+        "unusable": "Dieses Backup kann nicht gelesen werden und lässt sich daher nicht wiederherstellen. Es wurde nicht verändert."
+      }
     },
     "sender": {
       "boardOfDirectors": "Vorstand",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Keiner der beiden steht in der voraussichtlichen Elf"
     },
     "replyTo": "Auf die Beschwerde von {{player}} antworten"
+  },
+  "saveRecovery": {
+    "title": "Kopien & Wiederherstellung",
+    "explain": "Ein Backup ist eine Kopie einer Karriere im Stand der letzten Speicherung. Beim Wiederherstellen kommt sie als neue Karriere zurück; nichts wird je überschrieben.",
+    "career": "Karriere",
+    "backUp": "Backup erstellen",
+    "duplicate": "Duplizieren",
+    "backupDone": "Backup von {{name}} erstellt.",
+    "duplicateDone": "{{name}} erstellt.",
+    "restoreDone": "Wiederhergestellt als {{name}}.",
+    "copyName": "{{name}} (Kopie)",
+    "restoredName": "{{name}} (wiederhergestellt)",
+    "noBackups": "Noch keine Backups.",
+    "kindManual": "Von dir erstelltes Backup",
+    "kindPreUpgrade": "Automatische Kopie vor einem Upgrade (Speicherstand-Version {{version}})",
+    "kindPreUpgradeUnknown": "Automatische Kopie vor einem Upgrade",
+    "restore": "Als neue Karriere wiederherstellen",
+    "unreadableName": "Nicht lesbare Kopie",
+    "unreadable": "Diese Kopie kann nicht gelesen werden: {{reason}}",
+    "failed": "Das hat nicht funktioniert, und nichts wurde geändert. Deine Karrieren sind genau so wie vorher."
   }
 }

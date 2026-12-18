@@ -26,7 +26,8 @@
     "mainMenu": "Menu principal",
     "worldEditor": "Editor de Mundo",
     "startupOptionsRejected": "Não foi possível usar essas configurações de carreira. Volte à tela do mundo e confira o ano de início, a fase de início e quanto histórico anterior gerar.",
-    "reportBug": "Relatar um bug"
+    "reportBug": "Relatar um bug",
+    "olderVersionNotice": "Os detalhes aparecem quando esta carreira antiga (versão de salvamento {{version}}) for aberta. Ao abri-la, ela é atualizada, após um backup automático."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "A situação mudou antes de a sua resposta chegar (outra carreira, outro clube ou outra preocupação). Abra o vestiário de novo e confira.",
         "responseNotAvailable": "Essa resposta não está disponível para ele agora."
       },
-      "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, então não pode ser treinado."
+      "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, então não pode ser treinado.",
+      "saveBackup": {
+        "failed": "Não foi possível fazer a cópia, então nada foi alterado. Verifique o espaço livre em disco e se a pasta de salvamentos permite gravação.",
+        "notFound": "Esse backup não existe mais.",
+        "unusable": "Esse backup não pode ser lido, então não pode ser restaurado. Ele foi deixado intacto."
+      }
     },
     "sender": {
       "boardOfDirectors": "Diretoria",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Nenhum dos dois está no onze provável"
     },
     "replyTo": "Responder à queixa de {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Cópias e recuperação",
+    "explain": "Um backup é uma cópia de uma carreira como ela foi salva pela última vez. Restaurar um traz a carreira de volta como uma carreira nova; nada é sobrescrito.",
+    "career": "Carreira",
+    "backUp": "Fazer backup",
+    "duplicate": "Duplicar",
+    "backupDone": "Backup feito de {{name}}.",
+    "duplicateDone": "{{name}} criada.",
+    "restoreDone": "Restaurada como {{name}}.",
+    "copyName": "{{name}} (cópia)",
+    "restoredName": "{{name}} (restaurada)",
+    "noBackups": "Ainda não há backups.",
+    "kindManual": "Backup que você fez",
+    "kindPreUpgrade": "Cópia automática feita antes de uma atualização (versão de salvamento {{version}})",
+    "kindPreUpgradeUnknown": "Cópia automática feita antes de uma atualização",
+    "restore": "Restaurar como carreira nova",
+    "unreadableName": "Cópia ilegível",
+    "unreadable": "Não foi possível ler esta cópia: {{reason}}",
+    "failed": "Isso não funcionou e nada foi alterado. Suas carreiras estão exatamente como estavam."
   }
 }

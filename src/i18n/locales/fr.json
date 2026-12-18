@@ -26,7 +26,8 @@
     "mainMenu": "Menu principal",
     "worldEditor": "Éditeur de Monde",
     "startupOptionsRejected": "Ces paramètres de carrière n'ont pas pu être utilisés. Retournez à l'écran du monde et vérifiez l'année de début, la phase de début et la quantité d'historique à générer.",
-    "reportBug": "Signaler un bug"
+    "reportBug": "Signaler un bug",
+    "olderVersionNotice": "Les détails s'affichent à l'ouverture de cette ancienne carrière (version de sauvegarde {{version}}). L'ouvrir la met à niveau, après une copie automatique."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "La situation a changé avant l'arrivée de votre réponse (autre carrière, autre club ou autre inquiétude). Rouvrez le vestiaire et regardez de nouveau.",
         "responseNotAvailable": "Cette réponse n'est pas possible pour lui en ce moment."
       },
-      "clubNotPlayable": "Ce club n'a pas de championnat national que le jeu puisse jouer : il ne peut pas être dirigé."
+      "clubNotPlayable": "Ce club n'a pas de championnat national que le jeu puisse jouer : il ne peut pas être dirigé.",
+      "saveBackup": {
+        "failed": "La copie n'a pas pu être faite, donc rien n'a été modifié. Vérifiez l'espace disque libre et que le dossier des sauvegardes est accessible en écriture.",
+        "notFound": "Cette sauvegarde n'existe plus.",
+        "unusable": "Cette sauvegarde est illisible, elle ne peut donc pas être restaurée. Elle n'a pas été modifiée."
+      }
     },
     "sender": {
       "boardOfDirectors": "Conseil d'Administration",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Aucun des deux n'est dans le onze probable"
     },
     "replyTo": "Répondre au grief de {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Copies et récupération",
+    "explain": "Une sauvegarde est une copie d'une carrière telle qu'elle a été enregistrée la dernière fois. La restaurer la ramène comme une nouvelle carrière ; rien n'est jamais écrasé.",
+    "career": "Carrière",
+    "backUp": "Sauvegarder",
+    "duplicate": "Dupliquer",
+    "backupDone": "Sauvegarde effectuée de {{name}}.",
+    "duplicateDone": "{{name}} créée.",
+    "restoreDone": "Restaurée sous le nom {{name}}.",
+    "copyName": "{{name}} (copie)",
+    "restoredName": "{{name}} (restaurée)",
+    "noBackups": "Aucune sauvegarde pour l'instant.",
+    "kindManual": "Sauvegarde que vous avez faite",
+    "kindPreUpgrade": "Copie automatique faite avant une mise à niveau (version de sauvegarde {{version}})",
+    "kindPreUpgradeUnknown": "Copie automatique faite avant une mise à niveau",
+    "restore": "Restaurer comme nouvelle carrière",
+    "unreadableName": "Copie illisible",
+    "unreadable": "Cette copie est illisible : {{reason}}",
+    "failed": "Cela n'a pas fonctionné et rien n'a été modifié. Vos carrières sont exactement comme avant."
   }
 }

@@ -221,6 +221,7 @@ fn a_failed_save_game_leaves_memory_equal_to_the_durable_index() {
 
 fn entry(id: &str) -> SaveEntry {
     SaveEntry {
+        schema_version: None,
         id: id.to_string(),
         name: "Career".to_string(),
         manager_name: "Pat Doyle".to_string(),

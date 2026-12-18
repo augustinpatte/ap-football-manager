@@ -22,6 +22,10 @@ pub struct SaveEntry {
     pub checksum: String,
     pub created_at: String,
     pub last_played_at: String,
+    /// The schema the file was last written at, when known. Older than this build's means opening
+    /// it for play upgrades it (after a verified backup); listing it never does.
+    #[serde(default)]
+    pub schema_version: Option<i64>,
 }
 
 /// The save index file that tracks all save sessions.
@@ -256,7 +260,7 @@ pub fn save_entry_metadata_from_game(game: &Game) -> (String, String) {
 /// An older honest save is listed as it is, without being upgraded: its names are read only when
 /// its schema is this build's (the readers are written for it), and stay empty until the player
 /// opens the career and it is upgraded then.
-fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
+pub(crate) fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
     let inspected = GameDatabase::inspect(path).map_err(|error| error.i18n_key())?;
     let conn = inspected.db.conn();
 
@@ -283,7 +287,9 @@ fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
             .map(|game| save_entry_metadata_from_game(&game))
             .unwrap_or_default()
     } else {
-        Default::default()
+        // The readers are written for this build's schema, but the two names live in tables every
+        // version has: read them as they are, or say nothing (never invent them).
+        legacy_names(conn).unwrap_or_default()
     };
 
     Ok(SaveEntry {
@@ -295,7 +301,22 @@ fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
         checksum,
         created_at,
         last_played_at,
+        schema_version: Some(inspected.schema_version),
     })
+}
+
+/// The manager's and the club's names from the tables every schema version has, for a career that
+/// is older than this build and must not be upgraded to be read. `None` when the file does not hold
+/// them in that shape.
+fn legacy_names(conn: &rusqlite::Connection) -> Option<(String, String)> {
+    conn.query_row(
+        "SELECT m.first_name || ' ' || m.last_name, COALESCE(t.name, '') \
+         FROM game_meta g JOIN managers m ON m.id = g.manager_id \
+         LEFT JOIN teams t ON t.id = m.team_id WHERE g.id = 'singleton'",
+        [],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+    )
+    .ok()
 }
 
 /// Load or rebuild the save index.
@@ -340,6 +361,7 @@ mod tests {
     fn test_save_index_add_and_find() {
         let mut index = SaveIndex::new();
         let entry = SaveEntry {
+            schema_version: None,
             id: "save-001".to_string(),
             name: "Test Career".to_string(),
             manager_name: "John Smith".to_string(),
@@ -360,6 +382,7 @@ mod tests {
     fn test_save_index_update() {
         let mut index = SaveIndex::new();
         index.add(SaveEntry {
+            schema_version: None,
             id: "save-001".to_string(),
             name: "Old Name".to_string(),
             manager_name: "John".to_string(),
@@ -371,6 +394,7 @@ mod tests {
         });
 
         let updated = index.update(&SaveEntry {
+            schema_version: None,
             id: "save-001".to_string(),
             name: "New Name".to_string(),
             manager_name: "John".to_string(),
@@ -390,6 +414,7 @@ mod tests {
     fn test_save_index_update_not_found() {
         let mut index = SaveIndex::new();
         let result = index.update(&SaveEntry {
+            schema_version: None,
             id: "nonexistent".to_string(),
             name: "x".to_string(),
             manager_name: "x".to_string(),
@@ -406,6 +431,7 @@ mod tests {
     fn test_save_index_remove() {
         let mut index = SaveIndex::new();
         index.add(SaveEntry {
+            schema_version: None,
             id: "save-001".to_string(),
             name: "Career".to_string(),
             manager_name: "John".to_string(),
@@ -446,6 +472,7 @@ mod tests {
 
         let mut index = SaveIndex::new();
         index.add(SaveEntry {
+            schema_version: None,
             id: "save-001".to_string(),
             name: "Career".to_string(),
             manager_name: "John".to_string(),
@@ -667,6 +694,7 @@ mod tests {
 
         let mut index = SaveIndex::new();
         index.add(SaveEntry {
+            schema_version: None,
             id: "existing".to_string(),
             name: "Existing".to_string(),
             manager_name: "John".to_string(),
@@ -739,6 +767,7 @@ mod tests {
 
     fn entry(id: &str) -> SaveEntry {
         SaveEntry {
+            schema_version: None,
             id: id.to_string(),
             name: format!("Career {id}"),
             manager_name: "John Smith".to_string(),

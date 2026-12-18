@@ -26,7 +26,8 @@
     "mainMenu": "Main Menu",
     "worldEditor": "World Editor",
     "startupOptionsRejected": "Those career settings could not be used. Go back to the world screen and check the start year, the start phase and how much past history to generate.",
-    "reportBug": "Report a bug"
+    "reportBug": "Report a bug",
+    "olderVersionNotice": "Details are shown once this older career (save version {{version}}) is opened. Opening it upgrades it, after an automatic backup."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "The situation changed before your answer arrived (another career, another club or another concern). Reopen the dressing room and look again.",
         "responseNotAvailable": "That answer is not available to him now."
       },
-      "clubNotPlayable": "This club has no domestic league the game can play, so it cannot be managed."
+      "clubNotPlayable": "This club has no domestic league the game can play, so it cannot be managed.",
+      "saveBackup": {
+        "failed": "The copy could not be made, so nothing was changed. Check free disk space and that the saves folder can be written to.",
+        "notFound": "That backup no longer exists.",
+        "unusable": "That backup cannot be read, so it cannot be restored. It has been left untouched."
+      }
     },
     "sender": {
       "boardOfDirectors": "Board of Directors",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Neither is in the likely eleven"
     },
     "replyTo": "Answer {{player}}'s concern"
+  },
+  "saveRecovery": {
+    "title": "Copies & recovery",
+    "explain": "A backup is a copy of a career as it was last saved. Restoring one brings it back as a new career; nothing is ever overwritten.",
+    "career": "Career",
+    "backUp": "Back up",
+    "duplicate": "Duplicate",
+    "backupDone": "Backup made of {{name}}.",
+    "duplicateDone": "Created {{name}}.",
+    "restoreDone": "Restored as {{name}}.",
+    "copyName": "{{name}} (copy)",
+    "restoredName": "{{name}} (restored)",
+    "noBackups": "No backups yet.",
+    "kindManual": "Backup you made",
+    "kindPreUpgrade": "Automatic copy made before an upgrade (save version {{version}})",
+    "kindPreUpgradeUnknown": "Automatic copy made before an upgrade",
+    "restore": "Restore as new career",
+    "unreadableName": "Unreadable copy",
+    "unreadable": "This copy cannot be read: {{reason}}",
+    "failed": "That did not work, and nothing was changed. Your careers are exactly as they were."
   }
 }

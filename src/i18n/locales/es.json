@@ -26,7 +26,8 @@
     "mainMenu": "Menú principal",
     "worldEditor": "Editor de Mundos",
     "startupOptionsRejected": "No se han podido usar esos ajustes de carrera. Vuelve a la pantalla del mundo y revisa el año de inicio, la fase de inicio y cuánta historia previa generar.",
-    "reportBug": "Informar de un fallo"
+    "reportBug": "Informar de un fallo",
+    "olderVersionNotice": "Los detalles se muestran cuando se abre esta carrera antigua (versión de guardado {{version}}). Al abrirla se actualiza, tras una copia de seguridad automática."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "La situación cambió antes de que llegara tu respuesta (otra carrera, otro club u otra preocupación). Vuelve a abrir el vestuario y míralo de nuevo.",
         "responseNotAvailable": "Esa respuesta no está disponible para él ahora."
       },
-      "clubNotPlayable": "Este club no tiene una liga nacional que el juego pueda disputar, así que no se puede dirigir."
+      "clubNotPlayable": "Este club no tiene una liga nacional que el juego pueda disputar, así que no se puede dirigir.",
+      "saveBackup": {
+        "failed": "No se pudo hacer la copia, así que no se cambió nada. Comprueba el espacio libre en disco y que se pueda escribir en la carpeta de partidas.",
+        "notFound": "Esa copia de seguridad ya no existe.",
+        "unusable": "Esa copia de seguridad no se puede leer, así que no se puede restaurar. Se ha dejado intacta."
+      }
     },
     "sender": {
       "boardOfDirectors": "Junta Directiva",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Ninguno está en el once probable"
     },
     "replyTo": "Responder a la queja de {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Copias y recuperación",
+    "explain": "Una copia de seguridad es una copia de una carrera tal como se guardó por última vez. Al restaurarla vuelve como una carrera nueva; nunca se sobrescribe nada.",
+    "career": "Carrera",
+    "backUp": "Hacer copia",
+    "duplicate": "Duplicar",
+    "backupDone": "Copia de seguridad hecha de {{name}}.",
+    "duplicateDone": "Creada {{name}}.",
+    "restoreDone": "Restaurada como {{name}}.",
+    "copyName": "{{name}} (copia)",
+    "restoredName": "{{name}} (restaurada)",
+    "noBackups": "Aún no hay copias de seguridad.",
+    "kindManual": "Copia que hiciste tú",
+    "kindPreUpgrade": "Copia automática hecha antes de una actualización (versión de guardado {{version}})",
+    "kindPreUpgradeUnknown": "Copia automática hecha antes de una actualización",
+    "restore": "Restaurar como carrera nueva",
+    "unreadableName": "Copia ilegible",
+    "unreadable": "Esta copia no se puede leer: {{reason}}",
+    "failed": "No funcionó y no se cambió nada. Tus carreras están exactamente como estaban."
   }
 }

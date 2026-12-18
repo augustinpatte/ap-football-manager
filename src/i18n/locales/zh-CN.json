@@ -26,7 +26,8 @@
     "mainMenu": "主菜单",
     "worldEditor": "世界编辑器",
     "startupOptionsRejected": "无法使用这些生涯设置。请返回世界界面，检查起始年份、起始阶段以及要生成的历史年限。",
-    "reportBug": "报告错误"
+    "reportBug": "报告错误",
+    "olderVersionNotice": "打开这个旧生涯（存档版本 {{version}}）后才会显示详细信息。打开时会在自动备份之后对其升级。"
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "在你的回应送达之前情况已发生变化（另一个生涯、另一家俱乐部或另一项不满）。请重新打开更衣室再看一次。",
         "responseNotAvailable": "目前无法对他采用这种回应。"
       },
-      "clubNotPlayable": "该俱乐部没有游戏可以进行的国内联赛，因此无法执教。"
+      "clubNotPlayable": "该俱乐部没有游戏可以进行的国内联赛，因此无法执教。",
+      "saveBackup": {
+        "failed": "无法创建副本，因此未做任何更改。请检查可用磁盘空间以及存档文件夹是否可写入。",
+        "notFound": "该备份已不存在。",
+        "unusable": "无法读取该备份，因此无法恢复。该备份保持原样。"
+      }
     },
     "sender": {
       "boardOfDirectors": "董事会",
@@ -7191,5 +7197,25 @@
       "bothOutside": "两人都不在预计首发中"
     },
     "replyTo": "回应 {{player}} 的不满"
+  },
+  "saveRecovery": {
+    "title": "副本与恢复",
+    "explain": "备份是生涯在上次保存时的副本。恢复备份会将其作为新生涯找回；任何内容都不会被覆盖。",
+    "career": "生涯",
+    "backUp": "创建备份",
+    "duplicate": "复制",
+    "backupDone": "已为“{{name}}”创建备份。",
+    "duplicateDone": "已创建“{{name}}”。",
+    "restoreDone": "已恢复为“{{name}}”。",
+    "copyName": "{{name}}（副本）",
+    "restoredName": "{{name}}（已恢复）",
+    "noBackups": "暂无备份。",
+    "kindManual": "您创建的备份",
+    "kindPreUpgrade": "升级前自动创建的副本（存档版本 {{version}}）",
+    "kindPreUpgradeUnknown": "升级前自动创建的副本",
+    "restore": "恢复为新生涯",
+    "unreadableName": "无法读取的副本",
+    "unreadable": "无法读取此副本：{{reason}}",
+    "failed": "操作未成功，且未做任何更改。您的生涯与之前完全一致。"
   }
 }

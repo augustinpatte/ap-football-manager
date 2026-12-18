@@ -26,7 +26,8 @@
     "mainMenu": "Hlavní menu",
     "worldEditor": "Editor světa",
     "startupOptionsRejected": "Tato nastavení kariéry nebylo možné použít. Vraťte se na obrazovku světa a zkontrolujte rok začátku, fázi začátku a kolik minulé historie se má vygenerovat.",
-    "reportBug": "Nahlásit chybu"
+    "reportBug": "Nahlásit chybu",
+    "olderVersionNotice": "Podrobnosti se zobrazí po otevření této starší kariéry (verze uložení {{version}}). Otevřením se aktualizuje, po automatické záloze."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "Situace se změnila dřív, než dorazila vaše odpověď (jiná kariéra, jiný klub nebo jiná obava). Znovu otevřete kabinu a podívejte se znovu.",
         "responseNotAvailable": "Tato odpověď pro něj teď není možná."
       },
-      "clubNotPlayable": "Tento klub nemá národní ligu, kterou by hra mohla odehrát, a nelze ho proto trénovat."
+      "clubNotPlayable": "Tento klub nemá národní ligu, kterou by hra mohla odehrát, a nelze ho proto trénovat.",
+      "saveBackup": {
+        "failed": "Kopii se nepodařilo vytvořit, takže se nic nezměnilo. Zkontrolujte volné místo na disku a zda lze do složky s uloženými hrami zapisovat.",
+        "notFound": "Tato záloha již neexistuje.",
+        "unusable": "Tuto zálohu nelze přečíst, a proto ji nelze obnovit. Zůstala nedotčena."
+      }
     },
     "sender": {
       "boardOfDirectors": "Představenstvo",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Ani jeden není v pravděpodobné sestavě"
     },
     "replyTo": "Odpovědět na stížnost hráče {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Kopie a obnova",
+    "explain": "Záloha je kopie kariéry v podobě, v jaké byla naposledy uložena. Obnovením se vrátí jako nová kariéra; nic se nikdy nepřepíše.",
+    "career": "Kariéra",
+    "backUp": "Vytvořit zálohu",
+    "duplicate": "Duplikovat",
+    "backupDone": "Záloha vytvořena: {{name}}.",
+    "duplicateDone": "Vytvořeno: {{name}}.",
+    "restoreDone": "Obnoveno jako {{name}}.",
+    "copyName": "{{name}} (kopie)",
+    "restoredName": "{{name}} (obnovená)",
+    "noBackups": "Zatím žádné zálohy.",
+    "kindManual": "Záloha, kterou jste vytvořili",
+    "kindPreUpgrade": "Automatická kopie vytvořená před aktualizací (verze uložení {{version}})",
+    "kindPreUpgradeUnknown": "Automatická kopie vytvořená před aktualizací",
+    "restore": "Obnovit jako novou kariéru",
+    "unreadableName": "Nečitelná kopie",
+    "unreadable": "Tuto kopii nelze přečíst: {{reason}}",
+    "failed": "Nepovedlo se to a nic se nezměnilo. Vaše kariéry jsou přesně takové, jaké byly."
   }
 }

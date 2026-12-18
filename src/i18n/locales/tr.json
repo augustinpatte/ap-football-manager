@@ -26,7 +26,8 @@
     "mainMenu": "Ana Menü",
     "worldEditor": "Dünya Editörü",
     "startupOptionsRejected": "Bu kariyer ayarları kullanılamadı. Dünya ekranına dönüp başlangıç yılını, başlangıç aşamasını ve ne kadar geçmiş oluşturulacağını kontrol et.",
-    "reportBug": "Hata bildir"
+    "reportBug": "Hata bildir",
+    "olderVersionNotice": "Bu eski kariyer (kayıt sürümü {{version}}) açıldığında ayrıntılar gösterilir. Açmak, otomatik bir yedekten sonra onu yükseltir."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "Yanıtınız ulaşmadan önce durum değişti (başka bir kariyer, başka bir kulüp veya başka bir endişe). Soyunma odasını yeniden açın ve tekrar bakın.",
         "responseNotAvailable": "Bu yanıt şu anda onun için mümkün değil."
       },
-      "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz."
+      "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz.",
+      "saveBackup": {
+        "failed": "Kopya oluşturulamadı, bu yüzden hiçbir şey değişmedi. Boş disk alanını ve kayıt klasörüne yazılabildiğini kontrol edin.",
+        "notFound": "Bu yedek artık yok.",
+        "unusable": "Bu yedek okunamıyor, bu yüzden geri yüklenemez. Olduğu gibi bırakıldı."
+      }
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",
@@ -7191,5 +7197,25 @@
       "bothOutside": "İkisi de muhtemel ilk on birde değil"
     },
     "replyTo": "{{player}} oyuncusunun şikâyetini yanıtlayın"
+  },
+  "saveRecovery": {
+    "title": "Kopyalar ve kurtarma",
+    "explain": "Yedek, bir kariyerin en son kaydedildiği hâlinin kopyasıdır. Geri yüklemek onu yeni bir kariyer olarak geri getirir; hiçbir şey üzerine yazılmaz.",
+    "career": "Kariyer",
+    "backUp": "Yedekle",
+    "duplicate": "Çoğalt",
+    "backupDone": "{{name}} için yedek alındı.",
+    "duplicateDone": "{{name}} oluşturuldu.",
+    "restoreDone": "{{name}} olarak geri yüklendi.",
+    "copyName": "{{name}} (kopya)",
+    "restoredName": "{{name}} (geri yüklendi)",
+    "noBackups": "Henüz yedek yok.",
+    "kindManual": "Sizin aldığınız yedek",
+    "kindPreUpgrade": "Yükseltmeden önce otomatik alınan kopya (kayıt sürümü {{version}})",
+    "kindPreUpgradeUnknown": "Yükseltmeden önce otomatik alınan kopya",
+    "restore": "Yeni kariyer olarak geri yükle",
+    "unreadableName": "Okunamayan kopya",
+    "unreadable": "Bu kopya okunamıyor: {{reason}}",
+    "failed": "Bu işe yaramadı ve hiçbir şey değişmedi. Kariyerleriniz tam olarak önceki gibi."
   }
 }

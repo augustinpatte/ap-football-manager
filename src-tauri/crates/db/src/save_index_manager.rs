@@ -124,6 +124,7 @@ mod tests {
 
     fn sample_entry() -> SaveEntry {
         SaveEntry {
+            schema_version: None,
             id: "save-1".to_string(),
             name: "Career".to_string(),
             manager_name: "John Smith".to_string(),

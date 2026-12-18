@@ -26,7 +26,8 @@
     "mainMenu": "Menu principale",
     "worldEditor": "Editor Mondo",
     "startupOptionsRejected": "Non è stato possibile usare quelle impostazioni di carriera. Torna alla schermata del mondo e controlla l'anno di inizio, la fase di inizio e quanta storia passata generare.",
-    "reportBug": "Segnala un bug"
+    "reportBug": "Segnala un bug",
+    "olderVersionNotice": "I dettagli compaiono quando questa vecchia carriera (versione di salvataggio {{version}}) viene aperta. Aprirla la aggiorna, dopo un backup automatico."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "La situazione è cambiata prima che arrivasse la tua risposta (un'altra carriera, un altro club o un'altra preoccupazione). Riapri lo spogliatoio e guarda di nuovo.",
         "responseNotAvailable": "Quella risposta non è disponibile per lui ora."
       },
-      "clubNotPlayable": "Questo club non ha un campionato nazionale che il gioco possa disputare, quindi non può essere allenato."
+      "clubNotPlayable": "Questo club non ha un campionato nazionale che il gioco possa disputare, quindi non può essere allenato.",
+      "saveBackup": {
+        "failed": "Non è stato possibile creare la copia, quindi non è stato modificato nulla. Controlla lo spazio libero su disco e che la cartella dei salvataggi sia scrivibile.",
+        "notFound": "Quel backup non esiste più.",
+        "unusable": "Quel backup non può essere letto, quindi non può essere ripristinato. È stato lasciato intatto."
+      }
     },
     "sender": {
       "boardOfDirectors": "Consiglio di amministrazione",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Nessuno dei due è nell'undici probabile"
     },
     "replyTo": "Rispondere al reclamo di {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Copie e recupero",
+    "explain": "Un backup è una copia di una carriera come è stata salvata l'ultima volta. Ripristinarlo la riporta come nuova carriera; nulla viene mai sovrascritto.",
+    "career": "Carriera",
+    "backUp": "Crea backup",
+    "duplicate": "Duplica",
+    "backupDone": "Backup creato di {{name}}.",
+    "duplicateDone": "{{name}} creata.",
+    "restoreDone": "Ripristinata come {{name}}.",
+    "copyName": "{{name}} (copia)",
+    "restoredName": "{{name}} (ripristinata)",
+    "noBackups": "Ancora nessun backup.",
+    "kindManual": "Backup che hai creato",
+    "kindPreUpgrade": "Copia automatica fatta prima di un aggiornamento (versione di salvataggio {{version}})",
+    "kindPreUpgradeUnknown": "Copia automatica fatta prima di un aggiornamento",
+    "restore": "Ripristina come nuova carriera",
+    "unreadableName": "Copia illeggibile",
+    "unreadable": "Questa copia non può essere letta: {{reason}}",
+    "failed": "Non ha funzionato e non è stato modificato nulla. Le tue carriere sono esattamente come prima."
   }
 }

@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "../../lib/helpers";
 import { resolveBackendText } from "../../utils/backendI18n";
 import { Play, Clock, Trash2, X, Loader2 } from "lucide-react";
+import type { SavedCareer } from "../../services/saveRecoveryService";
+import SaveRecoveryPanel from "./SaveRecoveryPanel";
 
 /**
  * A save created by the game stores its name as a translation key plus the
@@ -10,6 +12,23 @@ import { Play, Clock, Trash2, X, Loader2 } from "lucide-react";
  */
 function saveDisplayName(name: string): string {
   return resolveBackendText(name, name);
+}
+
+/**
+ * What the second line of a career says about its club. A career with neither name was written by a
+ * version too old to read them without upgrading it: say that and why, never "unemployed", which
+ * would be a claim about the manager the file did not make.
+ */
+function clubLine(
+  save: SaveEntry,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const club = save.team_name.trim();
+  if (club) return club;
+  if (!save.manager_name.trim() && typeof save.schema_version === "number") {
+    return t("menu.olderVersionNotice", { version: save.schema_version });
+  }
+  return t("managersWorld.unemployed");
 }
 
 interface SaveEntry {
@@ -21,6 +40,8 @@ interface SaveEntry {
   checksum: string;
   created_at: string;
   last_played_at: string;
+  /** The schema the file was last written at; absent for an index written by an older build. */
+  schema_version?: number | null;
 }
 
 interface SavesListProps {
@@ -31,6 +52,7 @@ interface SavesListProps {
   onLoad: (saveId: string) => void;
   onDelete: (saveId: string) => void;
   onConfirmDelete: (saveId: string | null) => void;
+  onCareerAdded: (career: SavedCareer) => void;
   onClose: () => void;
 }
 
@@ -42,6 +64,7 @@ export default function SavesList({
   onLoad,
   onDelete,
   onConfirmDelete,
+  onCareerAdded,
   onClose,
 }: SavesListProps) {
   const { t, i18n } = useTranslation();
@@ -131,7 +154,7 @@ export default function SavesList({
                       )}
                     </div>
                     <div className="flex justify-between items-center w-full text-sm text-gray-500 dark:text-gray-400">
-                      <span>{save.team_name.trim() || t("managersWorld.unemployed")}</span>
+                      <span>{clubLine(save, t)}</span>
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         <span>{formatDate(save.last_played_at, i18n.language)}</span>
@@ -155,6 +178,12 @@ export default function SavesList({
           ))
         )}
       </div>
+      {!isLoading && (
+        <SaveRecoveryPanel
+          saves={saves.map((save) => ({ id: save.id, name: save.name }))}
+          onCareerAdded={onCareerAdded}
+        />
+      )}
     </div>
   );
 }

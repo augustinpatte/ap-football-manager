@@ -9,6 +9,8 @@ mod interactive_season;
 pub mod live_match;
 pub mod live_session;
 #[cfg(test)]
+mod owner_copy_journey;
+#[cfg(test)]
 mod playable_journey;
 pub(crate) mod recorded_careers;
 pub mod saving;

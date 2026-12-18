@@ -220,6 +220,7 @@ impl SaveManager {
         let (manager_name, team_name) = save_entry_metadata_from_game(game);
 
         let entry = SaveEntry {
+            schema_version: None,
             id: save_id.clone(),
             name: save_name.to_string(),
             manager_name,
@@ -269,6 +270,7 @@ impl SaveManager {
 
         let index_timer = Instant::now();
         let entry = SaveEntry {
+            schema_version: None,
             id: save_id.clone(),
             name: save_name.to_string(),
             manager_name,
@@ -318,6 +320,7 @@ impl SaveManager {
         let (manager_name, team_name) = save_entry_metadata_from_game(game);
 
         self.save_index.update_save(SaveEntry {
+            schema_version: None,
             id: save_id.to_string(),
             name: save_name,
             manager_name,
@@ -350,6 +353,7 @@ impl SaveManager {
         drop(db);
         let checksum = compute_checksum(&db_path)?;
         self.save_index.update_save(SaveEntry {
+            schema_version: None,
             checksum,
             last_played_at: Utc::now().to_rfc3339(),
             ..entry
@@ -391,6 +395,7 @@ impl SaveManager {
         let checksum = compute_checksum(&db_path)?;
         let now = Utc::now().to_rfc3339();
         self.save_index.update_save(SaveEntry {
+            schema_version: None,
             id: save_id.to_string(),
             name: entry.name,
             manager_name: entry.manager_name,
@@ -460,6 +465,7 @@ impl SaveManager {
 
         let index_timer = Instant::now();
         self.save_index.update_save(SaveEntry {
+            schema_version: None,
             id: save_id.to_string(),
             name: entry.name,
             manager_name,
@@ -771,6 +777,7 @@ impl SaveManager {
             let (manager_name, team_name) = save_entry_metadata_from_game(&game);
 
             self.save_index.update_save(SaveEntry {
+                schema_version: None,
                 id: save_id.to_string(),
                 name: save_name,
                 manager_name,
@@ -783,6 +790,80 @@ impl SaveManager {
         }
 
         Ok(game)
+    }
+
+    /// Recovery copies of every career, newest first, read without upgrading anything.
+    pub fn list_backups(&self) -> Vec<crate::save_backups::BackupInfo> {
+        crate::save_backups::list_backups(&self.saves_dir)
+    }
+
+    /// Makes a recovery copy of the career as its file holds it (the last save, not unsaved play).
+    pub fn create_backup(
+        &mut self,
+        save_id: &str,
+    ) -> Result<crate::save_backups::BackupInfo, String> {
+        self.ensure_save_index_ready()?;
+        let source = self
+            .save_db_path(save_id)
+            .ok_or_else(|| save_not_found_error(save_id))?;
+        crate::save_backups::create_backup(&self.saves_dir, save_id, &source)
+    }
+
+    /// A new, independent career that is exactly `source_save_id` as its file holds it, under
+    /// `name`. The original is read, never written.
+    pub fn duplicate_save(
+        &mut self,
+        source_save_id: &str,
+        name: &str,
+    ) -> Result<SaveEntry, String> {
+        self.ensure_save_index_ready()?;
+        let source = self
+            .save_db_path(source_save_id)
+            .ok_or_else(|| save_not_found_error(source_save_id))?;
+        self.install_snapshot_as_new_career(&source, name)
+    }
+
+    /// Restores a recovery copy as a new career, leaving the current one (and the copy) as they are:
+    /// nothing is overwritten, so a mistaken restore costs one extra save the player can delete.
+    pub fn restore_backup(&mut self, backup_id: &str, name: &str) -> Result<SaveEntry, String> {
+        self.ensure_save_index_ready()?;
+        // The id is a path under the saves folder as the listing gave it; anything that leaves the
+        // folder, or is not a listed copy, is not a backup.
+        let listed = crate::save_backups::list_backups(&self.saves_dir)
+            .into_iter()
+            .find(|b| b.id == backup_id)
+            .ok_or_else(|| crate::save_backups::BACKUP_NOT_FOUND.to_string())?;
+        if !listed.usable {
+            return Err(crate::save_backups::BACKUP_UNUSABLE.to_string());
+        }
+        self.install_snapshot_as_new_career(&self.saves_dir.join(&listed.id), name)
+    }
+
+    fn install_snapshot_as_new_career(
+        &mut self,
+        source: &Path,
+        name: &str,
+    ) -> Result<SaveEntry, String> {
+        let new_id = uuid::Uuid::new_v4().to_string();
+        let new_path = self.saves_dir.join(format!("{new_id}.db"));
+        crate::save_backups::snapshot_to(source, &new_path)?;
+        let published = (|| {
+            crate::save_backups::retarget_as_new_career(&new_path, &new_id, name)?;
+            crate::save_index::validate_db_file(&new_path)
+        })();
+        let entry = match published {
+            Ok(entry) => entry,
+            Err(reason) => {
+                log::error!("[save_manager] cannot publish a copy of {source:?}: {reason}");
+                let _ = fs::remove_file(&new_path);
+                return Err(crate::save_backups::BACKUP_FAILED.to_string());
+            }
+        };
+        if let Err(error) = self.save_index.record_new_save(entry.clone()) {
+            let _ = fs::remove_file(&new_path);
+            return Err(error);
+        }
+        Ok(entry)
     }
 
     /// Delete a save (removes DB file and index entry).

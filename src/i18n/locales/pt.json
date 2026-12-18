@@ -26,7 +26,8 @@
     "mainMenu": "Menu principal",
     "worldEditor": "Editor de Mundo",
     "startupOptionsRejected": "Não foi possível usar essas definições de carreira. Volta ao ecrã do mundo e verifica o ano de início, a fase de início e quanto histórico anterior gerar.",
-    "reportBug": "Reportar um erro"
+    "reportBug": "Reportar um erro",
+    "olderVersionNotice": "Os detalhes aparecem quando esta carreira antiga (versão de gravação {{version}}) for aberta. Ao abri-la é atualizada, após uma cópia de segurança automática."
   },
   "managerProfiles": {
     "saveConfirm": {
@@ -3940,7 +3941,12 @@
         "concernChanged": "A situação mudou antes de a tua resposta chegar (outra carreira, outro clube ou outra preocupação). Volta a abrir o balneário e vê de novo.",
         "responseNotAvailable": "Essa resposta não está disponível para ele agora."
       },
-      "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, por isso não pode ser treinado."
+      "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, por isso não pode ser treinado.",
+      "saveBackup": {
+        "failed": "Não foi possível fazer a cópia, por isso nada foi alterado. Verifica o espaço livre no disco e se a pasta de gravações permite escrita.",
+        "notFound": "Essa cópia de segurança já não existe.",
+        "unusable": "Não é possível ler essa cópia de segurança, por isso não pode ser restaurada. Foi deixada intacta."
+      }
     },
     "sender": {
       "boardOfDirectors": "Conselho de Administração",
@@ -7191,5 +7197,25 @@
       "bothOutside": "Nenhum dos dois está no onze provável"
     },
     "replyTo": "Responder à queixa de {{player}}"
+  },
+  "saveRecovery": {
+    "title": "Cópias e recuperação",
+    "explain": "Uma cópia de segurança é uma cópia de uma carreira tal como foi guardada pela última vez. Restaurá-la traz-a de volta como uma carreira nova; nada é alguma vez substituído.",
+    "career": "Carreira",
+    "backUp": "Fazer cópia",
+    "duplicate": "Duplicar",
+    "backupDone": "Cópia de segurança feita de {{name}}.",
+    "duplicateDone": "Criada {{name}}.",
+    "restoreDone": "Restaurada como {{name}}.",
+    "copyName": "{{name}} (cópia)",
+    "restoredName": "{{name}} (restaurada)",
+    "noBackups": "Ainda não há cópias de segurança.",
+    "kindManual": "Cópia que fizeste",
+    "kindPreUpgrade": "Cópia automática feita antes de uma atualização (versão de gravação {{version}})",
+    "kindPreUpgradeUnknown": "Cópia automática feita antes de uma atualização",
+    "restore": "Restaurar como carreira nova",
+    "unreadableName": "Cópia ilegível",
+    "unreadable": "Não é possível ler esta cópia: {{reason}}",
+    "failed": "Isso não funcionou e nada foi alterado. As tuas carreiras estão exatamente como estavam."
   }
 }

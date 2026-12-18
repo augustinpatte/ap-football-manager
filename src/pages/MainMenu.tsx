@@ -839,6 +839,7 @@ export default function MainMenu() {
                 onLoad={handleLoadGame}
                 onDelete={handleDeleteSave}
                 onConfirmDelete={setConfirmDeleteId}
+                onCareerAdded={(career) => setSaves((previous) => [career, ...previous])}
                 onClose={() => setMenuState("main")}
               />
             </Suspense>
