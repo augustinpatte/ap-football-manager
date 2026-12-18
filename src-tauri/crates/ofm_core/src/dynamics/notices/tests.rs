@@ -182,3 +182,86 @@ fn a_departure_while_the_manager_was_away_is_not_announced_on_his_return() {
     weekly_look(&mut game);
     assert!(!kinds(&game).contains(&DynamicsEventKind::LeaderLeft));
 }
+
+/// Given a captain who is moved out of the senior list but is still the club's player (to the
+///       academy, or to the unregistered group the 30 places leave out),
+/// When the room is looked at, repeatedly,
+/// Then nobody has left: no departure event and no inbox note. He is still at the club.
+#[test]
+fn a_leader_moved_out_of_the_senior_list_has_not_left_the_club() {
+    for role in [
+        domain::player::SquadRole::Youth,
+        domain::player::SquadRole::Unregistered,
+    ] {
+        let mut game = room_with_a_captain();
+        weekly_look(&mut game);
+        game.players[0].squad_role = role;
+        game.teams[0].match_roles.captain = None;
+
+        weekly_look(&mut game);
+        weekly_look(&mut game);
+
+        assert!(
+            !kinds(&game).contains(&DynamicsEventKind::LeaderLeft),
+            "{role:?}: a demotion is not a departure"
+        );
+        assert!(
+            !game
+                .messages
+                .iter()
+                .any(|m| m.id.starts_with("dynamics_leader_left_")),
+            "{role:?}: no note about a player who is still here"
+        );
+    }
+}
+
+/// Given a captain who retires after a look,
+/// When the room is looked at twice more,
+/// Then it is one departure and one note.
+#[test]
+fn a_leader_who_retires_is_noted_once() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    game.players[0].retired = true;
+    game.teams[0].match_roles.captain = None;
+
+    weekly_look(&mut game);
+    weekly_look(&mut game);
+
+    let left = game
+        .dynamics
+        .events
+        .iter()
+        .filter(|e| e.kind == DynamicsEventKind::LeaderLeft)
+        .count();
+    assert_eq!(left, 1);
+    assert_eq!(
+        game.messages
+            .iter()
+            .filter(|m| m.id.starts_with("dynamics_leader_left_cap_"))
+            .count(),
+        1
+    );
+}
+
+/// Given a captain who is loaned out (his playing club is the borrower) after a look,
+/// When the room is looked at twice more,
+/// Then it is one departure and one note, however often it is looked at.
+#[test]
+fn a_leader_loaned_out_is_noted_once() {
+    let mut game = room_with_a_captain();
+    weekly_look(&mut game);
+    game.players[0].team_id = Some("borrower".into());
+    game.teams[0].match_roles.captain = None;
+
+    weekly_look(&mut game);
+    weekly_look(&mut game);
+
+    let left = game
+        .dynamics
+        .events
+        .iter()
+        .filter(|e| e.kind == DynamicsEventKind::LeaderLeft)
+        .count();
+    assert_eq!(left, 1);
+}

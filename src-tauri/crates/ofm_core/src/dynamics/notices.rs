@@ -172,7 +172,8 @@ pub fn weekly_look(game: &mut Game) {
 }
 
 /// Leaders of the last look who have since left the club (sold, loaned out or retired). Someone
-/// who is still there but no longer leads has not departed, and a first look, or a look at a new
+/// who is still there but no longer leads, or who has moved to the academy or off the senior list,
+/// has not departed, and a first look, or a look at a new
 /// club, has nothing before it to compare with: neither is an event. The note names who remains.
 fn leader_departures(
     game: &Game,
@@ -195,7 +196,13 @@ fn leader_departures(
             })
     };
     for id in &game.dynamics.leaders {
-        let still_here = super::seniors(game, club).any(|p| p.id == *id);
+        // At the club, whatever list he is on: a captain sent to the academy or left off the
+        // senior list is still the club's player and has not gone anywhere. Only a different
+        // playing club (sold, loaned out) or retirement is a departure.
+        let still_here = game
+            .players
+            .iter()
+            .any(|p| p.id == *id && p.team_id.as_deref() == Some(club) && !p.retired);
         let Some(name) = name_of(id).filter(|_| !still_here) else {
             continue;
         };
