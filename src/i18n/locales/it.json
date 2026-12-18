@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "AP Football Manager"
+    "name": "AP Football Manager",
+    "quitMenu": "Esci da {{name}}"
   },
   "menu": {
     "newGame": "Nuova partita",

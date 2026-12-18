@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "AP Football Manager"
+    "name": "AP Football Manager",
+    "quitMenu": "退出 {{name}}"
   },
   "menu": {
     "newGame": "新游戏",

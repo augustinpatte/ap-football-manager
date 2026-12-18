@@ -87,6 +87,8 @@ pub fn run() {
                 .max_file_size(5_000_000) // 5 MB per log file
                 .build(),
         )
+        .menu(close_guard::build_menu)
+        .on_menu_event(close_guard::on_menu_event)
         .on_window_event(close_guard::on_window_event)
         .manage(state_manager.clone())
         .manage(Arc::new(report::prepared::PreparedUploads::default()))
@@ -464,6 +466,7 @@ pub fn run() {
             commands::dynamics::respond_to_concern,
             exit_to_menu,
             close_session,
+            close_guard::set_quit_menu_text,
             get_settings,
             save_settings,
             clear_all_saves,

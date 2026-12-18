@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "AP Football Manager"
+    "name": "AP Football Manager",
+    "quitMenu": "Ukončit {{name}}"
   },
   "menu": {
     "newGame": "Nová hra",

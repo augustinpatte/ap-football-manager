@@ -7,6 +7,7 @@ import { PRODUCT_NAME } from "./lib/product";
 import { formatAppVersion } from "./lib/appVersion";
 import { rootFontSizeFor } from "./lib/uiScale";
 import AppCloseGuard from "./components/app/AppCloseGuard";
+import { setQuitMenuText } from "./services/sessionService";
 import "./App.css";
 
 const MainMenu = lazy(() => import("./pages/MainMenu"));
@@ -46,6 +47,13 @@ function App() {
       }
     })();
   }, []);
+
+  // The Quit item in the application menu is the app's own (so a quit can be held over unsaved
+  // play); the OS cannot translate it, so it is labelled here, in the language shown.
+  useEffect(() => {
+    if (!isTauri() || !loaded) return;
+    void setQuitMenuText(i18n.t("app.quitMenu", { name: PRODUCT_NAME })).catch(() => undefined);
+  }, [loaded, settings.language]);
 
   useEffect(() => {
     const size = rootFontSizeFor(settings.ui_scale);

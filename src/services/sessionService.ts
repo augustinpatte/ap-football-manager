@@ -53,6 +53,11 @@ export function closeSession(request: CloseRequest): Promise<CloseOutcome> {
   return invoke("close_session", { request });
 }
 
+/** Sets the label of the application menu's Quit item, which the backend guards, in the player's language. */
+export function setQuitMenuText(text: string): Promise<void> {
+  return invoke("set_quit_menu_text", { text });
+}
+
 /** Emitted by the backend when a window close or a quit arrives over state the file does not hold. */
 export const CLOSE_DECISION_EVENT = "close-needs-decision";
 
