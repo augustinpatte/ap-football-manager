@@ -259,10 +259,10 @@ fn prune_manual(saves_dir: &Path, save_id: &str) {
             continue;
         }
         // Past the bound: only a copy that reads back is removed.
-        if describe(saves_dir, &path, BackupKind::Manual).usable {
-            if let Err(error) = fs::remove_file(&path) {
-                log::warn!("[save_backups] could not prune {name}: {error}");
-            }
+        if describe(saves_dir, &path, BackupKind::Manual).usable
+            && let Err(error) = fs::remove_file(&path)
+        {
+            log::warn!("[save_backups] could not prune {name}: {error}");
         }
     }
 }
