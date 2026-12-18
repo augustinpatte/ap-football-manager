@@ -51,8 +51,8 @@ NOT RUN. A harness PASS is never transferred to native.
 | # | Requirement | RC29 | Now | Evidence |
 |---|---|---|---|---|
 | A1 | The app must not close over a change the file does not hold: window close, Cmd+W, Cmd+Q, Save & Quit, explicit discard | open (P1 suspected) | **PASS (native)** | See "The close boundary" |
-| A2 | Backend, not a frontend cache, makes the decision; barrier tests not sleeps | open | **PASS** | `application/saving/tests.rs` (16), `close_guard` tests (5), `match_effect` tests (4); 15 mutation controls killed (across this report) |
-| A3 | Hot rollback journal: recoverable career stays discoverable; no repair on browse; never hide | open (reasoned only) | **PASS** | `db/tests/hot_journal_listing_tests.rs` (6) on a real crash image |
+| A2 | Backend, not a frontend cache, makes the decision; barrier tests not sleeps | open | **PASS** | `application/saving/tests.rs` (18), `close_guard` tests (5), `match_effect` tests (4); 15 mutation controls killed (across this report) |
+| A3 | Hot rollback journal: recoverable career stays discoverable; no repair on browse; never hide | open (reasoned only) | **PASS** | `db/tests/hot_journal_listing_tests.rs` (5) on a real crash image |
 | A4 | Copy-based reads include sidecars; busy/disk/permission is not "corrupt" | open | **PASS** | same file; `classify_open_failure`; index not persisted after a transient failure |
 | A5 | In-product backup, duplicate, restore as new career, bounded retention, failure leaves no partial file | not built | **PASS** (tests, and natively for backup/duplicate/restore) | `save_recovery_tests.rs` (7), `save_backups` unit test, native run below |
 | A6 | Older unopened careers show real names without upgrading, or say why not | open | **PASS** | `save_browsing_is_read_only_tests.rs`; native list showed names |
@@ -257,7 +257,7 @@ is in `docs/SAVE_SYSTEM_DESIGN.md`.
 | `npm test` | 458 files passed, 2 skipped; **3,986 passed**, 10 skipped |
 | `cargo fmt --check`, clippy default and `--features mcp` (`-D warnings`, `--locked`, all targets) | clean |
 | `cargo test --locked --workspace` (default) | **6,760 passed, 0 failed**, 180 ignored, 193 result groups (RC29: 6,715 / 179) |
-| `cargo test --locked --workspace --features mcp` | PENDING_MCP |
+| `cargo test --locked --workspace --features mcp` | **6,826 passed, 0 failed**, 180 ignored, 193 result groups (RC29: 6,781 / 179) |
 | FM24 source-backed and adapter ignored suites | **NOT RUN** this session |
 | 12-locale gates (`vitest src/i18n`) | pass (inside `npm test`) |
 | Layout matrix 144/144 | **NOT RE-RUN** (no browser harness run; the new panel/dialog were not in it) |
