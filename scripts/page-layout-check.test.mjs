@@ -66,6 +66,14 @@ describe("page layout check", () => {
     ).toEqual([]);
   });
 
+  /** Given the live match page showing no pitch line at all, then it fails: nothing was checked. */
+  it("fails a live match that shows no pitch line", () => {
+    expect(judge({ ...clean, expectsPitch: true, pitchCounts: null })).toEqual([
+      "the live match shows no pitch line",
+    ]);
+    expect(judge({ ...clean, pitchCounts: null })).toEqual([]);
+  });
+
   /** Given a page that answers its load with an error alert, then it fails whatever its width. */
   it("fails a page showing an error alert", () => {
     expect(judge({ ...clean, alerts: ["Analysis could not be loaded."] })).toEqual([
@@ -109,7 +117,7 @@ describe("page layout check", () => {
     expect(has("scale")).toEqual(new Set(["normal", "xlarge"]));
     expect(has("lang")).toEqual(new Set(["en", "fr", "de"]));
     expect(has("theme")).toEqual(new Set(["light", "dark"]));
-    expect([...has("width")].sort()).toEqual([1280, 1440, 960]);
+    expect([...has("width")].sort((a, b) => a - b)).toEqual([960, 1280, 1440]);
   });
 
   /** Given the Global Market, then the review windows and a narrow column are all measured. */

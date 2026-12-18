@@ -249,6 +249,35 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
   });
 
   /**
+   * Given a card whose headline passes are withheld because some passes have no definition,
+   * Then the scope note says how many, so the missing figure is explained where it is missing.
+   */
+  it("explains a withheld headline pass figure in the scope note", () => {
+    render(
+      <PlayerProfileAdvancedStatsCard
+        summary={{
+          ...SUMMARY,
+          metrics: {
+            ...SUMMARY.metrics,
+            passes: {
+              completed: 0,
+              attempted: 0,
+              accuracy: null,
+              percentile: null,
+              family: null,
+              split: [],
+              unattributedAttempted: 100,
+            },
+          },
+        }}
+        t={i18n.t}
+      />,
+    );
+
+    expect(screen.getByText(/Passes with no recorded definition: 100/)).toBeInTheDocument();
+  });
+
+  /**
    * Given a season in which the engine recorded passes and the player made none (a measured zero),
    *       and one in which it recorded none,
    * Then the first reads "0 / 0" with no rate and the second reads as absent: unmeasured is not zero.

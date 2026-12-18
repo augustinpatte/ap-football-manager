@@ -164,3 +164,19 @@ fn a_quiet_exit_saves_and_clears() {
         base + 7
     );
 }
+
+/// Given another exit that clears the career while this one's file is being written,
+/// When this exit finds the career already gone,
+/// Then it is not an error: there is nothing left to keep or to retry, and the file holds what it
+///      wrote.
+#[test]
+fn an_exit_that_finds_the_career_already_gone_is_not_refused() {
+    let mut f = fixture();
+    let clearer = Arc::clone(&f.state);
+    test_seam::set_after_the_snapshot(&f.state, Box::new(move || clearer.clear_game()));
+
+    assert_eq!(exit_to_menu(&f.state, &mut f.saves), Ok(true));
+
+    assert!(f.state.get_game(|_| ()).is_none());
+    assert!(f.saves.load_game(&f.save_id).is_ok());
+}

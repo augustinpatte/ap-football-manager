@@ -37,8 +37,10 @@ const gameState = {
 } as unknown as GameStateData;
 
 const room = (over: Partial<DressingRoom> = {}): DressingRoom => ({
-  careerToken: 1,
-  clubId: "club",
+  // Not the game state's own career token or club: the answer must name what the room was read
+  // from, so wiring it from anywhere else shows here.
+  careerToken: 7,
+  clubId: "club-x",
   matchesRecorded: 12,
   partialEvidence: false,
   mood: "low",
@@ -264,8 +266,8 @@ describe("DressingRoomTab", () => {
     // kind of grievance on the row, so a stale request cannot land on anything else.
     await waitFor(() =>
       expect(service.respondToConcern).toHaveBeenCalledWith("cap", "listen", {
-        careerToken: 1,
-        clubId: "club",
+        careerToken: 7,
+        clubId: "club-x",
         category: "Contract",
       }),
     );

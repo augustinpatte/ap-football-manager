@@ -459,3 +459,54 @@ fn folding_old_seasons_changes_nothing_in_the_career_line() {
     );
     assert_eq!(figures(&folded), figures(&kept));
 }
+
+/// Given a folded history that holds all three definitions, each with its own numbers (a classic,
+///       a managed and a provenance-less season),
+/// Then the career's figures carry each one's own: nothing is dropped and nothing is swapped.
+#[test]
+fn a_folded_career_keeps_all_three_definitions_with_their_own_figures() {
+    let mut stats = domain::stats::StatsState::default();
+    let seasons = [
+        (2030u32, MatchCoverage::CLASSIC, 11u8, 13u8),
+        (2031, MatchCoverage::SPATIAL, 17, 19),
+        (2032, MatchCoverage::default(), 23, 29),
+    ];
+    for (season, coverage, completed, attempted) in seasons {
+        let fixture = format!("f-{season}");
+        let mut team = line(&fixture, coverage);
+        team.season = season;
+        let mut mine = passing(&fixture, completed, attempted);
+        mine.season = season;
+        stats.append(domain::stats::StatsState::with_lines(
+            vec![mine],
+            vec![team],
+        ));
+    }
+    for season in 2033..2040u32 {
+        let fixture = format!("late-{season}");
+        let mut team = line(&fixture, MatchCoverage::SPATIAL);
+        team.season = season;
+        let mut mine = passing(&fixture, 0, 0);
+        mine.season = season;
+        mine.player_id = "someone-else".to_string();
+        stats.append(domain::stats::StatsState::with_lines(
+            vec![mine],
+            vec![team],
+        ));
+    }
+    assert!(
+        !stats.player_totals.is_empty(),
+        "the old seasons were folded"
+    );
+
+    let split = super::players::career_pass_figures(&stats, "p");
+
+    assert_eq!(
+        figures(&split),
+        [
+            ("chain", 90, 11, 13),
+            ("spatial", 90, 17, 19),
+            ("unknown", 90, 23, 29)
+        ]
+    );
+}

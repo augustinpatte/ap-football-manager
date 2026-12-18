@@ -272,6 +272,25 @@ describe("M12ReplayViewer with a squad-and-bench replay", () => {
     );
   });
 
+  /**
+   * Given a stored replay of two squads of different sizes opened with no home ids at all (as the
+   *       schedule opens one),
+   * When it is drawn,
+   * Then eleven a side are painted: the viewer finds the sides from the document's own record
+   *      (it used to halve the roster, which showed 14 home and 8 away on a real match).
+   */
+  it("finds the sides of an uneven stored replay without being told", () => {
+    const fixture = buildReplayFixture({ homeBench: 0, awayBench: 8 });
+    render(<M12ReplayViewer replayJson={fixture.json} onFinish={vi.fn()} readOnly />);
+
+    const labels = drawnPlayerLabels().sort((a, b) => Number(a) - Number(b));
+    expect(labels).toEqual(
+      Array.from({ length: 11 }, (_, index) => String(index + 1))
+        .flatMap((label) => [label, label])
+        .sort((a, b) => Number(a) - Number(b)),
+    );
+  });
+
   /** Given a result with events but no frames, when opened, then the viewer says so instead of showing an empty pitch. */
   it("explains a replay that has no player-movement data", () => {
     const back = vi.fn();

@@ -318,8 +318,10 @@ vi.mock("../components/dashboard/DashboardHeader", () => ({
     onSelectSearchPlayer,
     onSelectSearchTeam,
     onSave,
+    saveFlash,
   }: {
     onSave: () => void;
+    saveFlash?: boolean;
     title: string;
     onBack: () => void;
     onSelectSearchPlayer: (playerId: string) => void;
@@ -332,6 +334,7 @@ vi.mock("../components/dashboard/DashboardHeader", () => ({
           {t("common.save")}
         </button>
         <span>Header {title}</span>
+        <span data-testid="save-flash">{saveFlash ? "saved" : "not saved"}</span>
         <button type="button" onClick={onBack}>
           header-back
         </button>
@@ -553,7 +556,17 @@ describe("Dashboard", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(i18n.t("be.error.saveSupersededByLaterChange"));
-    expect(screen.queryByText(i18n.t("common.saved"))).not.toBeInTheDocument();
+    expect(screen.getByTestId("save-flash")).toHaveTextContent("not saved");
+  });
+
+  /** The control for the test above: a save that carried everything shows the confirmation. */
+  it("shows the saved confirmation when the save carried everything", async () => {
+    saveCareerResult = true;
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("common.save") }));
+
+    await waitFor(() => expect(screen.getByTestId("save-flash")).toHaveTextContent(/^saved$/));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   /**

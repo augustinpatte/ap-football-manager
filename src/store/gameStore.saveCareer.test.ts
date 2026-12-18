@@ -150,19 +150,39 @@ describe("saveCareer: what a successful save may call saved", () => {
     expect(useGameStore.getState().isDirty).toBe(true);
   });
 
-  /** Given an older save is acknowledged after a newer save was, Then the newer acknowledgement stands. */
-  it("does not make a clean screen dirty when an older acknowledgement arrives late", async () => {
+  /**
+   * Given the screen is at revision 11 and a save of revision 11 is acknowledged,
+   * When an older save (revision 10, started earlier) is acknowledged late,
+   * Then the late one does not call the screen saved: it is not what is shown, and the screen is
+   *      dirty again because the newer state is not in the file it wrote.
+   */
+  it("does not let a late acknowledgement of an older save call a newer screen saved", async () => {
     useGameStore.getState().setGameState(stateAt(1, 10));
     const first = deferredSave();
     const firstSaving = useGameStore.getState().saveCareer();
+    useGameStore.getState().setGameState(stateAt(1, 11));
     const second = deferredSave();
     const secondSaving = useGameStore.getState().saveCareer();
 
-    second.finish({ career_token: 1, state_revision: 10 });
-    await secondSaving;
-    first.finish({ career_token: 1, state_revision: 10 });
-    await firstSaving;
+    second.finish({ career_token: 1, state_revision: 11 });
+    await expect(secondSaving).resolves.toBe(true);
+    expect(useGameStore.getState().isDirty).toBe(false);
 
+    useGameStore.getState().setGameState(stateAt(1, 12));
+    first.finish({ career_token: 1, state_revision: 10 });
+    await expect(firstSaving).resolves.toBe(false);
+    expect(useGameStore.getState().isDirty).toBe(true);
+  });
+
+  /** Given the career is left while the file is written, Then nothing on screen is left unsaved. */
+  it("calls a left career saved: there is nothing on screen to lose", async () => {
+    useGameStore.getState().setGameState(stateAt(1, 10));
+    const save = deferredSave();
+    const saving = useGameStore.getState().saveCareer();
+    useGameStore.getState().clearGame();
+    save.finish({ career_token: 1, state_revision: 10 });
+
+    await expect(saving).resolves.toBe(true);
     expect(useGameStore.getState().isDirty).toBe(false);
   });
 });

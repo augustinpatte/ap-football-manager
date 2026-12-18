@@ -772,6 +772,56 @@ mod tests {
         assert_eq!(folded.unknown_passes, PassSums::default());
     }
 
+    /// Given old seasons of three different definitions folded together in one go (two classic,
+    ///       one managed, two with no provenance), each with its own numbers,
+    /// Then each definition's totals are exactly its own seasons': a line filed under another
+    ///      line's definition (an index slipping in the join) would show here.
+    #[test]
+    fn folding_mixed_definitions_files_each_line_under_its_own() {
+        let mut stats = StatsState::default();
+        let plan = [
+            (2030, MatchCoverage::CLASSIC, 11u8, 13u8),
+            (2031, MatchCoverage::CLASSIC, 11, 13),
+            (2032, MatchCoverage::SPATIAL, 17, 19),
+            (2033, MatchCoverage::default(), 23, 29),
+            (2034, MatchCoverage::default(), 23, 29),
+        ];
+        // Appended in one go (one fold, with the later seasons arriving last), then the window moves on.
+        let mut players = Vec::new();
+        let mut teams = Vec::new();
+        for (season, coverage, completed, attempted) in plan {
+            let mut mine = line("regular", season, 1, 90);
+            mine.passes_completed = completed;
+            mine.passes_attempted = attempted;
+            players.push(mine);
+            let mut team = team_line("club", season, 1);
+            team.coverage = coverage;
+            teams.push(team);
+        }
+        stats.append(StatsState::with_lines(players, teams));
+        // Five matches of the new season (a player's latest five lines are always kept), so every
+        // old season falls out and is folded in this one fold.
+        let (late_players, late_teams): (Vec<_>, Vec<_>) = (1..=5)
+            .map(|matchday| {
+                let mut team = team_line("club", 2040, matchday);
+                team.coverage = MatchCoverage::SPATIAL;
+                (line("regular", 2040, matchday, 90), team)
+            })
+            .unzip();
+        stats.append(StatsState::with_lines(late_players, late_teams));
+        let folded = stats
+            .player_totals
+            .iter()
+            .find(|totals| totals.player_id == "regular")
+            .expect("folded");
+
+        let sums = |sums: &PassSums| (sums.minutes, sums.completed, sums.attempted);
+        assert_eq!(sums(&folded.chain_passes), (180, 22, 26));
+        assert_eq!(sums(&folded.spatial_passes), (90, 17, 19));
+        assert_eq!(sums(&folded.unknown_passes), (180, 46, 58));
+        assert_eq!(folded.passes_attempted, 26 + 19 + 58);
+    }
+
     /// Given a fringe player whose old-season lines are kept by his own "latest lines" rule long
     ///       after the team lines of those matches would have aged out,
     /// When he later plays enough for those old lines to be folded,

@@ -107,6 +107,7 @@ export function judge({
   rendered,
   alerts = [],
   pitchCounts = null,
+  expectsPitch = false,
 }) {
   const problems = [];
   if (scrollWidth > innerWidth) {
@@ -119,6 +120,7 @@ export function judge({
   if (alerts.length > 0) problems.push(`visible alert: ${alerts.join(" | ")}`);
   // Kick-off has eleven a side. The viewer's line counts them (the digits are the same in every
   // language), so a replay whose sides are misread shows up here whatever the page looks like.
+  if (expectsPitch && pitchCounts === null) problems.push("the live match shows no pitch line");
   if (pitchCounts !== null && !/\b11\b[^0-9]+\b11\b/.test(pitchCounts)) {
     problems.push(`the pitch does not show eleven a side at kick-off: "${pitchCounts}"`);
   }
@@ -243,7 +245,10 @@ async function runCases(base, options) {
       ? CASES.filter((testCase) => options.only.includes(testCase.page ?? "styleguide"))
       : CASES;
     for (const testCase of cases) {
-      const problems = judge(await measure(call, base, testCase, options));
+      const problems = judge({
+        ...(await measure(call, base, testCase, options)),
+        expectsPitch: testCase.page === "liveMatch",
+      });
       const label = `${testCase.page ?? "style guide"} ${testCase.width}×${testCase.height} ${testCase.scale} ${testCase.lang} ${testCase.theme ?? "light"}`;
       console.log(
         `${problems.length === 0 ? "ok  " : "FAIL"} ${label}${problems.length ? `: ${problems.join("; ")}` : ""}`,

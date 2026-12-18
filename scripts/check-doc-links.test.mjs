@@ -60,4 +60,16 @@ describe("check-doc-links", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("broken link guide.md");
   });
+
+  /**
+   * Given a Markdown link whose directory segment is mis-cased (the file's own name is right),
+   * Then it fails too: the per-segment lookup is what catches it, not just the last name.
+   */
+  it("rejects a relative link whose directory segment differs in case", () => {
+    const result = run(
+      repo({ [`${DOCS}guide/Page.md`]: "x", [`${DOCS}index.md`]: "[g](Guide/Page.md)" }),
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("broken link Guide/Page.md");
+  });
 });
