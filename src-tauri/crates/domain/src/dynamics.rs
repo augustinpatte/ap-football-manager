@@ -89,6 +89,31 @@ pub struct ConcernReply {
 /// Answers kept, the newest.
 pub const REPLY_LIMIT: usize = 20;
 
+/// A grievance the manager has answered. It is kept as long as that grievance stands, however many
+/// other answers follow (the list of replies above is a display history and holds twenty), so the
+/// lockout and what the room says about it never depend on how many players were answered since.
+/// The grievance is identified by whose it is and its kind: a different kind is a new situation,
+/// and one seen to settle ends the lock.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConcernLock {
+    pub player_id: String,
+    pub category: crate::player::PlayerIssueCategory,
+    /// `YYYY-MM-DD`.
+    pub answered_on: String,
+}
+
+/// What the screen showed when the manager chose an answer. The answer is refused if any of it has
+/// changed: a request that was delayed, or that a screen of another career or club made, must not
+/// land on whoever now holds the same id.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConcernExpectation {
+    pub career_token: u64,
+    pub club_id: String,
+    pub category: crate::player::PlayerIssueCategory,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DynamicsEvent {
@@ -120,8 +145,11 @@ pub struct DynamicsState {
     pub announced_arrivals: Vec<String>,
     /// The leaders of the room at the last look, to tell a departure from a change of standing.
     pub leaders: Vec<String>,
-    /// The manager's answers to serious concerns, newest last.
+    /// The manager's answers to serious concerns, newest last, the newest [`REPLY_LIMIT`]: what the
+    /// room shows, not what decides anything.
     pub concern_replies: Vec<ConcernReply>,
+    /// The grievances answered and still standing: what decides whether a player can be answered.
+    pub concern_locks: Vec<ConcernLock>,
     /// `YYYY-MM-DD` the game began counting appearances in this career. An arrival before it is
     /// not read as new: what he has played since was not counted. It outlives a club change.
     pub tracking_since: String,
@@ -147,6 +175,35 @@ impl DynamicsState {
             let surplus = self.concern_replies.len() - REPLY_LIMIT;
             self.concern_replies.drain(..surplus);
         }
+    }
+
+    /// Remembers that `player_id`'s grievance of this kind was answered on `date`, replacing any
+    /// earlier lock of his.
+    pub fn lock_concern(&mut self, lock: ConcernLock) {
+        self.concern_locks
+            .retain(|held| held.player_id != lock.player_id);
+        self.concern_locks.push(lock);
+    }
+
+    /// The lock on a player's standing grievance of this kind, if he has been answered about it.
+    pub fn lock_on(
+        &self,
+        player_id: &str,
+        category: &crate::player::PlayerIssueCategory,
+    ) -> Option<&ConcernLock> {
+        self.concern_locks
+            .iter()
+            .find(|lock| lock.player_id == player_id && &lock.category == category)
+    }
+
+    /// Ends every lock whose grievance no longer stands: `standing` says each player's present
+    /// grievance kind, or `None` when he has none (or is not here).
+    pub fn release_settled_locks(
+        &mut self,
+        standing: impl Fn(&str) -> Option<crate::player::PlayerIssueCategory>,
+    ) {
+        self.concern_locks
+            .retain(|lock| standing(&lock.player_id).as_ref() == Some(&lock.category));
     }
 
     pub fn record(&mut self, event: DynamicsEvent) {

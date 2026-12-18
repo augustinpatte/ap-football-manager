@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "This player has no serious concern to answer.",
         "notInfluential": "Only a leader or an influential player can be answered this way.",
         "concernAnsweredLately": "He was answered recently; wait a little before answering again.",
+        "concernAlreadyAnswered": "You have already answered this concern. Words do not settle a wage or a place: it will only change when something he is waiting for does.",
+        "concernChanged": "The situation changed before your answer arrived (another career, another club or another concern). Reopen the dressing room and look again.",
         "responseNotAvailable": "That answer is not available to him now."
       },
       "clubNotPlayable": "This club has no domestic league the game can play, so it cannot be managed."
@@ -7178,6 +7180,7 @@
     "replyHelp": "An answer moves his trust a little and is written down. It settles nothing: his grievance, his wage and his place stay as they are, no new promise is made, and he can be answered again after two weeks.",
     "influential": "Influential",
     "answeredOn": "Answered {{date}}",
+    "answeredNoMore": "Your answer stands. This concern will only move when what he is waiting for does.",
     "yourAnswers": "Your answers",
     "replyLine": "{{player}}: {{response}}. Trust {{before}} → {{after}}; his concern still stands.",
     "partnershipSince": "since {{date}}",

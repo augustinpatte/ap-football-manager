@@ -93,6 +93,27 @@ pub fn weekly_look(game: &mut Game) {
             )
         })
         .collect();
+    // An answer binds only the grievance it was given to: one seen to settle, a different kind, or
+    // a player who is no longer here ends it.
+    let standing: std::collections::HashMap<&str, domain::player::PlayerIssueCategory> = game
+        .players
+        .iter()
+        .filter(|p| {
+            p.team_id.as_deref() == Some(club.as_str()) && p.squad_role == SquadRole::Senior
+        })
+        .filter_map(|p| {
+            p.morale_core
+                .unresolved_issue
+                .as_ref()
+                .map(|issue| (p.id.as_str(), issue.category.clone()))
+        })
+        .collect();
+    let standing: std::collections::HashMap<String, domain::player::PlayerIssueCategory> = standing
+        .into_iter()
+        .map(|(id, category)| (id.to_string(), category))
+        .collect();
+    game.dynamics
+        .release_settled_locks(|id| standing.get(id).cloned());
     for (id, name, concerned, arrived) in &seniors {
         let was = game.dynamics.concerned.contains(id);
         if *concerned && !was {

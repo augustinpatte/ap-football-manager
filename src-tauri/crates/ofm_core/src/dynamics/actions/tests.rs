@@ -224,14 +224,181 @@ fn a_brush_off_costs_a_little_trust_and_the_record_is_bounded() {
     );
 }
 
-/// Given the cooldown has passed, then the player can be answered again.
+/// Given a standing grievance that was answered (and trust moved),
+/// When the cooldown has passed and the same grievance still stands, months on,
+/// Then he is not answerable again and nothing more can be had from it: a hearing moves trust once
+///      per grievance, not once a fortnight.
 #[test]
-fn after_the_cooldown_he_can_be_answered_again() {
+fn the_same_grievance_is_answered_once_and_cannot_be_farmed_for_trust() {
     let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
     respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
-    game.clock.current_date += chrono::Duration::days(ANSWER_COOLDOWN_DAYS);
+    assert_eq!(game.players[0].morale_core.manager_trust, 52);
+
+    for days in [ANSWER_COOLDOWN_DAYS, 60, 200, 400] {
+        game.clock.current_date += chrono::Duration::days(days);
+        assert!(
+            concern_options(&game, "cap").is_empty(),
+            "still answerable {days} days on"
+        );
+        let before = serde_json::to_string(&game).unwrap();
+        assert_eq!(
+            respond_to_concern(&mut game, "cap", ConcernResponse::Discuss),
+            Err(ALREADY_ANSWERED)
+        );
+        assert_eq!(serde_json::to_string(&game).unwrap(), before);
+    }
+    assert_eq!(game.players[0].morale_core.manager_trust, 52);
+}
+
+/// Given a player just answered and then the record of answers filled with other players' answers
+///       (more than it keeps),
+/// Then he is still locked, and the room still says when he was answered: the lockout is not read
+///      from a list that holds twenty.
+#[test]
+fn many_other_answers_do_not_release_a_lockout() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    let answered_on = game.clock.current_date.format("%Y-%m-%d").to_string();
+    for k in 0..(domain::dynamics::REPLY_LIMIT + 5) {
+        game.dynamics.record_reply(domain::dynamics::ConcernReply {
+            date: format!("2027-02-{:02}", k % 28 + 1),
+            player_id: format!("other-{k}"),
+            player_name: "OTHER".into(),
+            response: ConcernResponse::Listen,
+            trust_before: 50,
+            trust_after: 52,
+            still_unresolved: true,
+        });
+    }
+    assert!(
+        !game
+            .dynamics
+            .concern_replies
+            .iter()
+            .any(|reply| reply.player_id == "cap"),
+        "his answer has left the display history"
+    );
+
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen),
+        Err(ANSWERED_LATELY)
+    );
+    let room = crate::dynamics::room::dressing_room(&game).expect("a room");
+    assert_eq!(
+        room.concerns[0].answered_on.as_deref(),
+        Some(answered_on.as_str())
+    );
+}
+
+/// Given an answered grievance that is then replaced by a different kind,
+/// Then the new one is a new situation and can be answered.
+#[test]
+fn a_different_grievance_can_be_answered() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.players[0].morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::Contract,
+        severity: 80,
+    });
+
     assert!(!concern_options(&game, "cap").is_empty());
     assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answered grievance that settles (and is seen to settle) and later returns of the same
+///       kind,
+/// Then it is a new grievance and can be answered.
+#[test]
+fn a_grievance_that_settled_and_came_back_can_be_answered_again() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.players[0].morale_core.unresolved_issue = None;
+    game.clock.current_date += chrono::Duration::days(7);
+    crate::dynamics::notices::weekly_look(&mut game);
+    game.players[0].morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::PlayingTime,
+        severity: 80,
+    });
+
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answered player who leaves the club and comes back, Then the old answer does not bind
+///       the new situation.
+#[test]
+fn a_player_who_left_and_returned_is_a_new_situation() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.players[0].team_id = Some("elsewhere".into());
+    game.clock.current_date += chrono::Duration::days(7);
+    crate::dynamics::notices::weekly_look(&mut game);
+    game.players[0].team_id = Some("club".into());
+
+    assert!(game.dynamics.concern_locks.is_empty());
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answered player and a new appointment at another club (and a return),
+/// Then the old club's answers are not carried into the new tenure.
+#[test]
+fn a_new_appointment_starts_the_locks_afresh() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.dynamics.follow("another-club");
+    game.dynamics.follow("club");
+
+    assert!(game.dynamics.concern_locks.is_empty());
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answer chosen on a screen that showed another career, another club or another grievance
+///       than the game now holds (a delayed or stale request),
+/// Then it is refused with its own key and nothing is written.
+#[test]
+fn an_answer_meant_for_another_situation_is_refused_without_a_write() {
+    let base = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    let seen = ConcernExpectation {
+        career_token: base.career_token,
+        club_id: "club".into(),
+        category: PlayerIssueCategory::PlayingTime,
+    };
+    for (label, expected) in [
+        (
+            "another career",
+            ConcernExpectation {
+                career_token: base.career_token + 1,
+                ..seen.clone()
+            },
+        ),
+        (
+            "another club",
+            ConcernExpectation {
+                club_id: "elsewhere".into(),
+                ..seen.clone()
+            },
+        ),
+        (
+            "another grievance",
+            ConcernExpectation {
+                category: PlayerIssueCategory::Contract,
+                ..seen.clone()
+            },
+        ),
+    ] {
+        let mut game = base.clone();
+        let before = serde_json::to_string(&game).unwrap();
+        assert_eq!(
+            respond_to_expected_concern(&mut game, "cap", ConcernResponse::Listen, &expected),
+            Err(CONCERN_CHANGED),
+            "{label}"
+        );
+        assert_eq!(serde_json::to_string(&game).unwrap(), before, "{label}");
+    }
+    let mut game = base.clone();
+    assert!(
+        respond_to_expected_concern(&mut game, "cap", ConcernResponse::Listen, &seen).is_ok(),
+        "the control: what the screen saw is what is answered"
+    );
 }
 
 /// Given a player answered today, and an ordinary talk with him on the same day (which writes his

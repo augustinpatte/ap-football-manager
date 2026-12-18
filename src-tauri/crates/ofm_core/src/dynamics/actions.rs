@@ -2,7 +2,10 @@
 //! answer an influential player's serious concern.
 
 use chrono::NaiveDate;
-use domain::dynamics::{ConcernReply, ConcernResponse, DynamicsEvent, DynamicsEventKind};
+use domain::dynamics::{
+    ConcernExpectation, ConcernLock, ConcernReply, ConcernResponse, DynamicsEvent,
+    DynamicsEventKind,
+};
 use domain::player::{Player, PlayerIssueCategory, SERIOUS_GRIEVANCE_SEVERITY, SquadRole};
 
 use super::influence::{Tier, hierarchy};
@@ -21,10 +24,15 @@ pub const NO_SERIOUS_CONCERN: &str = "be.error.dynamics.noSeriousConcern";
 pub const NOT_INFLUENTIAL: &str = "be.error.dynamics.notInfluential";
 pub const ANSWERED_LATELY: &str = "be.error.dynamics.concernAnsweredLately";
 pub const RESPONSE_NOT_AVAILABLE: &str = "be.error.dynamics.responseNotAvailable";
+/// The grievance was answered and still stands: there is nothing more to say until it changes.
+pub const ALREADY_ANSWERED: &str = "be.error.dynamics.concernAlreadyAnswered";
+/// The screen's picture (career, club, grievance) is not the game's any more.
+pub const CONCERN_CHANGED: &str = "be.error.dynamics.concernChanged";
 
-/// Days before the same player can be answered again. Read from the record of answers
-/// (`DynamicsState::concern_replies`), not from a player's talk cooldown, which other code treats as
-/// "talked today".
+/// Days the answer to a grievance is still "lately": the first stretch of a lock, which says so.
+/// After it the same grievance is "already answered", not answerable again. Read from the lock on
+/// the grievance (`DynamicsState::concern_locks`), not from the display history of replies, which
+/// holds twenty, nor from a player's talk cooldown, which other code treats as "talked today".
 pub const ANSWER_COOLDOWN_DAYS: i64 = 14;
 /// What a reply can move his trust in the manager: a hearing, a reminder of what was promised, a
 /// brush-off. Never his morale (a serious grievance allows none) and never the grievance itself.
@@ -93,14 +101,26 @@ fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, &'a st
     if !is_influential(game, club, player_id, today) {
         return Err(NOT_INFLUENTIAL);
     }
-    let on_cooldown = game.dynamics.club_id == club
-        && game.dynamics.concern_replies.iter().any(|reply| {
-            reply.player_id == player_id
-                && NaiveDate::parse_from_str(&reply.date, "%Y-%m-%d")
-                    .is_ok_and(|day| day + chrono::Duration::days(ANSWER_COOLDOWN_DAYS) > today)
+    // A grievance answered and still standing is locked: for the cooldown "lately", then for good
+    // ("already answered"), because words cannot settle a wage or a place and a hearing moves trust
+    // once per grievance, not once a fortnight. A different kind of grievance is a new situation.
+    let lock = (game.dynamics.club_id == club)
+        .then(|| {
+            player
+                .morale_core
+                .unresolved_issue
+                .as_ref()
+                .and_then(|issue| game.dynamics.lock_on(player_id, &issue.category))
+        })
+        .flatten();
+    if let Some(lock) = lock {
+        let lately = NaiveDate::parse_from_str(&lock.answered_on, "%Y-%m-%d")
+            .is_ok_and(|day| day + chrono::Duration::days(ANSWER_COOLDOWN_DAYS) > today);
+        return Err(if lately {
+            ANSWERED_LATELY
+        } else {
+            ALREADY_ANSWERED
         });
-    if on_cooldown {
-        return Err(ANSWERED_LATELY);
     }
     Ok((player, club))
 }
@@ -188,7 +208,19 @@ pub fn respond_to_concern(
         trust_after: after,
         still_unresolved: player.morale_core.unresolved_issue.is_some(),
     };
+    let category = player
+        .morale_core
+        .unresolved_issue
+        .as_ref()
+        .map(|issue| issue.category.clone());
     game.dynamics.follow(&club);
+    if let Some(category) = category {
+        game.dynamics.lock_concern(ConcernLock {
+            player_id: player_id.to_string(),
+            category,
+            answered_on: date.clone(),
+        });
+    }
     game.dynamics.record_reply(reply.clone());
     game.dynamics.record(DynamicsEvent {
         date,
@@ -198,6 +230,29 @@ pub fn respond_to_concern(
         band: None,
     });
     Ok(reply)
+}
+
+/// [`respond_to_concern`] for an answer chosen on a screen: refused, writing nothing, unless the
+/// game still holds what the screen showed (this career, this club, this kind of grievance).
+pub fn respond_to_expected_concern(
+    game: &mut Game,
+    player_id: &str,
+    response: ConcernResponse,
+    expected: &ConcernExpectation,
+) -> Result<ConcernReply, &'static str> {
+    let kind = game
+        .players
+        .iter()
+        .find(|p| p.id == player_id)
+        .and_then(|p| p.morale_core.unresolved_issue.as_ref())
+        .map(|issue| &issue.category);
+    let as_shown = game.career_token == expected.career_token
+        && game.manager.team_id.as_deref() == Some(expected.club_id.as_str())
+        && kind == Some(&expected.category);
+    if !as_shown {
+        return Err(CONCERN_CHANGED);
+    }
+    respond_to_concern(game, player_id, response)
 }
 
 #[cfg(test)]

@@ -90,6 +90,8 @@ export interface DynamicsEvent {
 }
 
 export interface DressingRoom {
+  /** The career this room was read from: an answer names it, so a delayed one cannot reach another. */
+  careerToken: number;
   clubId: string;
   matchesRecorded: number;
   partialEvidence: boolean;
@@ -114,10 +116,18 @@ export async function welcomeNewcomer(playerId: string): Promise<GameStateData> 
   return invoke<GameStateData>("welcome_newcomer", { playerId });
 }
 
+/** What the screen showed when an answer was chosen: the backend refuses the answer if it changed. */
+export interface ConcernExpectation {
+  careerToken: number;
+  clubId: string;
+  category: Concern["category"];
+}
+
 /** Answers an influential player's serious concern; the backend checks every part of it. */
 export async function respondToConcern(
   playerId: string,
   response: ConcernResponse,
+  expected: ConcernExpectation,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("respond_to_concern", { playerId, response });
+  return invoke<GameStateData>("respond_to_concern", { playerId, response, expected });
 }

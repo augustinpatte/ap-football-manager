@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "Ce joueur n'a aucun grief sérieux à traiter.",
         "notInfluential": "Seul un leader ou un joueur influent peut recevoir ce type de réponse.",
         "concernAnsweredLately": "Il a reçu une réponse récemment ; attendez un peu avant de répondre à nouveau.",
+        "concernAlreadyAnswered": "Vous avez déjà répondu à cette inquiétude. Des mots ne règlent ni un salaire ni une place : elle ne changera que lorsque ce qu'il attend changera.",
+        "concernChanged": "La situation a changé avant l'arrivée de votre réponse (autre carrière, autre club ou autre inquiétude). Rouvrez le vestiaire et regardez de nouveau.",
         "responseNotAvailable": "Cette réponse n'est pas possible pour lui en ce moment."
       },
       "clubNotPlayable": "Ce club n'a pas de championnat national que le jeu puisse jouer : il ne peut pas être dirigé."
@@ -7178,6 +7180,7 @@
     "replyHelp": "Une réponse fait un peu bouger sa confiance et est consignée. Elle ne règle rien : son grief, son salaire et sa place restent tels quels, aucune nouvelle promesse n'est faite, et on peut lui répondre de nouveau après deux semaines.",
     "influential": "Influent",
     "answeredOn": "Réponse donnée le {{date}}",
+    "answeredNoMore": "Votre réponse tient. Cette inquiétude ne bougera que lorsque ce qu'il attend changera.",
     "yourAnswers": "Vos réponses",
     "replyLine": "{{player}} : {{response}}. Confiance {{before}} → {{after}} ; son grief demeure.",
     "partnershipSince": "depuis le {{date}}",

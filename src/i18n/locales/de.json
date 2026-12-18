@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "Dieser Spieler hat keine ernste Beschwerde, die zu beantworten wäre.",
         "notInfluential": "Nur eine Führungsfigur oder ein einflussreicher Spieler kann so beantwortet werden.",
         "concernAnsweredLately": "Er wurde kürzlich beantwortet; warte etwas, bevor du erneut antwortest.",
+        "concernAlreadyAnswered": "Du hast auf dieses Anliegen bereits geantwortet. Worte lösen weder ein Gehalt noch einen Platz: Es ändert sich erst, wenn sich das ändert, worauf er wartet.",
+        "concernChanged": "Die Lage hat sich geändert, bevor deine Antwort ankam (andere Karriere, anderer Verein oder anderes Anliegen). Öffne die Kabine neu und sieh noch einmal hin.",
         "responseNotAvailable": "Diese Antwort ist für ihn derzeit nicht möglich."
       },
       "clubNotPlayable": "Dieser Verein hat keine nationale Liga, die das Spiel austragen kann, und kann daher nicht trainiert werden."
@@ -7178,6 +7180,7 @@
     "replyHelp": "Eine Antwort verändert sein Vertrauen ein wenig und wird festgehalten. Sie löst nichts: Beschwerde, Gehalt und Platz bleiben, es wird nichts Neues versprochen, und nach zwei Wochen kann er erneut eine Antwort bekommen.",
     "influential": "Einflussreich",
     "answeredOn": "Beantwortet am {{date}}",
+    "answeredNoMore": "Deine Antwort gilt. Dieses Anliegen bewegt sich erst, wenn sich ändert, worauf er wartet.",
     "yourAnswers": "Deine Antworten",
     "replyLine": "{{player}}: {{response}}. Vertrauen {{before}} → {{after}}; seine Beschwerde besteht weiter.",
     "partnershipSince": "seit {{date}}",

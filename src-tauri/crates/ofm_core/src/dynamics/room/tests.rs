@@ -179,6 +179,12 @@ fn an_answered_concern_shows_no_options_the_newest_day_and_the_replies_newest_fi
             still_unresolved: true,
         });
     }
+    // What answering writes beside the reply: the lock on that grievance, which is what decides.
+    game.dynamics.lock_concern(domain::dynamics::ConcernLock {
+        player_id: "cap".into(),
+        category: PlayerIssueCategory::PlayingTime,
+        answered_on: "2027-02-20".into(),
+    });
     let room = dressing_room(&game).expect("a room");
     assert!(room.concerns[0].options.is_empty(), "answered lately");
     assert_eq!(room.concerns[0].answered_on.as_deref(), Some("2027-02-20"));

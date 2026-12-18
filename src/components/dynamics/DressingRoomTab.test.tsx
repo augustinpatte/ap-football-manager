@@ -37,6 +37,7 @@ const gameState = {
 } as unknown as GameStateData;
 
 const room = (over: Partial<DressingRoom> = {}): DressingRoom => ({
+  careerToken: 1,
   clubId: "club",
   matchesRecorded: 12,
   partialEvidence: false,
@@ -259,7 +260,15 @@ describe("DressingRoomTab", () => {
     expect(labels).toEqual(["dynamics.reply.listen", "dynamics.reply.decline"]);
     fireEvent.click(within(group).getByRole("button", { name: "dynamics.reply.listen" }));
 
-    await waitFor(() => expect(service.respondToConcern).toHaveBeenCalledWith("cap", "listen"));
+    // What the screen showed travels with the answer: the career and club of this room and the
+    // kind of grievance on the row, so a stale request cannot land on anything else.
+    await waitFor(() =>
+      expect(service.respondToConcern).toHaveBeenCalledWith("cap", "listen", {
+        careerToken: 1,
+        clubId: "club",
+        category: "Contract",
+      }),
+    );
     await waitFor(() => expect(onGameUpdate).toHaveBeenCalledWith(updated));
   });
 
@@ -362,6 +371,8 @@ describe("DressingRoomTab", () => {
     show();
 
     expect(await screen.findByText(/dynamics\.answeredOn/)).toBeInTheDocument();
+    // And why there is nothing more to choose, not a silent absence of buttons.
+    expect(screen.getByText("dynamics.answeredNoMore")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "dynamics.reply.listen" })).toBeNull();
     const record = screen.getByRole("region", { name: "dynamics.yourAnswers" });
     expect(record).toHaveTextContent("dynamics.replyLine");

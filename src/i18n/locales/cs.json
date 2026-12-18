@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "Tento hráč nemá žádnou vážnou stížnost, na kterou by šlo odpovědět.",
         "notInfluential": "Tímto způsobem lze odpovědět jen lídrovi nebo vlivnému hráči.",
         "concernAnsweredLately": "Nedávno mu bylo odpovězeno; chvíli počkejte, než odpovíte znovu.",
+        "concernAlreadyAnswered": "Na tuto obavu jsi už odpověděl. Slova nevyřeší plat ani místo v sestavě: změní se, až když se změní to, na co čeká.",
+        "concernChanged": "Situace se změnila dřív, než dorazila tvá odpověď (jiná kariéra, jiný klub nebo jiná obava). Znovu otevři kabinu a podívej se znovu.",
         "responseNotAvailable": "Tato odpověď pro něj teď není možná."
       },
       "clubNotPlayable": "Tento klub nemá národní ligu, kterou by hra mohla odehrát, a nelze ho proto trénovat."
@@ -7178,6 +7180,7 @@
     "replyHelp": "Odpověď mírně změní jeho důvěru a zapíše se. Nic nevyřeší: jeho stížnost, plat i místo zůstanou, neslibí se nic nového a znovu mu lze odpovědět až po dvou týdnech.",
     "influential": "Vlivný",
     "answeredOn": "Odpovězeno {{date}}",
+    "answeredNoMore": "Tvá odpověď platí. Tato obava se pohne, až když se změní to, na co čeká.",
     "yourAnswers": "Vaše odpovědi",
     "replyLine": "{{player}}: {{response}}. Důvěra {{before}} → {{after}}; jeho stížnost trvá.",
     "partnershipSince": "od {{date}}",

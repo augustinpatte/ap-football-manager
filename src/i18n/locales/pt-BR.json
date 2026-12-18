@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "Este jogador não tem nenhuma queixa séria para responder.",
         "notInfluential": "Só um líder ou um jogador influente pode receber esse tipo de resposta.",
         "concernAnsweredLately": "Ele foi respondido há pouco; espere um pouco antes de responder de novo.",
+        "concernAlreadyAnswered": "Você já respondeu a esta preocupação. Palavras não resolvem um salário nem uma vaga: ela só mudará quando mudar aquilo que ele espera.",
+        "concernChanged": "A situação mudou antes de a sua resposta chegar (outra carreira, outro clube ou outra preocupação). Abra o vestiário de novo e confira.",
         "responseNotAvailable": "Essa resposta não está disponível para ele agora."
       },
       "clubNotPlayable": "Este clube não tem um campeonato nacional que o jogo possa disputar, então não pode ser treinado."
@@ -7178,6 +7180,7 @@
     "replyHelp": "Uma resposta move um pouco a confiança dele e fica registrada. Não resolve nada: a queixa, o salário e a vaga dele ficam como estão, nenhuma promessa nova é feita e ele pode receber outra resposta depois de duas semanas.",
     "influential": "Influente",
     "answeredOn": "Respondido em {{date}}",
+    "answeredNoMore": "Sua resposta permanece. Esta preocupação só se moverá quando mudar aquilo que ele espera.",
     "yourAnswers": "Suas respostas",
     "replyLine": "{{player}}: {{response}}. Confiança {{before}} → {{after}}; a queixa dele continua.",
     "partnershipSince": "desde {{date}}",

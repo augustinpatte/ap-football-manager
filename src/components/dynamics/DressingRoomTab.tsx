@@ -364,7 +364,11 @@ function Concerns({
     // Cleared first, so answering the same player again announces again.
     setAnnounced("");
     try {
-      const game = await respondToConcern(concern.playerId, response);
+      const game = await respondToConcern(concern.playerId, response, {
+        careerToken: room.careerToken,
+        clubId: room.clubId,
+        category: concern.category,
+      });
       setAnnounced(t("dynamics.event.concernAnswered", { player: concern.name }));
       setAnsweredId(concern.playerId);
       onAnswered(game);
@@ -419,9 +423,14 @@ function Concerns({
                       ))}
                     </fieldset>
                   ) : c.answeredOn ? (
-                    <p className="text-caption text-fg-muted">
-                      {t("dynamics.answeredOn", { date: formatDate(c.answeredOn, i18n.language) })}
-                    </p>
+                    <>
+                      <p className="text-caption text-fg-muted">
+                        {t("dynamics.answeredOn", {
+                          date: formatDate(c.answeredOn, i18n.language),
+                        })}
+                      </p>
+                      <p className="text-caption text-fg-muted">{t("dynamics.answeredNoMore")}</p>
+                    </>
                   ) : null}
                 </li>
               ))}

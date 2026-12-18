@@ -99,6 +99,9 @@ pub struct Concern {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DressingRoom {
+    /// The career this room was read from: an answer chosen on this screen names it, so a delayed
+    /// request cannot reach another career that holds players with the same ids.
+    pub career_token: u64,
     pub club_id: String,
     pub matches_recorded: u16,
     pub partial_evidence: bool,
@@ -256,13 +259,11 @@ fn concerns(game: &Game, club_id: &str, on: NaiveDate) -> Vec<Concern> {
             let serious = issue.severity >= SERIOUS_GRIEVANCE_SEVERITY;
             let options = super::actions::concern_options(game, &p.id);
             let influential = super::actions::is_influential(game, club_id, &p.id, on);
-            let answered_on = game
-                .dynamics
-                .concern_replies
-                .iter()
-                .rev()
-                .find(|reply| reply.player_id == p.id)
-                .map(|reply| reply.date.clone());
+            // From the lock on this grievance, not the display history (which holds twenty).
+            let answered_on = (game.dynamics.club_id == club_id)
+                .then(|| game.dynamics.lock_on(&p.id, &issue.category))
+                .flatten()
+                .map(|lock| lock.answered_on.clone());
             Some(Concern {
                 player_id: p.id.clone(),
                 name: p.match_name.clone(),
@@ -295,6 +296,7 @@ pub fn dressing_room(game: &Game) -> Option<DressingRoom> {
     };
     events.reverse();
     Some(DressingRoom {
+        career_token: game.career_token,
         club_id: club.to_string(),
         matches_recorded,
         partial_evidence: matches_recorded < ENOUGH_EVIDENCE,

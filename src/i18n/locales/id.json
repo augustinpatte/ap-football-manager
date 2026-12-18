@@ -3935,6 +3935,8 @@
         "noSeriousConcern": "Pemain ini tidak punya keluhan serius yang perlu dijawab.",
         "notInfluential": "Hanya pemimpin atau pemain berpengaruh yang bisa dijawab dengan cara ini.",
         "concernAnsweredLately": "Dia baru saja dijawab; tunggu sebentar sebelum menjawab lagi.",
+        "concernAlreadyAnswered": "Kamu sudah menanggapi kekhawatiran ini. Kata-kata tidak menyelesaikan gaji atau tempat di tim: hal ini baru berubah ketika apa yang ia tunggu berubah.",
+        "concernChanged": "Situasi berubah sebelum tanggapanmu tiba (karier lain, klub lain, atau kekhawatiran lain). Buka ruang ganti lagi dan lihat kembali.",
         "responseNotAvailable": "Jawaban itu tidak tersedia untuknya sekarang."
       },
       "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih."
@@ -7178,6 +7180,7 @@
     "replyHelp": "Jawaban menggeser kepercayaannya sedikit dan dicatat. Itu tidak menyelesaikan apa pun: keluhan, gaji, dan tempatnya tetap sama, tidak ada janji baru, dan dia baru bisa dijawab lagi setelah dua minggu.",
     "influential": "Berpengaruh",
     "answeredOn": "Dijawab pada {{date}}",
+    "answeredNoMore": "Tanggapanmu tetap berlaku. Kekhawatiran ini baru bergerak ketika apa yang ia tunggu berubah.",
     "yourAnswers": "Jawabanmu",
     "replyLine": "{{player}}: {{response}}. Kepercayaan {{before}} → {{after}}; keluhannya masih berlaku.",
     "partnershipSince": "sejak {{date}}",
