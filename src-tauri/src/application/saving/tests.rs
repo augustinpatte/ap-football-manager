@@ -389,7 +389,7 @@ fn a_marker_of_another_career_clears_nothing() {
     let f = saved_fixture();
     let written = f
         .state
-        .get_game(|g| f.state.marker_while_game_locked(g))
+        .get_game(|g| f.state.marker_for(g, None))
         .expect("a game");
     let mut other = f.state.get_game(|g| g.clone()).expect("a game");
     other.career_token += 1;

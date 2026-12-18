@@ -141,9 +141,28 @@ pub fn list_backups(saves_dir: &Path) -> Vec<BackupInfo> {
 /// before it takes its name. Used for a backup, a duplicate and a restore: all three are "a new file
 /// that is exactly this career as the file holds it".
 pub(crate) fn snapshot_to(source: &Path, destination: &Path) -> Result<(), String> {
-    snapshot_publishing_with(source, destination, |partial, destination| {
-        fs::rename(partial, destination)
-    })
+    snapshot_publishing_with(
+        source,
+        destination,
+        |_| Ok(()),
+        |partial, destination| fs::rename(partial, destination),
+    )
+}
+
+/// [`snapshot_to`] for a new career: the copy is given its own identity BEFORE it takes its name, so
+/// a crash can never leave a file named for one career that is internally another's.
+pub(crate) fn snapshot_as_new_career(
+    source: &Path,
+    destination: &Path,
+    new_save_id: &str,
+    new_name: &str,
+) -> Result<(), String> {
+    snapshot_publishing_with(
+        source,
+        destination,
+        |partial| retarget_as_new_career(partial, new_save_id, new_name),
+        |partial, destination| fs::rename(partial, destination),
+    )
 }
 
 /// [`snapshot_to`] with the last step, giving the proved copy its final name, supplied by the
@@ -152,6 +171,7 @@ pub(crate) fn snapshot_to(source: &Path, destination: &Path) -> Result<(), Strin
 fn snapshot_publishing_with(
     source: &Path,
     destination: &Path,
+    prepare: impl FnOnce(&Path) -> Result<(), String>,
     publish: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
 ) -> Result<(), String> {
     if destination.exists() {
@@ -190,6 +210,7 @@ fn snapshot_publishing_with(
             return Err(format!("the copy {partial:?} failed its integrity check"));
         }
         drop(copy);
+        prepare(&partial)?;
         publish(&partial, destination).map_err(|e| format!("cannot publish {destination:?}: {e}"))
     })();
     if let Err(reason) = result {
@@ -214,21 +235,67 @@ pub fn create_backup(saves_dir: &Path, save_id: &str, source: &Path) -> Result<B
 }
 
 /// Removes the oldest manual copies of a career beyond the bound, never the newest usable one and
-/// never a copy that cannot be read (that is evidence, not clutter).
+/// never a copy that cannot be read (that is evidence, not clutter). Works from file names (they
+/// carry the career and a sortable time), reading only the copies it may remove.
 fn prune_manual(saves_dir: &Path, save_id: &str) {
-    let mut mine: Vec<BackupInfo> = list_backups(saves_dir)
-        .into_iter()
-        .filter(|b| b.kind == BackupKind::Manual && b.usable && b.save_id == save_id)
-        .collect();
-    if mine.len() <= MAX_MANUAL_BACKUPS_PER_SAVE {
+    let prefix = format!("{save_id}{MANUAL_MARK}");
+    let Ok(entries) = fs::read_dir(backups_dir(saves_dir)) else {
         return;
-    }
-    // Newest first already: what is past the bound is the oldest.
-    for old in mine.split_off(MAX_MANUAL_BACKUPS_PER_SAVE) {
-        if let Err(error) = fs::remove_file(saves_dir.join(&old.id)) {
-            log::warn!("[save_backups] could not prune {}: {error}", old.id);
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(&prefix) && name.ends_with(".db"))
+        .collect();
+    // Newest first: the time in the name sorts as text.
+    names.sort_by(|a, b| b.cmp(a));
+    let mut usable_kept = 0;
+    for name in names {
+        let path = backups_dir(saves_dir).join(&name);
+        if usable_kept < MAX_MANUAL_BACKUPS_PER_SAVE {
+            if describe(saves_dir, &path, BackupKind::Manual).usable {
+                usable_kept += 1;
+            }
+            continue;
+        }
+        // Past the bound: only a copy that reads back is removed.
+        if describe(saves_dir, &path, BackupKind::Manual).usable {
+            if let Err(error) = fs::remove_file(&path) {
+                log::warn!("[save_backups] could not prune {name}: {error}");
+            }
         }
     }
+}
+
+/// One listed copy by its id, reading only that file. The id is checked against what a listing
+/// would produce (a name in `backups/`, or an upgrade copy beside the saves), so nothing outside
+/// those places is ever read.
+pub fn find_backup(saves_dir: &Path, id: &str) -> Option<BackupInfo> {
+    let relative = Path::new(id);
+    let mut parts = relative.components();
+    let (dir, kind, name) = match (parts.next(), parts.next(), parts.next()) {
+        (
+            Some(std::path::Component::Normal(dir)),
+            Some(std::path::Component::Normal(name)),
+            None,
+        ) if dir == BACKUPS_DIR => (
+            backups_dir(saves_dir),
+            BackupKind::Manual,
+            name.to_string_lossy().into_owned(),
+        ),
+        (Some(std::path::Component::Normal(name)), None, None) => (
+            saves_dir.to_path_buf(),
+            BackupKind::PreUpgrade,
+            name.to_string_lossy().into_owned(),
+        ),
+        _ => return None,
+    };
+    let wanted = match kind {
+        BackupKind::Manual => name.contains(MANUAL_MARK) && name.ends_with(".db"),
+        BackupKind::PreUpgrade => is_pre_upgrade(&name),
+    };
+    let path = dir.join(&name);
+    (wanted && path.is_file()).then(|| describe(saves_dir, &path, kind))
 }
 
 /// Gives a snapshot its own identity as a new career: nothing else in the file names the save.
@@ -271,9 +338,12 @@ mod tests {
         let before = fs::read(&source).unwrap();
         let destination = dir.path().join("backups").join("copy.db");
 
-        let outcome = snapshot_publishing_with(&source, &destination, |_, _| {
-            Err(std::io::Error::other("the name is taken by something else"))
-        });
+        let outcome = snapshot_publishing_with(
+            &source,
+            &destination,
+            |_| Ok(()),
+            |_, _| Err(std::io::Error::other("the name is taken by something else")),
+        );
 
         assert_eq!(outcome, Err(BACKUP_FAILED.to_string()));
         assert!(!destination.exists());

@@ -90,6 +90,10 @@ fn save_then_close(
     state: &StateManager,
     save_manager: &mut SaveManager,
 ) -> Result<CloseOutcome, String> {
+    // A match that is still being played moves on between a save and the comparison that follows
+    // it, so the save would be outrun again and again. Closing is the player stepping away: the
+    // match is paused (it is stored paused, and resumes as it was).
+    let _ = state.with_interactive_match(|m| m.pause());
     for _ in 0..CLOSE_SAVE_ATTEMPTS {
         if state.get_game(|_| ()).is_none() {
             state.clear_save_id();
@@ -205,8 +209,8 @@ pub(crate) fn snapshot_for_save(state: &StateManager) -> Result<SaveSnapshot, St
         .get_game(|game| {
             #[cfg(test)]
             test_seam::after_the_career_is_read(state);
-            let in_progress = match_in_progress(state);
-            let marker = state.marker_while_game_locked(game);
+            let (in_progress, match_progress) = match_in_progress(state);
+            let marker = state.marker_for(game, match_progress);
             (
                 game.clone(),
                 game.cash_journal_dirty_ids.clone(),
@@ -228,24 +232,33 @@ pub(crate) fn snapshot_for_save(state: &StateManager) -> Result<SaveSnapshot, St
 }
 
 /// The interactive match to store with the career, or `None` when no match is being played (which
-/// clears any checkpoint an earlier save left, so a finished match is never resumable).
+/// clears any checkpoint an earlier save left, so a finished match is never resumable), together
+/// with how far that match had been played in the very lock hold that encoded it.
 fn match_in_progress(
     state: &StateManager,
-) -> Result<Option<db::interactive_match_repo::StoredMatch>, String> {
+) -> (
+    Result<Option<db::interactive_match_repo::StoredMatch>, String>,
+    Option<ofm_core::interactive_match::MatchProgress>,
+) {
     use ofm_core::interactive_match::saved::{self, RoundBaselines};
     let Some(baselines) = state.with_live_match(|session| RoundBaselines::of(session)) else {
-        return Ok(None);
+        return (Ok(None), state.with_interactive_match(|m| m.progress()));
     };
     let stored = state.with_interactive_match(|m| {
-        saved::encode(m, baselines).map(|payload| db::interactive_match_repo::StoredMatch {
-            competition_id: m.identity().competition_id.clone(),
-            fixture_id: m.identity().fixture_id.clone(),
-            payload,
-        })
+        let encoded =
+            saved::encode(m, baselines).map(|payload| db::interactive_match_repo::StoredMatch {
+                competition_id: m.identity().competition_id.clone(),
+                fixture_id: m.identity().fixture_id.clone(),
+                payload,
+            });
+        (encoded, m.progress())
     });
     match stored {
-        None => Ok(None),
-        Some(result) => result.map(Some).map_err(|e| e.translation_key()),
+        None => (Ok(None), None),
+        Some((result, progress)) => (
+            result.map(Some).map_err(|e| e.translation_key()),
+            Some(progress),
+        ),
     }
 }
 

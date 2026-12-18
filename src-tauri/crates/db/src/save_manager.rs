@@ -834,9 +834,7 @@ impl SaveManager {
         self.ensure_save_index_ready()?;
         // The id is a path under the saves folder as the listing gave it; anything that leaves the
         // folder, or is not a listed copy, is not a backup.
-        let listed = crate::save_backups::list_backups(&self.saves_dir)
-            .into_iter()
-            .find(|b| b.id == backup_id)
+        let listed = crate::save_backups::find_backup(&self.saves_dir, backup_id)
             .ok_or_else(|| crate::save_backups::BACKUP_NOT_FOUND.to_string())?;
         if !listed.usable {
             return Err(crate::save_backups::BACKUP_UNUSABLE.to_string());
@@ -851,12 +849,9 @@ impl SaveManager {
     ) -> Result<SaveEntry, String> {
         let new_id = uuid::Uuid::new_v4().to_string();
         let new_path = self.saves_dir.join(format!("{new_id}.db"));
-        crate::save_backups::snapshot_to(source, &new_path)?;
-        let published = (|| {
-            crate::save_backups::retarget_as_new_career(&new_path, &new_id, name)?;
-            crate::save_index::validate_db_file(&new_path)
-        })();
-        let entry = match published {
+        // Given its own identity before it takes its name (see `snapshot_as_new_career`).
+        crate::save_backups::snapshot_as_new_career(source, &new_path, &new_id, name)?;
+        let entry = match crate::save_index::validate_db_file(&new_path) {
             Ok(entry) => entry,
             Err(reason) => {
                 log::error!("[save_manager] cannot publish a copy of {source:?}: {reason}");

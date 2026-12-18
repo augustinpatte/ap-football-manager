@@ -131,6 +131,8 @@ pub struct MatchProgress {
     pub orders: usize,
     pub events: usize,
     pub completed: bool,
+    /// The manager has handed the side to the assistant (a setting the checkpoint holds).
+    pub assistant_active: bool,
 }
 
 /// Which fixture an interactive match plays: the identity the application's live session holds.
@@ -408,6 +410,7 @@ impl InteractiveMatch {
                 orders: self.orders.len(),
                 events: session.events().len(),
                 completed: false,
+                assistant_active: self.assistant_active,
             },
             None => MatchProgress {
                 completed: true,

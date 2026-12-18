@@ -24,17 +24,13 @@ fn classify_open_failure(path: &Path, error: &rusqlite::Error) -> SaveLoadError 
     use rusqlite::ErrorCode;
     error!("[game_db] cannot read save at {path:?}: {error}");
     match error.sqlite_error_code() {
+        // Only these say the file itself is damaged.
         Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => SaveLoadError::Corrupted,
-        Some(
-            ErrorCode::DatabaseBusy
-            | ErrorCode::DatabaseLocked
-            | ErrorCode::SystemIoFailure
-            | ErrorCode::DiskFull
-            | ErrorCode::CannotOpen
-            | ErrorCode::ReadOnly
-            | ErrorCode::OutOfMemory,
-        ) => SaveLoadError::Unknown,
-        _ => SaveLoadError::Corrupted,
+        // Anything else SQLite reports (busy, locked, I/O, permissions, interrupted, full disk...)
+        // is about the moment, not the file: calling it damage would hide a healthy career.
+        Some(_) => SaveLoadError::Unknown,
+        // Not an SQLite failure at all: the file answered with something that is not a career.
+        None => SaveLoadError::Corrupted,
     }
 }
 

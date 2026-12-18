@@ -200,11 +200,16 @@ impl StateManager {
         }
     }
 
-    /// The marker of `game`, which the caller is holding the game lock for (it is read inside
-    /// `get_game`). Takes the match lock, in the order game, then match.
-    pub fn marker_while_game_locked(&self, game: &Game) -> SavedMarker {
-        let interactive = self.interactive_match.lock().unwrap();
-        self.marker_with(game, interactive.as_ref())
+    /// The marker of `game` with the match progress the caller read in the SAME lock hold that
+    /// encoded the checkpoint it is saving: a progress read in a second hold could be later than
+    /// the file's, and the career would then look saved when the file is behind.
+    pub fn marker_for(&self, game: &Game, match_progress: Option<MatchProgress>) -> SavedMarker {
+        SavedMarker {
+            career_token: game.career_token,
+            state_revision: game.state_revision,
+            match_progress,
+            stats_revision: self.stats_revision.load(Ordering::SeqCst),
+        }
     }
 
     /// Records that the file now holds exactly `marker`. Called by the save, with the marker read
@@ -294,7 +299,11 @@ impl StateManager {
         F: FnOnce(&mut StatsState) -> R,
     {
         self.stats_revision.fetch_add(1, Ordering::SeqCst);
-        with_option_mut(&self.active_stats, f)
+        let result = with_option_mut(&self.active_stats, f);
+        // Again after the change: a save that read the revision between the two bumps and the
+        // change must not be able to call the changed state saved.
+        self.stats_revision.fetch_add(1, Ordering::SeqCst);
+        result
     }
 
     pub fn clear_stats_state(&self) {

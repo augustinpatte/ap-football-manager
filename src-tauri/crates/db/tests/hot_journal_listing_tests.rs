@@ -129,3 +129,26 @@ fn a_career_held_for_a_moment_is_not_called_damaged_and_not_dropped_from_the_ind
     let mut later = SaveManager::init(&saves).expect("the next start looks again");
     assert_eq!(later.load_saves().unwrap().len(), 1);
 }
+
+/// Given a healthy career whose file the account may not read for the moment (permissions),
+/// When it is inspected,
+/// Then it is "could not be read now", not "damaged": a refusal by the system says nothing about
+///   the file's contents.
+#[test]
+fn a_career_the_system_refuses_to_open_is_not_called_damaged() {
+    use db::save_load_error::SaveLoadError;
+    use std::os::unix::fs::PermissionsExt;
+    let workspace = tempfile::tempdir().unwrap();
+    let saves = workspace.path().join("saves");
+    let id = SaveManager::init(&saves)
+        .unwrap()
+        .create_save(&game(), "Locked out")
+        .unwrap();
+    let path = saves.join(format!("{id}.db"));
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+
+    let error = GameDatabase::inspect(&path).err().expect("refused");
+
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!(error, SaveLoadError::Unknown);
+}

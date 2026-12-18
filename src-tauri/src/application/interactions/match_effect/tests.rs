@@ -544,3 +544,59 @@ fn play_after_a_save_is_an_unsaved_change_and_blocks_a_quiet_close() {
     assert!(state.clear_game_if_saved());
     assert!(state.with_interactive_match(|_| ()).is_none());
 }
+
+/// Given a managed match in progress,
+/// When a save takes its snapshot (the checkpoint and the marker are made together),
+/// Then the progress the marker records is exactly the progress of the checkpoint that was encoded:
+///   restoring the stored match gives a match at the marker's progress. A marker that could be
+///   later than its file would let a close go through with the difference lost.
+#[test]
+fn the_marker_records_the_progress_of_the_checkpoint_it_was_taken_with() {
+    use crate::application::saving::snapshot_for_save;
+    use ofm_core::interactive_match::saved;
+
+    let state = fresh();
+    start_interactive_match_internal(&state).expect("interactive");
+    to_half_time(&state);
+
+    let snapshot = snapshot_for_save(&state).expect("a snapshot");
+    let stored = snapshot.in_progress.expect("a match is stored");
+    let (_, restored) = saved::decode(&stored.payload).expect("the checkpoint restores");
+
+    assert_eq!(
+        snapshot.marker.match_progress,
+        Some(restored.progress()),
+        "the marker describes the file, not a later moment"
+    );
+}
+
+/// Given a managed match being played (not paused) and a saved career,
+/// When the player saves and closes,
+/// Then the career closes (the match is paused first so it cannot outrun the save), and what the file
+///   holds restores as that match, still at the clock the save recorded.
+#[test]
+fn save_and_close_during_a_running_match_closes_and_stores_the_match() {
+    use crate::application::saving::{close_session, CloseOutcome, CloseRequest};
+    use db::save_manager::SaveManager;
+
+    let state = fresh();
+    start_interactive_match_internal(&state).expect("interactive");
+    let dir = std::env::temp_dir().join(format!("ofm-close-match-{}", crate::test_temp::unique()));
+    std::fs::create_dir_all(&dir).expect("a folder");
+    let mut saves = SaveManager::init(&dir).expect("saves");
+    let game = state.get_game(|g| g.clone()).expect("a game");
+    let id = saves.create_save(&game, "Running match").expect("a save");
+    state.set_save_id(id.clone());
+
+    let outcome = close_session(&state, &mut saves, CloseRequest::Save);
+
+    assert_eq!(outcome, Ok(CloseOutcome::Closed));
+    assert!(state.get_game(|_| ()).is_none());
+    let stored = saves
+        .load_interactive_match(&id)
+        .expect("readable")
+        .expect("a match was stored")
+        .expect("it decodes");
+    assert!(ofm_core::interactive_match::saved::decode(&stored.payload).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
