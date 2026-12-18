@@ -161,8 +161,16 @@ pub fn leave_to_manager(game: &mut Game, player_id: &str) {
     );
 }
 
+/// Removes what an exchange, which this build does not run, left in a saved career. Called on
+/// every day and when a save loads; see `delegation_replacement::retire_when_switched_off`.
+pub fn retire_switched_off_exchange(game: &mut Game) -> bool {
+    super::delegation_replacement::retire_when_switched_off(game)
+}
+
 /// After the day: everything else that is delegated and due.
 pub fn run_after_day(game: &mut Game) {
+    // Before anything is gated on who is delegated: a plan must not outlive its switch.
+    retire_switched_off_exchange(game);
     let Some(team_id) = user_team(game) else {
         return;
     };

@@ -5755,7 +5755,8 @@
         "targetInjured": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: {{player}} ist verletzt",
         "unaffordable": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Der Verein kann ihn sich nicht mehr leisten",
         "declined": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: Du hast dem Platzmachen nicht zugestimmt, nichts wurde geändert",
-        "unavailable": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: {{player}} ist nicht mehr zu akzeptablen Bedingungen zu haben"
+        "unavailable": "Plan verworfen, {{player}} statt {{outgoing}} zu verpflichten: {{player}} ist nicht mehr zu akzeptablen Bedingungen zu haben",
+        "switchedOff": "Der Plan, {{player}} statt {{outgoing}} zu verpflichten, wurde verworfen: Diese Version führt keine Tauschgeschäfte mehr aus, und alles, was dafür gelistet wurde, wurde zurückgenommen"
       }
     }
   },

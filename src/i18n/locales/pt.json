@@ -5755,7 +5755,8 @@
         "targetInjured": "Plano abandonado: contratar {{player}} em vez de {{outgoing}} ({{player}} está lesionado)",
         "unaffordable": "Plano abandonado: contratar {{player}} em vez de {{outgoing}} (o clube já não o pode pagar)",
         "declined": "Plano abandonado: contratar {{player}} em vez de {{outgoing}} (não aceitaste dar lugar; nada foi alterado)",
-        "unavailable": "Plano abandonado: contratar {{player}} em vez de {{outgoing}} ({{player}} já não é possível em condições aceitáveis)"
+        "unavailable": "Plano abandonado: contratar {{player}} em vez de {{outgoing}} ({{player}} já não é possível em condições aceitáveis)",
+        "switchedOff": "O plano de contratar {{player}} em vez de {{outgoing}} foi abandonado: esta versão já não faz trocas e tudo o que foi listado para isso foi retirado"
       }
     }
   },

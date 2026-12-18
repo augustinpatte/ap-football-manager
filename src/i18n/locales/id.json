@@ -5755,7 +5755,8 @@
         "targetInjured": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: {{player}} cedera",
         "unaffordable": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: klub tak lagi mampu membelinya",
         "declined": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: kamu tidak setuju memberi tempat, tak ada yang diubah",
-        "unavailable": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: {{player}} tak lagi bisa didapat dengan syarat yang wajar"
+        "unavailable": "Rencana merekrut {{player}} menggantikan {{outgoing}} dibatalkan: {{player}} tak lagi bisa didapat dengan syarat yang wajar",
+        "switchedOff": "Rencana mendatangkan {{player}} sebagai pengganti {{outgoing}} dibatalkan: versi ini tidak lagi melakukan pertukaran, dan semua yang didaftarkan untuk itu telah ditarik"
       }
     }
   },

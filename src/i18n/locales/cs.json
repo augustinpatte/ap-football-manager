@@ -5755,7 +5755,8 @@
         "targetInjured": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} je zraněn",
         "unaffordable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: klub si ho už nemůže dovolit",
         "declined": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: uvolnění místa nebylo odsouhlaseno, nic se nezměnilo",
-        "unavailable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} už nelze získat za přijatelných podmínek"
+        "unavailable": "Plán nahradit {{outgoing}} hráčem {{player}} zrušen: {{player}} už nelze získat za přijatelných podmínek",
+        "switchedOff": "Plán získat {{player}} místo {{outgoing}} byl zrušen: tato verze už výměny neprovádí a vše, co bylo kvůli nim nabídnuto, bylo staženo"
       }
     }
   },

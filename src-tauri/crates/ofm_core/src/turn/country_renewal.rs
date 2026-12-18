@@ -256,7 +256,10 @@ pub(crate) fn renew_due_countries(game: &mut Game, today: &str) -> usize {
     if game.competitions.is_empty() {
         return 0;
     }
-    let Some(user_team_id) = game.manager.team_id.clone() else {
+    // The club that paces the season, not only the one the manager holds: a dismissed manager's
+    // old country stays the rollover's, so the others keep renewing on their own calendars and
+    // the world is not left on the slowest one's clock.
+    let Some(user_team_id) = crate::end_of_season::pacing_team_id(game) else {
         return 0;
     };
     let Some(today_start) = midnight(today) else {

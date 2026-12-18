@@ -5755,7 +5755,8 @@
         "targetInjured": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} ({{player}} está lesionado)",
         "unaffordable": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (el club ya no puede pagarlo)",
         "declined": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} (no aceptaste dejar sitio; no se cambió nada)",
-        "unavailable": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} ({{player}} ya no es accesible en condiciones aceptables)"
+        "unavailable": "Plan descartado: fichar a {{player}} en lugar de {{outgoing}} ({{player}} ya no es accesible en condiciones aceptables)",
+        "switchedOff": "Se descartó el plan de fichar a {{player}} en lugar de {{outgoing}}: esta versión ya no hace intercambios y se retiró todo lo que se había puesto en venta para ello"
       }
     }
   },

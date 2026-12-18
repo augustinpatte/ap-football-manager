@@ -165,6 +165,38 @@ fn a_user_national_cup_is_still_to_win(
     })
 }
 
+/// The club whose league paces the season: the manager's own when a league table lists it,
+/// otherwise the last club they managed that one does.
+///
+/// A manager with no league of their own (dismissed, or at a club no league lists) used to put
+/// the whole world on one clock: the season ended when the slowest country's ladder had, which
+/// is October with an Argentine opener in February, and every rollover renewed the others from
+/// that late anchor. England's August-to-May ladder then ran from mid-November for the rest of the
+/// career. Following the last club instead keeps the calendar the manager left: the rollover comes
+/// when their old country's season ends, and every other country renews on its own calendar, as it
+/// did while they were employed. `None` when no club of theirs is in any league (a manager who
+/// never had one), which keeps the world-wide fallback.
+pub(crate) fn pacing_team_id(game: &Game) -> Option<String> {
+    let listed = |team_id: &str| {
+        game.competitions.iter().any(|competition| {
+            competition.rules.format == CompetitionFormat::LeagueTable
+                && competition.participant_ids.iter().any(|id| id == team_id)
+        })
+    };
+    if let Some(own) = game.manager.team_id.as_deref()
+        && listed(own)
+    {
+        return Some(own.to_string());
+    }
+    game.manager
+        .career_history
+        .iter()
+        .rev()
+        .map(|entry| entry.team_id.as_str())
+        .find(|team_id| listed(team_id))
+        .map(str::to_string)
+}
+
 /// Check if the season is complete for the purposes of allowing rollover.
 /// Only the user's own league(s) gate the button; foreign leagues on different
 /// hemispheres may still be in progress and are skipped during regeneration.
@@ -172,7 +204,8 @@ pub fn is_season_complete(game: &Game) -> bool {
     // Only the user's own league(s) gate the season-complete button. Other
     // leagues (different hemisphere, foreign divisions) may still be in
     // progress without blocking the rollover.
-    let user_id = game.manager.team_id.as_deref().unwrap_or_default();
+    let pacing_team = pacing_team_id(game);
+    let user_id = pacing_team.as_deref().unwrap_or_default();
     if !game.competitions.is_empty() {
         let user_leagues: Vec<&League> = game
             .competitions
@@ -1796,6 +1829,68 @@ mod tests {
             .expect("a promotion to a higher-ranked division is announced");
         assert_eq!(message.id, "promotion_2036");
         assert_eq!(message.i18n_params["season"], "2036");
+    }
+
+    /// Given a manager with a club in a league table, a dismissed one whose last club is listed,
+    /// and a stranded one at a club no table lists with a listed club before it,
+    /// When the pacing club is asked,
+    /// Then it is their own club, the last listed club they managed, and that one again.
+    /// And a manager who never had a listed club has none.
+    #[test]
+    fn the_season_is_paced_by_the_last_club_a_league_lists() {
+        let mut game = calendar_game(at(2035, 7, 1));
+        add_division(&mut game, "eng-d1", "europe", at(2034, 8, 1));
+        assert_eq!(pacing_team_id(&game), None, "no club of theirs yet");
+
+        game.manager.hire("eng-d1-0".to_string());
+        assert_eq!(pacing_team_id(&game).as_deref(), Some("eng-d1-0"));
+
+        game.manager
+            .ensure_open_career_entry("eng-d1-0", "Eng 0", "2034-08-01");
+        game.manager.fire("2035-02-01");
+        assert_eq!(
+            pacing_team_id(&game).as_deref(),
+            Some("eng-d1-0"),
+            "dismissed: the club they left paces the season"
+        );
+
+        game.manager.hire("stranded-fc".to_string());
+        assert_eq!(
+            pacing_team_id(&game).as_deref(),
+            Some("eng-d1-0"),
+            "a club no table lists does not pace anything; the one before it does"
+        );
+    }
+
+    /// Given a dismissed manager whose old country has finished its season but another country
+    /// (Argentina, an October finish) has not,
+    /// When the season is asked about,
+    /// Then it is complete: the old country's calendar paces the rollover, not the slowest ladder.
+    #[test]
+    fn a_dismissed_managers_season_ends_with_their_old_countrys_not_the_slowest() {
+        let mut game = calendar_game(at(2035, 5, 1));
+        add_division(&mut game, "eng-d1", "europe", at(2034, 8, 1));
+        add_division(&mut game, "ar-d1", "south-america", at(2035, 2, 1));
+        game.competitions[0].country_id = Some("eng".to_string());
+        game.competitions[1].country_id = Some("ar".to_string());
+        for fixture in &mut game.competitions[0].fixtures {
+            fixture.status = FixtureStatus::Completed;
+            fixture.result = Some(domain::league::MatchResult::default());
+        }
+        game.manager.hire("eng-d1-0".to_string());
+        game.manager
+            .ensure_open_career_entry("eng-d1-0", "Eng 0", "2034-08-01");
+        game.manager.fire("2035-02-01");
+        game.sync_legacy_league();
+        assert!(
+            game.competitions[1]
+                .fixtures
+                .iter()
+                .any(|f| f.status == FixtureStatus::Scheduled),
+            "the Argentine ladder is still playing"
+        );
+
+        assert!(is_season_complete(&game));
     }
 
     /// Given the user's league whose last round is played but one match, postponed past it, is not,

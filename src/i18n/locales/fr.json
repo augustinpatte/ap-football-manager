@@ -5755,7 +5755,8 @@
         "targetInjured": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} ({{player}} est blessé)",
         "unaffordable": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (le club n'en a plus les moyens)",
         "declined": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} (vous n'avez pas accepté de faire de la place ; rien n'a été modifié)",
-        "unavailable": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} ({{player}} n'est plus accessible à des conditions acceptables)"
+        "unavailable": "Plan abandonné : recruter {{player}} à la place de {{outgoing}} ({{player}} n'est plus accessible à des conditions acceptables)",
+        "switchedOff": "Le projet de recruter {{player}} à la place de {{outgoing}} est abandonné : cette version ne fait plus d'échanges et tout ce qui avait été mis en vente pour cela a été retiré"
       }
     }
   },

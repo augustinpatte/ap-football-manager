@@ -63,6 +63,9 @@ fn exchange_enabled() -> bool {
     EXCHANGE_ENABLED || cfg!(test)
 }
 
+/// The reason a proposal carries when it was made for an exchange: nothing else uses it.
+const LIST_FOR_EXCHANGE_REASON: &str = "delegation.reason.listForExchange";
+
 /// Days a plan may wait for the outgoing player to go, and, once he has, for the target to be
 /// approached.
 const PLAN_LIFETIME_DAYS: u64 = 45;
@@ -222,6 +225,7 @@ fn cancelled_key(why: &str) -> &'static str {
         "unaffordable" => "delegation.log.exchangeCancelled.unaffordable",
         "declined" => "delegation.log.exchangeCancelled.declined",
         "targetUnavailable" => "delegation.log.exchangeCancelled.unavailable",
+        "switchedOff" => "delegation.log.exchangeCancelled.switchedOff",
         _ => "delegation.log.exchangeCancelled.changed",
     }
 }
@@ -236,7 +240,7 @@ fn cancel(game: &mut Game, plan: &ReplacementPlan, why: &str) {
     game.delegation.proposals.retain(|p| {
         !matches!(&p.action,
             ProposalAction::ListForSale { player_id } if *player_id == plan.outgoing_id
-                && p.reason_key == "delegation.reason.listForExchange")
+                && p.reason_key == LIST_FOR_EXCHANGE_REASON)
     });
     let until = after(game, SET_ASIDE_DAYS);
     game.delegation
@@ -257,13 +261,55 @@ fn cancel(game: &mut Game, plan: &ReplacementPlan, why: &str) {
     }
 }
 
+/// Takes out of the game everything an exchange left behind in a save written by a build that ran
+/// it, when this one does not. Returns whether anything was removed.
+///
+/// `tend` can only do this from the recruitment duty, which does not run while that duty is
+/// Manual, switched off or without an assistant, and meanwhile other duties read the plan: the
+/// offers duty lets its outgoing player go, the listing duty keeps him on the list, the manager's
+/// inbox still holds the assistant's request to list him. So it is done on every day and on every
+/// load, whatever is delegated. Only what the exchange made is removed: its plan, the assistant's
+/// own listing made for it, and proposals whose reason is the exchange's. A player the manager
+/// listed, an ordinary proposal about the same player and an approach already open through the
+/// normal pipeline (with its own price, consent and place rules) are other decisions and stay.
+pub(super) fn retire_when_switched_off(game: &mut Game) -> bool {
+    if exchange_enabled() {
+        return false;
+    }
+    let proposals = game.delegation.proposals.len();
+    game.delegation
+        .proposals
+        .retain(|proposal| proposal.reason_key != LIST_FOR_EXCHANGE_REASON);
+    let withdrew_requests = game.delegation.proposals.len() != proposals;
+    let Some(plan) = game.delegation.recruitment.replacement.take() else {
+        return withdrew_requests;
+    };
+    if plan.listed_by_assistant && game.delegation.sales.listed.contains(&plan.outgoing_id) {
+        listing::delist(game, &plan.outgoing_id);
+    }
+    // The target was not wrongly chosen as a player: it is not set aside, so the ordinary search
+    // may still want him.
+    record(
+        game,
+        Duty::PlayerRecruitment,
+        cancelled_key("switchedOff"),
+        vec![
+            param("player", name_of(game, &plan.target_id)),
+            param("outgoing", name_of(game, &plan.outgoing_id)),
+        ],
+        DecisionOutcome::LeftToManager,
+    );
+    true
+}
+
 /// Moves the plan along: makes the outgoing player's departure possible, or, once he has gone,
 /// returns the target for the ordinary pipeline to approach. Called at the top of every visit.
 pub(super) fn tend(game: &mut Game, team_id: &str, eye: Eye<'_>) -> Option<Target> {
     let mut plan = game.delegation.recruitment.replacement.clone()?;
     if !exchange_enabled() {
-        // A plan an earlier build saved: given up, the assistant's own listing taken back.
-        cancel(game, &plan, "switchedOff");
+        // Normally already done before the day's duties ([`retire_when_switched_off`]); kept so
+        // this entry point is safe on its own.
+        retire_when_switched_off(game);
         return None;
     }
     if let Some(why) = why_invalid(game, team_id, &plan)

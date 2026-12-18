@@ -5755,7 +5755,8 @@
         "targetInjured": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{player}} sakat",
         "unaffordable": "{{outgoing}} yerine {{player}} alma planı bırakıldı: kulüp artık onu karşılayamıyor",
         "declined": "{{outgoing}} yerine {{player}} alma planı bırakıldı: yer açmayı onaylamadınız, hiçbir şey değişmedi",
-        "unavailable": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{player}} artık kabul edilebilir koşullarda alınamıyor"
+        "unavailable": "{{outgoing}} yerine {{player}} alma planı bırakıldı: {{player}} artık kabul edilebilir koşullarda alınamıyor",
+        "switchedOff": "{{player}} oyuncusunu {{outgoing}} yerine alma planından vazgeçildi: bu sürüm artık takas yapmıyor ve bunun için listeye konan her şey geri çekildi"
       }
     }
   },

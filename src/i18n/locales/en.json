@@ -5755,7 +5755,8 @@
         "targetInjured": "Dropped the plan to sign {{player}} instead of {{outgoing}}: {{player}} is injured",
         "unaffordable": "Dropped the plan to sign {{player}} instead of {{outgoing}}: the club can no longer afford him",
         "declined": "Dropped the plan to sign {{player}} instead of {{outgoing}}: you did not agree to make room, and nothing was changed",
-        "unavailable": "Dropped the plan to sign {{player}} instead of {{outgoing}}: {{player}} can no longer be had on acceptable terms"
+        "unavailable": "Dropped the plan to sign {{player}} instead of {{outgoing}}: {{player}} can no longer be had on acceptable terms",
+        "switchedOff": "Dropped the plan to sign {{player}} instead of {{outgoing}}: this version no longer makes exchanges, and anything listed for it was taken back"
       }
     }
   },

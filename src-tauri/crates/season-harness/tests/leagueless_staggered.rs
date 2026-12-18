@@ -117,30 +117,32 @@ fn play_leagueless_seasons(game: &mut Game, seasons: u32) -> Vec<Rollover> {
             .any(|id| id.starts_with("world-cup-qualifying")),
         "the world must hold an international table that never starts, or this test proves nothing: {others:?}"
     );
-    let mut rollovers = Vec::new();
-    for _ in 0..seasons {
-        let mut days = 0;
-        while !end_of_season::is_season_complete(game) {
-            days += 1;
-            assert!(
-                days <= MAX_DAYS,
-                "a leagueless season did not end in {MAX_DAYS} days; ladders: {:?}",
-                ladder_state(game)
-            );
-            leagueless_day(game);
-        }
-        let ladders = ladder_state(game);
-        let summary: EndOfSeasonSummary =
-            end_of_season::advance_to_next_season(game).expect("the rollover runs");
-        rollovers.push(Rollover {
-            season: summary.season,
-            days,
-            date: game.clock.current_date.format("%Y-%m-%d").to_string(),
-            ladders,
-            without_user_division: summary.without_user_division,
-        });
+    (0..seasons).map(|_| play_leagueless_season(game)).collect()
+}
+
+/// One leagueless season to its rollover, with no precondition on the world (the international
+/// table that never starts is gone after the first rollover).
+fn play_leagueless_season(game: &mut Game) -> Rollover {
+    let mut days = 0;
+    while !end_of_season::is_season_complete(game) {
+        days += 1;
+        assert!(
+            days <= MAX_DAYS,
+            "a leagueless season did not end in {MAX_DAYS} days; ladders: {:?}",
+            ladder_state(game)
+        );
+        leagueless_day(game);
     }
-    rollovers
+    let ladders = ladder_state(game);
+    let summary: EndOfSeasonSummary =
+        end_of_season::advance_to_next_season(game).expect("the rollover runs");
+    Rollover {
+        season: summary.season,
+        days,
+        date: game.clock.current_date.format("%Y-%m-%d").to_string(),
+        ladders,
+        without_user_division: summary.without_user_division,
+    }
 }
 
 /// Prize-money entries of one club for one season; a season paid twice shows as a count of two.
@@ -376,4 +378,152 @@ fn an_unemployed_run_for_decisions_stops_at_the_season_end_and_resumes() {
 
 fn game_date(start: &chrono::NaiveDate, days: i64) -> chrono::NaiveDate {
     *start + chrono::Duration::days(days)
+}
+
+/// One ladder tier's edition as the calendar holds it: the competition, its season label and the
+/// first and last date of its league fixtures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Window {
+    id: String,
+    season: u32,
+    first: String,
+    last: String,
+}
+
+fn ladder_windows(game: &Game) -> Vec<Window> {
+    let mut windows: Vec<Window> = ladder_tables(game)
+        .filter_map(|c| {
+            let dates: Vec<&String> = c
+                .fixtures
+                .iter()
+                .filter(|f| f.counts_for_league_standings())
+                .map(|f| &f.date)
+                .collect();
+            Some(Window {
+                id: c.id.clone(),
+                season: c.season,
+                first: (*dates.iter().min()?).clone(),
+                last: (*dates.iter().max()?).clone(),
+            })
+        })
+        .collect();
+    windows.sort_by(|a, b| a.id.cmp(&b.id));
+    windows
+}
+
+fn print_windows(label: &str, stage: &str, game: &Game) {
+    for window in ladder_windows(game) {
+        eprintln!(
+            "CAL {label} | {stage} | {} season {} | {} .. {}",
+            window.id, window.season, window.first, window.last
+        );
+    }
+}
+
+/// What each ladder edition looked like after each rollover of a trajectory.
+type Trajectory = Vec<(String, Vec<Window>)>;
+
+/// Three rollovers of a manager who is dismissed after [`EMPLOYED_DAYS`] days.
+fn dismissed_trajectory() -> (Game, Trajectory) {
+    let mut game = WorldSpec::gate(3).build().expect("the world builds");
+    employed_for(&mut game, EMPLOYED_DAYS);
+    dismiss(&mut game);
+    let mut trajectory = Vec::new();
+    for n in 1..=ROLLOVERS {
+        let rollover = if n == 1 {
+            play_leagueless_seasons(&mut game, 1).remove(0)
+        } else {
+            play_leagueless_season(&mut game)
+        };
+        eprintln!("CAL dismissed | rollover{n} on {}", rollover.date);
+        print_windows("dismissed", &format!("rollover{n}"), &game);
+        trajectory.push((format!("rollover{n}"), ladder_windows(&game)));
+    }
+    (game, trajectory)
+}
+
+/// The matched run: the same world and seed, the manager kept in post for the same three seasons.
+fn employed_trajectory() -> Trajectory {
+    let mut game = WorldSpec::gate(3).build().expect("the world builds");
+    employed_for(&mut game, EMPLOYED_DAYS);
+    let options = RunOptions::seasons(1);
+    let mut trajectory = Vec::new();
+    let mut day = EMPLOYED_DAYS;
+    for season in 1..=ROLLOVERS {
+        while !end_of_season::is_season_complete(&game) {
+            day += 1;
+            play_day(&mut game, options, season, day, &mut Quiet).expect("a day plays");
+        }
+        season_harness::driver::roll_season_over(&mut game, options, season, &mut Quiet)
+            .expect("the rollover runs");
+        eprintln!(
+            "CAL employed | rollover{season} on {}",
+            game.clock.current_date.format("%Y-%m-%d")
+        );
+        print_windows("employed", &format!("rollover{season}"), &game);
+        trajectory.push((format!("rollover{season}"), ladder_windows(&game)));
+    }
+    trajectory
+}
+
+/// The month and day each ladder tier's opener was authored on: its first fixture in the world as
+/// built.
+fn authored_openers(game: &Game) -> BTreeMap<String, chrono::NaiveDate> {
+    ladder_windows(game)
+        .into_iter()
+        .filter_map(|w| {
+            chrono::NaiveDate::parse_from_str(&w.first, "%Y-%m-%d")
+                .ok()
+                .map(|date| (w.id, date))
+        })
+        .collect()
+}
+
+/// Days between an edition's first fixture and the authored opener in the nearest year.
+fn days_off_the_authored_opener(first: &str, authored: chrono::NaiveDate) -> i64 {
+    use chrono::Datelike;
+    let first = chrono::NaiveDate::parse_from_str(first, "%Y-%m-%d").expect("a fixture date");
+    (first.year() - 1..=first.year() + 1)
+        .filter_map(|year| authored.with_year(year))
+        .map(|opener| (first - opener).num_days().abs())
+        .min()
+        .expect("a year to compare in")
+}
+
+/// Given a manager dismissed after 200 employed days and a matched run that keeps the post,
+/// When three seasons are played through the daily turn and the rollover,
+/// Then every ladder edition of the dismissed run opens on its authored month and day, as the
+///      employed run's does, in every rollover: a dismissal moves no calendar for good.
+///
+/// The drift this pins: England (August to May) was renewed from the leagueless rollover anchor in
+/// October, so for the rest of the career its season ran from mid-November to August.
+#[test]
+fn a_dismissal_does_not_move_a_ladders_calendar_for_good() {
+    let authored = authored_openers(&WorldSpec::gate(3).build().expect("the world builds"));
+    let employed = employed_trajectory();
+    let (_, dismissed) = dismissed_trajectory();
+
+    let mut findings = Vec::new();
+    for ((stage, dismissed_windows), (_, employed_windows)) in dismissed.iter().zip(&employed) {
+        for window in dismissed_windows {
+            let off = days_off_the_authored_opener(&window.first, authored[&window.id]);
+            if off > 7 {
+                findings.push(format!(
+                    "{stage}: {} season {} opens {} ({off} days off its authored opener)",
+                    window.id, window.season, window.first
+                ));
+            }
+            let matched = employed_windows.iter().find(|w| w.id == window.id);
+            if matched.map(|w| (&w.first, w.season)) != Some((&window.first, window.season)) {
+                findings.push(format!(
+                    "{stage}: {} is {} season {} against {:?} when the manager keeps the post",
+                    window.id,
+                    window.first,
+                    window.season,
+                    matched.map(|w| (&w.first, w.season))
+                ));
+            }
+        }
+    }
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
 }

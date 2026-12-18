@@ -728,6 +728,14 @@ impl SaveManager {
             needs_resave = true;
         }
 
+        // A career saved while the assistant had an exchange in hand opens in a build that does not
+        // run one: the plan, the assistant's listing for it and its request in the inbox are taken
+        // out here, so the file is clean too and not only the first day played from it.
+        if ofm_core::staff_system::delegation::retire_switched_off_exchange(&mut game) {
+            info!("[save_manager] retired a switched-off exchange left in save {save_id}");
+            needs_resave = true;
+        }
+
         // A save written before the squad floor was enforced can open with
         // clubs already short of it. Before the stranded-fixture repair below:
         // that one scores fixtures from the squads, so it reads them repaired.
@@ -5632,6 +5640,66 @@ mod tests {
         );
         let reloaded = manager.load_game(&id).unwrap();
         assert_eq!(reloaded.retired_players.len(), 1);
+    }
+
+    /// Given a career saved while the assistant had an exchange in hand,
+    /// When the save is loaded by a build that does not run exchanges,
+    /// Then the plan, the assistant's request and its listing are gone, and an ordinary proposal
+    ///      about the same player is kept; loading again changes nothing more.
+    #[test]
+    fn a_save_with_an_exchange_in_hand_is_cleaned_when_it_loads() {
+        use domain::delegation::{Proposal, ProposalAction, ReplacementPlan};
+        let dir = tempfile::tempdir().unwrap();
+        let mut manager = SaveManager::init(&dir.path().join("saves")).unwrap();
+        let mut game = sample_game();
+        let outgoing = game.players[0].id.clone();
+        game.players[0].transfer_listed = true;
+        game.delegation.sales.listed.push(outgoing.clone());
+        game.delegation.recruitment.replacement = Some(ReplacementPlan {
+            target_id: "a-better-player".to_string(),
+            outgoing_id: outgoing.clone(),
+            listed_by_assistant: true,
+            ..ReplacementPlan::default()
+        });
+        let request = |id: &str, reason: &str| Proposal {
+            id: id.to_string(),
+            duty: domain::delegation::Duty::PlayerRecruitment,
+            created: "2026-06-20".to_string(),
+            action: ProposalAction::ListForSale {
+                player_id: outgoing.clone(),
+            },
+            title_key: "delegation.proposal.listForExchange".to_string(),
+            params: Vec::new(),
+            reason_key: reason.to_string(),
+        };
+        game.delegation.proposals = vec![
+            request("exchange", "delegation.reason.listForExchange"),
+            request("ordinary", "delegation.reason.surplus"),
+        ];
+        let id = manager.create_save(&game, "Mid-exchange").unwrap();
+
+        let loaded = manager.load_game(&id).unwrap();
+
+        assert!(loaded.delegation.recruitment.replacement.is_none());
+        assert!(loaded.delegation.sales.listed.is_empty());
+        assert!(
+            !loaded
+                .players
+                .iter()
+                .find(|p| p.id == outgoing)
+                .unwrap()
+                .transfer_listed
+        );
+        let kept: Vec<_> = loaded
+            .delegation
+            .proposals
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(kept, vec!["ordinary"]);
+        let again = manager.load_game(&id).unwrap();
+        assert_eq!(again.delegation.proposals.len(), 1);
+        assert!(again.delegation.recruitment.replacement.is_none());
     }
 
     /// Given a save at the current format whose roster somehow still holds a retiree, when it is

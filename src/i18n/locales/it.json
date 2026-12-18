@@ -5755,7 +5755,8 @@
         "targetInjured": "Piano abbandonato: ingaggiare {{player}} al posto di {{outgoing}} ({{player}} è infortunato)",
         "unaffordable": "Piano abbandonato: ingaggiare {{player}} al posto di {{outgoing}} (il club non può più permetterselo)",
         "declined": "Piano abbandonato: ingaggiare {{player}} al posto di {{outgoing}} (non hai accettato di fare posto; nulla è stato modificato)",
-        "unavailable": "Piano abbandonato: ingaggiare {{player}} al posto di {{outgoing}} ({{player}} non è più ottenibile a condizioni accettabili)"
+        "unavailable": "Piano abbandonato: ingaggiare {{player}} al posto di {{outgoing}} ({{player}} non è più ottenibile a condizioni accettabili)",
+        "switchedOff": "Il piano di ingaggiare {{player}} al posto di {{outgoing}} è stato abbandonato: questa versione non effettua più scambi e tutto ciò che era stato messo in lista per questo è stato ritirato"
       }
     }
   },

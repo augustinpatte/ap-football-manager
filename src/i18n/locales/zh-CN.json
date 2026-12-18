@@ -5755,7 +5755,8 @@
         "targetInjured": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：{{player}} 受伤",
         "unaffordable": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：俱乐部已无力负担",
         "declined": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：你未同意腾出名额，未作任何更改",
-        "unavailable": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：已无法以可接受的条件得到 {{player}}"
+        "unavailable": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：已无法以可接受的条件得到 {{player}}",
+        "switchedOff": "已放弃用 {{player}} 替换 {{outgoing}} 的计划：此版本不再进行置换，为此挂牌的一切都已撤回"
       }
     }
   },
