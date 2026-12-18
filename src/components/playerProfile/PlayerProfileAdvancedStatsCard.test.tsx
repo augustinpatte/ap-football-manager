@@ -245,7 +245,7 @@ describe("PlayerProfileAdvancedStatsCard percentiles", () => {
       />,
     );
 
-    expect(screen.getByText(/300 passes have no recorded definition/)).toBeInTheDocument();
+    expect(screen.getByText(/Passes with no recorded definition: 300/)).toBeInTheDocument();
   });
 
   /**

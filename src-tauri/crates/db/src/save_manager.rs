@@ -819,12 +819,6 @@ impl SaveManager {
         Ok(true)
     }
 
-    /// Create a new game by loading an existing save, stripping session data,
-    /// and resetting the clock. Returns the loaded Game with clean session state.
-    /// This does NOT create a new save — the caller should use `create_save` afterwards.
-    ///
-    /// The custom tactics library is kept (maintainer ruling on #883): it is the manager's own
-    /// toolkit, not something the old career was told.
     /// [`Self::load_game`] on a throwaway copy of the career's file: opening for play upgrades and
     /// repairs what it opens (and rewrites it), and a new game begun *from* a career must not do
     /// that to the career it only borrows its world from. The copy, and the backups its upgrade
@@ -836,15 +830,26 @@ impl SaveManager {
             .find(save_id)
             .ok_or_else(|| save_not_found_error(save_id))?
             .clone();
+        let source = self.saves_dir.join(&entry.db_filename);
+        // Read-only look first, so a save that is from a newer build or damaged is refused with
+        // its own reason (as opening it for play would), not as "not found" by the scratch index.
+        GameDatabase::inspect(&source).map_err(|error| error.i18n_key())?;
         let scratch = ScratchDir::new()?;
         let copy = scratch.path().join(&entry.db_filename);
-        fs::copy(self.saves_dir.join(&entry.db_filename), &copy).map_err(|error| {
+        fs::copy(&source, &copy).map_err(|error| {
             log::error!("[save_manager] cannot copy save {save_id} to read it: {error}");
             SaveLoadError::Unknown.i18n_key()
         })?;
         SaveManager::init(scratch.path())?.load_game(save_id)
     }
 
+    /// Create a new game by loading an existing save, stripping session data,
+    /// and resetting the clock. Returns the loaded Game with clean session state.
+    /// This does NOT create a new save — the caller should use `create_save` afterwards.
+    /// The source file is never modified: the game is read from a copy.
+    ///
+    /// The custom tactics library is kept (maintainer ruling on #883): it is the manager's own
+    /// toolkit, not something the old career was told.
     pub fn new_game_from_save(&mut self, source_save_id: &str) -> Result<Game, String> {
         let mut game = self.load_game_from_a_copy(source_save_id)?;
 

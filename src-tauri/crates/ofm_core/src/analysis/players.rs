@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use domain::league::FixtureCompetition;
 use domain::player::Position;
-use domain::stats::{PassFamily, PlayerMatchStatsRecord, TeamMatchStatsRecord};
+use domain::stats::{PassFamily, PassSums, PlayerMatchStatsRecord, TeamMatchStatsRecord};
 use serde::{Deserialize, Serialize};
 
 use super::cohort::{self, Benchmark, Cohort, NoStanding};
@@ -290,7 +290,7 @@ pub fn career_pass_figures(stats: &domain::stats::StatsState, player_id: &str) -
     for season in seasons {
         coverage.add(&stats.team_matches, &stats.player_matches, season);
     }
-    let mut by_family: BTreeMap<PassFamily, (u32, u32, u32)> = BTreeMap::new();
+    let mut by_family: BTreeMap<PassFamily, PassSums> = BTreeMap::new();
     if let Some(folded) = stats
         .player_totals
         .iter()
@@ -301,10 +301,7 @@ pub fn career_pass_figures(stats: &domain::stats::StatsState, player_id: &str) -
             (PassFamily::Spatial, folded.spatial_passes),
             (PassFamily::Unknown, folded.unknown_passes),
         ] {
-            let held = by_family.entry(family).or_default();
-            held.0 += sums.minutes;
-            held.1 += sums.completed;
-            held.2 += sums.attempted;
+            by_family.entry(family).or_default().merge(sums);
         }
     }
     for line in stats
@@ -314,23 +311,38 @@ pub fn career_pass_figures(stats: &domain::stats::StatsState, player_id: &str) -
     {
         let side = (line.fixture_id.as_str(), line.team_id.as_str());
         if let Some(family) = coverage.passing.get(&side) {
-            let held = by_family.entry(*family).or_default();
-            held.0 += u32::from(line.minutes_played);
-            held.1 += u32::from(line.passes_completed);
-            held.2 += u32::from(line.passes_attempted);
+            by_family.entry(*family).or_default().add(line);
         }
     }
+    pass_figures(&by_family)
+}
+
+/// The passes by definition, in family order, each with its own rate; a definition with no minutes
+/// recorded is not present. The one place a map of sums becomes figures, for a season's row and for
+/// a career alike.
+fn pass_figures(by_family: &BTreeMap<PassFamily, PassSums>) -> Vec<PassFigures> {
     by_family
-        .into_iter()
-        .filter(|(_, (minutes, _, _))| *minutes > 0)
-        .map(|(family, (minutes, completed, attempted))| PassFigures {
+        .iter()
+        .filter(|(_, sums)| sums.minutes > 0)
+        .map(|(family, sums)| PassFigures {
             family: family.label().to_string(),
-            minutes,
-            completed,
-            attempted,
-            accuracy: ratio(completed * 100, attempted),
+            minutes: sums.minutes,
+            completed: sums.completed,
+            attempted: sums.attempted,
+            accuracy: ratio(sums.completed * 100, sums.attempted),
         })
         .collect()
+}
+
+/// The one definition a player's passes follow, when they follow one and nothing else sits beside
+/// it: the figures that then stand for him. Two definitions, or passes no definition can claim
+/// (`unattributed` attempted), are not one quantity and none is chosen for him. The same rule
+/// for a season's row (nothing unattributed there) and for the career.
+pub fn single_definition(split: &[PassFigures], unattributed: u32) -> Option<&PassFigures> {
+    match split {
+        [only] if unattributed == 0 => Some(only),
+        _ => None,
+    }
 }
 
 #[derive(Default)]
@@ -346,7 +358,7 @@ struct Tally {
     shots: u32,
     on_target: u32,
     /// Minutes, passes completed and attempted, by the definition of a pass they were counted in.
-    passes: BTreeMap<PassFamily, (u32, u32, u32)>,
+    passes: BTreeMap<PassFamily, PassSums>,
     tackles: u32,
     interceptions: u32,
     fouls: u32,
@@ -371,10 +383,7 @@ impl Tally {
         };
         self.clean_sheets += u32::from(conceded == 0 && line.minutes_played >= CLEAN_SHEET_MINUTES);
         if let Some(family) = coverage.passing.get(&side) {
-            let held = self.passes.entry(*family).or_default();
-            held.0 += u32::from(line.minutes_played);
-            held.1 += u32::from(line.passes_completed);
-            held.2 += u32::from(line.passes_attempted);
+            self.passes.entry(*family).or_default().add(line);
         }
         if coverage.tackling.contains(&side) {
             self.tackle_minutes += u32::from(line.minutes_played);
@@ -403,23 +412,9 @@ impl Tally {
         });
         let recent = self.ratings.len().saturating_sub(RECENT_RATINGS);
         let measured = |figure: u32| (self.detail_minutes > 0).then_some(figure);
-        let pass_split: Vec<PassFigures> = self
-            .passes
-            .iter()
-            .filter(|(_, (minutes, _, _))| *minutes > 0)
-            .map(|(family, (minutes, completed, attempted))| PassFigures {
-                family: family.label().to_string(),
-                minutes: *minutes,
-                completed: *completed,
-                attempted: *attempted,
-                accuracy: ratio(completed * 100, *attempted),
-            })
-            .collect();
+        let pass_split = pass_figures(&self.passes);
         // One definition: its figures stand for the player. Two: none is chosen for him.
-        let single = match pass_split.as_slice() {
-            [only] => Some(only.clone()),
-            _ => None,
-        };
+        let single = single_definition(&pass_split, 0).cloned();
         let tackled = |figure: u32| (self.tackle_minutes > 0).then_some(figure);
         let position = person.map(|p| p.group);
         PlayerRow {

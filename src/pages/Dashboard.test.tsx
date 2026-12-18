@@ -524,18 +524,57 @@ describe("Dashboard", () => {
   /**
    * Given a change that reached the career while Save & Quit was writing the file,
    * When the save resolves,
-   * Then the window stays open and the unsaved-changes choice is offered again: closing would
-   *   drop a change the file does not hold, and nothing may call that saved.
+   * Then the window stays open and the player is told why (a live alert, in their language): closing
+   *      would drop a change the file does not hold, and a silent refusal reads as a frozen button.
    */
-  it("does not close on a save that left a later change unsaved", async () => {
+  it("does not close on a save that left a later change unsaved, and says why", async () => {
     isDirty = true;
     saveCareerResult = false;
     render(<Dashboard />);
     await requestWindowClose();
     fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("save_game"));
-    expect(await screen.findByRole("button", { name: "Quit Without Saving" })).toBeInTheDocument();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(i18n.t("be.error.saveSupersededByLaterChange"));
+    expect(alert).not.toHaveTextContent("be.error.");
     expect(destroyMock).not.toHaveBeenCalled();
+    // The screen is still dirty, so the next close is intercepted again.
+    await requestWindowClose();
+  });
+
+  /**
+   * Given a change that reached the career while the Save button was writing the file,
+   * Then no "saved" confirmation is shown and the player is told to save again.
+   */
+  it("shows no saved confirmation and says why when a later change was not carried", async () => {
+    saveCareerResult = false;
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("common.save") }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(i18n.t("be.error.saveSupersededByLaterChange"));
+    expect(screen.queryByText(i18n.t("common.saved"))).not.toBeInTheDocument();
+  });
+
+  /**
+   * Given a dirty career and a request to close the window,
+   * When the unsaved-changes dialog opens,
+   * Then it is a named dialog that holds focus, and Escape means Cancel: the window stays open and
+   *      nothing is saved or discarded (a keyboard user is never trapped, and never quits by accident).
+   */
+  it("asks about unsaved changes in a named dialog that Escape cancels", async () => {
+    isDirty = true;
+    render(<Dashboard />);
+    await requestWindowClose();
+
+    const dialog = screen.getByRole("dialog", { name: i18n.t("closeConfirm.title") });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(destroyMock).not.toHaveBeenCalled();
+    expect(invokeMock).not.toHaveBeenCalledWith("save_game");
   });
 
   /** Given a dirty career, when the player explicitly chooses Quit Without Saving, then no save is attempted and the window closes. */

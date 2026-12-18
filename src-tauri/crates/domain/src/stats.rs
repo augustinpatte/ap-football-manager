@@ -43,10 +43,18 @@ pub struct PassSums {
 }
 
 impl PassSums {
-    fn add(&mut self, record: &PlayerMatchStatsRecord) {
+    /// Adds what one player line recorded.
+    pub fn add(&mut self, record: &PlayerMatchStatsRecord) {
         self.minutes += u32::from(record.minutes_played);
         self.completed += u32::from(record.passes_completed);
         self.attempted += u32::from(record.passes_attempted);
+    }
+
+    /// Adds another set of sums of the same definition.
+    pub fn merge(&mut self, other: PassSums) {
+        self.minutes += other.minutes;
+        self.completed += other.completed;
+        self.attempted += other.attempted;
     }
 }
 
@@ -172,6 +180,32 @@ impl StatsState {
         }
     }
 
+    /// The definition each player line's passes follow, in line order: the one its own club's team
+    /// line for the match recorded (`None` when that is not kept or says no player passes were
+    /// recorded). Read before either set of lines is thinned.
+    fn pass_families_of_player_lines(&self) -> Vec<Option<PassFamily>> {
+        let sides_with_passes: std::collections::HashSet<(&str, &str)> = self
+            .player_matches
+            .iter()
+            .filter(|record| record.passes_attempted > 0)
+            .map(|record| (record.fixture_id.as_str(), record.team_id.as_str()))
+            .collect();
+        let team_lines: HashMap<(&str, &str), &TeamMatchStatsRecord> = self
+            .team_matches
+            .iter()
+            .map(|line| ((line.fixture_id.as_str(), line.team_id.as_str()), line))
+            .collect();
+        self.player_matches
+            .iter()
+            .map(|record| {
+                let side = (record.fixture_id.as_str(), record.team_id.as_str());
+                team_lines
+                    .get(&side)
+                    .and_then(|team| team.player_pass_family(sides_with_passes.contains(&side)))
+            })
+            .collect()
+    }
+
     /// Folds the lines older than the window ending at `current_season` into the totals, except the
     /// latest [`LATEST_LINES_KEPT_PER_SUBJECT`] of each player and team. What the overviews add up
     /// is unchanged by it; the lines it removes are the ones no screen lists.
@@ -189,38 +223,28 @@ impl StatsState {
             folded_players[index] =
                 record.season < first_kept && *latest > LATEST_LINES_KEPT_PER_SUBJECT;
         }
+        // A team line also says which definition of a pass its side's player lines follow, so one
+        // that a kept player line still needs is kept too (bounded: at most the latest lines kept
+        // per player); otherwise the definition is lost when that player line is folded later.
+        let needed_by_kept_players: std::collections::HashSet<(&str, &str)> = self
+            .player_matches
+            .iter()
+            .zip(&folded_players)
+            .filter(|(_, folded)| !**folded)
+            .map(|(record, _)| (record.fixture_id.as_str(), record.team_id.as_str()))
+            .collect();
         let mut seen: HashMap<&str, usize> = HashMap::new();
         let mut folded_teams = vec![false; self.team_matches.len()];
         for (index, record) in self.team_matches.iter().enumerate().rev() {
             let latest = seen.entry(record.team_id.as_str()).or_default();
             *latest += 1;
-            folded_teams[index] =
-                record.season < first_kept && *latest > LATEST_LINES_KEPT_PER_SUBJECT;
+            folded_teams[index] = record.season < first_kept
+                && *latest > LATEST_LINES_KEPT_PER_SUBJECT
+                && !needed_by_kept_players
+                    .contains(&(record.fixture_id.as_str(), record.team_id.as_str()));
         }
 
-        // The definition of each side's passes, read before either set of lines is thinned: a
-        // player line is filed by the team line of the club he played for in that match.
-        let sides_with_passes: std::collections::HashSet<(&str, &str)> = self
-            .player_matches
-            .iter()
-            .filter(|record| record.passes_attempted > 0)
-            .map(|record| (record.fixture_id.as_str(), record.team_id.as_str()))
-            .collect();
-        let team_lines: HashMap<(&str, &str), &TeamMatchStatsRecord> = self
-            .team_matches
-            .iter()
-            .map(|line| ((line.fixture_id.as_str(), line.team_id.as_str()), line))
-            .collect();
-        let families: Vec<Option<PassFamily>> = self
-            .player_matches
-            .iter()
-            .map(|record| {
-                let side = (record.fixture_id.as_str(), record.team_id.as_str());
-                team_lines
-                    .get(&side)
-                    .and_then(|team| team.player_pass_family(sides_with_passes.contains(&side)))
-            })
-            .collect();
+        let families = self.pass_families_of_player_lines();
         let mut players: HashMap<String, PlayerStatsTotals> = self
             .player_totals
             .drain(..)
@@ -746,6 +770,73 @@ mod tests {
         assert_eq!(folded.chain_passes, PassSums::default());
         assert_eq!(folded.spatial_passes, PassSums::default());
         assert_eq!(folded.unknown_passes, PassSums::default());
+    }
+
+    /// Given a fringe player whose old-season lines are kept by his own "latest lines" rule long
+    ///       after the team lines of those matches would have aged out,
+    /// When he later plays enough for those old lines to be folded,
+    /// Then their passes are still filed under the definition their team line recorded: the team
+    ///      line is not folded away while a player line that needs it is kept.
+    #[test]
+    fn a_kept_player_line_keeps_the_team_line_that_names_its_definition() {
+        let mut stats = StatsState::default();
+        // 2030: the club plays four matches under the classic engine; the fringe player is in three.
+        for matchday in 1..=4 {
+            let mut team = team_line("club", 2030, matchday);
+            team.coverage = MatchCoverage::CLASSIC;
+            let players = if matchday <= 3 {
+                vec![
+                    line("regular", 2030, matchday, 90),
+                    line("fringe", 2030, matchday, 20),
+                ]
+            } else {
+                vec![line("regular", 2030, matchday, 90)]
+            };
+            stats.append(StatsState::with_lines(players, vec![team]));
+        }
+        // Later seasons: the team lines of 2030 fall out of the window, the fringe player's three
+        // lines are still among his latest five.
+        for season in 2031..2040 {
+            let mut team = team_line("club", season, 1);
+            team.coverage = MatchCoverage::SPATIAL;
+            stats.append(StatsState::with_lines(
+                vec![line("regular", season, 1, 90)],
+                vec![team],
+            ));
+        }
+        assert!(
+            stats
+                .player_matches
+                .iter()
+                .any(|record| record.player_id == "fringe"),
+            "his lines are still kept"
+        );
+        // A new season arrives with five matches of his: his 2030 lines leave his latest five and
+        // are folded (a fold runs when a newer season arrives).
+        let mut teams = Vec::new();
+        for matchday in 1..=5 {
+            let mut team = team_line("club", 2040, matchday);
+            team.coverage = MatchCoverage::SPATIAL;
+            teams.push(team);
+        }
+        stats.append(StatsState::with_lines(
+            (1..=5)
+                .map(|matchday| line("fringe", 2040, matchday, 90))
+                .collect(),
+            teams,
+        ));
+        let folded = stats
+            .player_totals
+            .iter()
+            .find(|totals| totals.player_id == "fringe")
+            .expect("his old lines were folded");
+
+        assert_eq!(folded.passes_attempted, 3 * 25);
+        assert_eq!(
+            folded.chain_passes.attempted,
+            3 * 25,
+            "the folded passes kept their definition"
+        );
     }
 
     /// Given a measured zero (the engine recorded passes and the player made none),

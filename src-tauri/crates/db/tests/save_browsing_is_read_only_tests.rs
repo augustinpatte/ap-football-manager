@@ -190,3 +190,42 @@ fn a_new_game_from_a_save_leaves_the_source_exactly_as_it_was() {
         "beginning a new game changed or added a file beside the source"
     );
 }
+
+/// Given an indexed save that a newer build has since rewritten (a schema this build cannot read)
+///       and another that has been damaged,
+/// When a new game is begun from each,
+/// Then each is refused with its own reason (not as "not found"), and neither file is touched.
+#[test]
+fn a_new_game_from_an_unusable_save_is_refused_with_the_reason() {
+    use db::save_load_error::SaveLoadError;
+    let dir = tempfile::tempdir().unwrap();
+    let saves = dir.path().join("saves");
+    let mut manager = SaveManager::init(&saves).unwrap();
+    let newer = manager.create_save(&game(), "Newer").unwrap();
+    let damaged = manager.create_save(&game(), "Damaged").unwrap();
+    {
+        let conn = Connection::open(saves.join(format!("{newer}.db"))).unwrap();
+        conn.execute_batch(&format!("PRAGMA user_version = {};", MIGRATION_COUNT + 3))
+            .unwrap();
+    }
+    fs::write(
+        saves.join(format!("{damaged}.db")),
+        b"not a database at all",
+    )
+    .unwrap();
+    let before = career_files(&saves);
+
+    let too_new = manager.new_game_from_save(&newer).expect_err("refused");
+    let broken = manager.new_game_from_save(&damaged).expect_err("refused");
+
+    assert_eq!(
+        too_new,
+        SaveLoadError::IncompatibleVersion {
+            save_version: (MIGRATION_COUNT + 3) as i64,
+            supported: MIGRATION_COUNT as i64
+        }
+        .i18n_key()
+    );
+    assert_eq!(broken, SaveLoadError::Corrupted.i18n_key());
+    assert_eq!(career_files(&saves), before);
+}

@@ -312,7 +312,7 @@ describe("SetPieceSelector component", () => {
    *   cannot be squeezed to nothing: both were broken at 1280×800, where the strip was shown by a
    *   window breakpoint and pushed the icon past the column's edge.
    */
-  it("shows the stats by its own width and keeps its icon from collapsing", () => {
+  it("keeps the stats and the icon whatever the width, laid out by its own width", () => {
     render(
       <SetPieceSelector
         label="Penalty Taker"
@@ -328,8 +328,11 @@ describe("SetPieceSelector component", () => {
     const button = screen.getAllByRole("button")[0];
     expect(button).toHaveClass("@container");
     const strip = button.querySelector("[title]")?.parentElement;
-    expect(strip).toHaveClass("@sm:flex");
-    expect(strip?.className).not.toMatch(/(^|\s)md:flex/);
+    // Never hidden (hiding removes the figures from a screen reader too): in a narrow column they
+    // take a row of their own under the name, wider they sit beside it.
+    expect(strip?.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(strip).toHaveClass("order-last", "basis-full", "@sm:order-none");
+    expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button.querySelector("svg")).toHaveClass("shrink-0");
   });
 });

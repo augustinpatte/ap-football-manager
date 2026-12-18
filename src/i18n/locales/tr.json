@@ -2252,7 +2252,7 @@
     },
     "percentileScope": "Bu sezon {{league}} – {{group}}: sıralamaya girmek için gereken {{minutes}} dakikayı {{peers}} oyuncu doldurdu. Rakamlar ve yüzdelikler yalnızca bu organizasyonu kapsar.",
     "careerLine": "Kariyer: {{value}}",
-    "passesUnattributed": "{{count}} pasın kayıtlı bir tanımı yok (hangi motorun saydığı kaydedilmemiş), bu yüzden hiçbir rakama eklenmez.",
+    "passesUnattributed": "Kayıtlı tanımı olmayan paslar: {{count}} (hangi motorun saydığı kaydedilmemiş), bu yüzden hiçbir rakama eklenmez.",
     "noPercentile": {
       "noLeague": "Karşılaştırılacak lig yok: kariyer toplamları yüzdelik olmadan gösteriliyor.",
       "noMatches": "Bu sezon ligde henüz kayıtlı maç yok: kariyer toplamları yüzdelik olmadan gösteriliyor.",
@@ -3935,8 +3935,8 @@
         "noSeriousConcern": "Bu oyuncunun yanıtlanacak ciddi bir şikâyeti yok.",
         "notInfluential": "Bu şekilde yalnızca bir lidere veya etkili bir oyuncuya yanıt verilebilir.",
         "concernAnsweredLately": "Ona kısa süre önce yanıt verildi; yeniden yanıtlamadan önce biraz bekleyin.",
-        "concernAlreadyAnswered": "Bu endişeye zaten yanıt verdin. Sözler ne maaşı ne de yeri çözer: yalnızca onun beklediği şey değiştiğinde değişir.",
-        "concernChanged": "Yanıtın ulaşmadan önce durum değişti (başka bir kariyer, başka bir kulüp veya başka bir endişe). Soyunma odasını yeniden aç ve tekrar bak.",
+        "concernAlreadyAnswered": "Bu endişeye zaten yanıt verdiniz. Sözler ne maaşı ne de yeri çözer: yalnızca onun beklediği şey değiştiğinde değişir.",
+        "concernChanged": "Yanıtınız ulaşmadan önce durum değişti (başka bir kariyer, başka bir kulüp veya başka bir endişe). Soyunma odasını yeniden açın ve tekrar bakın.",
         "responseNotAvailable": "Bu yanıt şu anda onun için mümkün değil."
       },
       "clubNotPlayable": "Bu kulübün oyunun oynatabileceği bir ulusal ligi yok, bu yüzden çalıştırılamaz."
@@ -7180,7 +7180,7 @@
     "replyHelp": "Bir yanıt güvenini biraz değiştirir ve kaydedilir. Hiçbir şeyi çözmez: şikâyeti, maaşı ve yeri aynı kalır, yeni bir söz verilmez ve iki hafta sonra yeniden yanıt verilebilir.",
     "influential": "Etkili",
     "answeredOn": "{{date}} tarihinde yanıtlandı",
-    "answeredNoMore": "Yanıtın geçerli. Bu endişe ancak onun beklediği şey değiştiğinde değişir.",
+    "answeredNoMore": "Yanıtınız geçerlidir. Bu endişe ancak onun beklediği şey değiştiğinde değişir.",
     "yourAnswers": "Yanıtların",
     "replyLine": "{{player}}: {{response}}. Güven {{before}} → {{after}}; şikâyeti sürüyor.",
     "partnershipSince": "{{date}} tarihinden beri",

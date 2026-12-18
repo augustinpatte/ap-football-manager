@@ -14,7 +14,9 @@ pub(crate) fn exit_to_menu(
         let stamp = persist_game_under_operation(state, save_manager, &operation)?;
         // The save does not stop the game: a write that landed after the snapshot is not in the
         // file. Clear only the career the file holds; otherwise keep it open and say so.
-        if !state.clear_game_if_at(stamp.career_token, stamp.state_revision) {
+        let cleared = state.clear_game_if_at(stamp.career_token, stamp.state_revision);
+        // Already gone (another exit won): nothing is left to keep or to retry.
+        if !cleared && state.get_game(|_| ()).is_some() {
             return Err("be.error.saveSupersededByLaterChange".to_string());
         }
     } else {

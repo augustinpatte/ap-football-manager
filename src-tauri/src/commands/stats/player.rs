@@ -88,10 +88,8 @@ fn unranked_metrics(totals: &PlayerCareerTotalsDto) -> PlayerStatsOverviewMetric
 /// beside them, are not one quantity: the counts and rate are withheld and `split` and
 /// `unattributed_attempted` say what there is. (The same rule as a season's row.)
 fn career_pass_metric(totals: &PlayerCareerTotalsDto) -> PlayerAdvancedPassMetricDto {
-    let single = match totals.pass_split.as_slice() {
-        [only] if totals.passes_unattributed_attempted == 0 => Some(only),
-        _ => None,
-    };
+    let single =
+        players::single_definition(&totals.pass_split, totals.passes_unattributed_attempted);
     PlayerAdvancedPassMetricDto {
         completed: single.map_or(0, |figures| figures.completed),
         attempted: single.map_or(0, |figures| figures.attempted),

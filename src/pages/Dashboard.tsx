@@ -111,6 +111,9 @@ interface DashboardProps {
   initialTab?: string;
 }
 
+/** The refusal key shown when a save did not carry a change that arrived while it was written. */
+const SAVE_SUPERSEDED = "be.error.saveSupersededByLaterChange";
+
 export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.Element {
   const navigate = useNavigate();
   const {
@@ -392,11 +395,14 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setSaveError(null);
     setSaveFlash(false);
     try {
-      // "Saved" only when the file holds everything on screen; a change that arrived while the save
-      // was written leaves the screen dirty and says nothing.
+      // "Saved" only when the file holds everything on screen. A change that arrived while the
+      // save was written leaves the screen dirty, and the player is told so rather than shown
+      // nothing: they are asked to save again.
       if (await saveCareer()) {
         setSaveFlash(true);
         setTimeout(() => setSaveFlash(false), 2000);
+      } else {
+        setSaveError(SAVE_SUPERSEDED);
       }
     } catch (err) {
       console.error("Failed to save:", err);
@@ -429,8 +435,9 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     if (save) {
       try {
         if (!(await saveCareer())) {
-          // A later change is not in the file: closing now would drop it unannounced.
-          setShowCloseConfirm(true);
+          // A later change is not in the file: closing now would drop it, so the window stays open
+          // and the player is told why. The next close is intercepted again (the screen is dirty).
+          setSaveError(SAVE_SUPERSEDED);
           return;
         }
       } catch (err) {

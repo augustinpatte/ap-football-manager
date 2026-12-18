@@ -2252,7 +2252,7 @@
     },
     "percentileScope": "{{group}} en {{league}} esta temporada. Jugadores con los {{minutes}} minutos necesarios para figurar en la comparación: {{peers}}. Las cifras y percentiles solo cubren esa competición.",
     "careerLine": "Carrera: {{value}}",
-    "passesUnattributed": "{{count}} pases no tienen una definición registrada (no se anotó qué motor los contó), por eso no se suman a ninguna cifra.",
+    "passesUnattributed": "Pases sin definición registrada: {{count}} (no se anotó qué motor los contó), por eso no se suman a ninguna cifra.",
     "noPercentile": {
       "noLeague": "No hay liga con la que comparar: se muestran los totales de la carrera, sin percentiles.",
       "noMatches": "Aún no hay partidos de liga registrados esta temporada: se muestran los totales de la carrera, sin percentiles.",

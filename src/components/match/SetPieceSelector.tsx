@@ -132,7 +132,8 @@ export default function SetPieceSelector({
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="@container w-full flex items-center gap-3 p-3 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-navy-700/50 dark:hover:bg-navy-700 transition-colors"
+        aria-expanded={expanded}
+        className="@container w-full flex flex-wrap items-center gap-3 p-3 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-navy-700/50 dark:hover:bg-navy-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page"
       >
         {icon}
         <div className="min-w-0 flex-1 text-left">
@@ -144,8 +145,8 @@ export default function SetPieceSelector({
           </p>
         </div>
         {currentStats && (
-          <div className="hidden flex-wrap items-center justify-end gap-2 @sm:flex">
-            {/* By the button's own width, not the window's: it sits in a 270px column beside the pitch. */}
+          <div className="order-last flex basis-full flex-wrap items-center gap-2 @sm:order-none @sm:basis-auto @sm:justify-end">
+            {/* Never hidden: in a 270px column the figures take a row of their own under the name (by the button's own width, not the window's); wider, they sit beside it. */}
             {currentStats.stats.map((s) => (
               <span
                 key={s.label}

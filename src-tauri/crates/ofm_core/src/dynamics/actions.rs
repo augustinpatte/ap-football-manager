@@ -113,10 +113,12 @@ fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, &'a st
                 .and_then(|issue| game.dynamics.lock_on(player_id, &issue.category))
         })
         .flatten();
+    let within_cooldown = |on: &str| {
+        NaiveDate::parse_from_str(on, "%Y-%m-%d")
+            .is_ok_and(|day| day + chrono::Duration::days(ANSWER_COOLDOWN_DAYS) > today)
+    };
     if let Some(lock) = lock {
-        let lately = NaiveDate::parse_from_str(&lock.answered_on, "%Y-%m-%d")
-            .is_ok_and(|day| day + chrono::Duration::days(ANSWER_COOLDOWN_DAYS) > today);
-        return Err(if lately {
+        return Err(if within_cooldown(&lock.answered_on) {
             ANSWERED_LATELY
         } else {
             ALREADY_ANSWERED

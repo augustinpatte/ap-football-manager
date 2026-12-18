@@ -2252,7 +2252,7 @@
     },
     "percentileScope": "本赛季{{league}}的{{group}}：有 {{peers}} 名球员达到排名所需的 {{minutes}} 分钟。数据与百分位仅涵盖该赛事。",
     "careerLine": "生涯：{{value}}",
-    "passesUnattributed": "有 {{count}} 次传球没有记录统计口径（未记录由哪个引擎统计），因此不计入任何数字。",
+    "passesUnattributed": "没有记录统计口径的传球：{{count}} 次（未记录由哪个引擎统计），因此不计入任何数字。",
     "noPercentile": {
       "noLeague": "没有可比较的联赛：显示生涯总计，不含百分位。",
       "noMatches": "本赛季联赛尚无比赛记录：显示生涯总计，不含百分位。",
@@ -3935,8 +3935,8 @@
         "noSeriousConcern": "该球员没有需要回应的严重不满。",
         "notInfluential": "只有领袖或有影响力的球员才能这样回应。",
         "concernAnsweredLately": "最近刚回应过他，请稍候再回应。",
-        "concernAlreadyAnswered": "你已经回应过这个担忧。言语无法解决薪水或位置问题：只有他所等待的事情发生变化，它才会改变。",
-        "concernChanged": "在你的回应送达之前情况已发生变化（另一个生涯、另一家俱乐部或另一个担忧）。请重新打开更衣室再看一次。",
+        "concernAlreadyAnswered": "你已经回应过他的这一不满。言语无法解决薪资或位置问题：只有他所等待的事情发生变化，它才会改变。",
+        "concernChanged": "在你的回应送达之前情况已发生变化（另一个生涯、另一家俱乐部或另一项不满）。请重新打开更衣室再看一次。",
         "responseNotAvailable": "目前无法对他采用这种回应。"
       },
       "clubNotPlayable": "该俱乐部没有游戏可以进行的国内联赛，因此无法执教。"
@@ -7180,7 +7180,7 @@
     "replyHelp": "回应会让他的信任略有变化并被记录下来。它不能解决任何问题：他的不满、薪资和位置都不变，也不会作出新的承诺，两周后才能再次回应他。",
     "influential": "有影响力",
     "answeredOn": "已于 {{date}} 回应",
-    "answeredNoMore": "你的回应仍然有效。只有他所等待的事情发生变化，这个担忧才会改变。",
+    "answeredNoMore": "你的回应仍然有效。只有他所等待的事情发生变化，这一不满才会改变。",
     "yourAnswers": "你的回应",
     "replyLine": "{{player}}：{{response}}。信任 {{before}} → {{after}}；他的不满依然存在。",
     "partnershipSince": "自 {{date}} 起",

@@ -2252,7 +2252,7 @@
     },
     "percentileScope": "{{group}} di {{league}} musim ini: {{peers}} pemain sudah mencapai {{minutes}} menit yang diperlukan untuk diperingkat. Angka dan persentil hanya mencakup kompetisi itu.",
     "careerLine": "Karier: {{value}}",
-    "passesUnattributed": "{{count}} umpan tidak memiliki definisi yang tercatat (mesin yang menghitungnya tidak dicatat), sehingga tidak ditambahkan ke angka mana pun.",
+    "passesUnattributed": "Umpan tanpa definisi tercatat: {{count}} (mesin yang menghitungnya tidak dicatat), sehingga tidak ditambahkan ke angka mana pun.",
     "noPercentile": {
       "noLeague": "Tidak ada liga pembanding: total karier ditampilkan tanpa persentil.",
       "noMatches": "Belum ada pertandingan liga musim ini yang tercatat: total karier ditampilkan tanpa persentil.",
@@ -3935,8 +3935,8 @@
         "noSeriousConcern": "Pemain ini tidak punya keluhan serius yang perlu dijawab.",
         "notInfluential": "Hanya pemimpin atau pemain berpengaruh yang bisa dijawab dengan cara ini.",
         "concernAnsweredLately": "Dia baru saja dijawab; tunggu sebentar sebelum menjawab lagi.",
-        "concernAlreadyAnswered": "Kamu sudah menanggapi kekhawatiran ini. Kata-kata tidak menyelesaikan gaji atau tempat di tim: hal ini baru berubah ketika apa yang ia tunggu berubah.",
-        "concernChanged": "Situasi berubah sebelum tanggapanmu tiba (karier lain, klub lain, atau kekhawatiran lain). Buka ruang ganti lagi dan lihat kembali.",
+        "concernAlreadyAnswered": "Anda sudah menanggapi kekhawatiran ini. Kata-kata tidak menyelesaikan gaji atau tempat di tim: hal ini baru berubah ketika apa yang ia tunggu berubah.",
+        "concernChanged": "Situasi berubah sebelum tanggapan Anda tiba (karier lain, klub lain, atau kekhawatiran lain). Buka ruang ganti lagi dan lihat kembali.",
         "responseNotAvailable": "Jawaban itu tidak tersedia untuknya sekarang."
       },
       "clubNotPlayable": "Klub ini tidak punya liga domestik yang bisa dimainkan game, jadi tidak bisa dilatih."
@@ -7180,7 +7180,7 @@
     "replyHelp": "Jawaban menggeser kepercayaannya sedikit dan dicatat. Itu tidak menyelesaikan apa pun: keluhan, gaji, dan tempatnya tetap sama, tidak ada janji baru, dan dia baru bisa dijawab lagi setelah dua minggu.",
     "influential": "Berpengaruh",
     "answeredOn": "Dijawab pada {{date}}",
-    "answeredNoMore": "Tanggapanmu tetap berlaku. Kekhawatiran ini baru bergerak ketika apa yang ia tunggu berubah.",
+    "answeredNoMore": "Tanggapan Anda tetap berlaku. Kekhawatiran ini baru bergerak ketika apa yang ia tunggu berubah.",
     "yourAnswers": "Jawabanmu",
     "replyLine": "{{player}}: {{response}}. Kepercayaan {{before}} → {{after}}; keluhannya masih berlaku.",
     "partnershipSince": "sejak {{date}}",

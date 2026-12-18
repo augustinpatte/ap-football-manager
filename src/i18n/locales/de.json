@@ -2252,7 +2252,7 @@
     },
     "percentileScope": "{{league}}, {{group}}, diese Saison. Spieler mit den für eine Einstufung nötigen {{minutes}} Minuten: {{peers}}. Zahlen und Perzentile gelten nur für diesen Wettbewerb.",
     "careerLine": "Karriere: {{value}}",
-    "passesUnattributed": "{{count}} Pässe haben keine erfasste Definition (welche Engine sie gezählt hat, wurde nicht festgehalten) und werden deshalb zu keiner Zahl addiert.",
+    "passesUnattributed": "Pässe ohne erfasste Definition: {{count}} (welche Engine sie gezählt hat, wurde nicht festgehalten); sie werden zu keiner Zahl addiert.",
     "noPercentile": {
       "noLeague": "Keine Liga zum Vergleich: Es werden Karrierewerte ohne Perzentile angezeigt.",
       "noMatches": "In dieser Ligasaison ist noch kein Spiel erfasst: Es werden Karrierewerte ohne Perzentile angezeigt.",
@@ -3935,7 +3935,7 @@
         "noSeriousConcern": "Dieser Spieler hat keine ernste Beschwerde, die zu beantworten wäre.",
         "notInfluential": "Nur eine Führungsfigur oder ein einflussreicher Spieler kann so beantwortet werden.",
         "concernAnsweredLately": "Er wurde kürzlich beantwortet; warte etwas, bevor du erneut antwortest.",
-        "concernAlreadyAnswered": "Du hast auf dieses Anliegen bereits geantwortet. Worte lösen weder ein Gehalt noch einen Platz: Es ändert sich erst, wenn sich das ändert, worauf er wartet.",
+        "concernAlreadyAnswered": "Du hast auf dieses Anliegen bereits geantwortet. Worte lösen kein Gehalts- und kein Platzproblem: Es ändert sich erst, wenn sich ändert, worauf er wartet.",
         "concernChanged": "Die Lage hat sich geändert, bevor deine Antwort ankam (andere Karriere, anderer Verein oder anderes Anliegen). Öffne die Kabine neu und sieh noch einmal hin.",
         "responseNotAvailable": "Diese Antwort ist für ihn derzeit nicht möglich."
       },
