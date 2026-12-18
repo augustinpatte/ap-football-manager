@@ -34,7 +34,10 @@ fn bytes_of(folder: &Path) -> BTreeMap<String, Vec<u8>> {
         .filter(|path| path.is_file())
         .map(|path| {
             (
-                path.file_name().expect("a name").to_string_lossy().into_owned(),
+                path.file_name()
+                    .expect("a name")
+                    .to_string_lossy()
+                    .into_owned(),
                 std::fs::read(&path).expect("readable"),
             )
         })
@@ -102,17 +105,29 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
             !entry.manager_name.is_empty(),
             !entry.team_name.is_empty()
         );
-        assert!(old_schema < db::migrations::MIGRATION_COUNT as i64, "an older save");
+        assert!(
+            old_schema < db::migrations::MIGRATION_COUNT as i64,
+            "an older save"
+        );
         unchanged_except_index(&before, &folder, "browsing");
         std::fs::remove_file(folder.join("save_index.json")).ok();
         let mut rebuilt = SaveManager::init(&folder).expect("rebuilt index");
-        assert!(rebuilt.load_saves().expect("list").iter().any(|e| &e.id == id));
+        assert!(rebuilt
+            .load_saves()
+            .expect("list")
+            .iter()
+            .any(|e| &e.id == id));
         unchanged_except_index(&before, &folder, "rebuilding the index");
 
         // 2. Duplicate and back up: the original stays byte-identical.
-        let copy = rebuilt.duplicate_save(id, "Owner copy duplicate").expect("duplicate");
+        let copy = rebuilt
+            .duplicate_save(id, "Owner copy duplicate")
+            .expect("duplicate");
         let backup = rebuilt.create_backup(id).expect("backup");
-        assert_eq!(std::fs::read(folder.join(format!("{id}.db"))).unwrap(), original);
+        assert_eq!(
+            std::fs::read(folder.join(format!("{id}.db"))).unwrap(),
+            original
+        );
         assert!(backup.usable && backup.schema_version == Some(old_schema));
         println!("{label}: duplicated and backed up at v{old_schema}, original untouched");
 
@@ -124,15 +139,27 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
             .into_iter()
             .filter(|b| b.kind == BackupKind::PreUpgrade && b.save_id == *id)
             .collect();
-        assert_eq!(upgrade_copies.len(), 1, "one automatic copy before the upgrade");
+        assert_eq!(
+            upgrade_copies.len(),
+            1,
+            "one automatic copy before the upgrade"
+        );
         assert_eq!(upgrade_copies[0].schema_version, Some(old_schema));
-        let upgraded = rebuilt.list_saves().iter().find(|e| &e.id == id).and_then(|e| e.schema_version);
+        let upgraded = rebuilt
+            .list_saves()
+            .iter()
+            .find(|e| &e.id == id)
+            .and_then(|e| e.schema_version);
         println!("{label}: upgraded; automatic copy kept at v{old_schema}; entry schema now {upgraded:?}");
         let opened = state.get_game(|g| g.clone()).expect("a game");
         all_clean(&opened, "after opening", &label);
 
         // 4. Play a full season in the owner's own delegation setting.
-        let mode = if opened.manager.team_id.is_some() { "delegate" } else { "live" };
+        let mode = if opened.manager.team_id.is_some() {
+            "delegate"
+        } else {
+            "live"
+        };
         let mut days = 0;
         while !state.get_game(is_season_complete).expect("a game") {
             mutate_active_game(&state, |game| {
@@ -144,7 +171,10 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
             advance_time_with_mode(&state, mode)
                 .unwrap_or_else(|error| panic!("{label}: day {days} failed: {error}"));
             days += 1;
-            assert!(days < DAY_GUARD, "{label}: the season did not complete in {DAY_GUARD} days");
+            assert!(
+                days < DAY_GUARD,
+                "{label}: the season did not complete in {DAY_GUARD} days"
+            );
         }
         let finished = state.get_game(|g| g.clone()).expect("a game");
         all_clean(&finished, "after a full season", &label);
@@ -152,9 +182,13 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
 
         // 5. Save and close through the one boundary; reopen in a fresh process-like manager.
         let live = state.get_game(persisted).expect("a game");
-        let outcome = close_session(&state, &mut rebuilt, CloseRequest::Save).expect("save and close");
+        let outcome =
+            close_session(&state, &mut rebuilt, CloseRequest::Save).expect("save and close");
         assert_eq!(outcome, CloseOutcome::Closed);
-        assert!(state.get_game(|_| ()).is_none(), "the career was surrendered");
+        assert!(
+            state.get_game(|_| ()).is_none(),
+            "the career was surrendered"
+        );
         let mut fresh = SaveManager::init(&folder).expect("a fresh manager");
         let reopened = fresh.load_game(id).expect("reopens");
         let stats = fresh.load_stats_state(id).expect("its statistics");
@@ -166,12 +200,19 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
         all_clean(&reopened, "after a fresh reopen", &label);
         let again = StateManager::new();
         install_career(&again, reopened, stats, Some(id.clone()));
-        assert!(!again.has_unsaved_changes(), "{label}: a freshly opened career is saved");
+        assert!(
+            !again.has_unsaved_changes(),
+            "{label}: a freshly opened career is saved"
+        );
         println!("{label}: saved, closed, reopened in a fresh manager; equal to what was live");
 
         // 6. The duplicate is still the career as it was, and the upgrade copy restores.
         let dup = fresh.load_game(&copy.id).expect("the duplicate opens");
-        assert_ne!(persisted(&dup), live, "the duplicate did not follow the played career");
+        assert_ne!(
+            persisted(&dup),
+            live,
+            "the duplicate did not follow the played career"
+        );
         let restored = fresh
             .restore_backup(&upgrade_copies[0].id, "Restored from the upgrade copy")
             .expect("restore");

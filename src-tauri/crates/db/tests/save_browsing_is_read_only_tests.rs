@@ -229,3 +229,53 @@ fn a_new_game_from_an_unusable_save_is_refused_with_the_reason() {
     assert_eq!(broken, SaveLoadError::Corrupted.i18n_key());
     assert_eq!(career_files(&saves), before);
 }
+
+/// Given an older-schema career whose index entry was written by a build that recorded neither the
+///   schema nor the club (as the owner's real index was), and whose file holds its manager and club,
+/// When the saves are listed,
+/// Then the entry now names the manager, the club and the schema the file is at, they are
+///   remembered in the index, and the career file is byte-identical: the listing read it, never
+///   opened it for play.
+#[test]
+fn listing_names_an_older_career_from_its_own_tables_without_upgrading_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let saves = dir.path().join("saves");
+    let older = MIGRATION_COUNT - 5;
+    older_save(&saves, "old-career", older);
+    {
+        let conn = Connection::open(saves.join("old-career.db")).unwrap();
+        conn.execute_batch(
+            "INSERT INTO teams (id, name, short_name, country, city, stadium_name, stadium_capacity, wage_budget, transfer_budget) \
+             VALUES ('t1', 'Old Town FC', 'OTF', 'GB', 'Town', 'Ground', 1000, 1, 1); \
+             INSERT INTO managers (id, first_name, last_name, date_of_birth, nationality, team_id) \
+             VALUES ('mgr-user', 'Ada', 'Lovelace', '1980-01-01', 'GB', 't1');",
+        )
+        .unwrap();
+    }
+    fs::write(
+        saves.join("save_index.json"),
+        r#"{"version":1,"saves":[{"id":"old-career","name":"Old career","manager_name":"",
+        "db_filename":"old-career.db","checksum":"stale","created_at":"2026-01-01",
+        "last_played_at":"2026-01-02"}]}"#,
+    )
+    .unwrap();
+    let before = career_files(&saves);
+
+    let mut manager = SaveManager::init(&saves).unwrap();
+    let listed = manager.load_saves().unwrap();
+
+    assert_eq!(listed[0].manager_name, "Ada Lovelace");
+    assert_eq!(listed[0].team_name, "Old Town FC");
+    assert_eq!(listed[0].schema_version, Some(older as i64));
+    assert_eq!(
+        career_files(&saves),
+        before,
+        "listing changed a career file"
+    );
+    let remembered = SaveManager::init(&saves).unwrap();
+    assert_eq!(
+        remembered.list_saves()[0].schema_version,
+        Some(older as i64),
+        "the index remembers what was read"
+    );
+}

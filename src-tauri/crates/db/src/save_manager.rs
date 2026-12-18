@@ -161,34 +161,39 @@ impl SaveManager {
         self.ensure_save_index_ready()?;
         let mut saves = self.save_index.list_saves().to_vec();
         for save in saves.iter_mut() {
-            if !save.team_name.is_empty() {
+            // Entries an older build indexed carry neither the schema nor, sometimes, the club:
+            // both are read from the file, passively, and remembered.
+            if !save.team_name.is_empty() && save.schema_version.is_some() {
                 continue;
             }
 
-            // Read-only, and only a save at this build's schema: a career the player has not
-            // opened is never upgraded by being listed, and an older one keeps its blank names
-            // until they open it.
+            // Read-only: a career the player has not opened is never upgraded by being listed.
             let db_path = self.saves_dir.join(&save.db_filename);
             let Ok(inspected) = GameDatabase::inspect(&db_path) else {
                 continue;
             };
-            if !inspected.is_current() {
-                continue;
-            }
-            let Ok(game) = GamePersistenceReader::read_game(&inspected.db) else {
-                continue;
+            let mut changed = save.schema_version != Some(inspected.schema_version);
+            save.schema_version = Some(inspected.schema_version);
+
+            let (manager_name, team_name) = if inspected.is_current() {
+                match GamePersistenceReader::read_game(&inspected.db) {
+                    Ok(game) => save_entry_metadata_from_game(&game),
+                    Err(_) => Default::default(),
+                }
+            } else {
+                // Older than this build: the two names live in tables every version has.
+                crate::save_index::legacy_names(inspected.db.conn()).unwrap_or_default()
             };
-
-            let (manager_name, team_name) = save_entry_metadata_from_game(&game);
-            let can_backfill_team = !team_name.is_empty();
-            let can_backfill_manager = save.manager_name.is_empty() && !manager_name.is_empty();
-            if !can_backfill_team && !can_backfill_manager {
-                continue;
+            if !team_name.is_empty() && save.team_name.is_empty() {
+                save.team_name = team_name;
+                changed = true;
             }
-
-            save.team_name = team_name;
-            if save.manager_name.is_empty() {
+            if save.manager_name.is_empty() && !manager_name.is_empty() {
                 save.manager_name = manager_name;
+                changed = true;
+            }
+            if !changed {
+                continue;
             }
 
             if let Err(error) = self.save_index.update_save(save.clone()) {
@@ -220,7 +225,7 @@ impl SaveManager {
         let (manager_name, team_name) = save_entry_metadata_from_game(game);
 
         let entry = SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             id: save_id.clone(),
             name: save_name.to_string(),
             manager_name,
@@ -270,7 +275,7 @@ impl SaveManager {
 
         let index_timer = Instant::now();
         let entry = SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             id: save_id.clone(),
             name: save_name.to_string(),
             manager_name,
@@ -320,7 +325,7 @@ impl SaveManager {
         let (manager_name, team_name) = save_entry_metadata_from_game(game);
 
         self.save_index.update_save(SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             id: save_id.to_string(),
             name: save_name,
             manager_name,
@@ -353,7 +358,7 @@ impl SaveManager {
         drop(db);
         let checksum = compute_checksum(&db_path)?;
         self.save_index.update_save(SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             checksum,
             last_played_at: Utc::now().to_rfc3339(),
             ..entry
@@ -395,7 +400,7 @@ impl SaveManager {
         let checksum = compute_checksum(&db_path)?;
         let now = Utc::now().to_rfc3339();
         self.save_index.update_save(SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             id: save_id.to_string(),
             name: entry.name,
             manager_name: entry.manager_name,
@@ -465,7 +470,7 @@ impl SaveManager {
 
         let index_timer = Instant::now();
         self.save_index.update_save(SaveEntry {
-            schema_version: None,
+            schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
             id: save_id.to_string(),
             name: entry.name,
             manager_name,
@@ -777,7 +782,7 @@ impl SaveManager {
             let (manager_name, team_name) = save_entry_metadata_from_game(&game);
 
             self.save_index.update_save(SaveEntry {
-                schema_version: None,
+                schema_version: Some(crate::migrations::MIGRATION_COUNT as i64),
                 id: save_id.to_string(),
                 name: save_name,
                 manager_name,

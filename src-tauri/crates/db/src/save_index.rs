@@ -69,6 +69,10 @@ impl SaveIndex {
             existing.team_name = entry.team_name.clone();
             existing.checksum = entry.checksum.clone();
             existing.last_played_at = entry.last_played_at.clone();
+            // Only what the caller knows: an entry built without it must not forget what was read.
+            if entry.schema_version.is_some() {
+                existing.schema_version = entry.schema_version;
+            }
             true
         } else {
             false
@@ -308,7 +312,7 @@ pub(crate) fn validate_db_file(path: &Path) -> Result<SaveEntry, String> {
 /// The manager's and the club's names from the tables every schema version has, for a career that
 /// is older than this build and must not be upgraded to be read. `None` when the file does not hold
 /// them in that shape.
-fn legacy_names(conn: &rusqlite::Connection) -> Option<(String, String)> {
+pub(crate) fn legacy_names(conn: &rusqlite::Connection) -> Option<(String, String)> {
     conn.query_row(
         "SELECT m.first_name || ' ' || m.last_name, COALESCE(t.name, '') \
          FROM game_meta g JOIN managers m ON m.id = g.manager_id \
