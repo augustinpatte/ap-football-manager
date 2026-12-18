@@ -153,6 +153,11 @@ pub struct DynamicsState {
     /// `YYYY-MM-DD` the game began counting appearances in this career. An arrival before it is
     /// not read as new: what he has played since was not counted. It outlives a club change.
     pub tracking_since: String,
+    /// `YYYY-MM-DD` the game began keeping locks on answered grievances. An answer in the record
+    /// from before it was given by a build that kept no lock, so it counts for its own fortnight
+    /// instead (see `answerable`); empty until the first daily look at a club.
+    #[serde(default)]
+    pub locks_since: String,
 }
 
 impl DynamicsState {

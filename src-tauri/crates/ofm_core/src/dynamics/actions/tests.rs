@@ -471,3 +471,102 @@ fn the_lockout_holds_until_its_last_day_and_the_record_keeps_the_newest() {
         "the first five of the twenty-five were dropped"
     );
 }
+
+fn reply_on(date: &str, player_id: &str) -> domain::dynamics::ConcernReply {
+    domain::dynamics::ConcernReply {
+        date: date.into(),
+        player_id: player_id.into(),
+        player_name: "CAP".into(),
+        response: ConcernResponse::Listen,
+        trust_before: 50,
+        trust_after: 52,
+        still_unresolved: true,
+    }
+}
+
+fn date_of(game: &Game) -> String {
+    game.clock.current_date.format("%Y-%m-%d").to_string()
+}
+
+/// Given an answered grievance that settles and comes back of the same kind BEFORE the next weekly
+///       look (the lock was only ever released by that look),
+/// When the days between are ticked,
+/// Then it is a new grievance and can be answered: the settling was seen the day it happened.
+#[test]
+fn a_grievance_that_settled_and_returned_within_the_week_is_new() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    game.players[0].morale_core.unresolved_issue = None;
+    game.clock.current_date += chrono::Duration::days(1);
+    crate::dynamics::notices::daily_lock_release(&mut game);
+    game.clock.current_date += chrono::Duration::days(1);
+    game.players[0].morale_core.unresolved_issue = Some(PlayerIssue {
+        category: PlayerIssueCategory::PlayingTime,
+        severity: 80,
+    });
+
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answered grievance that never settles,
+/// When thirty days are ticked one by one,
+/// Then it stays locked and the trust it paid is not paid again: asking the same question over and
+///      over farms nothing.
+#[test]
+fn an_unchanged_grievance_stays_locked_through_daily_ticks() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    respond_to_concern(&mut game, "cap", ConcernResponse::Listen).unwrap();
+    let trust = game.players[0].morale_core.manager_trust;
+    for _ in 0..30 {
+        game.clock.current_date += chrono::Duration::days(1);
+        crate::dynamics::notices::daily_lock_release(&mut game);
+        assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_err());
+    }
+    assert_eq!(game.players[0].morale_core.manager_trust, trust);
+}
+
+/// Given a save from before locks existed: an answer is in the record three days ago and no lock
+///       was kept,
+/// When the manager is about to answer the same standing grievance,
+/// Then it is "answered lately" until the cooldown ends, as it was when that answer was given.
+#[test]
+fn an_answer_given_before_locks_existed_still_counts_for_its_fortnight() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    let three_days_ago = (game.clock.current_date - chrono::Duration::days(3))
+        .format("%Y-%m-%d")
+        .to_string();
+    game.dynamics.follow("club");
+    game.dynamics.record_reply(reply_on(&three_days_ago, "cap"));
+    assert!(game.dynamics.concern_locks.is_empty());
+
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen),
+        Err(ANSWERED_LATELY)
+    );
+    assert!(concern_options(&game, "cap").is_empty());
+
+    game.clock.current_date += chrono::Duration::days(12);
+    assert!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok(),
+        "after its fortnight the old answer binds no more"
+    );
+}
+
+/// Given a save whose record holds an answer from before locks were tracked, for a grievance that
+///       has since settled and returned, after locks began to be tracked,
+/// Then the old answer does not bind the new grievance: only answers older than the tracking count.
+#[test]
+fn locks_tracked_from_a_day_make_older_answers_legacy_and_newer_ones_not() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    game.dynamics.follow("club");
+    crate::dynamics::notices::daily_lock_release(&mut game);
+    assert_eq!(game.dynamics.locks_since, date_of(&game));
+    // An answer recorded after tracking began, whose lock was released as the grievance settled.
+    game.clock.current_date += chrono::Duration::days(2);
+    game.dynamics.record_reply(reply_on(&date_of(&game), "cap"));
+
+    assert!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok(),
+        "a reply the lock regime recorded and later released is not a legacy answer"
+    );
+}

@@ -124,6 +124,20 @@ fn answerable<'a>(game: &'a Game, player_id: &str) -> Result<(&'a Player, &'a st
             ALREADY_ANSWERED
         });
     }
+    // A save from before locks existed holds the answer only in the record. It still counts for
+    // its own fortnight (what it counted for when it was given); an answer the lock regime made
+    // and released is not read this way, because it is dated after locks began.
+    let since = game.dynamics.locks_since.as_str();
+    let answered_before_locks = game.dynamics.club_id == club
+        && game.dynamics.concern_replies.iter().any(|reply| {
+            reply.player_id == player_id
+                && reply.still_unresolved
+                && (since.is_empty() || reply.date.as_str() < since)
+                && within_cooldown(&reply.date)
+        });
+    if answered_before_locks {
+        return Err(ANSWERED_LATELY);
+    }
     Ok((player, club))
 }
 
@@ -216,6 +230,11 @@ pub fn respond_to_concern(
         .as_ref()
         .map(|issue| issue.category.clone());
     game.dynamics.follow(&club);
+    // From the first answer of this build on, answers have locks: the one recorded below must never
+    // read as one given before locks existed.
+    if game.dynamics.locks_since.is_empty() {
+        game.dynamics.locks_since = date.clone();
+    }
     if let Some(category) = category {
         game.dynamics.lock_concern(ConcernLock {
             player_id: player_id.to_string(),

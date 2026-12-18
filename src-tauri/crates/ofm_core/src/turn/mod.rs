@@ -221,6 +221,7 @@ fn process_day_common(game: &mut Game, today: &str) {
     // AI clubs reconsider their senior lists before they say whom they would sell: a player left
     // off the list who has become the better choice is registered, not listed as surplus.
     crate::registration_review::review_registrations(game, weekday_num);
+    crate::dynamics::notices::daily_lock_release(game);
     if weekday_num == 0 {
         crate::dynamics::notices::weekly_look(game);
     }

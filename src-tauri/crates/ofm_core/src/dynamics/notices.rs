@@ -67,6 +67,22 @@ fn release_settled_locks(game: &mut Game, club: &str) {
         .release_settled_locks(|id| standing.get(id).cloned());
 }
 
+/// The daily part of the look: ends a lock the day its grievance is seen to settle (or change, or
+/// its player leave), instead of the next weekly look, so a grievance that settles and returns
+/// within the week is a new one. It also starts the day locks are kept from, which separates an
+/// answer given before locks existed from one the lock regime has already released. It reads and
+/// writes nothing a player can see.
+pub fn daily_lock_release(game: &mut Game) {
+    let Some(club) = game.manager.team_id.clone() else {
+        return;
+    };
+    game.dynamics.follow(&club);
+    if game.dynamics.locks_since.is_empty() {
+        game.dynamics.locks_since = game.clock.current_date.format("%Y-%m-%d").to_string();
+    }
+    release_settled_locks(game, &club);
+}
+
 /// Reads the dressing room and records what changed since the last look. The first look at a club
 /// only takes note: nothing is announced that did not change.
 pub fn weekly_look(game: &mut Game) {

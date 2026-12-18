@@ -50,6 +50,7 @@ fn answered_grievances_survive_a_save_and_a_reload() {
         category: PlayerIssueCategory::Contract,
         answered_on: "2027-01-03".into(),
     });
+    game.dynamics.locks_since = "2027-01-02".into();
     let id = saves.create_save(&game, "locks").unwrap();
 
     let loaded = SaveManager::init(dir.path())
@@ -59,6 +60,10 @@ fn answered_grievances_survive_a_save_and_a_reload() {
 
     assert_eq!(loaded.dynamics.concern_locks, game.dynamics.concern_locks);
     assert_eq!(loaded.dynamics.concern_locks.len(), 2);
+    assert_eq!(
+        loaded.dynamics.locks_since, "2027-01-02",
+        "the day locks began is kept, or old answers would be read as legacy again"
+    );
 }
 
 /// Given the stored dynamics of a save written before locks existed,
