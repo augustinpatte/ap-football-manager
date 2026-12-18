@@ -1,5 +1,12 @@
 # Release acceptance (consolidated)
 
+> **Superseded for the current state (18 December 2026).** This page describes the 8 December
+> release candidate and is kept for its gate record. The current state is
+> [`rc29-1-acceptance-closure.md`](rc29-1-acceptance-closure.md): save schema **v081**, a backend-decided
+> close boundary, in-product backup/duplicate/restore, and a **NO GO for owner play** with the exact
+> list of what was and was not run. Nothing here is a public-distribution claim; the only package is an
+> ad-hoc-signed local arm64 build.
+
 *8 December 2026. The one page to read first: the current state, the exact tested commits, every gate and its result, the reviewers' findings, what was skipped, the artifacts, and what is still open.*
 
 **Written for:** the owner, deciding whether to start the next 2D playtest, and the next maintainer.
