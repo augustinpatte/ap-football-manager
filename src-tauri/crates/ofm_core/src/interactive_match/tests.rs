@@ -3,7 +3,7 @@
 use super::ai::Group;
 use super::plan::TacticalChange;
 use super::*;
-use crate::spatial_runner::tests::game_with_substitutes;
+use crate::spatial_runner::tests::{game_with_substitutes, knockout_game};
 use apfm_match_lab::sim::formation::FormationPreset;
 use domain::team::PlayStyle;
 
@@ -1299,5 +1299,53 @@ fn starting_condition_shows_through_at_minute_57() {
     assert!(
         tired[2].0 < fit[2].0 - 0.1,
         "and it is still lower at the hour"
+    );
+}
+
+/// Given a knockout tie played step by step by the managed engine,
+/// When it is played to the end, and again with a checkpoint taken at minute 100 (inside extra time
+///      for a tie that is level at 90) restored before the rest is played,
+/// Then each tie is decided, and the resumed one finishes with exactly the report of the
+///      uninterrupted one, extra time and shootout included.
+#[test]
+fn a_managed_knockout_tie_is_decided_and_survives_a_checkpoint_in_extra_time() {
+    let (mut extra_time, mut shootouts) = (0, 0);
+    for seed in 1..=16u64 {
+        let game = knockout_game(seed);
+        let mut straight = InteractiveMatch::start(&game, identity(), "session-1").expect("starts");
+        run_to_end(&mut straight);
+        let report = straight
+            .complete()
+            .expect("a decided match completes")
+            .clone();
+
+        let mut resumed = InteractiveMatch::start(&game, identity(), "session-1").expect("starts");
+        run_for(&mut resumed, 100);
+        let mut resumed =
+            InteractiveMatch::restore(resumed.checkpoint().expect("checkpoint")).expect("restores");
+        run_to_end(&mut resumed);
+        let resumed_report = resumed.complete().expect("completes").clone();
+
+        assert_eq!(
+            as_json(&report),
+            as_json(&resumed_report),
+            "seed {seed}: a match resumed in extra time is not the match that was not interrupted"
+        );
+        extra_time += usize::from(report.extra_time_played);
+        if let (Some(home), Some(away)) = (report.home_penalties, report.away_penalties) {
+            shootouts += 1;
+            assert_ne!(home, away, "seed {seed}: a shootout has a winner");
+            assert_eq!(report.home_goals, report.away_goals, "seed {seed}");
+        } else {
+            assert_ne!(
+                report.home_goals, report.away_goals,
+                "seed {seed}: the tie ended level with no shootout"
+            );
+        }
+    }
+    eprintln!("16 stepped ties: {extra_time} in extra time, {shootouts} on penalties");
+    assert!(
+        extra_time > 0,
+        "no tie reached extra time: this proves nothing"
     );
 }

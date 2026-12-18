@@ -24,24 +24,26 @@ const goalsOf = (replay: Replay): ReplayEvent[] => replay.events.filter((e) => e
 describe.skipIf(!path)("a real M12 document tells one story", () => {
   /**
    * Given the real events and frames
-   * When the goals are counted per side (an own goal counts for the other side)
-   * Then they equal the last frame's score, the document's score and the sum of the players' goals.
+   * When the goals are counted per side (an own goal's `side` is the side it is credited to; the
+   * scorer is a player of the other side)
+   * Then they equal the last frame's score, the document's score and the sum of the players' goals
+   * (own goals aside: they score for a side and for no player).
    */
   it("agrees on the score everywhere it is stated", () => {
     const { replay } = load();
     const last = replay.frames[replay.frames.length - 1];
     const count = { home: 0, away: 0 };
     for (const goal of goalsOf(replay)) {
-      const side = goal.side === "home" ? "home" : "away";
-      const credited = goal.own_goal ? (side === "home" ? "away" : "home") : side;
-      count[credited] += 1;
+      count[goal.side === "home" ? "home" : "away"] += 1;
     }
     expect(count).toEqual(last.score);
     // The parsed replay drops the document's own `score`, so it is read from the file.
     const stated = JSON.parse(readFileSync(path as string, "utf-8")).score;
     expect(stated).toEqual(last.score);
     const playerGoals = (replay.player_stats ?? []).reduce((sum, p) => sum + p.goals, 0);
-    expect(playerGoals).toBe(count.home + count.away);
+    // An own goal is on the scoreboard and in nobody's goal tally.
+    const ownGoals = goalsOf(replay).filter((goal) => goal.own_goal).length;
+    expect(playerGoals).toBe(count.home + count.away - ownGoals);
   });
 
   /**
@@ -64,12 +66,7 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
     expect(steps).toHaveLength(goals.length);
     const interval = replay.frames[1].t_ms - replay.frames[0].t_ms;
     goals.forEach((goal, index) => {
-      const credited = goal.own_goal
-        ? goal.side === "home"
-          ? "away"
-          : "home"
-        : (goal.side as "home" | "away");
-      expect(steps[index].side).toBe(credited);
+      expect(steps[index].side).toBe(goal.side as "home" | "away");
       expect(steps[index].t - goal.t_ms).toBeGreaterThanOrEqual(0);
       expect(steps[index].t - goal.t_ms).toBeLessThanOrEqual(interval);
     });
@@ -78,8 +75,8 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
   /**
    * Given every event that names a player
    * When the names are checked against the roster and the side that did it
-   * Then each one is on the roster and on the side the event says (an own goal's scorer is the
-   * conceding side's).
+   * Then each one is on the roster and on the side the event says; an own goal is the exception
+   * that proves it: its `side` is the side credited and its scorer is on the other one.
    */
   it("names only players on the roster, on the side the event says", () => {
     const { replay, homeIds } = load();
@@ -91,7 +88,13 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
       if ((event.type === "goal" || event.type === "card") && event.side) {
         const named = (event.scorer ?? event.player) as string;
         const onSide = homeIds.has(named) ? "home" : "away";
-        expect(onSide, `${event.type} at ${event.t_ms} by ${named}`).toBe(event.side);
+        const expected =
+          event.type === "goal" && event.own_goal
+            ? event.side === "home"
+              ? "away"
+              : "home"
+            : event.side;
+        expect(onSide, `${event.type} at ${event.t_ms} by ${named}`).toBe(expected);
       }
     }
   });
@@ -111,7 +114,9 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
     replay.events.forEach((event, i) => {
       if (i > 0) expect(event.t_ms).toBeGreaterThanOrEqual(replay.events[i - 1].t_ms);
     });
-    const order = ["first_half", "second_half"];
+    // Regulation, then extra time when the tie was level; a shootout's kicks are events of the
+    // last period played, not a period of their own.
+    const order = ["first_half", "second_half", "extra_time_first", "extra_time_second"];
     const seen = replay.frames.map((f) => order.indexOf(f.period));
     expect(seen.every((rank, i) => rank >= 0 && (i === 0 || rank >= seen[i - 1]))).toBe(true);
   });
@@ -132,20 +137,34 @@ describe.skipIf(!path)("a real M12 document tells one story", () => {
   });
 
   /**
-   * Given a match with no sending-off and no recorded substitution
+   * Given a match with no sending-off, no injury that ended a player's match and no recorded
+   * substitution
    * When the players on the pitch are counted at every frame
    * Then eleven a side are on it throughout, and whenever the document records a substitution
    * the player who goes off was on the pitch and the one who comes on is on it afterwards.
+   * A side that lost a player to a red card or an injury he could not play on from, with no
+   * substitution, ends with that many fewer: the replay says so, so the count must agree.
    */
   it("keeps eleven a side, and any recorded substitution is coherent", () => {
     const { replay, homeIds } = load();
     const reds = replay.events.filter((e) => e.type === "card" && e.colour === "red").length;
     const substitutions = replay.events.filter((e) => e.player_off && e.player_on);
-    if (reds === 0 && substitutions.length === 0) {
+    const ended = replay.events.filter(
+      (e) =>
+        (e.type === "card" && e.colour === "red") ||
+        (e.type === "injury" && (e as { can_continue?: boolean }).can_continue === false),
+    );
+    if (reds === 0 && ended.length === 0 && substitutions.length === 0) {
       for (const frame of replay.frames) {
         const on = playersOnPitch(frame, replay.roster, homeIds);
         expect(on.filter((p) => p.side === "home")).toHaveLength(11);
         expect(on.filter((p) => p.side === "away")).toHaveLength(11);
+      }
+    } else if (substitutions.length === 0) {
+      const last = playersOnPitch(replay.frames[replay.frames.length - 1], replay.roster, homeIds);
+      for (const side of ["home", "away"] as const) {
+        const lost = ended.filter((e) => e.side === side).length;
+        expect(last.filter((p) => p.side === side)).toHaveLength(11 - lost);
       }
     }
     for (const sub of substitutions) {

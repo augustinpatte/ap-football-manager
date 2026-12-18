@@ -51,6 +51,9 @@ pub struct MatchSelection<'a> {
     /// The match is played at a neutral venue (a final), whose "home" side is only a bracket
     /// label: the engine is told there is no home ground.
     pub neutral_venue: bool,
+    /// The match is a knockout tie that must produce a winner: the engine plays extra time and a
+    /// shootout when it is level after regulation. A league match, which may end level, is not.
+    pub allow_extra_time: bool,
     pub home: TeamSelection<'a>,
     pub away: TeamSelection<'a>,
     /// Each player's state of mind for this match (see [`crate::dynamics::mindset`]); a player
@@ -100,6 +103,24 @@ pub struct MatchInput {
     pub away: SpatialTeam,
 }
 
+/// `MatchConfig.competition` of the engine's integration contract: extra time is played only with
+/// `allow_extra_time`, and the shootout only with `shootout`, so a tie needs both to be decided.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TieRules {
+    pub extra_time_half_minutes: u8,
+    pub shootout: bool,
+    pub shootout_kicks: u8,
+}
+
+impl TieRules {
+    /// Fifteen minutes a half and five kicks each before sudden death: the contract's defaults.
+    const KNOCKOUT: Self = Self {
+        extra_time_half_minutes: 15,
+        shootout: true,
+        shootout_kicks: 5,
+    };
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MatchConfig {
     pub seed: u64,
@@ -110,6 +131,10 @@ pub struct MatchConfig {
     pub frame_interval_ms: u16,
     pub max_substitutions: u8,
     pub allow_extra_time: bool,
+    /// How a tie that must produce a winner is settled after regulation. Absent for every other
+    /// match, so their input (and its digest) is exactly what it was before ties were played here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub competition: Option<TieRules>,
     pub home_advantage: f32,
     pub record_frames: bool,
     pub record_events: bool,
@@ -324,7 +349,8 @@ pub fn adapt(selection: MatchSelection<'_>) -> Result<AdaptedMatch, AdaptationEr
             tick_ms: 100,
             frame_interval_ms: 500,
             max_substitutions: 5,
-            allow_extra_time: false,
+            allow_extra_time: selection.allow_extra_time,
+            competition: selection.allow_extra_time.then_some(TieRules::KNOCKOUT),
             home_advantage: if selection.neutral_venue {
                 NEUTRAL_VENUE
             } else {
@@ -1224,6 +1250,7 @@ mod tests {
             fixture,
             game_seed: 42,
             neutral_venue,
+            allow_extra_time: false,
             home: TeamSelection {
                 team: home,
                 starters: home_players[..11].iter().collect(),
@@ -1720,6 +1747,7 @@ mod tests {
                 fixture: &fixture,
                 game_seed: 1,
                 neutral_venue: false,
+                allow_extra_time: false,
                 home: TeamSelection {
                     team: &home,
                     starters: hp[..10].iter().collect(),

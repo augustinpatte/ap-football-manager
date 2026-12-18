@@ -470,6 +470,8 @@ pub fn adapt_spatial_fixture(
         fixture,
         game_seed: game.seed,
         neutral_venue: crate::league_phase::is_neutral_venue(league, &fixture.id),
+        // The same rule the classic engine is given: a first leg or a league match may end level.
+        allow_extra_time: crate::matchday::fixture_allows_extra_time(game, fixture_index),
         home,
         away,
         mindsets,

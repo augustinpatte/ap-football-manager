@@ -603,6 +603,99 @@ pub(crate) mod tests {
         game
     }
 
+    /// The complete fixture, made a knockout tie (single leg, the same shape the schedule
+    /// generator makes: a round that lists it).
+    pub(crate) fn knockout_game(seed: u64) -> Game {
+        let mut game = game_with_complete_m12_fixture();
+        game.seed = seed;
+        let mut competition = game.league.take().expect("the fixture's competition");
+        competition.fixtures[0].competition = FixtureCompetition::Cup;
+        competition.knockout_rounds = vec![domain::league::KnockoutRoundState {
+            id: "final".into(),
+            name: "Final".into(),
+            fixture_ids: vec![competition.fixtures[0].id.clone()],
+            ..Default::default()
+        }];
+        game.league = Some(competition.clone());
+        game.competitions = vec![competition];
+        game
+    }
+
+    /// Given a knockout tie and a league match,
+    /// When each is adapted for the managed engine,
+    /// Then only the tie is allowed extra time: a drawn league match stays a draw, and a tie must
+    ///      produce a winner. (It was `false` for both, so a level tie could end level.)
+    #[test]
+    fn the_managed_engine_is_allowed_extra_time_only_for_a_knockout_tie() {
+        let tie = crate::live_match_manager::adapt_spatial_fixture(&knockout_game(1), 0).unwrap();
+        let league =
+            crate::live_match_manager::adapt_spatial_fixture(&game_with_complete_m12_fixture(), 0)
+                .unwrap();
+        assert!(tie.input.config.allow_extra_time);
+        assert!(
+            tie.input
+                .config
+                .competition
+                .as_ref()
+                .is_some_and(|rules| rules.shootout),
+            "extra time without a shootout leaves a tie that can still end level"
+        );
+        assert!(!league.input.config.allow_extra_time);
+        assert!(
+            league.input.config.competition.is_none(),
+            "a league match's input is what it always was"
+        );
+    }
+
+    /// Given a knockout tie played by the managed engine on many seeds,
+    /// Then every one is decided: a tie level after regulation goes beyond it, extra time is
+    ///      recorded as played whenever a shootout was, a shootout has a winner, and its kicks are
+    ///      never counted as goals. At least one seed must actually go to extra time, or this
+    ///      proves nothing.
+    #[test]
+    fn a_managed_knockout_tie_is_always_decided_and_some_go_to_extra_time() {
+        let (mut extra_time, mut shootouts) = (0, 0);
+        for seed in 1..=40u64 {
+            let game = knockout_game(seed);
+            let replay =
+                build_selected_fixture_replay(&game, 0, "competition-m12-1", "fixture-m12-1")
+                    .unwrap_or_else(|error| panic!("seed {seed}: {error:?}"));
+            let report = &replay.report;
+            if report.extra_time_played {
+                extra_time += 1;
+                assert!(
+                    report.total_minutes > 90,
+                    "seed {seed}: extra time recorded but the match ended at {}",
+                    report.total_minutes
+                );
+            }
+            if let (Some(home), Some(away)) = (report.home_penalties, report.away_penalties) {
+                shootouts += 1;
+                assert!(
+                    report.extra_time_played,
+                    "seed {seed}: a shootout follows extra time"
+                );
+                assert_eq!(
+                    report.home_goals, report.away_goals,
+                    "seed {seed}: a shootout settles a level score"
+                );
+                assert_ne!(home, away, "seed {seed}: a shootout has a winner");
+            } else {
+                assert_ne!(
+                    report.home_goals, report.away_goals,
+                    "seed {seed}: a knockout tie ended level with no shootout"
+                );
+            }
+        }
+        eprintln!(
+            "60 managed knockout ties: {extra_time} went to extra time, {shootouts} to penalties"
+        );
+        assert!(
+            extra_time > 0,
+            "no seed reached extra time: the fixture proves nothing"
+        );
+    }
+
     /// The fixture's game with each club given `extra` more players than an eleven, the user's
     /// club (`home`) fielding the eleven it chose by hand.
     pub(crate) fn game_with_substitutes(available_subs: usize) -> Game {
