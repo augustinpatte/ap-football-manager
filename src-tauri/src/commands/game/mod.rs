@@ -422,3 +422,6 @@ mod testkit;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod progression_tests;
