@@ -275,3 +275,129 @@ fn swapping_the_engines_swaps_the_definitions_on_the_real_path() {
         "the first match was played by the managed engine here"
     );
 }
+
+/// A drawn knockout tie of a gate world, with the competition in the live slot as the match path
+/// expects it: the first one the managed engine takes to a shootout.
+fn a_managed_tie_that_goes_to_penalties() -> (Game, usize, engine::MatchReport) {
+    for seed in 1..=60 {
+        let mut game = WorldSpec::gate(seed).build().expect("the world builds");
+        let ties: Vec<(usize, usize)> = game
+            .competitions
+            .iter()
+            .enumerate()
+            .flat_map(|(c, competition)| {
+                competition
+                    .fixtures
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| {
+                        f.competition == FixtureCompetition::Cup
+                            && f.status == domain::league::FixtureStatus::Scheduled
+                            && competition.is_knockout_fixture(&f.id)
+                            && game.teams.iter().any(|t| t.id == f.home_team_id)
+                            && game.teams.iter().any(|t| t.id == f.away_team_id)
+                    })
+                    .map(move |(f, _)| (c, f))
+            })
+            .collect();
+        for (c, index) in ties {
+            game.league = Some(game.competitions[c].clone());
+            let report = spatial_runner::build_fixture_report(&game, index).expect("a managed tie");
+            if report.home_penalties.is_some() {
+                return (game, index, report);
+            }
+        }
+    }
+    panic!("no managed tie went to penalties in sixty worlds");
+}
+
+/// Given a knockout tie played by the managed engine that is level after extra time and decided on
+///       penalties,
+/// When it is recorded through the real path,
+/// Then the player lines carry the full 120 minutes where played, the goals on them are the match's
+///      goals and never a shootout kick, the team lines say the same score, and the stored fixture
+///      result keeps the shootout apart from the score.
+#[test]
+fn a_managed_extra_time_tie_records_its_minutes_and_keeps_the_shootout_out_of_the_goals() {
+    let (game, index, report) = a_managed_tie_that_goes_to_penalties();
+    assert!(report.extra_time_played && report.total_minutes == 120);
+    assert_eq!(
+        report.home_goals, report.away_goals,
+        "level after extra time"
+    );
+    let (home, away) = {
+        let fixture = &game.league.as_ref().unwrap().fixtures[index];
+        (fixture.home_team_id.clone(), fixture.away_team_id.clone())
+    };
+    let mut played = game.clone();
+    let mut captured = StatsState::default();
+    ofm_core::turn::apply_match_report_measured(
+        &mut played,
+        index,
+        (&home, &away),
+        &report,
+        MatchCoverage::SPATIAL,
+        &mut |capture| captured.append(capture),
+    );
+
+    let longest = captured
+        .player_matches
+        .iter()
+        .map(|l| l.minutes_played)
+        .max();
+    assert_eq!(
+        longest,
+        Some(120),
+        "someone played the whole tie, extra time included"
+    );
+    assert!(
+        captured
+            .player_matches
+            .iter()
+            .all(|l| l.minutes_played <= 120),
+        "no one plays longer than the tie"
+    );
+    let own_goals = report
+        .events
+        .iter()
+        .filter(|e| matches!(e.detail, Some(engine::EventDetail::OwnGoal { .. })))
+        .count() as u32;
+    let player_goals: u32 = captured
+        .player_matches
+        .iter()
+        .map(|l| u32::from(l.goals))
+        .sum();
+    assert_eq!(
+        player_goals + own_goals,
+        u32::from(report.home_goals) + u32::from(report.away_goals),
+        "the players' goals are the match's goals: a shootout kick is none of them"
+    );
+    for line in &captured.team_matches {
+        let (scored, conceded) = if line.team_id == home {
+            (report.home_goals, report.away_goals)
+        } else {
+            (report.away_goals, report.home_goals)
+        };
+        assert_eq!((line.goals_for, line.goals_against), (scored, conceded));
+    }
+    for line in &captured.player_matches {
+        assert_eq!(
+            (line.home_goals, line.away_goals),
+            (report.home_goals, report.away_goals)
+        );
+        assert_eq!(line.competition, FixtureCompetition::Cup);
+    }
+    let result = played.league.as_ref().unwrap().fixtures[index]
+        .result
+        .clone()
+        .expect("the tie has its result");
+    assert_eq!(
+        (result.home_goals, result.away_goals),
+        (report.home_goals, report.away_goals)
+    );
+    assert_eq!(
+        (result.home_penalties, result.away_penalties),
+        (report.home_penalties, report.away_penalties),
+        "the shootout is stored beside the score, not in it"
+    );
+}
