@@ -570,3 +570,46 @@ fn locks_tracked_from_a_day_make_older_answers_legacy_and_newer_ones_not() {
         "a reply the lock regime recorded and later released is not a legacy answer"
     );
 }
+
+/// Given locks tracked from today (the day the first daily look set), and an answer in the record
+///       dated three days before it,
+/// When the manager is about to answer the same standing grievance,
+/// Then it is "answered lately" (the rule real old saves meet: tracking starts after their answer),
+///      and it ends with its fortnight, to the day.
+#[test]
+fn an_answer_older_than_the_tracking_binds_for_its_fortnight_to_the_day() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    game.dynamics.follow("club");
+    let answered = (game.clock.current_date - chrono::Duration::days(3))
+        .format("%Y-%m-%d")
+        .to_string();
+    game.dynamics.record_reply(reply_on(&answered, "cap"));
+    crate::dynamics::notices::daily_lock_release(&mut game);
+    assert_eq!(game.dynamics.locks_since, date_of(&game));
+
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen),
+        Err(ANSWERED_LATELY)
+    );
+    // Day 13 after the answer: still lately. Day 14: the fortnight is over.
+    game.clock.current_date += chrono::Duration::days(10);
+    assert_eq!(
+        respond_to_concern(&mut game, "cap", ConcernResponse::Listen),
+        Err(ANSWERED_LATELY)
+    );
+    game.clock.current_date += chrono::Duration::days(1);
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}
+
+/// Given an answer dated exactly on the day tracking began,
+/// Then it is the lock regime's own (not a legacy answer) and the lock decides.
+#[test]
+fn an_answer_dated_on_the_tracking_day_is_not_a_legacy_answer() {
+    let mut game = captain_with_concern(80, PlayerIssueCategory::PlayingTime);
+    game.dynamics.follow("club");
+    crate::dynamics::notices::daily_lock_release(&mut game);
+    game.dynamics.record_reply(reply_on(&date_of(&game), "cap"));
+    assert!(game.dynamics.concern_locks.is_empty());
+
+    assert!(respond_to_concern(&mut game, "cap", ConcernResponse::Listen).is_ok());
+}

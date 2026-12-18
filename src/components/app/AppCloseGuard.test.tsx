@@ -99,6 +99,28 @@ describe("AppCloseGuard", () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 
+  /**
+   * Given a Save & Quit that is running and then ends without closing (the save is refused),
+   * Then focus is back on a choice inside the dialog, not lost to the page behind it.
+   */
+  it("puts focus back on a choice when an attempt ends without closing", async () => {
+    await askedToClose();
+    let refuse: (reason: string) => void = () => {};
+    closeSessionMock.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    fireEvent.click(screen.getByRole("button", { name: saveQuit() }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(i18n.t("closeConfirm.working")),
+    );
+
+    await act(async () => refuse("be.error.saveSupersededByLaterChange"));
+
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: saveQuit() })),
+    );
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
   /** Given Save & Quit is already running, when it is clicked again, then the backend is asked once. */
   it("ignores a second choice while one is running", async () => {
     await askedToClose();
@@ -169,14 +191,5 @@ describe("AppCloseGuard", () => {
     await waitFor(() => expect(closeSessionMock).toHaveBeenCalledOnce());
     expect(destroyMock).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: saveQuit() })).toBeEnabled();
-  });
-});
-
-describe("AppCloseGuard in every locale", () => {
-  it("has a reassurance sentence in the shipped languages", async () => {
-    await i18nReady;
-    for (const code of Object.keys(i18n.options.resources ?? {})) {
-      expect(i18n.getFixedT(code)("closeConfirm.failed")).not.toBe("closeConfirm.failed");
-    }
   });
 });

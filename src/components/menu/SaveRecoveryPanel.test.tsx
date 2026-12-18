@@ -166,4 +166,53 @@ describe("SaveRecoveryPanel", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText(i18n.t("saveRecovery.noBackups"))).toBeInTheDocument();
   });
+
+  /**
+   * Given two careers,
+   * When the second is chosen in the picker,
+   * Then Back up and Duplicate act on the second, not on the first.
+   */
+  it("acts on the career that was chosen", async () => {
+    backupMock.mockResolvedValue(backup({ save_id: "career-2" }));
+    duplicateMock.mockResolvedValue({
+      ...saves[1],
+      manager_name: "",
+      team_name: "",
+      db_filename: "x.db",
+      checksum: "",
+      created_at: "",
+      last_played_at: "",
+    });
+    render(<SaveRecoveryPanel saves={saves} onCareerAdded={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: i18n.t("saveRecovery.career") }));
+    fireEvent.click(await screen.findByRole("option", { name: "Second career" }));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("saveRecovery.backUp") }));
+    await waitFor(() => expect(backupMock).toHaveBeenCalledWith("career-2"));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("saveRecovery.duplicate") }));
+
+    await waitFor(() =>
+      expect(duplicateMock).toHaveBeenCalledWith("career-2", "Second career (copy)"),
+    );
+  });
+
+  /** Given a duplicate or a restore that fails, then nothing is added and the reason is shown. */
+  it("adds no career and says why when a duplicate or a restore fails", async () => {
+    listMock.mockResolvedValue([backup()]);
+    duplicateMock.mockRejectedValue("be.error.saveBackup.failed");
+    restoreMock.mockRejectedValue("be.error.saveBackup.unusable");
+    const onCareerAdded = vi.fn();
+    render(<SaveRecoveryPanel saves={saves} onCareerAdded={onCareerAdded} />);
+
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("saveRecovery.duplicate") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      i18n.t("be.error.saveBackup.failed"),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("saveRecovery.restore") }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(i18n.t("be.error.saveBackup.unusable")),
+    );
+
+    expect(onCareerAdded).not.toHaveBeenCalled();
+  });
 });

@@ -78,9 +78,8 @@ fn all_clean(game: &ofm_core::game::Game, stage: &str, label: &str) {
 #[test]
 #[ignore = "needs APFM_OWNER_COPY=<a copy of real saves>; never point it at the originals"]
 fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reopen() {
-    let Ok(folder) = std::env::var("APFM_OWNER_COPY") else {
-        return;
-    };
+    let folder = std::env::var("APFM_OWNER_COPY")
+        .expect("set APFM_OWNER_COPY to a folder holding COPIES of the saves and save_index.json");
     let folder = PathBuf::from(folder);
     let ids: Vec<String> = SaveManager::init(&folder)
         .expect("the copy opens")

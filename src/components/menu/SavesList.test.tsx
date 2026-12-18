@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n, { i18nReady } from "../../i18n";
@@ -65,8 +65,10 @@ describe("SavesList", () => {
   it("resolves a save name the game generated as a translation key", () => {
     renderList([save({ name: "be.save.defaultName?manager=Jane%20Doe" })]);
 
-    // Named in the list and again in the career picker of the recovery panel: both resolved.
-    expect(screen.getAllByText("Jane Doe's Career").length).toBeGreaterThan(0);
+    // The list row itself (the name is also in the recovery panel's picker, which is not the list).
+    expect(
+      within(screen.getByRole("button", { name: /Alpha FC/ })).getByText("Jane Doe's Career"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 
@@ -74,8 +76,10 @@ describe("SavesList", () => {
     await i18n.changeLanguage("fr");
     renderList([save({ name: "be.save.defaultName?manager=Jane%20Doe" })]);
 
-    // Named in the list and again in the career picker of the recovery panel: both resolved.
-    expect(screen.getAllByText("Carrière de Jane Doe").length).toBeGreaterThan(0);
+    // The list row itself (the name is also in the recovery panel's picker, which is not the list).
+    expect(
+      within(screen.getByRole("button", { name: /Alpha FC/ })).getByText("Carrière de Jane Doe"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 
@@ -84,8 +88,10 @@ describe("SavesList", () => {
   it("shows a plain save name unchanged", () => {
     renderList([save({ name: "My 1997 run" })]);
 
-    // Named in the list and again in the career picker of the recovery panel: both resolved.
-    expect(screen.getAllByText("My 1997 run").length).toBeGreaterThan(0);
+    // The list row itself (the name is also in the recovery panel's picker, which is not the list).
+    expect(
+      within(screen.getByRole("button", { name: /Alpha FC/ })).getByText("My 1997 run"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/be\.save\./)).not.toBeInTheDocument();
   });
 

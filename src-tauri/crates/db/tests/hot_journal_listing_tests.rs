@@ -134,6 +134,7 @@ fn a_career_held_for_a_moment_is_not_called_damaged_and_not_dropped_from_the_ind
 /// When it is inspected,
 /// Then it is "could not be read now", not "damaged": a refusal by the system says nothing about
 ///   the file's contents.
+#[cfg(unix)]
 #[test]
 fn a_career_the_system_refuses_to_open_is_not_called_damaged() {
     use db::save_load_error::SaveLoadError;

@@ -398,3 +398,63 @@ fn a_marker_of_another_career_clears_nothing() {
     assert!(!f.state.clear_game_if_marked(&written));
     assert!(f.state.get_game(|_| ()).is_some());
 }
+
+// ---- a career that was just created or opened is what its file holds
+
+/// Given a career installed with the id of the save that was just written for it,
+/// When the backend is asked whether the file holds it,
+/// Then it does (a quit straight after creating a career asks nothing), and one installed with no
+///   save at all is not called saved.
+#[test]
+fn a_career_installed_with_its_save_is_saved_and_one_without_is_not() {
+    use crate::application::career::install_career;
+    let f = saved_fixture();
+    let game = f.state.get_game(|g| g.clone()).expect("a game");
+    let installed = StateManager::new();
+
+    install_career(
+        &installed,
+        game.clone(),
+        domain::stats::StatsState::default(),
+        Some(f.save_id.clone()),
+    );
+    assert!(!installed.has_unsaved_changes());
+
+    let unsaved = StateManager::new();
+    install_career(&unsaved, game, domain::stats::StatsState::default(), None);
+    assert!(unsaved.has_unsaved_changes());
+}
+
+/// Given a saved career opened the way Load Game opens it,
+/// When the player closes without touching anything,
+/// Then the close needs no decision, and the opened career closes at once.
+#[test]
+fn an_opened_career_that_was_not_touched_closes_without_a_question() {
+    use crate::application::career::load_saved_career;
+    let mut f = saved_fixture();
+    let opened = Arc::new(StateManager::new());
+
+    load_saved_career(&opened, &mut f.saves, &f.save_id, None).expect("opens");
+
+    assert!(!opened.has_unsaved_changes());
+    assert_eq!(
+        close_session(&opened, &mut f.saves, CloseRequest::IfSaved),
+        Ok(CloseOutcome::Closed)
+    );
+}
+
+/// Given an unsaved change on top of an opened career, then it is a change: opening is not a
+/// blanket "saved".
+#[test]
+fn a_change_after_opening_a_career_is_unsaved() {
+    use crate::application::career::load_saved_career;
+    let mut f = saved_fixture();
+    let opened = Arc::new(StateManager::new());
+    load_saved_career(&opened, &mut f.saves, &f.save_id, None).expect("opens");
+
+    opened
+        .update_game(|g| g.teams[0].finance += 1)
+        .expect("a write");
+
+    assert!(opened.has_unsaved_changes());
+}

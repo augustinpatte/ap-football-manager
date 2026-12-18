@@ -133,6 +133,7 @@ fn a_backup_of_an_interrupted_career_is_its_committed_state_and_touches_nothing(
 /// When a backup is attempted,
 /// Then it fails with a translation key, no partial file is left, the career is untouched and the
 ///   failure is not reported as a backup.
+#[cfg(unix)]
 #[test]
 fn a_failed_backup_leaves_no_partial_file_and_no_backup() {
     use std::os::unix::fs::PermissionsExt;

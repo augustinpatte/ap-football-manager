@@ -600,3 +600,18 @@ fn save_and_close_during_a_running_match_closes_and_stores_the_match() {
     assert!(ofm_core::interactive_match::saved::decode(&stored.payload).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Given a career the file holds and a managed match then started for today's fixture,
+/// When the backend is asked whether the file holds the career,
+/// Then it does not: a match in progress is part of what a save stores, so closing now asks (the
+///   conservative answer; nothing is ever closed over a match the file has not seen).
+#[test]
+fn starting_a_match_after_a_save_makes_the_state_unsaved() {
+    let state = fresh();
+    state.note_current_state_saved();
+    assert!(!state.has_unsaved_changes());
+
+    start_interactive_match_internal(&state).expect("interactive");
+
+    assert!(state.has_unsaved_changes());
+}

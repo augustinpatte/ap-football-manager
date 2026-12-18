@@ -63,8 +63,13 @@ pub fn crash_image(workspace: &Path) -> (PathBuf, String) {
     let conn = Connection::open(&db_path).unwrap();
     conn.execute_batch("PRAGMA cache_size = 2; PRAGMA journal_mode = DELETE;")
         .unwrap();
-    conn.execute_batch("BEGIN; CREATE TABLE crash_filler (x BLOB);")
-        .unwrap();
+    // The transaction changes real rows as well as adding filler, so the torn file and the
+    // committed state read differently: a reader that ignores the journal sees "Torn".
+    conn.execute_batch(
+        "BEGIN; UPDATE managers SET first_name = 'Torn', last_name = 'Torn'; \
+         CREATE TABLE crash_filler (x BLOB);",
+    )
+    .unwrap();
     for _ in 0..400 {
         conn.execute("INSERT INTO crash_filler VALUES (zeroblob(4000))", [])
             .unwrap();

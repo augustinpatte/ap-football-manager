@@ -82,8 +82,12 @@ pub fn set_quit_menu_text(app: AppHandle, text: String) -> Result<(), String> {
 }
 
 /// Whether a close that arrives now must wait for the player.
-fn must_wait(state: &StateManager) -> bool {
-    state.has_unsaved_changes()
+///
+/// A career the file already holds is surrendered in the same step (under the state's locks), so a
+/// write that arrives after the decision finds no career instead of landing in a session that is
+/// about to be dropped. A career it does not hold is kept, and so is the application.
+pub(crate) fn must_wait(state: &StateManager) -> bool {
+    !state.clear_game_if_saved() && state.get_game(|_| ()).is_some()
 }
 
 pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
@@ -115,5 +119,100 @@ pub fn on_run_event(app: &AppHandle, event: RunEvent) {
     if must_wait(&state) {
         api.prevent_exit();
         let _ = app.emit(DECISION_NEEDED_EVENT, ());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::must_wait;
+    use chrono::{TimeZone, Utc};
+    use domain::manager::Manager;
+    use ofm_core::clock::GameClock;
+    use ofm_core::game::Game;
+    use ofm_core::state::StateManager;
+
+    fn state_with_a_career() -> StateManager {
+        let mut manager = Manager::new(
+            "m".into(),
+            "A".into(),
+            "B".into(),
+            "1980-01-01".into(),
+            "GB".into(),
+        );
+        manager.hire("t".into());
+        let clock = GameClock::new(Utc.with_ymd_and_hms(2026, 8, 1, 0, 0, 0).unwrap());
+        let state = StateManager::new();
+        state.set_game(Game::new(clock, manager, vec![], vec![], vec![], vec![]));
+        state
+    }
+
+    /// Given the application with no career open,
+    /// When a close arrives,
+    /// Then it need not wait.
+    #[test]
+    fn a_close_with_no_career_does_not_wait() {
+        assert!(!must_wait(&StateManager::new()));
+    }
+
+    /// Given a career the file holds,
+    /// When a close arrives,
+    /// Then it need not wait, and the career is surrendered in the same step: a later write is
+    ///   refused instead of landing in a session that is being dropped.
+    #[test]
+    fn a_close_over_a_saved_career_surrenders_it() {
+        let state = state_with_a_career();
+        state.note_current_state_saved();
+
+        assert!(!must_wait(&state));
+
+        assert!(state.get_game(|_| ()).is_none());
+        assert!(state.update_game(|_| ()).is_none());
+    }
+
+    /// Given a career with a change the file does not hold,
+    /// When a close arrives,
+    /// Then it waits for the player and the career, with the change, is untouched.
+    #[test]
+    fn a_close_over_an_unsaved_change_waits_and_keeps_the_career() {
+        let state = state_with_a_career();
+        state.note_current_state_saved();
+        state.update_game(|g| g.manager.satisfaction = 1);
+
+        assert!(must_wait(&state));
+
+        assert_eq!(state.get_game(|g| g.manager.satisfaction), Some(1));
+    }
+
+    /// Given a career that was never recorded as written,
+    /// When a close arrives,
+    /// Then it waits: the guard never assumes a save it has no record of.
+    #[test]
+    fn a_close_over_a_career_with_no_record_of_a_save_waits() {
+        assert!(must_wait(&state_with_a_career()));
+    }
+
+    /// The names the screen and the backend agree on: a mismatch passes every test that mocks one
+    /// side, and the dialog would simply never open.
+    #[test]
+    fn the_event_and_the_wire_names_are_the_ones_the_screen_uses() {
+        assert_eq!(super::DECISION_NEEDED_EVENT, "close-needs-decision");
+        let request: crate::application::saving::CloseRequest =
+            serde_json::from_str("\"ifSaved\"").expect("ifSaved");
+        assert_eq!(request, crate::application::saving::CloseRequest::IfSaved);
+        for word in ["save", "discard"] {
+            serde_json::from_str::<crate::application::saving::CloseRequest>(&format!(
+                "\"{word}\""
+            ))
+            .expect(word);
+        }
+        assert_eq!(
+            serde_json::to_string(&crate::application::saving::CloseOutcome::NeedsDecision)
+                .unwrap(),
+            "\"needsDecision\""
+        );
+        assert_eq!(
+            serde_json::to_string(&crate::application::saving::CloseOutcome::Closed).unwrap(),
+            "\"closed\""
+        );
     }
 }

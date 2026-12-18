@@ -49,6 +49,14 @@ describe("the release content security policy", () => {
     expect(images).toEqual(["'self'", "data:", "blob:", "asset:", "http://asset.localhost"]);
   });
 
+  /** Given the development policy exists apart from the release one, then it is the one that may differ. */
+  it("keeps a separate development policy", () => {
+    expect(typeof security.devCsp).toBe("string");
+    expect(security.devCsp).not.toBe(security.csp);
+    // Style attributes the app sets inline need this; scripts must not.
+    expect(directives(security.csp as string).get("style-src")).toContain("'unsafe-inline'");
+  });
+
   /** Given a development server needs a socket, then only the dev policy may open one. */
   it("keeps development allowances out of the release policy", () => {
     expect(security.csp).not.toContain("ws://");
