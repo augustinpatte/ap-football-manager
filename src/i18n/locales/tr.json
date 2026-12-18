@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Aktif oyun oturumu yok",
       "careerChanged": "Bu kaydedilemeden önce kariyer değişti.",
       "noActiveSaveSession": "Aktif kayıt oturumu yok",
+      "saveSupersededByLaterChange": "Kayıt sırasında bir değişiklik geldi, bu yüzden kariyer açık bırakıldı. Hiçbir şey kaybolmadı: dahil etmek için yeniden kaydedin.",
       "saveNotFound": "'{{saveId}}' kaydı bulunamadı.",
       "saveManagerUnavailable": "Kayıt verileri geçici olarak kullanılamıyor.",
       "report": {

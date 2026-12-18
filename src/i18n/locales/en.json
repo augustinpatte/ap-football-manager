@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "No active game session",
       "careerChanged": "The career changed before this could be saved.",
       "noActiveSaveSession": "No active save session",
+      "saveSupersededByLaterChange": "A change arrived while saving, so the career was kept open. Nothing is lost: save again to include it.",
       "saveNotFound": "Save '{{saveId}}' not found.",
       "saveManagerUnavailable": "Save data is temporarily unavailable.",
       "report": {

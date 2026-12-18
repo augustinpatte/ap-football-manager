@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Keine aktive Spielsitzung",
       "careerChanged": "Die Karriere hat gewechselt, bevor dies gespeichert werden konnte.",
       "noActiveSaveSession": "Keine aktive Speicherstandsitzung",
+      "saveSupersededByLaterChange": "Während des Speicherns kam eine Änderung hinzu, daher blieb die Karriere geöffnet. Nichts ist verloren: Speichere erneut, um sie aufzunehmen.",
       "saveNotFound": "Speicherstand '{{saveId}}' wurde nicht gefunden.",
       "teamNotFound": "Team nicht gefunden",
       "jobOffer": {

@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "No hay una sesión de juego activa",
       "careerChanged": "La carrera cambió antes de poder guardar esto.",
       "noActiveSaveSession": "No hay una sesión de guardado activa",
+      "saveSupersededByLaterChange": "Llegó un cambio mientras se guardaba, así que la carrera sigue abierta. No se ha perdido nada: guarda de nuevo para incluirlo.",
       "saveNotFound": "No se encontró la partida guardada '{{saveId}}'.",
       "teamNotFound": "Equipo no encontrado",
       "jobOffer": {

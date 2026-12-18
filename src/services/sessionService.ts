@@ -19,7 +19,13 @@ export function getActiveSaveId(): Promise<string | null> {
   return invoke("get_active_save_id");
 }
 
-export function saveGame(): Promise<void> {
+/** The career and state revision a save wrote: what the file holds, not what the screen shows. */
+export interface SavedStamp {
+  career_token: number;
+  state_revision: number;
+}
+
+export function saveGame(): Promise<SavedStamp> {
   return invoke("save_game");
 }
 

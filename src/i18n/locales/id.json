@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Tidak ada sesi permainan yang aktif",
       "careerChanged": "Karier berubah sebelum ini sempat disimpan.",
       "noActiveSaveSession": "Tidak ada sesi penyimpanan yang aktif",
+      "saveSupersededByLaterChange": "Ada perubahan yang masuk saat menyimpan, jadi karier tetap dibuka. Tidak ada yang hilang: simpan lagi agar perubahan itu ikut tersimpan.",
       "saveNotFound": "Penyimpanan '{{saveId}}' tidak ditemukan.",
       "saveManagerUnavailable": "Data penyimpanan untuk sementara tidak tersedia.",
       "report": {

@@ -38,7 +38,7 @@ vi.mock("../store/gameStore", () => {
     setMessages: vi.fn(),
     clearGame: vi.fn(),
     isDirty: false,
-    markClean: vi.fn(),
+    saveCareer: vi.fn(),
   });
   return { useGameStore: Object.assign(() => state(), { getState: state }) };
 });

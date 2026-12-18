@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "当前没有活动中的游戏会话",
       "careerChanged": "在保存之前，生涯已经切换。",
       "noActiveSaveSession": "当前没有活动中的存档会话",
+      "saveSupersededByLaterChange": "保存期间出现了新的变更，因此生涯保持打开状态。没有任何内容丢失：请再次保存以包含该变更。",
       "saveNotFound": "未找到存档“{{saveId}}”。",
       "teamNotFound": "未找到球队",
       "jobOffer": {

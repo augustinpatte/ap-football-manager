@@ -73,7 +73,15 @@ export function useMatchSave({
   );
 
   const save = useCallback(async (): Promise<boolean> => {
-    const saved = await attempt(saveGame, "saving", "match.interactive.saveFailed");
+    // The engine queue orders this save after every accepted order and before any later one, so the
+    // stamp the backend returns adds nothing here: nothing can reach the match meanwhile.
+    const saved = await attempt(
+      async () => {
+        await saveGame();
+      },
+      "saving",
+      "match.interactive.saveFailed",
+    );
     if (saved) {
       markSaved();
       setState("saved");

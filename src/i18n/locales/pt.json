@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Sem sessão de jogo ativa",
       "careerChanged": "A carreira mudou antes de isto poder ser guardado.",
       "noActiveSaveSession": "Sem sessão de gravação ativa",
+      "saveSupersededByLaterChange": "Chegou uma alteração durante a gravação, por isso a carreira foi mantida aberta. Nada se perdeu: grave de novo para a incluir.",
       "saveNotFound": "Gravação '{{saveId}}' não encontrada.",
       "teamNotFound": "Equipa não encontrada",
       "jobOffer": {

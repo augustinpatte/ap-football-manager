@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Aucune partie active",
       "careerChanged": "La carrière a changé avant que cela puisse être enregistré.",
       "noActiveSaveSession": "Aucune session de sauvegarde active",
+      "saveSupersededByLaterChange": "Un changement est arrivé pendant la sauvegarde, la carrière est donc restée ouverte. Rien n'est perdu : sauvegardez de nouveau pour l'inclure.",
       "saveNotFound": "Sauvegarde '{{saveId}}' introuvable.",
       "teamNotFound": "Équipe introuvable",
       "jobOffer": {

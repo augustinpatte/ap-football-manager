@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Žádná aktivní herní relace",
       "careerChanged": "Kariéra se změnila dříve, než to bylo možné uložit.",
       "noActiveSaveSession": "Žádná aktivní relace ukládání",
+      "saveSupersededByLaterChange": "Během ukládání přišla změna, a proto zůstala kariéra otevřená. Nic se neztratilo: uložte znovu, aby se zahrnula.",
       "saveNotFound": "Uložená pozice '{{saveId}}' nebyla nalezena.",
       "saveManagerUnavailable": "Uložená data jsou dočasně nedostupná.",
       "report": {

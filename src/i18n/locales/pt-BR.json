@@ -3484,6 +3484,7 @@
       "noActiveGameSession": "Nenhuma sessão de jogo ativa",
       "careerChanged": "A carreira mudou antes de isto poder ser salvo.",
       "noActiveSaveSession": "Nenhuma sessão de salvamento ativa",
+      "saveSupersededByLaterChange": "Uma alteração chegou durante o salvamento, então a carreira foi mantida aberta. Nada foi perdido: salve de novo para incluí-la.",
       "saveNotFound": "Save '{{saveId}}' não encontrado.",
       "teamNotFound": "Time não encontrado",
       "jobOffer": {

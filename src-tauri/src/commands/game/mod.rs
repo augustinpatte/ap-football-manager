@@ -382,7 +382,7 @@ pub async fn get_active_save_id(
 pub async fn save_game(
     state: State<'_, Arc<StateManager>>,
     sm_state: State<'_, Arc<SaveManagerState>>,
-) -> Result<(), String> {
+) -> Result<crate::application::saving::SavedStamp, String> {
     info!("[cmd] save_game");
     let mut sm = map_save_manager_lock_error(sm_state.0.lock())?;
     persist_active_game(&state, &mut sm)

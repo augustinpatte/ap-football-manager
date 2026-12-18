@@ -344,7 +344,7 @@ describe("useGameStore", () => {
     });
   });
 
-  describe("isDirty / markClean", () => {
+  describe("isDirty", () => {
     it("is false initially", () => {
       expect(useGameStore.getState().isDirty).toBe(false);
     });
@@ -352,12 +352,6 @@ describe("useGameStore", () => {
     it("becomes true after setGameState", () => {
       useGameStore.getState().setGameState(makeGameState());
       expect(useGameStore.getState().isDirty).toBe(true);
-    });
-
-    it("resets to false after markClean", () => {
-      useGameStore.getState().setGameState(makeGameState());
-      useGameStore.getState().markClean();
-      expect(useGameStore.getState().isDirty).toBe(false);
     });
 
     it("resets to false after clearGame", () => {

@@ -168,6 +168,25 @@ impl StateManager {
         })
     }
 
+    /// [`Self::clear_game`] only if the live career is still the one at `(career_token,
+    /// state_revision)`, decided under the game lock so no write can land between the check and the
+    /// clear. Returns whether it cleared. A save-and-exit uses it: a write that arrived while the
+    /// file was being written is not in the file, and clearing the career would drop it unseen.
+    pub fn clear_game_if_at(&self, career_token: u64, state_revision: u64) -> bool {
+        {
+            let mut installed = self.active_game.lock().unwrap();
+            let unchanged = installed.as_ref().is_some_and(|g| {
+                g.career_token == career_token && g.state_revision == state_revision
+            });
+            if !unchanged {
+                return false;
+            }
+            *installed = None;
+        }
+        self.clear_game();
+        true
+    }
+
     pub fn clear_game(&self) {
         // Request ids belong to the career they were sent in.
         self.with_ledger(|ledger| *ledger = TransactionLedger::default());

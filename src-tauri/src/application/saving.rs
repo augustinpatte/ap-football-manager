@@ -11,18 +11,35 @@ pub(crate) fn exit_to_menu(
     let operation = super::live_session::savable_operation(state)?;
     let saved = state.get_save_id().is_some_and(|id| !id.is_empty());
     if saved {
-        persist_game_under_operation(state, save_manager, &operation)?;
+        let stamp = persist_game_under_operation(state, save_manager, &operation)?;
+        // The save does not stop the game: a write that landed after the snapshot is not in the
+        // file. Clear only the career the file holds; otherwise keep it open and say so.
+        if !state.clear_game_if_at(stamp.career_token, stamp.state_revision) {
+            return Err("be.error.saveSupersededByLaterChange".to_string());
+        }
+    } else {
+        state.clear_game();
     }
-    state.clear_game();
     state.clear_save_id();
     Ok(saved)
+}
+
+/// The moment a save wrote: the career and the revision of the state the file now holds.
+///
+/// A save does not stop the game, so a later write can land while the file is being written. The
+/// screen compares this stamp with what it shows before it says "saved", and an exit that clears the
+/// career compares it with the live one: neither may treat a write that is not in the file as saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct SavedStamp {
+    pub career_token: u64,
+    pub state_revision: u64,
 }
 
 /// Persist the active career under the live-session idle gate.
 pub fn persist_active_game(
     state: &StateManager,
     save_manager: &mut SaveManager,
-) -> Result<(), String> {
+) -> Result<SavedStamp, String> {
     let operation = super::live_session::savable_operation(state)?;
     persist_game_under_operation(state, save_manager, &operation)
 }
@@ -34,7 +51,7 @@ fn persist_game_under_operation(
     state: &StateManager,
     save_manager: &mut SaveManager,
     _operation: &MutexGuard<'_, ()>,
-) -> Result<(), String> {
+) -> Result<SavedStamp, String> {
     let save_id = state
         .get_save_id()
         .filter(|id| !id.is_empty())
@@ -45,20 +62,31 @@ fn persist_game_under_operation(
         folded,
         in_progress,
     } = snapshot_for_save(state)?;
+    #[cfg(test)]
+    test_seam::after_the_snapshot_is_taken(state);
+    let stamp = SavedStamp {
+        career_token: game.career_token,
+        state_revision: game.state_revision,
+    };
     let stats = state
         .get_stats_state(|stats| stats.clone())
         .unwrap_or_default();
     save_manager.save_game_with_stats_and_match(&game, &stats, &save_id, in_progress.as_ref())?;
     let flushed: HashSet<String> = flushed.into_iter().collect();
-    state.update_game(|live| {
-        live.cash_journal_dirty_ids
-            .retain(|id| !flushed.contains(id));
-        // Only the fold this save carried: a later rollover's is still owed to the file.
-        if live.cash_journal_fold_pending == folded {
-            live.cash_journal_fold_pending = None;
-        }
-    });
-    Ok(())
+    // Bookkeeping of what the file now holds, not a change the player made: the revision stays,
+    // so the stamp this save returns still names the live state when nothing else was written.
+    state.update_game_when(
+        |live| {
+            live.cash_journal_dirty_ids
+                .retain(|id| !flushed.contains(id));
+            // Only the fold this save carried: a later rollover's is still owed to the file.
+            if live.cash_journal_fold_pending == folded {
+                live.cash_journal_fold_pending = None;
+            }
+        },
+        |_| false,
+    );
+    Ok(stamp)
 }
 
 /// The career and the match in progress, read as one moment (see [`snapshot_for_save`]).
@@ -123,6 +151,9 @@ fn match_in_progress(
     }
 }
 
+#[cfg(test)]
+mod tests;
+
 /// A seam for the test that puts a talk at the one moment a split read would let it in.
 #[cfg(test)]
 pub(crate) mod test_seam {
@@ -142,6 +173,33 @@ pub(crate) mod test_seam {
 
     pub(crate) fn clear() {
         *HOOK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
+    /// Hooks run after the snapshot is taken and the game lock released: where a later write can
+    /// land while the file is being written. One per state, by address, because tests run side by
+    /// side and one slot would let the last to set it take the hook of another.
+    static AFTER_SNAPSHOT: Mutex<Vec<(usize, Hook)>> = Mutex::new(Vec::new());
+
+    fn address(state: &StateManager) -> usize {
+        std::ptr::from_ref(state) as usize
+    }
+
+    pub(crate) fn set_after_the_snapshot(state: &StateManager, hook: Hook) {
+        let mut hooks = AFTER_SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner());
+        hooks.retain(|(at, _)| *at != address(state));
+        hooks.push((address(state), hook));
+    }
+
+    pub(crate) fn clear_after_the_snapshot(state: &StateManager) {
+        let mut hooks = AFTER_SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner());
+        hooks.retain(|(at, _)| *at != address(state));
+    }
+
+    pub(super) fn after_the_snapshot_is_taken(state: &StateManager) {
+        let hooks = AFTER_SNAPSHOT.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, hook)) = hooks.iter().find(|(at, _)| *at == address(state)) {
+            hook();
+        }
     }
 
     pub(super) fn after_the_career_is_read(state: &StateManager) {

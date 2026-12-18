@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { applyExtraTranslations } from "../lib/extraTranslations";
 import type { JSX } from "react";
 import { useNavigate } from "react-router-dom";
-import { getActiveSaveId, saveGame, exitToMenu } from "../services/sessionService";
+import { getActiveSaveId, exitToMenu } from "../services/sessionService";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import type { MatchModeType } from "../hooks/useAdvanceTime";
@@ -122,7 +122,7 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setGameActive,
     clearGame,
     isDirty,
-    markClean,
+    saveCareer,
   } = useGameStore();
   const { t } = useTranslation();
   const { settings, loaded: settingsLoaded, loadSettings } = useSettingsStore();
@@ -392,17 +392,19 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setSaveError(null);
     setSaveFlash(false);
     try {
-      await saveGame();
-      markClean();
-      setSaveFlash(true);
-      setTimeout(() => setSaveFlash(false), 2000);
+      // "Saved" only when the file holds everything on screen; a change that arrived while the save
+      // was written leaves the screen dirty and says nothing.
+      if (await saveCareer()) {
+        setSaveFlash(true);
+        setTimeout(() => setSaveFlash(false), 2000);
+      }
     } catch (err) {
       console.error("Failed to save:", err);
       setSaveError(err);
     } finally {
       setIsSaving(false);
     }
-  }, [markClean]);
+  }, [saveCareer]);
 
   // Intercept window close to warn about unsaved changes
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
@@ -426,8 +428,11 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setSaveError(null);
     if (save) {
       try {
-        await saveGame();
-        markClean();
+        if (!(await saveCareer())) {
+          // A later change is not in the file: closing now would drop it unannounced.
+          setShowCloseConfirm(true);
+          return;
+        }
       } catch (err) {
         console.error("Auto-save on close failed:", err);
         setSaveError(err);

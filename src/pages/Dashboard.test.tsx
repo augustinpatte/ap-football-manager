@@ -28,7 +28,7 @@ const invokeMock = vi.fn();
 const setGameStateMock = vi.fn();
 const setGameActiveMock = vi.fn();
 const clearGameMock = vi.fn();
-const markCleanMock = vi.fn();
+let saveCareerResult = true;
 const loadSettingsMock = vi.fn();
 const destroyMock = vi.fn();
 let closeRequested: ((event: { preventDefault: () => void }) => Promise<void>) | undefined;
@@ -242,7 +242,10 @@ vi.mock("../store/gameStore", () => ({
     setGameState: setGameStateMock,
     clearGame: clearGameMock,
     isDirty,
-    markClean: markCleanMock,
+    saveCareer: async () => {
+      await invokeMock("save_game");
+      return saveCareerResult;
+    },
   }),
 }));
 
@@ -410,7 +413,7 @@ describe("Dashboard", () => {
     invokeMock.mockReset();
     setGameStateMock.mockReset();
     clearGameMock.mockReset();
-    markCleanMock.mockReset();
+    saveCareerResult = true;
     loadSettingsMock.mockReset();
     navigateMock.mockReset();
     vi.mocked(applyExtraTranslations).mockReset();
@@ -454,7 +457,6 @@ describe("Dashboard", () => {
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(i18n.t("be.error.liveMatch.inProgress"));
       expect(alert).not.toHaveTextContent("be.error.");
-      expect(markCleanMock).not.toHaveBeenCalled();
       expect(clearGameMock).not.toHaveBeenCalled();
       expect(navigateMock).not.toHaveBeenCalled();
     });
@@ -472,7 +474,6 @@ describe("Dashboard", () => {
       expect(alert).not.toHaveTextContent("be.error.");
       expect(destroyMock).not.toHaveBeenCalled();
       expect(clearGameMock).not.toHaveBeenCalled();
-      expect(markCleanMock).not.toHaveBeenCalled();
       await requestWindowClose();
       expect(
         screen.getByRole("button", { name: i18n.t("closeConfirm.saveQuit") }),
@@ -516,10 +517,25 @@ describe("Dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
     expect(invokeMock).toHaveBeenCalledWith("save_game");
     expect(destroyMock).not.toHaveBeenCalled();
-    expect(markCleanMock).not.toHaveBeenCalled();
     await act(async () => finishSave?.());
     await waitFor(() => expect(destroyMock).toHaveBeenCalledOnce());
-    expect(markCleanMock).toHaveBeenCalledOnce();
+  });
+
+  /**
+   * Given a change that reached the career while Save & Quit was writing the file,
+   * When the save resolves,
+   * Then the window stays open and the unsaved-changes choice is offered again: closing would
+   *   drop a change the file does not hold, and nothing may call that saved.
+   */
+  it("does not close on a save that left a later change unsaved", async () => {
+    isDirty = true;
+    saveCareerResult = false;
+    render(<Dashboard />);
+    await requestWindowClose();
+    fireEvent.click(screen.getByRole("button", { name: "Save & Quit" }));
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("save_game"));
+    expect(await screen.findByRole("button", { name: "Quit Without Saving" })).toBeInTheDocument();
+    expect(destroyMock).not.toHaveBeenCalled();
   });
 
   /** Given a dirty career, when the player explicitly chooses Quit Without Saving, then no save is attempted and the window closes. */
@@ -530,7 +546,6 @@ describe("Dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Quit Without Saving" }));
     await waitFor(() => expect(destroyMock).toHaveBeenCalledOnce());
     expect(invokeMock).not.toHaveBeenCalledWith("save_game");
-    expect(markCleanMock).not.toHaveBeenCalled();
   });
 
   /**
@@ -549,7 +564,6 @@ describe("Dashboard", () => {
     expect(alert).toHaveTextContent(/Reference: [0-9A-Z]{6}/);
     expect(alert).not.toHaveTextContent("disk unavailable");
     expect(destroyMock).not.toHaveBeenCalled();
-    expect(markCleanMock).not.toHaveBeenCalled();
   });
 
   /**

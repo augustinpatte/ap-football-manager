@@ -77,6 +77,7 @@ const REQUIRED_KEYS = [
   "be.news.loanMove.body",
   "be.error.noActiveGameSession",
   "be.error.noActiveSaveSession",
+  "be.error.saveSupersededByLaterChange",
   "be.error.saveDeleteFailed",
   "be.error.teamNotFound",
   "be.error.noTeamAssigned",

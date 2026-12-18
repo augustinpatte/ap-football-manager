@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { GameStateData, MessageData } from "./types";
 import type { SessionState, UserCompetitionSummary, StandingRow } from "../services/sessionService";
+import { saveGame } from "../services/sessionService";
 import { isFromClosedCareer, isStaleSnapshot } from "./gameSnapshotOrder";
 import { isMessageVisible, isNewsArticleVisible } from "../utils/newsVisibility";
 
@@ -181,6 +182,11 @@ interface GameStore {
   gameState: GameStateData | null;
   sessionState: SessionState | null;
   isDirty: boolean;
+  /**
+   * Counts inbox patches, which carry no revision. A save cannot tell whether one landed after its
+   * snapshot, so it treats any made while it ran as not saved.
+   */
+  messageEditSeq: number;
   showFiredModal: boolean;
   setGameActive: (active: boolean, managerName?: string) => void;
   setGameState: (state: GameStateData) => void;
@@ -190,7 +196,12 @@ interface GameStore {
    */
   setMessages: (messages: MessageData[], askedInCareer?: number) => void;
   setSessionState: (state: SessionState) => void;
-  markClean: () => void;
+  /**
+   * Saves the career, then says whether everything on screen is now in the file: true only when
+   * the file holds the career and revision shown and no inbox edit was made meanwhile. A later
+   * change keeps the screen dirty (false); a refused save rejects and changes nothing.
+   */
+  saveCareer: () => Promise<boolean>;
   setShowFiredModal: (show: boolean) => void;
   clearGame: () => void;
 }
@@ -203,6 +214,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   gameState: null,
   sessionState: null,
   isDirty: false,
+  messageEditSeq: 0,
   showFiredModal: false,
   setGameActive: (active, managerName) =>
     set((state) => ({
@@ -235,10 +247,28 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return;
     }
     const next = { ...gameState, messages };
-    set({ gameState: next, sessionState: deriveSessionState(next), isDirty: true });
+    set((state) => ({
+      gameState: next,
+      sessionState: deriveSessionState(next),
+      isDirty: true,
+      messageEditSeq: state.messageEditSeq + 1,
+    }));
   },
   setSessionState: (state) => set({ sessionState: state }),
-  markClean: () => set({ isDirty: false }),
+  saveCareer: async () => {
+    const editsAtStart = get().messageEditSeq;
+    const saved = await saveGame();
+    const { gameState, messageEditSeq } = get();
+    // The career was left while the file was written: nothing on screen is left to be unsaved.
+    if (!gameState) return true;
+    const sameCareer =
+      gameState.career_token === undefined || gameState.career_token === saved.career_token;
+    const shownIsSaved =
+      gameState.state_revision === undefined || gameState.state_revision <= saved.state_revision;
+    if (!sameCareer || !shownIsSaved || messageEditSeq !== editsAtStart) return false;
+    set({ isDirty: false });
+    return true;
+  },
   setShowFiredModal: (show) => set({ showFiredModal: show }),
   clearGame: () =>
     set((state) => ({
