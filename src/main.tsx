@@ -27,6 +27,15 @@ window.addEventListener("unhandledrejection", (event) => {
   console.error("Unhandled promise rejection:", event.reason);
 });
 
+// The content security policy (tauri.conf.json) blocks silently as far as the page is concerned:
+// a font, an image or a style that it refuses just does not appear. Writing each refusal to the log
+// makes a policy that is too tight visible in a bug report instead of as an unexplained blank.
+document.addEventListener("securitypolicyviolation", (event) => {
+  logError(
+    `[csp] blocked ${event.violatedDirective} ${event.blockedURI || "(inline)"} at ${event.sourceFile || "page"}:${event.lineNumber}`,
+  );
+});
+
 // An uncaught synchronous error is printed by the browser itself rather than through
 // `console.error`, so the forwarding above never sees it. This is the one that needs its own
 // listener — and the one most likely to be the reason a player is filing a report.
