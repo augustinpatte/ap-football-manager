@@ -5,7 +5,11 @@ import { comparisonNotes } from "./comparisonNotes";
 import { compareRows, standsOut } from "./comparisonRows";
 
 const t = (key: string) => key;
-const names = { club: (id: string) => id, competition: (id: string | null | undefined) => id ?? "", date: (d: string) => d };
+const names = {
+  club: (id: string) => id,
+  competition: (id: string | null | undefined) => id ?? "",
+  date: (d: string) => d,
+};
 
 const season = (family: "chain" | "spatial", accuracy: number): PlayerRow =>
   ({
