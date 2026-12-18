@@ -304,4 +304,32 @@ describe("SetPieceSelector component", () => {
 
     expect(screen.getByText("Keeper")).toBeInTheDocument();
   });
+
+  /**
+   * Given a taker with stats, in the 270px column beside the pitch (German, extra large),
+   * When the button is drawn,
+   * Then the stats strip appears by the button's own width, not the window's, and the arrow icon
+   *   cannot be squeezed to nothing: both were broken at 1280×800, where the strip was shown by a
+   *   window breakpoint and pushed the icon past the column's edge.
+   */
+  it("shows the stats by its own width and keeps its icon from collapsing", () => {
+    render(
+      <SetPieceSelector
+        label="Penalty Taker"
+        icon={<span>PK</span>}
+        assignment="penalty"
+        currentId="p1"
+        players={players}
+        allSquad={allSquad}
+        onSelect={() => {}}
+      />,
+    );
+
+    const button = screen.getAllByRole("button")[0];
+    expect(button).toHaveClass("@container");
+    const strip = button.querySelector("[title]")?.parentElement;
+    expect(strip).toHaveClass("@sm:flex");
+    expect(strip?.className).not.toMatch(/(^|\s)md:flex/);
+    expect(button.querySelector("svg")).toHaveClass("shrink-0");
+  });
 });

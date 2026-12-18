@@ -132,10 +132,10 @@ export default function SetPieceSelector({
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-3 p-3 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-navy-700/50 dark:hover:bg-navy-700 transition-colors"
+        className="@container w-full flex items-center gap-3 p-3 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-navy-700/50 dark:hover:bg-navy-700 transition-colors"
       >
         {icon}
-        <div className="flex-1 text-left">
+        <div className="min-w-0 flex-1 text-left">
           <p className="text-xs font-heading font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
             {label}
           </p>
@@ -144,7 +144,8 @@ export default function SetPieceSelector({
           </p>
         </div>
         {currentStats && (
-          <div className="hidden flex-wrap items-center justify-end gap-2 md:flex">
+          <div className="hidden flex-wrap items-center justify-end gap-2 @sm:flex">
+            {/* By the button's own width, not the window's: it sits in a 270px column beside the pitch. */}
             {currentStats.stats.map((s) => (
               <span
                 key={s.label}
@@ -159,7 +160,7 @@ export default function SetPieceSelector({
             ))}
           </div>
         )}
-        <ArrowUpDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+        <ArrowUpDown className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
       </button>
 
       {expanded && (
