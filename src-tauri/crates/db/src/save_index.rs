@@ -8,6 +8,7 @@ use ofm_core::game::Game;
 
 use crate::game_database::GameDatabase;
 use crate::game_persistence::GamePersistenceReader;
+use crate::save_load_error::SaveLoadError;
 
 /// A single entry in the save index, representing one save session.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -308,7 +309,18 @@ pub fn load_or_rebuild_index(
     }
 
     let (index, validations) = rebuild_index(saves_dir)?;
-    write_index(index_path, &index)?;
+    // A career that could not be read for a reason that may pass (another process holds it, the
+    // disk did not answer) is missing from this index. Persisting it would hide a healthy career
+    // until the next rebuild, which never comes while an index exists; so the next start looks again.
+    let transient = SaveLoadError::Unknown.i18n_key();
+    let passing = validations
+        .iter()
+        .any(|v| matches!(v, DbValidation::Invalid { reason, .. } if *reason == transient));
+    if passing {
+        log::warn!("[saves] a career could not be read just now; the rebuilt index is not saved");
+    } else {
+        write_index(index_path, &index)?;
+    }
     Ok((index, validations))
 }
 

@@ -38,3 +38,40 @@ impl Drop for ScratchDir {
         }
     }
 }
+
+/// The files SQLite keeps beside a database that belong to its committed state: a rollback journal
+/// left by a crash, or a write-ahead log. Copying the main file without them copies a state that
+/// was never committed (or loses one that was).
+const SIDECAR_SUFFIXES: [&str; 3] = ["-journal", "-wal", "-shm"];
+
+/// The sidecar of `db_path` with this suffix.
+fn sidecar_of(db_path: &Path, suffix: &str) -> PathBuf {
+    let mut name = db_path.as_os_str().to_os_string();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+/// Whether `db_path` has a non-empty rollback journal beside it: the mark of a write that was cut
+/// short, which only a connection allowed to write can roll back.
+pub(crate) fn has_pending_journal(db_path: &Path) -> bool {
+    fs::metadata(sidecar_of(db_path, "-journal")).is_ok_and(|meta| meta.len() > 0)
+}
+
+/// Copies a career file into `dest_dir` together with every sidecar it has, so the copy is the same
+/// committed state and SQLite can recover it there, leaving the source untouched. Returns the copy.
+pub(crate) fn copy_with_sidecars(db_path: &Path, dest_dir: &Path) -> std::io::Result<PathBuf> {
+    let name = db_path
+        .file_name()
+        .ok_or_else(|| std::io::Error::other("a career file has a name"))?;
+    let copy = dest_dir.join(name);
+    // Sidecars first: they are what makes the main file mean something, and a copy that has the
+    // file but not its journal is the torn state this exists to avoid.
+    for suffix in SIDECAR_SUFFIXES {
+        let sidecar = sidecar_of(db_path, suffix);
+        if sidecar.is_file() {
+            fs::copy(&sidecar, sidecar_of(&copy, suffix))?;
+        }
+    }
+    fs::copy(db_path, &copy)?;
+    Ok(copy)
+}

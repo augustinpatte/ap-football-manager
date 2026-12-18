@@ -835,8 +835,9 @@ impl SaveManager {
         // its own reason (as opening it for play would), not as "not found" by the scratch index.
         GameDatabase::inspect(&source).map_err(|error| error.i18n_key())?;
         let scratch = ScratchDir::new()?;
-        let copy = scratch.path().join(&entry.db_filename);
-        fs::copy(&source, &copy).map_err(|error| {
+        // With its journal: a career interrupted by a crash is the committed state only together
+        // with the journal that SQLite rolls back, and that happens in the copy, never the source.
+        crate::scratch_dir::copy_with_sidecars(&source, scratch.path()).map_err(|error| {
             log::error!("[save_manager] cannot copy save {save_id} to read it: {error}");
             SaveLoadError::Unknown.i18n_key()
         })?;

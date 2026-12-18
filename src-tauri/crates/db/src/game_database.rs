@@ -9,6 +9,7 @@ use crate::migrations::{
     migration_owned_tables, needs_run2_dev_repair, repair_run2_dev_save,
 };
 use crate::save_load_error::SaveLoadError;
+use crate::scratch_dir::{self, ScratchDir};
 
 const GAME_DATABASE_OPEN_FAILED: &str = "be.error.gameDatabase.openFailed";
 const GAME_DATABASE_MIGRATION_FAILED: &str = "be.error.gameDatabase.migrationFailed";
@@ -16,6 +17,26 @@ const GAME_DATABASE_SCHEMA_VERSION_READ_FAILED: &str =
     "be.error.gameDatabase.schemaVersionReadFailed";
 const GAME_DATABASE_CURRENT_VERSION_READ_FAILED: &str =
     "be.error.gameDatabase.currentVersionReadFailed";
+
+/// Names why a career could not be opened: damage is `Corrupted`, but a file another process holds
+/// or a disk that would not answer is not damage, and calling it so would hide a healthy career.
+fn classify_open_failure(path: &Path, error: &rusqlite::Error) -> SaveLoadError {
+    use rusqlite::ErrorCode;
+    error!("[game_db] cannot read save at {path:?}: {error}");
+    match error.sqlite_error_code() {
+        Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => SaveLoadError::Corrupted,
+        Some(
+            ErrorCode::DatabaseBusy
+            | ErrorCode::DatabaseLocked
+            | ErrorCode::SystemIoFailure
+            | ErrorCode::DiskFull
+            | ErrorCode::CannotOpen
+            | ErrorCode::ReadOnly
+            | ErrorCode::OutOfMemory,
+        ) => SaveLoadError::Unknown,
+        _ => SaveLoadError::Corrupted,
+    }
+}
 
 fn verify_layout_matches_version(
     conn: &Connection,
@@ -165,10 +186,13 @@ fn reconcile_run2_dev_save(conn: &mut Connection, path: Option<&Path>) -> Result
 
 /// A save opened only to be looked at (see [`GameDatabase::inspect`]).
 pub struct InspectedSave {
-    /// A read-only connection: any write through it fails.
+    /// A read-only connection: any write through it fails. When the career was left with a rollback
+    /// journal by a crash, it is a connection to a recovered *copy* (see [`GameDatabase::inspect`]).
     pub db: GameDatabase,
     /// The schema version the file is at, which may be older than this build's.
     pub schema_version: i64,
+    /// The scratch folder a recovered copy lives in, kept until the inspection is dropped.
+    _recovered_copy: Option<ScratchDir>,
 }
 
 impl InspectedSave {
@@ -284,17 +308,40 @@ impl GameDatabase {
     /// only tables every version has may be read from it.
     pub fn inspect(path: &Path) -> Result<InspectedSave, SaveLoadError> {
         debug!("[game_db] inspecting save at {:?}", path);
-        let conn =
-            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| {
-                error!("[game_db] failed to inspect save at {:?}: {}", path, e);
-                SaveLoadError::Corrupted
-            })?;
+        match Self::inspect_in_place(path) {
+            // A hot rollback journal cannot be rolled back through a read-only connection, which
+            // is how SQLite reports an interrupted write. The career is not damaged: look at a
+            // copy, where SQLite may recover it, and leave the file and its journal as they are.
+            Err(_) if scratch_dir::has_pending_journal(path) => Self::inspect_recovered_copy(path),
+            other => other,
+        }
+    }
+
+    fn inspect_in_place(path: &Path) -> Result<InspectedSave, SaveLoadError> {
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|e| classify_open_failure(path, &e))?;
+        Self::read_inspected(conn, path, None)
+    }
+
+    fn inspect_recovered_copy(path: &Path) -> Result<InspectedSave, SaveLoadError> {
+        let scratch = ScratchDir::new().map_err(|_| SaveLoadError::Unknown)?;
+        let copy = scratch_dir::copy_with_sidecars(path, scratch.path()).map_err(|error| {
+            error!("[game_db] cannot copy save {path:?} to recover it for inspection: {error}");
+            SaveLoadError::Unknown
+        })?;
+        // Read-write on the copy only: opening it is what rolls the journal back.
+        let conn = Connection::open(&copy).map_err(|e| classify_open_failure(path, &e))?;
+        Self::read_inspected(conn, path, Some(scratch))
+    }
+
+    fn read_inspected(
+        conn: Connection,
+        path: &Path,
+        recovered_copy: Option<ScratchDir>,
+    ) -> Result<InspectedSave, SaveLoadError> {
         let schema_version: i64 = conn
             .pragma_query_value(None, "user_version", |row| row.get(0))
-            .map_err(|error| {
-                error!("[game_db] cannot read schema version of save {path:?}: {error}");
-                SaveLoadError::Corrupted
-            })?;
+            .map_err(|error| classify_open_failure(path, &error))?;
         if schema_version > MIGRATION_COUNT as i64 {
             return Err(SaveLoadError::IncompatibleVersion {
                 save_version: schema_version,
@@ -308,6 +355,7 @@ impl GameDatabase {
                 path: Some(path.to_path_buf()),
             },
             schema_version,
+            _recovered_copy: recovered_copy,
         })
     }
 
