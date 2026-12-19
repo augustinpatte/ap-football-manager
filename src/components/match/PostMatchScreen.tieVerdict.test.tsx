@@ -176,6 +176,20 @@ describe("a tie's verdict on the post-match page", () => {
 });
 
 describe("tieVerdictOf", () => {
+  it("finds a tie in a later competition when the reference names none", () => {
+    const resolved = competitionWith({
+      winner_id: "team1",
+      seeded_goals: 1,
+      unseeded_goals: 0,
+      penalties: null,
+      decision: "Aggregate",
+    });
+    const unrelated = { id: "other", league_phase: { ties: [] } } as unknown as LeagueData;
+    expect(tieVerdictOf([unrelated, resolved], { fixtureId: "return" }, "team1")?.winnerId).toBe(
+      "team1",
+    );
+  });
+
   it("orients the aggregate and the shootout to the match's home side", () => {
     const competition = competitionWith({
       winner_id: "team2",

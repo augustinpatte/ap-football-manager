@@ -1,5 +1,12 @@
 import { type RefObject, useEffect, useState } from "react";
 
+/**
+ * The dialogs that are open, oldest first. Only the newest answers the keyboard: with two open
+ * (an exit confirmation under the window's close guard) each would otherwise take Tab to its own
+ * first control and Escape would close both.
+ */
+const openDialogs: RefObject<HTMLElement | null>[] = [];
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -15,7 +22,9 @@ export function useDialogKeyboard(
   onEscape: () => void,
 ): void {
   useEffect(() => {
+    openDialogs.push(dialogRef);
     const onKeyDown = (event: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== dialogRef) return;
       if (event.key === "Escape") {
         // A control inside the dialog (an open menu, a select list) that already used this Escape
         // to close itself has handled it; the dialog stays.
@@ -30,7 +39,13 @@ export function useDialogKeyboard(
       // page behind the overlay stays fully tabbable. Without this, Tab walks out of the dialog
       // into controls the player cannot see.
       const focusable = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (focusable.length === 0) return;
+      if (focusable.length === 0) {
+        // A dialog with nothing to press (a save or a simulation in flight) still keeps Tab: focus
+        // stays on the panel instead of walking into the page behind it.
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       const active = document.activeElement;
@@ -48,7 +63,11 @@ export function useDialogKeyboard(
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      const at = openDialogs.indexOf(dialogRef);
+      if (at !== -1) openDialogs.splice(at, 1);
+    };
   }, [dialogRef, onEscape]);
 
   // A dialog that never takes focus is one a keyboard user cannot reach: `aria-modal` alone leaves

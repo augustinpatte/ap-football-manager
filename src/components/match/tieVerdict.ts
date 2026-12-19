@@ -24,14 +24,16 @@ export function tieVerdictOf(
   fixtureRef: { competitionId?: string | null; fixtureId: string },
   homeTeamId: string,
 ): TieVerdict | null {
-  const competition = competitions.find(
-    (candidate) =>
-      candidate != null &&
-      (fixtureRef.competitionId == null || candidate.id === fixtureRef.competitionId),
-  );
-  const tie = competition?.league_phase?.ties.find((candidate) =>
-    candidate.fixture_ids.includes(fixtureRef.fixtureId),
-  );
+  // A reference that names its competition is searched there only; one that does not is searched
+  // in all of them, so a fixture of a later competition still finds its tie.
+  const tie = competitions
+    .filter(
+      (candidate) =>
+        candidate != null &&
+        (fixtureRef.competitionId == null || candidate.id === fixtureRef.competitionId),
+    )
+    .flatMap((candidate) => candidate?.league_phase?.ties ?? [])
+    .find((candidate) => candidate.fixture_ids.includes(fixtureRef.fixtureId));
   const resolution = tie?.resolution;
   if (!tie || !resolution) return null;
   const homeIsSeeded = homeTeamId === tie.seeded_team_id;

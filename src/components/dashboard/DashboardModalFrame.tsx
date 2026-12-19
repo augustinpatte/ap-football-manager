@@ -17,7 +17,9 @@ interface DashboardModalFrameProps {
 }
 
 /** Escape on a dialog that cannot be dismissed: handled, and nothing happens. */
-function ignoreEscape(): void {}
+function ignoreEscape(): void {
+  // Deliberately nothing: the dialog is not dismissible.
+}
 
 /**
  * The dashboard's modal shell: a real dialog (role, name, `aria-modal`, focus in, Tab kept inside,
@@ -37,7 +39,7 @@ export default function DashboardModalFrame({
       labelledBy={titleId}
       onClose={onEscape ?? ignoreEscape}
       busy={busy}
-      overlayClassName="bg-black/50 backdrop-blur-sm"
+      overlayClassName="bg-black/50 p-4 backdrop-blur-sm"
       surfaceClassName="bg-white dark:bg-navy-800"
       className={`mx-4 w-full rounded-2xl p-6 ${maxWidthClassName}`}
     >

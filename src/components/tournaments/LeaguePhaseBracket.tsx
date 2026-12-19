@@ -170,7 +170,7 @@ function Tie({
       )}
       {stalled && (
         <div
-          role="alert"
+          role="status"
           className="px-2 py-0.5 text-caption text-danger bg-danger-tint"
           data-testid="leaguephase-tie-stalled"
         >

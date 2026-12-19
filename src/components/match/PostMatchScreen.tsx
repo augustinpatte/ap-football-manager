@@ -347,7 +347,7 @@ export default function PostMatchScreen({
               aria-label={t("match.tieVerdict.label")}
               className="mt-4 flex flex-col items-center gap-1 text-center"
             >
-              <p className="font-heading font-bold text-base uppercase tracking-label text-fg">
+              <p className="font-heading font-bold text-lead uppercase tracking-label text-fg">
                 {tieVerdict.isFinal
                   ? t("match.tieVerdict.champions", { team: winnerName })
                   : !isSpectator && userSide

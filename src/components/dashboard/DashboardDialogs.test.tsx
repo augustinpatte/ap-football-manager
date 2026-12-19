@@ -174,3 +174,37 @@ describe("the simulation progress dialog", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("two dialogs open at once", () => {
+  it("Given the exit confirmation under another dialog, Then only the top one answers Tab and Escape", () => {
+    const lowerEscape = vi.fn();
+    const upperEscape = vi.fn();
+    render(
+      <>
+        <DashboardExitConfirmModal onCancel={lowerEscape} onConfirm={vi.fn()} />
+        <DashboardMatchConfirmModal
+          matchMode="live"
+          modeMeta={modeMeta}
+          onCancel={upperEscape}
+          onConfirm={vi.fn()}
+          teams={[]}
+          todayMatchFixture={null}
+        />
+      </>,
+    );
+    const confirm = screen.getByRole("button", { name: "common.confirm" });
+    confirm.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "common.cancel" })).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(upperEscape).toHaveBeenCalledTimes(1);
+    expect(lowerEscape).not.toHaveBeenCalled();
+  });
+
+  it("Given a busy dialog with nothing to press, Then Tab keeps focus on it", () => {
+    render(<DashboardExitSavingModal />);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(dialog).toHaveFocus();
+  });
+});
