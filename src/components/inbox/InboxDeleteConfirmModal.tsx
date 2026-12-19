@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import DashboardModalFrame from "../dashboard/DashboardModalFrame";
@@ -19,6 +19,7 @@ export default function InboxDeleteConfirmModal({
   onConfirm,
 }: InboxDeleteConfirmModalProps): JSX.Element | null {
   const { t } = useTranslation();
+  const titleId = useId();
 
   if (!deleteModalState) {
     return null;
@@ -34,10 +35,15 @@ export default function InboxDeleteConfirmModal({
       : t("inbox.deleteSelectedBody", { count: deleteModalState.messageIds.length });
 
   return (
-    <DashboardModalFrame maxWidthClassName="max-w-md">
+    <DashboardModalFrame
+      maxWidthClassName="max-w-md"
+      titleId={titleId}
+      onEscape={isDeleting ? undefined : onCancel}
+      busy={isDeleting}
+    >
       <div className="space-y-4" data-testid="inbox-delete-confirm-modal">
         <div>
-          <h3 className="text-lg font-heading font-bold text-gray-900 dark:text-gray-100">
+          <h3 id={titleId} className="text-lg font-heading font-bold text-gray-900 dark:text-gray-100">
             {title}
           </h3>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{message}</p>

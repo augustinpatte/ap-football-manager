@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui";
 import DashboardModalFrame from "../dashboard/DashboardModalFrame";
@@ -19,11 +20,12 @@ export default function ProfileSaveConfirm({
   onClose,
 }: ProfileSaveConfirmProps) {
   const { t } = useTranslation();
+  const titleId = useId();
   const profileName = `${loadedProfile.first_name} ${loadedProfile.last_name}`;
 
   return (
-    <DashboardModalFrame maxWidthClassName="max-w-sm">
-      <h3 className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+    <DashboardModalFrame maxWidthClassName="max-w-sm" titleId={titleId} onEscape={onClose}>
+      <h3 id={titleId} className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
         {t("managerProfiles.saveConfirm.title")}
       </h3>
 
