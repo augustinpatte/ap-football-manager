@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { Replay } from "./m12Replay";
@@ -74,7 +73,7 @@ describe("the real-replay evidence the release gate requires", () => {
       missingEvidenceReason(
         realReplayEvidence({
           APFM_REQUIRE_REAL_REPLAY: "1",
-          APFM_REAL_REPLAY: fileURLToPath(import.meta.url),
+          APFM_REAL_REPLAY: decodeURIComponent(new URL(import.meta.url).pathname),
         }),
       ),
     ).toBeNull();
