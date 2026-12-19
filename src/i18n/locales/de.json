@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "Das Finale wird auf neutralem Platz gespielt: Keine Seite hat Heimvorteil.",
       "yourPosition": "Dein Verein: Platz {{position}} von {{total}}, {{points}} Punkte",
       "cutoffPoints": "Der letzte Platz für die K.-o.-Play-offs (Platz {{position}}) hat {{points}} Punkte.",
-      "prizeNote": "Die Prämien sind eine Annahme zur Spielbalance, nicht die Verteilung der UEFA."
+      "prizeNote": "Die Prämien sind eine Annahme zur Spielbalance, nicht die Verteilung der UEFA.",
+      "tieStalled": "Gesamtergebnis ausgeglichen, kein Elfmeterschießen verzeichnet: Die Runde kann nicht entschieden werden. Stelle eine Sicherung vor dem Spiel wieder her."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Nicht erfasst",
     "afterExtraTime": "Nach Verlängerung",
-    "statNotRecorded": "Nicht erfasst"
+    "statNotRecorded": "Nicht erfasst",
+    "tieVerdict": {
+      "label": "Ergebnis der Runde",
+      "qualified": "Für die nächste Runde qualifiziert",
+      "eliminated": "In der Runde ausgeschieden",
+      "advances": "{{team}} kommt weiter",
+      "champions": "{{team}} gewinnt das Finale",
+      "aggregate": "Gesamt: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} gewinnt {{won}}–{{lost}} im Elfmeterschießen"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Saison beendet",
@@ -3534,7 +3544,8 @@
         "playerNotOnBench": "Spieler ist nicht auf der Bank",
         "playerNotInStartingXi": "Spieler ist nicht in der Startelf",
         "pressConferenceAlreadyHeld": "Du hast heute bereits eine Pressekonferenz gegeben",
-        "noCompletedMatch": "Für dein Team wurde kein abgeschlossenes Spiel gefunden"
+        "noCompletedMatch": "Für dein Team wurde kein abgeschlossenes Spiel gefunden",
+        "firstLegUnplayed": "Das Rückspiel kann nicht ausgetragen werden: Für das Hinspiel liegt kein Ergebnis vor. Stelle die Sicherung vor dem Hinspiel wieder her."
       },
       "csv": {
         "writeFailed": "Die CSV-Datei konnte nicht geschrieben werden."

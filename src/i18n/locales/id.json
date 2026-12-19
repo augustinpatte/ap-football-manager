@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "Final dimainkan di tempat netral: tidak ada tim yang punya keuntungan bermain di kandang.",
       "yourPosition": "Klub Anda: peringkat {{position}} dari {{total}}, {{points}} poin",
       "cutoffPoints": "Tempat terakhir play-off sistem gugur (peringkat {{position}}) memiliki {{points}} poin.",
-      "prizeNote": "Uang hadiah adalah asumsi keseimbangan game, bukan pembagian UEFA."
+      "prizeNote": "Uang hadiah adalah asumsi keseimbangan game, bukan pembagian UEFA.",
+      "tieStalled": "Agregat seri tanpa adu penalti tercatat: pertandingan dua leg ini tidak dapat diputuskan. Pulihkan cadangan sebelum pertandingan."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Tidak tercatat",
     "afterExtraTime": "Setelah perpanjangan waktu",
-    "statNotRecorded": "Tidak tercatat"
+    "statNotRecorded": "Tidak tercatat",
+    "tieVerdict": {
+      "label": "Hasil pertandingan dua leg",
+      "qualified": "Lolos ke babak berikutnya",
+      "eliminated": "Tersingkir dari pertandingan",
+      "advances": "{{team}} lolos",
+      "champions": "{{team}} memenangkan final",
+      "aggregate": "Agregat: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} menang {{won}}–{{lost}} lewat adu penalti"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Musim Selesai",
@@ -3569,7 +3579,8 @@
         "playerNotOnBench": "Pemain tidak berada di bangku cadangan",
         "playerNotInStartingXi": "Pemain tidak berada di Starting XI",
         "pressConferenceAlreadyHeld": "Kamu sudah menggelar konferensi pers hari ini",
-        "noCompletedMatch": "Tidak ada pertandingan selesai yang ditemukan untuk tim kamu"
+        "noCompletedMatch": "Tidak ada pertandingan selesai yang ditemukan untuk tim kamu",
+        "firstLegUnplayed": "Leg kedua tidak dapat dimainkan: leg pertama belum memiliki hasil tercatat. Pulihkan cadangan sebelum leg pertama."
       },
       "csv": {
         "writeFailed": "Gagal menulis berkas CSV."

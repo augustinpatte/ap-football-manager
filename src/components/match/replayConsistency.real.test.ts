@@ -4,11 +4,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { homeIdsOfRealReplay } from "./realReplay.helpers";
+import { homeIdsOfRealReplay, missingEvidenceReason, realReplayEvidence } from "./realReplay.helpers";
 import { parseM12Replay, playersOnPitch, type Replay, type ReplayEvent } from "./m12Replay";
 
-const path = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env
-  .APFM_REAL_REPLAY;
+const evidence = realReplayEvidence(
+  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {},
+);
+const path = evidence.path;
+const missing = missingEvidenceReason(evidence);
+
+// The release gate requires the replay: a missing one is a failure here, never a skipped suite.
+describe.runIf(missing !== null)("the required real replay", () => {
+  it("is supplied", () => {
+    throw new Error(missing ?? "");
+  });
+});
 
 function load(): { replay: Replay; homeIds: Set<string> } {
   const parsed = parseM12Replay(readFileSync(path as string, "utf-8"));

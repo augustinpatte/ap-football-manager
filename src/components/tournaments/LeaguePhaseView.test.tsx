@@ -416,6 +416,28 @@ describe("LeaguePhaseView bracket", () => {
     expect(within(card).getByText(/leaguePhase\.penaltiesScore.*"goals":3/)).toBeInTheDocument();
     expect(within(card).getByText(/leaguePhase\.penaltiesScore.*"goals":4/)).toBeInTheDocument();
   });
+  /**
+   * Given a return leg recorded level on aggregate with no shootout, as an older build left it
+   * When the bracket is shown
+   * Then the tie says it cannot be decided, while a tie merely waiting for its return leg does not.
+   */
+  it("flags a tie that is finished on the pitch and still has no winner", () => {
+    render_(state({ stage: "KnockoutPlayoffs", ties: [tie({})] }), [
+      fixture("leg1", "club-23", "club-09", [2, 0]),
+      fixture("leg2", "club-09", "club-23", [2, 0]),
+    ]);
+    expect(screen.getByTestId("leaguephase-tie-stalled")).toHaveTextContent(
+      "tournaments.leaguePhase.tieStalled",
+    );
+  });
+
+  it("does not flag a tie that is waiting for its return leg", () => {
+    render_(state({ stage: "KnockoutPlayoffs", ties: [tie({})] }), [
+      fixture("leg1", "club-23", "club-09", [2, 0]),
+      fixture("leg2", "club-09", "club-23"),
+    ]);
+    expect(screen.queryByTestId("leaguephase-tie-stalled")).not.toBeInTheDocument();
+  });
 });
 
 describe("LeaguePhaseOverview", () => {

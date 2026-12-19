@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "Finále se hraje na neutrálním hřišti: žádný z týmů nemá výhodu domácího prostředí.",
       "yourPosition": "Váš klub: {{position}}. z {{total}}, {{points}} bodů",
       "cutoffPoints": "Poslední místo pro vyřazovací play-off ({{position}}. pozice) má {{points}} bodů.",
-      "prizeNote": "Prémie jsou předpoklad herní rovnováhy, nikoli rozdělení UEFA."
+      "prizeNote": "Prémie jsou předpoklad herní rovnováhy, nikoli rozdělení UEFA.",
+      "tieStalled": "Celkově nerozhodně a bez zapsaných penalt: dvojzápas nelze rozhodnout. Obnovte zálohu z doby před zápasem."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Nezaznamenáno",
     "afterExtraTime": "Po prodloužení",
-    "statNotRecorded": "Nezaznamenáno"
+    "statNotRecorded": "Nezaznamenáno",
+    "tieVerdict": {
+      "label": "Výsledek dvojzápasu",
+      "qualified": "Postupuje do dalšího kola",
+      "eliminated": "Vypadává z dvojzápasu",
+      "advances": "{{team}} postupuje",
+      "champions": "{{team}} vyhrává finále",
+      "aggregate": "Celkově: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} vyhrává {{won}}–{{lost}} na penalty"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Sezóna dokončena",
@@ -3569,7 +3579,8 @@
         "playerNotOnBench": "Hráč není na lavički",
         "playerNotInStartingXi": "Hráč není v základní sestavě",
         "pressConferenceAlreadyHeld": "Tisková konference dnes už proběhla",
-        "noCompletedMatch": "Pro váš tým nebyl nalezen žádný odehraný zápas"
+        "noCompletedMatch": "Pro váš tým nebyl nalezen žádný odehraný zápas",
+        "firstLegUnplayed": "Odvetu nelze odehrát: první zápas nemá zapsaný výsledek. Obnovte zálohu z doby před prvním zápasem."
       },
       "csv": {
         "writeFailed": "Nepodařilo se zapsat soubor CSV."

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Replay } from "./m12Replay";
-import { homeIdsFrom } from "./realReplay.helpers";
+import { homeIdsFrom, missingEvidenceReason, realReplayEvidence } from "./realReplay.helpers";
 
 const replay = (roster: string[], events: Replay["events"] = []): Replay =>
   ({ roster, events, frames: [], schema_version: 1, home_team: "h", away_team: "a" }) as Replay;
@@ -35,5 +35,44 @@ describe("homeIdsOfRealReplay", () => {
   /** Given an odd roster and nothing else to go by, Then it says so. */
   it("refuses an odd roster with no sidecar", () => {
     expect(() => homeIdsFrom(replay(["a", "b", "c"]), null)).toThrow();
+  });
+});
+
+describe("the real-replay evidence the release gate requires", () => {
+  /** Given no replay and no requirement (a developer's npm test), Then the suites may skip. */
+  it("lets a developer run skip when nothing is supplied", () => {
+    expect(missingEvidenceReason(realReplayEvidence({}))).toBeNull();
+  });
+
+  /** Given the gate requires a replay and none is named, Then that is a failure, not a skip. */
+  it("fails when it is required and no file is named", () => {
+    expect(missingEvidenceReason(realReplayEvidence({ APFM_REQUIRE_REAL_REPLAY: "1" }))).toMatch(
+      /names no file/,
+    );
+    expect(
+      missingEvidenceReason(
+        realReplayEvidence({ APFM_REQUIRE_REAL_REPLAY: "1", APFM_REAL_REPLAY: "" }),
+      ),
+    ).toMatch(/names no file/);
+  });
+
+  /** Given the gate requires a replay and the named file does not exist, Then it fails naming it. */
+  it("fails when it is required and the named file is not there", () => {
+    const reason = missingEvidenceReason(
+      realReplayEvidence({
+        APFM_REQUIRE_REAL_REPLAY: "1",
+        APFM_REAL_REPLAY: "/nonexistent/replay.json",
+      }),
+    );
+    expect(reason).toMatch(/\/nonexistent\/replay.json does not exist/);
+  });
+
+  /** Given a required replay that exists, Then nothing is reported missing. */
+  it("accepts a required replay that exists", () => {
+    expect(
+      missingEvidenceReason(
+        realReplayEvidence({ APFM_REQUIRE_REAL_REPLAY: "1", APFM_REAL_REPLAY: import.meta.url.replace("file://", "") }),
+      ),
+    ).toBeNull();
   });
 });

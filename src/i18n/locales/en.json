@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "The final is played at a neutral venue: neither side has home advantage.",
       "yourPosition": "Your club: {{position}} of {{total}}, {{points}} points",
       "cutoffPoints": "The last knockout play-off place (position {{position}}) has {{points}} points.",
-      "prizeNote": "Prize money is a game balance assumption, not UEFA's distribution."
+      "prizeNote": "Prize money is a game balance assumption, not UEFA's distribution.",
+      "tieStalled": "Level on aggregate with no shootout recorded: this tie cannot be decided. Restore a backup made before the match."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Not recorded",
     "afterExtraTime": "After extra time",
-    "statNotRecorded": "Not recorded"
+    "statNotRecorded": "Not recorded",
+    "tieVerdict": {
+      "label": "Tie result",
+      "qualified": "Qualified for the next round",
+      "eliminated": "Eliminated from the tie",
+      "advances": "{{team}} go through",
+      "champions": "{{team}} win the final",
+      "aggregate": "Aggregate: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} win {{won}}–{{lost}} on penalties"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Season Complete",
@@ -3569,7 +3579,8 @@
         "playerNotOnBench": "Player not on bench",
         "playerNotInStartingXi": "Player not in starting XI",
         "pressConferenceAlreadyHeld": "You have already held a press conference today",
-        "noCompletedMatch": "No completed match found for your team"
+        "noCompletedMatch": "No completed match found for your team",
+        "firstLegUnplayed": "This return leg cannot be played: its first leg has no recorded result. Restore the backup made before the first leg, or ask for help."
       },
       "csv": {
         "writeFailed": "Failed to write the CSV file."

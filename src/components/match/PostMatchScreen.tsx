@@ -12,6 +12,7 @@ import { resolveMatchStatistics } from "./postMatchStats";
 import MatchAnalysisButton from "../analysis/MatchAnalysisButton";
 import { wentToExtraTime } from "./extraTime";
 import { eventsFromStoredResult, PLAYED_OUT_PHASES } from "./finalResult";
+import { tieVerdictOf } from "./tieVerdict";
 import type { FixtureData } from "../../store/gameStore";
 import {
   Trophy,
@@ -149,12 +150,34 @@ export default function PostMatchScreen({
   // time as extra time.
   const afterExtraTime = wentToExtraTime(storedResult?.report);
 
+  // A tie's verdict is the career's own resolution of it (aggregate, extra time, penalties), never
+  // this leg's score: the winner of the return leg can be the club that is out.
+  const tieVerdict = fixtureRef
+    ? tieVerdictOf(
+        [...(gameState.competitions ?? []), gameState.league],
+        fixtureRef,
+        snapshot.home_team.id,
+      )
+    : null;
+  const userTeamId = userSide === "Home" ? snapshot.home_team.id : snapshot.away_team.id;
+  const winnerName = tieVerdict
+    ? tieVerdict.winnerId === snapshot.home_team.id
+      ? snapshot.home_team.name
+      : snapshot.away_team.name
+    : "";
+
+  // In a two-legged tie the leg is judged on its own score: a shootout belongs to the tie, whose
+  // verdict is shown below, and must not turn this leg into a win or a loss.
+  const legSettledByShootout = tieVerdict ? !tieVerdict.singleLeg : false;
   const resultType =
     userScore > oppScore
       ? "win"
       : userScore < oppScore
         ? "loss"
-        : userPens !== undefined && oppPens !== undefined && userPens !== oppPens
+        : !legSettledByShootout &&
+            userPens !== undefined &&
+            oppPens !== undefined &&
+            userPens !== oppPens
           ? userPens > oppPens
             ? "win"
             : "loss"
@@ -318,6 +341,42 @@ export default function PostMatchScreen({
               />
             </div>
           </div>
+
+          {tieVerdict && (
+            <section
+              aria-label={t("match.tieVerdict.label")}
+              className="mt-4 flex flex-col items-center gap-1 text-center"
+            >
+              <p className="font-heading font-bold text-base uppercase tracking-label text-fg">
+                {tieVerdict.isFinal
+                  ? t("match.tieVerdict.champions", { team: winnerName })
+                  : !isSpectator && userSide
+                    ? tieVerdict.winnerId === userTeamId
+                      ? t("match.tieVerdict.qualified")
+                      : t("match.tieVerdict.eliminated")
+                    : t("match.tieVerdict.advances", { team: winnerName })}
+              </p>
+              {!tieVerdict.singleLeg && (
+                <p className="text-body text-fg-muted tabular-nums">
+                  {t("match.tieVerdict.aggregate", {
+                    home: snapshot.home_team.name,
+                    homeGoals: tieVerdict.homeAggregate,
+                    awayGoals: tieVerdict.awayAggregate,
+                    away: snapshot.away_team.name,
+                  })}
+                </p>
+              )}
+              {tieVerdict.penalties && (
+                <p className="text-body text-fg-muted tabular-nums">
+                  {t("match.tieVerdict.penalties", {
+                    team: winnerName,
+                    won: tieVerdict.penalties.won,
+                    lost: tieVerdict.penalties.lost,
+                  })}
+                </p>
+              )}
+            </section>
+          )}
         </div>
       </header>
 

@@ -45,3 +45,35 @@ export function homeIdsFrom(replay: Replay, sidecar: { home: string[] } | null):
   }
   return home;
 }
+
+/** What a real-replay suite was given: the replay's path, and whether its absence is a failure. */
+export interface RealReplayEvidence {
+  path: string | undefined;
+  /** Set by the release gate (`APFM_REQUIRE_REAL_REPLAY=1`): a missing replay fails, not skips. */
+  required: boolean;
+}
+
+/**
+ * Reads the evidence from the environment. A developer's `npm test` has no replay and skips these
+ * suites; the release gate generates one with the engine and requires it, so an absent or missing
+ * file there is a red gate and never a green run of nothing.
+ */
+export function realReplayEvidence(env: Record<string, string | undefined>): RealReplayEvidence {
+  const path = env.APFM_REAL_REPLAY;
+  return {
+    path: path === undefined || path === "" ? undefined : path,
+    required: env.APFM_REQUIRE_REAL_REPLAY === "1",
+  };
+}
+
+/** Why the evidence is unusable when it is required, or `null` when the suite may go on or skip. */
+export function missingEvidenceReason(evidence: RealReplayEvidence): string | null {
+  if (!evidence.required) return null;
+  if (evidence.path === undefined) {
+    return "APFM_REQUIRE_REAL_REPLAY=1 but APFM_REAL_REPLAY names no file";
+  }
+  if (!existsSync(evidence.path)) {
+    return `APFM_REQUIRE_REAL_REPLAY=1 but ${evidence.path} does not exist`;
+  }
+  return null;
+}

@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "决赛在中立场地进行：双方都没有主场优势。",
       "yourPosition": "你的俱乐部：第{{position}}名（共{{total}}队），{{points}}分",
       "cutoffPoints": "淘汰赛附加赛的最后一个名额（第{{position}}名）为{{points}}分。",
-      "prizeNote": "奖金是游戏平衡性的假设值，并非欧足联的分配方案。"
+      "prizeNote": "奖金是游戏平衡性的假设值，并非欧足联的分配方案。",
+      "tieStalled": "两回合总比分相同且没有点球记录：无法决出胜者。请恢复比赛前的备份。"
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "未记录",
     "afterExtraTime": "加时赛后",
-    "statNotRecorded": "未记录"
+    "statNotRecorded": "未记录",
+    "tieVerdict": {
+      "label": "对阵结果",
+      "qualified": "晋级下一轮",
+      "eliminated": "被淘汰",
+      "advances": "{{team}}晋级",
+      "champions": "{{team}}赢得决赛",
+      "aggregate": "总比分：{{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}}点球{{won}}–{{lost}}获胜"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "赛季结束",
@@ -3534,7 +3544,8 @@
         "playerNotOnBench": "球员不在替补席上",
         "playerNotInStartingXi": "球员不在首发阵容中",
         "pressConferenceAlreadyHeld": "今天你已经召开过新闻发布会了",
-        "noCompletedMatch": "未找到你的球队已完成的比赛"
+        "noCompletedMatch": "未找到你的球队已完成的比赛",
+        "firstLegUnplayed": "无法进行次回合比赛：首回合没有已记录的结果。请恢复首回合之前的备份。"
       },
       "csv": {
         "writeFailed": "无法写入 CSV 文件。"

@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "A final é disputada em campo neutro: nenhum dos lados tem a vantagem de jogar em casa.",
       "yourPosition": "Seu clube: {{position}}º de {{total}}, {{points}} pontos",
       "cutoffPoints": "A última vaga do playoff eliminatório (posição {{position}}) tem {{points}} pontos.",
-      "prizeNote": "Os prêmios em dinheiro são uma suposição de equilíbrio do jogo, não a distribuição da UEFA."
+      "prizeNote": "Os prêmios em dinheiro são uma suposição de equilíbrio do jogo, não a distribuição da UEFA.",
+      "tieStalled": "Empate no agregado, sem disputa de pênaltis registrada: o confronto não pode ser decidido. Restaure um backup anterior à partida."
     }
   },
   "news": {
@@ -3287,7 +3288,16 @@
     },
     "possessionUnavailable": "Não registrada",
     "afterExtraTime": "Após a prorrogação",
-    "statNotRecorded": "Sem registro"
+    "statNotRecorded": "Sem registro",
+    "tieVerdict": {
+      "label": "Resultado do confronto",
+      "qualified": "Classificado para a próxima fase",
+      "eliminated": "Eliminado do confronto",
+      "advances": "{{team}} avança",
+      "champions": "{{team}} vence a final",
+      "aggregate": "Agregado: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} vence por {{won}}–{{lost}} nos pênaltis"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Encerrada",
@@ -3534,7 +3544,8 @@
         "playerNotOnBench": "O jogador não está no banco",
         "playerNotInStartingXi": "O jogador não está no time titular",
         "pressConferenceAlreadyHeld": "Você já deu uma coletiva de imprensa hoje",
-        "noCompletedMatch": "Nenhuma partida disputada foi encontrada para o seu time"
+        "noCompletedMatch": "Nenhuma partida disputada foi encontrada para o seu time",
+        "firstLegUnplayed": "Este jogo de volta não pode ser disputado: o jogo de ida não tem resultado registrado. Restaure o backup anterior ao jogo de ida."
       },
       "csv": {
         "writeFailed": "Falha ao gravar o arquivo CSV."

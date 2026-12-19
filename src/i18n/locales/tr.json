@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "Final tarafsız sahada oynanır: iki takımın da evinde oynama avantajı yoktur.",
       "yourPosition": "Kulübünüz: {{total}} takım arasında {{position}}., {{points}} puan",
       "cutoffPoints": "Eleme play-off'larının son sırası ({{position}}. sıra) {{points}} puana sahip.",
-      "prizeNote": "Ödül parası oyun dengesi varsayımıdır, UEFA'nın dağıtımı değildir."
+      "prizeNote": "Ödül parası oyun dengesi varsayımıdır, UEFA'nın dağıtımı değildir.",
+      "tieStalled": "Toplam skor eşit ve kayıtlı penaltı atışı yok: eşleşme sonuçlandırılamaz. Maçtan önceki bir yedeği geri yükleyin."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Kaydedilmedi",
     "afterExtraTime": "Uzatmalar sonunda",
-    "statNotRecorded": "Kaydedilmedi"
+    "statNotRecorded": "Kaydedilmedi",
+    "tieVerdict": {
+      "label": "Eşleşme sonucu",
+      "qualified": "Bir sonraki tura yükseldi",
+      "eliminated": "Eşleşmede elendi",
+      "advances": "{{team}} bir üst tura çıktı",
+      "champions": "{{team}} finali kazandı",
+      "aggregate": "Toplam: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} penaltılarla {{won}}–{{lost}} kazandı"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Sezon Tamamlandı",
@@ -3569,7 +3579,8 @@
         "playerNotOnBench": "Oyuncu yedek kulübesinde değil",
         "playerNotInStartingXi": "Oyuncu ilk 11'de değil",
         "pressConferenceAlreadyHeld": "Bugün zaten bir basın toplantısı düzenlediniz",
-        "noCompletedMatch": "Takımınız için tamamlanmış bir maç bulunamadı"
+        "noCompletedMatch": "Takımınız için tamamlanmış bir maç bulunamadı",
+        "firstLegUnplayed": "Rövanş maçı oynanamaz: ilk maçın kayıtlı bir sonucu yok. İlk maçtan önceki yedeği geri yükleyin."
       },
       "csv": {
         "writeFailed": "CSV dosyası yazılamadı."

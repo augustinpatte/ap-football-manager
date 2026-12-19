@@ -2004,7 +2004,8 @@
       "neutralFinalNote": "A final joga-se num estádio neutro: nenhuma das equipas tem vantagem de jogar em casa.",
       "yourPosition": "O teu clube: {{position}}.º de {{total}}, {{points}} pontos",
       "cutoffPoints": "O último lugar do play-off a eliminar (posição {{position}}) tem {{points}} pontos.",
-      "prizeNote": "Os prémios em dinheiro são um pressuposto de equilíbrio do jogo, não a distribuição da UEFA."
+      "prizeNote": "Os prémios em dinheiro são um pressuposto de equilíbrio do jogo, não a distribuição da UEFA.",
+      "tieStalled": "Empatada no agregado, sem desempate por penáltis registado: a eliminatória não pode ser decidida. Restaura uma cópia anterior ao jogo."
     }
   },
   "news": {
@@ -3434,7 +3435,16 @@
     },
     "possessionUnavailable": "Não registada",
     "afterExtraTime": "Após o prolongamento",
-    "statNotRecorded": "Sem registo"
+    "statNotRecorded": "Sem registo",
+    "tieVerdict": {
+      "label": "Resultado da eliminatória",
+      "qualified": "Apurado para a próxima eliminatória",
+      "eliminated": "Eliminado da eliminatória",
+      "advances": "{{team}} segue em frente",
+      "champions": "{{team}} vence a final",
+      "aggregate": "Agregado: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
+      "penalties": "{{team}} vence {{won}}–{{lost}} nas grandes penalidades"
+    }
   },
   "endOfSeason": {
     "seasonComplete": "Época Completa",
@@ -3534,7 +3544,8 @@
         "playerNotOnBench": "O jogador não está no banco",
         "playerNotInStartingXi": "O jogador não está no onze inicial",
         "pressConferenceAlreadyHeld": "Já deste uma conferência de imprensa hoje",
-        "noCompletedMatch": "Não foi encontrado nenhum jogo disputado pela tua equipa"
+        "noCompletedMatch": "Não foi encontrado nenhum jogo disputado pela tua equipa",
+        "firstLegUnplayed": "Este jogo da segunda mão não pode ser disputado: a primeira mão não tem resultado registado. Restaura a cópia anterior à primeira mão."
       },
       "csv": {
         "writeFailed": "Falha ao escrever o ficheiro CSV."

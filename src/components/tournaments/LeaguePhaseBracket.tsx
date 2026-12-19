@@ -111,6 +111,12 @@ function Tie({
         : fixture.result.away_goals;
     });
   const penalties = tie.resolution?.penalties ?? null;
+  // Every leg is played and nobody has won: a result written without the shootout a level aggregate
+  // needs. It cannot be repaired from the save, so it is said plainly rather than left looking pending.
+  const stalled =
+    !tie.resolution &&
+    legs.length > 0 &&
+    legs.every((fixture) => fixture?.status === "Completed" && fixture.result != null);
   const decision = tie.resolution?.decision ?? null;
   const userInvolved =
     !!teams.userTeamId &&
@@ -160,6 +166,15 @@ function Tie({
             {t("tournaments.leaguePhase.neutralVenue")}.{" "}
             {t("tournaments.leaguePhase.neutralFinalNote")}
           </span>
+        </div>
+      )}
+      {stalled && (
+        <div
+          role="alert"
+          className="px-2 py-0.5 text-caption text-danger bg-danger-tint"
+          data-testid="leaguephase-tie-stalled"
+        >
+          {t("tournaments.leaguePhase.tieStalled")}
         </div>
       )}
       {decision && decision !== "Aggregate" && (
