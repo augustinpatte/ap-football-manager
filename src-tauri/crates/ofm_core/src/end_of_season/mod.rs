@@ -244,6 +244,15 @@ pub fn is_season_complete(game: &Game) -> bool {
             if a_user_national_cup_is_still_to_win(game, &user_countries, settling_season, &today) {
                 return false;
             }
+            // A continental tie the club is still alive in belongs to this season too.
+            if crate::league_phase::has_a_tie_left_to_play(
+                &game.competitions,
+                user_id,
+                settling_season,
+                &today,
+            ) {
+                return false;
+            }
             let countrymen_still_playing = game.competitions.iter().any(|competition| {
                 berths::is_ladder_tier(competition)
                     && competition
@@ -1163,8 +1172,13 @@ struct RolloverOpening {
 }
 
 fn rollover_opening(game: &Game, today: &str, user_team_id: &str) -> Option<RolloverOpening> {
-    let user_has_division = user_division(game, user_team_id).is_some();
-    let league = user_division(game, user_team_id).or_else(|| reference_ladder_division(game))?;
+    let own_division = user_division(game, user_team_id);
+    let user_has_division = own_division.is_some();
+    // No division of their own: the season is read from the one the pacing club's country played
+    // (the club the rollover waited for), not from whichever ladder finished last.
+    let league = own_division
+        .or_else(|| club_league_table(game, &pacing_team_id(game)?))
+        .or_else(|| reference_ladder_division(game))?;
 
     let season = league.season;
     let league_name = if user_has_division {
@@ -1484,6 +1498,8 @@ fn convert_retired_players_to_candidates(game: &mut Game, season: u32) {
 
 #[cfg(test)]
 mod tests {
+    mod season_wait;
+
     use super::*;
     use crate::clock::GameClock;
     use chrono::TimeZone;

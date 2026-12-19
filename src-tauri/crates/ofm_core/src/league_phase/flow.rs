@@ -25,13 +25,19 @@ use domain::league_phase::{
 };
 use std::collections::HashMap;
 
+/// The refusal key for a second leg whose first leg has no authoritative result: kickoff is
+/// refused rather than played on a guessed aggregate.
+pub const FIRST_LEG_UNPLAYED_ERROR: &str = "be.error.liveMatch.firstLegUnplayed";
+
 /// What a fixture of a league-phase competition asks of the match engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KnockoutLeg {
     /// Whether the match may go to extra time and a shootout: a second leg and the final.
     pub allows_extra_time: bool,
-    /// Goals this fixture's home and away sides scored in the first leg (zero outside a second leg).
-    pub first_leg_goals: (u8, u8),
+    /// Goals this fixture's home and away sides scored in the first leg: zero outside a second
+    /// leg. `None` for a second leg whose first leg is not a completed, matching fixture with a
+    /// result; the match must not be played then, and no zero is substituted for it.
+    pub first_leg_goals: Option<(u8, u8)>,
     /// Whether the match is played at a neutral venue: the final. Its home side is only the one
     /// the bracket names (Article 19.05 "nominal home team for administrative purposes"), so it
     /// takes none of the home ground's advantages.
@@ -40,12 +46,67 @@ pub struct KnockoutLeg {
 
 impl KnockoutLeg {
     /// Whether the tie is level after `home_goals`–`away_goals` in this match: the case that needs
-    /// extra time, and then a shootout.
+    /// extra time, and then a shootout. False while the first leg is unknown: nothing is decided
+    /// on a score that is not authoritative.
     pub fn level_after(&self, home_goals: u8, away_goals: u8) -> bool {
         self.allows_extra_time
-            && u16::from(home_goals) + u16::from(self.first_leg_goals.0)
-                == u16::from(away_goals) + u16::from(self.first_leg_goals.1)
+            && self
+                .first_leg_goals
+                .is_some_and(|(first_home, first_away)| {
+                    u16::from(home_goals) + u16::from(first_home)
+                        == u16::from(away_goals) + u16::from(first_away)
+                })
     }
+
+    /// The earlier leg's goals this match is decided with (this fixture's home, away), or the
+    /// refusal key when a second leg has no authoritative first leg.
+    pub fn prior_leg_goals(&self) -> Result<(u8, u8), &'static str> {
+        self.first_leg_goals.ok_or(FIRST_LEG_UNPLAYED_ERROR)
+    }
+}
+
+/// A knockout tie whose every leg is completed with a result and that still has no winner: level on
+/// aggregate with no decisive shootout, which a bracket can never leave on its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StalledTie {
+    pub competition_id: String,
+    pub tie_id: String,
+    /// The deciding (last) leg.
+    pub fixture_id: String,
+}
+
+/// The ties of `league` that are finished on the pitch and unresolved. Only a managed second leg
+/// played by a build that could not decide it on the aggregate leaves one; such a result cannot be
+/// repaired from what the save holds (it records no shootout and the match was not played to one),
+/// so nothing is invented: the caller reports it and the player restores the pre-match backup.
+pub fn stalled_ties(league: &League) -> Vec<StalledTie> {
+    league
+        .league_phase
+        .as_ref()
+        .map_or_else(Vec::new, |state| stalled_in(league, state))
+}
+
+/// [`stalled_ties`] for a state that is held apart from its competition (while it is settled).
+fn stalled_in(league: &League, state: &LeaguePhaseState) -> Vec<StalledTie> {
+    state
+        .ties
+        .iter()
+        .filter(|tie| tie.resolution.is_none() && !tie.fixture_ids.is_empty())
+        .filter(|tie| {
+            tie.fixture_ids.iter().all(|id| {
+                league.fixtures.iter().any(|fixture| {
+                    &fixture.id == id
+                        && fixture.status == FixtureStatus::Completed
+                        && fixture.result.is_some()
+                })
+            })
+        })
+        .map(|tie| StalledTie {
+            competition_id: league.id.clone(),
+            tie_id: tie.id.clone(),
+            fixture_id: tie.fixture_ids.last().cloned().unwrap_or_default(),
+        })
+        .collect()
 }
 
 /// Whether `fixture_id` is played at a neutral venue (the final of a league-phase competition): its
@@ -64,24 +125,35 @@ pub fn knockout_leg(league: &League, fixture_id: &str) -> Option<KnockoutLeg> {
     if tie.fixture_ids.len() == 1 {
         return Some(KnockoutLeg {
             allows_extra_time: true,
-            first_leg_goals: (0, 0),
+            first_leg_goals: Some((0, 0)),
             neutral_venue: tie.stage == KnockoutStage::Final,
         });
     }
     if position == 0 {
         return Some(KnockoutLeg {
             allows_extra_time: false,
-            first_leg_goals: (0, 0),
+            first_leg_goals: Some((0, 0)),
             neutral_venue: false,
         });
     }
-    // The first leg's home side is this leg's away side.
+    // The first leg's home side is this leg's away side. Only a completed first leg of the very
+    // same two clubs, with a result, counts: anything else leaves the aggregate unknown.
     let first_leg_goals = league
         .fixtures
         .iter()
-        .find(|fixture| fixture.id == tie.fixture_ids[0])
-        .and_then(|fixture| fixture.result.as_ref())
-        .map_or((0, 0), |result| (result.away_goals, result.home_goals));
+        .find(|fixture| fixture.id == fixture_id)
+        .and_then(|fixture| {
+            let first = league
+                .fixtures
+                .iter()
+                .find(|first| first.id == tie.fixture_ids[0])?;
+            let same_clubs = first.home_team_id == fixture.away_team_id
+                && first.away_team_id == fixture.home_team_id;
+            (first.status == FixtureStatus::Completed && same_clubs)
+                .then_some(first.result.as_ref())
+                .flatten()
+        })
+        .map(|result| (result.away_goals, result.home_goals));
     Some(KnockoutLeg {
         allows_extra_time: true,
         first_leg_goals,
@@ -165,6 +237,15 @@ fn advance(league: &mut League, rules: &LeaguePhaseRules, state: &mut LeaguePhas
         }
         state.draw_error = None;
         state.stage = next.competition_stage();
+    }
+    for stalled in stalled_in(league, state) {
+        log::error!(
+            "[league-phase] {} tie {} is finished on the pitch and level with no shootout: \
+             it cannot be decided (deciding match {})",
+            stalled.competition_id,
+            stalled.tie_id,
+            stalled.fixture_id
+        );
     }
 }
 

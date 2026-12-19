@@ -203,7 +203,7 @@ mod tests {
             (false, true, false)
         );
         // Asymmetric on purpose: the second leg's home side scored 1 in the first leg, the away side 3.
-        assert_eq!(leg.first_leg_goals, (1, 3));
+        assert_eq!(leg.first_leg_goals, Some((1, 3)));
     }
 
     /// Given a second leg settled by scoreline alone (the dormant tier) and level on aggregate

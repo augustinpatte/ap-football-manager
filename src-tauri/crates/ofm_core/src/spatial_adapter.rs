@@ -54,6 +54,10 @@ pub struct MatchSelection<'a> {
     /// The match is a knockout tie that must produce a winner: the engine plays extra time and a
     /// shootout when it is level after regulation. A league match, which may end level, is not.
     pub allow_extra_time: bool,
+    /// Goals this match's home and away sides scored in an earlier leg of the same tie: the engine
+    /// decides extra time and the shootout on this match's score plus these, and never adds them to
+    /// the score, the events or the statistics. `None` for a match that is a tie by itself.
+    pub prior_leg_goals: Option<(u8, u8)>,
     pub home: TeamSelection<'a>,
     pub away: TeamSelection<'a>,
     /// Each player's state of mind for this match (see [`crate::dynamics::mindset`]); a player
@@ -110,6 +114,10 @@ pub struct TieRules {
     pub extra_time_half_minutes: u8,
     pub shootout: bool,
     pub shootout_kicks: u8,
+    /// The earlier leg's (home, away) goals; absent for a single match, so its input and digest are
+    /// what they were before second legs were decided on the aggregate.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prior_leg_goals: Option<(u8, u8)>,
 }
 
 impl TieRules {
@@ -118,6 +126,7 @@ impl TieRules {
         extra_time_half_minutes: 15,
         shootout: true,
         shootout_kicks: 5,
+        prior_leg_goals: None,
     };
 }
 
@@ -350,7 +359,10 @@ pub fn adapt(selection: MatchSelection<'_>) -> Result<AdaptedMatch, AdaptationEr
             frame_interval_ms: 500,
             max_substitutions: 5,
             allow_extra_time: selection.allow_extra_time,
-            competition: selection.allow_extra_time.then_some(TieRules::KNOCKOUT),
+            competition: selection.allow_extra_time.then(|| TieRules {
+                prior_leg_goals: selection.prior_leg_goals.filter(|goals| *goals != (0, 0)),
+                ..TieRules::KNOCKOUT
+            }),
             home_advantage: if selection.neutral_venue {
                 NEUTRAL_VENUE
             } else {
@@ -1246,6 +1258,7 @@ mod tests {
         neutral_venue: bool,
     ) -> Result<AdaptedMatch, AdaptationError> {
         adapt(MatchSelection {
+            prior_leg_goals: None,
             mindsets: Default::default(),
             fixture,
             game_seed: 42,
@@ -1743,6 +1756,7 @@ mod tests {
         let (fixture, home, away, hp, ap) = selection();
         assert!(matches!(
             adapt(MatchSelection {
+                prior_leg_goals: None,
                 mindsets: Default::default(),
                 fixture: &fixture,
                 game_seed: 1,

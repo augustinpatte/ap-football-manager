@@ -16,7 +16,7 @@ use crate::game::Game;
 use crate::manager_identity::ManagerIdentity;
 use crate::spatial_adapter::{self, MatchSelection, TeamSelection};
 
-use domain::league::{FixtureStatus, StandingEntry};
+use domain::league::{FixtureStatus, League, StandingEntry};
 use domain::manager::Manager;
 use domain::player::Player;
 use domain::team::MatchRoles;
@@ -359,6 +359,12 @@ fn kick_off_live_match_with(
     allows_extra_time: bool,
     mut lookups: Option<&mut MatchdayLookups>,
 ) -> Result<LiveMatchSession, String> {
+    // Before the squads are topped up: a refused kick-off must not have changed anything.
+    if let Some(league) = game.league.as_ref()
+        && let Some(fixture) = league.fixtures.get(fixture_index)
+    {
+        tie_basis(league, &fixture.id)?;
+    }
     prepare_kick_off(game, fixture_index, lookups.as_deref_mut());
     create_live_match_with(
         game,
@@ -416,18 +422,21 @@ pub fn create_live_match(
     create_live_match_with(game, fixture_index, mode, allows_extra_time, None)
 }
 
-/// Whether the managed engine is told to play extra time and a shootout for this match.
+/// What a fixture asks of the engine to decide its tie: whether extra time and a shootout may be
+/// played, and the earlier leg's goals they are decided with. The one answer the classic and the
+/// managed engine both take, so a second leg is decided on the aggregate in either.
 ///
-/// The classic engine is given the first leg's goals and settles a second leg on the aggregate.
-/// The managed engine's contract has no such field: it can only decide a tie on this match's own
-/// score. So it is asked to decide only where that is the tie's score, a single match or a second
-/// leg whose first leg was goalless. A second leg after a first leg with goals is left as it was
-/// (played to 90 minutes), which is a known gap rather than a tie decided on the wrong score.
-fn engine_decides_the_tie(
-    fixture_allows_extra_time: bool,
-    leg: Option<&crate::league_phase::KnockoutLeg>,
-) -> bool {
-    fixture_allows_extra_time && leg.is_none_or(|leg| leg.first_leg_goals == (0, 0))
+/// A second leg whose first leg has no authoritative result is refused (read-only: nothing is
+/// built, nothing changes), never played on a guessed score.
+fn tie_basis(
+    league: &League,
+    fixture_id: &str,
+) -> Result<Option<crate::league_phase::KnockoutLeg>, &'static str> {
+    let leg = crate::league_phase::knockout_leg(league, fixture_id);
+    if let Some(leg) = &leg {
+        leg.prior_leg_goals()?;
+    }
+    Ok(leg)
 }
 
 /// Builds the spatial-contract input from the exact squad selection used by
@@ -472,6 +481,7 @@ pub fn adapt_spatial_fixture(
         starters: starters_among(&away_xi, &away_club),
         bench: bench_among(&away_bench, &away_club),
     };
+    let leg = tie_basis(league, &fixture.id)?;
     let occasion = MatchOccasion::for_fixture(game, &league.id, &fixture.id);
     let mut mindsets = squad_mindsets(game, &fixture.home_team_id, &home, &occasion);
     mindsets.extend(squad_mindsets(
@@ -484,10 +494,8 @@ pub fn adapt_spatial_fixture(
         fixture,
         game_seed: game.seed,
         neutral_venue: crate::league_phase::is_neutral_venue(league, &fixture.id),
-        allow_extra_time: engine_decides_the_tie(
-            crate::matchday::fixture_allows_extra_time(game, fixture_index),
-            crate::league_phase::knockout_leg(league, &fixture.id).as_ref(),
-        ),
+        allow_extra_time: crate::matchday::fixture_allows_extra_time(game, fixture_index),
+        prior_leg_goals: leg.and_then(|leg| leg.first_leg_goals),
         home,
         away,
         mindsets,
@@ -577,7 +585,7 @@ fn create_live_match_with(
         return Err(LIVE_MATCH_EMPTY_SQUAD_ERROR.to_string());
     }
 
-    let leg = crate::league_phase::knockout_leg(league, &fixture.id);
+    let leg = tie_basis(league, &fixture.id)?;
     let config = match_config_for(leg.as_ref());
 
     let mut match_state = LiveMatchState::new(
@@ -590,8 +598,8 @@ fn create_live_match_with(
     );
     // A second leg is level, goes to extra time and then to penalties, on the aggregate of the
     // tie, not on its own score: the engine is told the first leg's goals as two plain numbers.
-    if let Some(leg) = leg {
-        match_state.set_first_leg_goals(leg.first_leg_goals.0, leg.first_leg_goals.1);
+    if let Some((first_home, first_away)) = leg.and_then(|leg| leg.first_leg_goals) {
+        match_state.set_first_leg_goals(first_home, first_away);
     }
     apply_saved_match_roles(
         &mut match_state,
@@ -844,7 +852,7 @@ mod tests {
         use crate::league_phase::KnockoutLeg;
         let leg = |neutral_venue| KnockoutLeg {
             allows_extra_time: true,
-            first_leg_goals: (0, 0),
+            first_leg_goals: Some((0, 0)),
             neutral_venue,
         };
         let default = engine::MatchConfig::default().home_advantage;
@@ -1080,44 +1088,5 @@ mod tests {
             .err()
             .expect("the core entry point must reject a completed fixture");
         assert_eq!(error, "be.error.liveMatch.fixtureNotScheduled");
-    }
-}
-
-#[cfg(test)]
-mod tie_rule_tests {
-    use super::engine_decides_the_tie;
-    use crate::league_phase::KnockoutLeg;
-
-    fn leg(first_leg_goals: (u8, u8)) -> KnockoutLeg {
-        KnockoutLeg {
-            allows_extra_time: true,
-            first_leg_goals,
-            neutral_venue: false,
-        }
-    }
-
-    /// Given a match that may not be a tie's deciding match, a single knockout match, a second leg
-    ///       after a goalless first leg and a second leg after a first leg with goals,
-    /// When the managed engine is asked whether to decide the tie,
-    /// Then only the matches whose own score is the tie's score are decided by it.
-    #[test]
-    fn the_engine_decides_only_a_tie_its_own_score_settles() {
-        assert!(
-            !engine_decides_the_tie(false, None),
-            "a league match may end level"
-        );
-        assert!(
-            engine_decides_the_tie(true, None),
-            "a single knockout match"
-        );
-        assert!(
-            engine_decides_the_tie(true, Some(&leg((0, 0)))),
-            "goalless first leg"
-        );
-        assert!(
-            !engine_decides_the_tie(true, Some(&leg((2, 0)))),
-            "the aggregate is not this match's score"
-        );
-        assert!(!engine_decides_the_tie(true, Some(&leg((0, 1)))));
     }
 }

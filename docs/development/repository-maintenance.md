@@ -61,7 +61,7 @@ The coding tool Claude Code can append a `Co-Authored-By` line to commit message
 
 ### The private match engine (M12)
 
-`ofm_core` depends on `apfm-match-lab`, pinned to revision `ca04f05d4536f1b02484cab5e047a4ae5f5d0ccd`. That repository is **private**, and its `Cargo.toml` declares `license = "UNLICENSED"`. It is compiled into the application binary.
+`ofm_core` depends on `apfm-match-lab`, pinned to revision `e950fd95548f3ffdf699891dbdc15f6b8c62d223`. That repository is **private**, and its `Cargo.toml` declares `license = "UNLICENSED"`. It is compiled into the application binary.
 
 What that means, stated without legal advice:
 

@@ -516,7 +516,7 @@ pub(crate) mod tests {
         player
     }
 
-    fn squad(team_id: &str) -> Vec<Player> {
+    pub(crate) fn squad(team_id: &str) -> Vec<Player> {
         let positions = [
             Position::Goalkeeper,
             Position::Defender,
@@ -541,7 +541,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn team(id: &str, name: &str) -> Team {
+    pub(crate) fn team(id: &str, name: &str) -> Team {
         Team::new(
             id.into(),
             name.into(),

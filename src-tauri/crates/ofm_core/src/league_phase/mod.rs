@@ -18,6 +18,7 @@ pub(crate) mod edition_check;
 pub(crate) mod exclusivity;
 pub(crate) mod flow;
 pub mod matchdays;
+pub(crate) mod participation;
 pub(crate) mod pots;
 pub(crate) mod prize;
 pub mod profiles;
@@ -30,7 +31,11 @@ use domain::league::{CompetitionFormat, Fixture, FixtureStatus, League};
 use domain::league_phase::{CompetitionStage, LeaguePhaseRow, LeaguePhaseRules, LeaguePhaseState};
 use std::collections::BTreeMap;
 
-pub use flow::{KnockoutLeg, is_neutral_venue, knockout_leg, settle};
+pub use flow::{
+    FIRST_LEG_UNPLAYED_ERROR, KnockoutLeg, StalledTie, is_neutral_venue, knockout_leg, settle,
+    stalled_ties,
+};
+pub use participation::{club_is_still_in, has_a_tie_left_to_play};
 
 /// The clubs of one edition, as the world supplies them.
 #[derive(Debug, Clone, Default)]

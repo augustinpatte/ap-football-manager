@@ -127,6 +127,8 @@ pub mod state;
 pub mod suspension;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod tie_aggregate_tests;
 pub mod training;
 pub mod transactions;
 pub mod transfer_envelope;

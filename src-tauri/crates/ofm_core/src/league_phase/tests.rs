@@ -489,7 +489,7 @@ fn each_leg_tells_the_engine_what_it_allows() {
 
     assert!(!first_leg.allows_extra_time);
     // The second leg's home side is the first leg's away side: it scored 1, the other 3.
-    assert_eq!(second_leg.first_leg_goals, (1, 3));
+    assert_eq!(second_leg.first_leg_goals, Some((1, 3)));
     assert!(second_leg.allows_extra_time);
     assert!(second_leg.level_after(2, 0), "0-0... 1+2 = 3+0");
     assert!(!second_leg.level_after(1, 0));

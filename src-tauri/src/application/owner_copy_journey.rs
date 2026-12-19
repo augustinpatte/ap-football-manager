@@ -152,6 +152,15 @@ fn owner_copies_survive_browse_duplicate_backup_upgrade_a_season_and_a_fresh_reo
         println!("{label}: upgraded; automatic copy kept at v{old_schema}; entry schema now {upgraded:?}");
         let opened = state.get_game(|g| g.clone()).expect("a game");
         all_clean(&opened, "after opening", &label);
+        // A tie finished on the pitch, level on aggregate with no shootout, is what a second leg
+        // played before aggregate rules left behind. The count is the evidence for the report.
+        let stalled: usize = opened
+            .competitions
+            .iter()
+            .map(|competition| ofm_core::league_phase::stalled_ties(competition).len())
+            .sum();
+        println!("{label}: {stalled} stalled continental ties");
+        assert_eq!(stalled, 0, "{label}: a tie is stuck level with no winner");
 
         // 4. Play a full season in the owner's own delegation setting.
         let mode = if opened.manager.team_id.is_some() {
