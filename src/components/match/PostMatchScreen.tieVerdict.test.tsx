@@ -138,10 +138,46 @@ describe("a tie's verdict on the post-match page", () => {
     },
   );
 
-  it("Given a drawn return leg decided on penalties, Then the leg is a draw, not a win for the shootout winner", () => {
-    renderLeg(1, 1, wonTheLegLostTheTie, false);
-    expect(screen.getByText("Draw")).toBeInTheDocument();
-    expect(screen.queryByText("Victory")).not.toBeInTheDocument();
+  it.each([
+    ["live", false],
+    ["reopened", true],
+  ])(
+    "Given a drawn return leg decided on penalties, When the %s report is shown, Then the leg is a draw, not a win for the shootout winner",
+    (_label, reopened) => {
+      // The stored result carries the shootout (3-4 against), as a reopened report does.
+      renderLeg(1, 1, wonTheLegLostTheTie, reopened, [3, 4]);
+      expect(screen.getByText("Draw")).toBeInTheDocument();
+      expect(screen.queryByText("Victory")).not.toBeInTheDocument();
+      expect(screen.queryByText("Defeat")).not.toBeInTheDocument();
+    },
+  );
+
+  it("Given a single-leg final decided on penalties, Then the shootout does decide the match's result (positive control)", () => {
+    const final = competitionWith(
+      {
+        winner_id: "team1",
+        seeded_goals: 1,
+        unseeded_goals: 1,
+        penalties: [5, 4],
+        decision: "Penalties",
+      },
+      "Final",
+    );
+    renderLeg(1, 1, final, true, [5, 4]);
+    expect(screen.getByText("Victory")).toBeInTheDocument();
+  });
+
+  it("Given a decided tie with an uneven aggregate, Then the aggregate is shown in this match's home/away order", () => {
+    const decided = competitionWith({
+      winner_id: "team1",
+      seeded_goals: 3,
+      unseeded_goals: 1,
+      penalties: null,
+      decision: "Aggregate",
+    });
+    // Alpha (seeded, home in the return leg) scored 3 over the tie, Beta 1.
+    renderLeg(2, 0, decided, false);
+    expect(screen.getByText("Aggregate: Alpha FC 3–1 Beta FC")).toBeInTheDocument();
   });
 
   it("Given the verdict is read in French, Then every part of it is translated", async () => {
@@ -204,6 +240,18 @@ describe("tieVerdictOf", () => {
       homeAggregate: 3,
       awayAggregate: 3,
       penalties: { won: 4, lost: 2 },
+    });
+    // The first leg's page: its home side is the UNSEEDED club, so the aggregate reads the other way.
+    const uneven = competitionWith({
+      winner_id: "team1",
+      seeded_goals: 3,
+      unseeded_goals: 1,
+      penalties: null,
+      decision: "Aggregate",
+    });
+    expect(tieVerdictOf([uneven], { fixtureId: "first" }, "team2")).toMatchObject({
+      homeAggregate: 1,
+      awayAggregate: 3,
     });
     expect(tieVerdictOf([competition], { fixtureId: "unknown" }, "team1")).toBeNull();
   });

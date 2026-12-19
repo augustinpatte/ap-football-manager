@@ -281,3 +281,29 @@ fn an_unemployed_managers_rollover_is_read_from_the_pacing_club_and_attributes_n
     assert_eq!(opening.user_position, 0);
     assert!(opening.summary.without_user_division);
 }
+
+/// The mirror of the case above: the manager's last club is in the country that finished LATER and
+/// is listed second, so "the first ladder" and "the slowest ladder" are both the other country.
+#[test]
+fn the_rollover_follows_the_pacing_club_when_it_is_not_the_first_or_the_earliest() {
+    let mut game = calendar_game(at(2035, 11, 20));
+    add_division(&mut game, "eng-d1", "europe", at(2034, 8, 1));
+    add_division(&mut game, "ar-d1", "south-america", at(2035, 2, 1));
+    game.competitions[0].country_id = Some("ENG".to_string());
+    game.competitions[1].country_id = Some("ARG".to_string());
+    for competition in &mut game.competitions {
+        for fixture in &mut competition.fixtures {
+            fixture.status = FixtureStatus::Completed;
+            fixture.result = Some(MatchResult::default());
+        }
+    }
+    game.manager.hire("ar-d1-0".to_string());
+    game.manager
+        .ensure_open_career_entry("ar-d1-0", "Ar 0", "2035-02-01");
+    game.manager.fire("2035-08-01");
+    game.sync_legacy_league();
+
+    let opening = rollover_opening(&game, "2035-11-20", "").expect("the world rolls over");
+    assert_eq!(opening.division_id, "ar-d1");
+    assert!(!opening.user_has_division && opening.user_standing.is_none());
+}

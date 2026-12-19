@@ -426,9 +426,7 @@ describe("LeaguePhaseView bracket", () => {
       fixture("leg1", "club-23", "club-09", [2, 0]),
       fixture("leg2", "club-09", "club-23", [2, 0]),
     ]);
-    expect(screen.getByTestId("leaguephase-tie-stalled")).toHaveTextContent(
-      "tournaments.leaguePhase.tieStalled",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("tournaments.leaguePhase.tieStalled");
   });
 
   it("does not flag a tie that is waiting for its return leg", () => {

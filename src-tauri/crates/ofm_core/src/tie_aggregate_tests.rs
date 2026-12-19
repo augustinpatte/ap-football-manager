@@ -633,15 +633,6 @@ fn only_a_tie_goes_to_extra_time_and_a_final_is_at_a_neutral_venue() {
         let found = (1..=400u64).find_map(|seed| {
             let game = game_around(league.clone(), &away, &home, seed);
             let report = report_of(engine, &game, index);
-            if seed < 6 {
-                eprintln!(
-                    "final {engine:?} seed {seed}: {}-{} et={} pens={:?}",
-                    report.home_goals,
-                    report.away_goals,
-                    report.extra_time_played,
-                    report.home_penalties
-                );
-            }
             (report.extra_time_played && report.home_penalties.is_some()).then_some((seed, report))
         });
         let (seed, report) =
@@ -691,8 +682,15 @@ fn a_decided_tie_is_finalised_once_and_feeds_the_next_round_exactly_once() {
     let fixture_after_first_apply =
         serde_json::to_string(&tie.game.league.as_ref().unwrap().fixtures[tie.second]).unwrap();
 
-    // A retry of the same report changes nothing.
+    // A retry of the same report changes nothing, and in particular applies none of its consequences
+    // (statistics, wear, standings, messages) a second time.
+    let whole_game = serde_json::to_string(&tie.game).unwrap();
     finalise(engine, &mut tie, &report);
+    assert_eq!(
+        serde_json::to_string(&tie.game).unwrap(),
+        whole_game,
+        "a retry must leave the whole game as it was"
+    );
     assert_eq!(playoff_tie(&tie.game).resolution.unwrap(), resolved);
     assert_eq!(
         serde_json::to_string(&tie.game.league.as_ref().unwrap().fixtures[tie.second]).unwrap(),
@@ -808,12 +806,25 @@ fn a_return_leg_resumed_from_a_checkpoint_is_the_match_that_was_not_interrupted(
             assert_ne!(out.stop, StopReason::Paused);
         }
     }
-    fn until(m: &mut InteractiveMatch, minutes: u32) {
-        m.advance(AdvanceRequest {
-            target: AdvanceTarget::ForMinutes(minutes),
-            stop_at_key_events: false,
-        })
-        .expect("advances");
+    /// Plays to `minute`, crossing the half-time and extra-time breaks the session stops at, and
+    /// returns where the match stands: the nominal minutes of the period it is in.
+    fn until(m: &mut InteractiveMatch, minute: u32) -> u32 {
+        for _ in 0..8 {
+            let out = m
+                .advance(AdvanceRequest {
+                    target: AdvanceTarget::ToMinute(minute),
+                    stop_at_key_events: false,
+                })
+                .expect("advances");
+            match out.stop {
+                StopReason::PeriodBreak => continue,
+                StopReason::Reached | StopReason::Finished => {
+                    return out.view.clock.period_base_ms / 60_000;
+                }
+                other => panic!("unexpected stop {other:?}"),
+            }
+        }
+        panic!("minute {minute} was not reached");
     }
     let (mut extra_time, mut shootouts) = (0, 0);
     for seed in 1..=12u64 {
@@ -848,9 +859,16 @@ fn a_return_leg_resumed_from_a_checkpoint_is_the_match_that_was_not_interrupted(
         extra_time += 1;
         shootouts += usize::from(report.home_penalties.is_some());
 
-        for minute in [46, 100] {
+        // 46' is half-time or just after it (a long first half is still in stoppage); 100' is inside the
+        // first period of extra time, whose nominal minutes begin at 90.
+        for (minute, period_base_at_least) in [(46, 0), (100, 90)] {
             let mut resumed = start();
-            until(&mut resumed, minute);
+            let base = until(&mut resumed, minute);
+            assert!(
+                base >= period_base_at_least,
+                "seed {seed}: the checkpoint at minute {minute} must be in a period that began at or \
+                 after minute {period_base_at_least} (it is in one that began at {base})"
+            );
             let mut resumed = InteractiveMatch::restore(resumed.checkpoint().expect("checkpoint"))
                 .expect("restores");
             finish(&mut resumed);
@@ -864,5 +882,56 @@ fn a_return_leg_resumed_from_a_checkpoint_is_the_match_that_was_not_interrupted(
     assert!(
         extra_time > 0 && shootouts > 0,
         "the seeds must reach extra time and a shootout"
+    );
+}
+
+/// Given a return leg whose own club has too few players to field a side,
+/// When the first leg was never recorded, and again when it was,
+/// Then the kick-off with its squad top-up changes the game only in the second case: the refusal
+///      comes before the top-up, so a refused kick-off has not signed anyone.
+#[test]
+fn a_refused_kick_off_does_not_top_the_squad_up() {
+    let shorten = |tie: &mut TieGame| {
+        let b = tie.b.clone();
+        let mut dropped = 0;
+        tie.game.players.retain(|player| {
+            let drop = player.team_id.as_deref() == Some(b.as_str()) && dropped < 8;
+            dropped += usize::from(drop);
+            !drop
+        });
+    };
+    let mut refused = tie_game(3, None);
+    shorten(&mut refused);
+    let before = serde_json::to_string(&refused.game).unwrap();
+    let error = live_match_manager::kick_off_live_match(
+        &mut refused.game,
+        refused.second,
+        MatchMode::Live,
+        true,
+    );
+    assert_eq!(
+        error.map(|_| ()),
+        Err(league_phase::FIRST_LEG_UNPLAYED_ERROR.to_string())
+    );
+    assert_eq!(
+        serde_json::to_string(&refused.game).unwrap(),
+        before,
+        "nothing was signed"
+    );
+
+    let mut allowed = tie_game(3, Some((1, 0)));
+    shorten(&mut allowed);
+    let before = serde_json::to_string(&allowed.game).unwrap();
+    let outcome = live_match_manager::kick_off_live_match(
+        &mut allowed.game,
+        allowed.second,
+        MatchMode::Live,
+        true,
+    );
+    assert!(outcome.is_ok(), "a played first leg kicks off");
+    assert_ne!(
+        serde_json::to_string(&allowed.game).unwrap(),
+        before,
+        "control: with a short squad the kick-off does top it up, so the refusal test above can tell"
     );
 }
