@@ -111,12 +111,10 @@ function Tie({
         : fixture.result.away_goals;
     });
   const penalties = tie.resolution?.penalties ?? null;
-  // Every leg is played and nobody has won: a result written without the shootout a level aggregate
+  // The deciding match is played and nobody has won: a result written without the shootout a level aggregate
   // needs. It cannot be repaired from the save, so it is said plainly rather than left looking pending.
-  const stalled =
-    !tie.resolution &&
-    legs.length > 0 &&
-    legs.every((fixture) => fixture?.status === "Completed" && fixture.result != null);
+  const lastLeg = legs[legs.length - 1];
+  const stalled = !tie.resolution && lastLeg?.status === "Completed" && lastLeg.result != null;
   const decision = tie.resolution?.decision ?? null;
   const userInvolved =
     !!teams.userTeamId &&

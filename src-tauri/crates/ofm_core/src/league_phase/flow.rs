@@ -65,8 +65,9 @@ impl KnockoutLeg {
     }
 }
 
-/// A knockout tie whose every leg is completed with a result and that still has no winner: level on
-/// aggregate with no decisive shootout, which a bracket can never leave on its own.
+/// A knockout tie whose deciding match is completed with a result and that still has no winner:
+/// level on aggregate with no decisive shootout (or a first leg that was never recorded), which a
+/// bracket can never leave on its own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StalledTie {
     pub competition_id: String,
@@ -91,9 +92,11 @@ fn stalled_in(league: &League, state: &LeaguePhaseState) -> Vec<StalledTie> {
     state
         .ties
         .iter()
-        .filter(|tie| tie.resolution.is_none() && !tie.fixture_ids.is_empty())
+        .filter(|tie| tie.resolution.is_none())
+        // The deciding match is played and recorded, whatever became of the first leg: a tie whose
+        // last match is finished can never be settled by playing anything.
         .filter(|tie| {
-            tie.fixture_ids.iter().all(|id| {
+            tie.fixture_ids.last().is_some_and(|id| {
                 league.fixtures.iter().any(|fixture| {
                     &fixture.id == id
                         && fixture.status == FixtureStatus::Completed

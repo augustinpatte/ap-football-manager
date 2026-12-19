@@ -770,6 +770,15 @@ fn a_stalled_tie_from_an_older_save_is_reported_and_never_invented() {
     assert_eq!(stalled.len(), 1);
     assert_eq!(stalled[0].tie_id, playoff_tie(&tie.game).id);
     assert_eq!(stalled[0].fixture_id, league.fixtures[tie.second].id);
+    // The deciding match recorded while the first leg never was: nothing can settle it either.
+    let mut orphan = tie_game(5, None);
+    let deciding = orphan.second;
+    record(&mut orphan.game, deciding, 1, 0);
+    league_phase::settle(orphan.game.league.as_mut().unwrap());
+    assert_eq!(
+        league_phase::stalled_ties(orphan.game.league.as_ref().unwrap()).len(),
+        1
+    );
     // A tie that is only waiting for its return leg is not stalled.
     let waiting = tie_game(5, Some((2, 0)));
     assert!(league_phase::stalled_ties(waiting.game.league.as_ref().unwrap()).is_empty());

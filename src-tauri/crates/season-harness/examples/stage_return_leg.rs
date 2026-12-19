@@ -58,7 +58,8 @@ fn main() -> Result<(), String> {
     for day in 1..=max_days {
         if let Some((competition, fixture, first_leg)) = tomorrows_return_leg(&game) {
             let mut saves = db::save_manager::SaveManager::init(std::path::Path::new(dir))?;
-            let id = saves.create_save_with_stats(&game, &StatsState::default(), "RC30 return leg")?;
+            let id =
+                saves.create_save_with_stats(&game, &StatsState::default(), "RC30 return leg")?;
             println!(
                 "staged: seed {seed}, day {day}, {} on {}, competition {competition}, return leg {fixture}, \
                  first leg (this leg's home, away) {first_leg:?}, save {id}",
@@ -69,5 +70,7 @@ fn main() -> Result<(), String> {
         }
         play_day(&mut game, options, 1, day, &mut Quiet).map_err(|e| e.to_string())?;
     }
-    Err(format!("seed {seed}: no return leg with first-leg goals within {max_days} days; nothing written"))
+    Err(format!(
+        "seed {seed}: no return leg with first-leg goals within {max_days} days; nothing written"
+    ))
 }
