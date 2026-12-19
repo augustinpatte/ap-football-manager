@@ -15,15 +15,24 @@ cd "$root"
 out="$(mktemp -d "${TMPDIR:-/tmp}/apfm-real-replay.XXXXXX")"
 trap 'rm -rf "$out"' EXIT
 
-seed="${APFM_REPLAY_SEED:-7}"
-days="${APFM_REPLAY_DAYS:-30}"
+days="${APFM_REPLAY_DAYS:-60}"
+seeds="${APFM_REPLAY_SEEDS:-7 1 2 3 4 5 6 8 9 10 11 12}"
 
+# A tie only reaches extra time, and then a shootout, on some careers: the exporter searches one
+# career for it and writes nothing when it finds none, so the next seed is tried. The gate fails
+# only when no seed gives the replay it needs.
 for kind in extra-time penalties; do
   replay="$out/$kind.json"
-  echo "== generating a real $kind replay (seed $seed)"
-  cargo run --locked --release --manifest-path src-tauri/Cargo.toml -p season-harness \
-    --example export_career_replay -- "$replay" "$seed" "$days" "$kind"
-  [ -s "$replay" ] || { echo "the exporter wrote no replay for $kind" >&2; exit 1; }
+  found=0
+  for seed in $seeds; do
+    echo "== generating a real $kind replay (seed $seed, $days days)"
+    if cargo run --locked --release --manifest-path src-tauri/Cargo.toml -p season-harness \
+      --example export_career_replay -- "$replay" "$seed" "$days" "$kind"; then
+      found=1
+      break
+    fi
+  done
+  [ "$found" -eq 1 ] && [ -s "$replay" ] || { echo "no seed gave a real $kind replay: the gate fails" >&2; exit 1; }
   echo "== viewer suites on the $kind replay"
   APFM_REAL_REPLAY="$replay" APFM_REQUIRE_REAL_REPLAY=1 \
     npm exec --no -- vitest run \
