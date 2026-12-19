@@ -4,7 +4,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { homeIdsOfRealReplay, missingEvidenceReason, realReplayEvidence } from "./realReplay.helpers";
+import {
+  homeIdsOfRealReplay,
+  missingEvidenceReason,
+  realReplayEvidence,
+} from "./realReplay.helpers";
 import { parseM12Replay, playersOnPitch, type Replay, type ReplayEvent } from "./m12Replay";
 
 const evidence = realReplayEvidence(

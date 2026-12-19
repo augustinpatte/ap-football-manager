@@ -16,6 +16,7 @@
     "knip": "knip --no-progress",
     "test": "vitest run",
     "test:watch": "vitest",
+    "gate:real-replay": "bash scripts/release-gate/real-replay.sh",
     "tauri": "tauri",
     "preflight": "npm run format:check && npm run lint && npm run knip && npm run build && npm test"
   },

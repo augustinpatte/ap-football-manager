@@ -324,7 +324,10 @@ export default function DashboardSimulatingModal({
               <CheckCircle2 className="h-5 w-5" />
             )}
           </div>
-          <h3 id={titleId} className="flex-1 text-base font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+          <h3
+            id={titleId}
+            className="flex-1 text-base font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white"
+          >
             {isInProgress ? t("dashboard.digestAdvancing") : t("dashboard.digestDone")}
           </h3>
           {isRunning && onStop && (

@@ -37,7 +37,10 @@ export default function SwitchClubConfirmModal({
     >
       <div className="space-y-4" data-testid="switch-club-confirm-modal">
         <div>
-          <h3 id={titleId} className="text-lg font-heading font-bold text-gray-900 dark:text-gray-100">
+          <h3
+            id={titleId}
+            className="text-lg font-heading font-bold text-gray-900 dark:text-gray-100"
+          >
             {t("jobs.switchConfirmTitle")}
           </h3>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">

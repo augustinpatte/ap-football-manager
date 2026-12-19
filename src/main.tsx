@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { i18nReady } from "./i18n";
 import { PRODUCT_NAME } from "./lib/product";
 import { formatAppVersion } from "./lib/appVersion";
+import { installCspReporter } from "./lib/cspReport";
 import { installConsoleForwarding, logError, logInfo } from "./lib/logger";
 import App from "./App";
 
@@ -28,13 +29,8 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 // The content security policy (tauri.conf.json) blocks silently as far as the page is concerned:
-// a font, an image or a style that it refuses just does not appear. Writing each refusal to the log
-// makes a policy that is too tight visible in a bug report instead of as an unexplained blank.
-document.addEventListener("securitypolicyviolation", (event) => {
-  logError(
-    `[csp] blocked ${event.violatedDirective} ${event.blockedURI || "(inline)"} at ${event.sourceFile || "page"}:${event.lineNumber}`,
-  );
-});
+// each refusal is written to the log, so a policy that is too tight shows in a bug report.
+installCspReporter(document, logError);
 
 // An uncaught synchronous error is printed by the browser itself rather than through
 // `console.error`, so the forwarding above never sees it. This is the one that needs its own

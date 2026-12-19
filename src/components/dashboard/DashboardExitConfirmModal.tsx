@@ -17,7 +17,10 @@ export default function DashboardExitConfirmModal({
 
   return (
     <DashboardModalFrame maxWidthClassName="max-w-sm" titleId={titleId} onEscape={onCancel}>
-      <h3 id={titleId} className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+      <h3
+        id={titleId}
+        className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white"
+      >
         {t("exitConfirm.title")}
       </h3>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t("exitConfirm.message")}</p>

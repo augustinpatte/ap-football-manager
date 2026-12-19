@@ -37,7 +37,10 @@ export default function DashboardMatchConfirmModal({
           {modeMeta.icon}
         </div>
         <div>
-          <h3 id={titleId} className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+          <h3
+            id={titleId}
+            className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white"
+          >
             {t("continueMenu.matchDayTitle")}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400">{modeMeta.label}</p>

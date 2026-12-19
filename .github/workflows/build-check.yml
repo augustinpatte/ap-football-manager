@@ -338,6 +338,40 @@ jobs:
       - name: Clippy (mcp feature)
         run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --workspace --all-targets --features mcp -- -D warnings
 
+  # The replay viewer's real-data suites skip under `npm test` (no replay is supplied there), so
+  # this job generates real engine replays from a generated career and requires them: an absent
+  # replay fails here instead of passing as a skipped suite. See scripts/release-gate/real-replay.sh.
+  real-replay:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Allow fetching the private match engine
+        uses: ./.github/actions/private-engine-access
+        with:
+          token: ${{ secrets.APFM_ENGINE_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install Rust 1.95.0
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+
+      - name: Real-replay gate
+        run: npm run gate:real-replay
+
 # ── Gates deliberately NOT enabled yet ───────────────────────────────────────
 #
 # `biome lint`  — a first run reports 724 findings under `recommended`, plus a

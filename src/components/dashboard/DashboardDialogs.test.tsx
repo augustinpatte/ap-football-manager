@@ -164,11 +164,7 @@ describe("the simulation progress dialog", () => {
     expect(onDismiss).not.toHaveBeenCalled();
 
     rerender(
-      <DashboardSimulatingModal
-        digestEntries={[]}
-        isDigestRunning={false}
-        onDismiss={onDismiss}
-      />,
+      <DashboardSimulatingModal digestEntries={[]} isDigestRunning={false} onDismiss={onDismiss} />,
     );
     expect(screen.getByRole("dialog", { name: "dashboard.digestDone" })).not.toHaveAttribute(
       "aria-busy",

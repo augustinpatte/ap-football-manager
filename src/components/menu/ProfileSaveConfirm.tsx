@@ -25,7 +25,10 @@ export default function ProfileSaveConfirm({
 
   return (
     <DashboardModalFrame maxWidthClassName="max-w-sm" titleId={titleId} onEscape={onClose}>
-      <h3 id={titleId} className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white">
+      <h3
+        id={titleId}
+        className="text-lg font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white"
+      >
         {t("managerProfiles.saveConfirm.title")}
       </h3>
 

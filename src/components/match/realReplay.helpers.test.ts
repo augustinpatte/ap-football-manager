@@ -71,7 +71,10 @@ describe("the real-replay evidence the release gate requires", () => {
   it("accepts a required replay that exists", () => {
     expect(
       missingEvidenceReason(
-        realReplayEvidence({ APFM_REQUIRE_REAL_REPLAY: "1", APFM_REAL_REPLAY: import.meta.url.replace("file://", "") }),
+        realReplayEvidence({
+          APFM_REQUIRE_REAL_REPLAY: "1",
+          APFM_REAL_REPLAY: import.meta.url.replace("file://", ""),
+        }),
       ),
     ).toBeNull();
   });
