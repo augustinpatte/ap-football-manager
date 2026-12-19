@@ -1,6 +1,8 @@
 # Release acceptance (consolidated)
 
-> **Superseded for the current state (18 December 2026).** This page describes the 8 December
+> **Superseded for the current state (19 December 2026):** see [`rc30-final-release-closure.md`](rc30-final-release-closure.md).
+>
+> **Superseded for RC29.1 (18 December 2026).** This page describes the 8 December
 > release candidate and is kept for its gate record. The current state is
 > [`rc29-1-acceptance-closure.md`](rc29-1-acceptance-closure.md): save schema **v081**, a backend-decided
 > close boundary, in-product backup/duplicate/restore, and a **NO GO for owner play** with the exact
