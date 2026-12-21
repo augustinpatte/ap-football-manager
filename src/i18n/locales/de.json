@@ -210,6 +210,10 @@
     "matchDayTitle": "Spieltag",
     "delegateWarning": "Dein Assistent übernimmt das Spiel. Du kannst nicht eingreifen."
   },
+  "autoSaveFailure": {
+    "title": "Automatisches Speichern fehlgeschlagen",
+    "message": "Die Karriere konnte nach dem letzten Tag nicht automatisch gespeichert werden, dieser Tag existiert nur im Speicher: {{reason}} Behebe das Problem und nutze dann SPEICHERN."
+  },
   "closeConfirm": {
     "title": "Nicht gespeicherte Änderungen",
     "message": "Du hast nicht gespeicherte Änderungen. Was möchtest du tun?",

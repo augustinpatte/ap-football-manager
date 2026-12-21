@@ -104,3 +104,11 @@ export interface SessionState {
   unread_messages_count: number;
   user_competition: UserCompetitionSummary | null;
 }
+
+/** Emitted by the backend when Auto-Save could not write the career; the payload is a translation key. */
+export const AUTOSAVE_FAILED_EVENT = "autosave-failed";
+
+/** Subscribes to [`AUTOSAVE_FAILED_EVENT`]; resolves to the function that stops listening. */
+export function onAutoSaveFailed(handler: (reasonKey: string) => void): Promise<() => void> {
+  return listen<string>(AUTOSAVE_FAILED_EVENT, (event) => handler(String(event.payload)));
+}

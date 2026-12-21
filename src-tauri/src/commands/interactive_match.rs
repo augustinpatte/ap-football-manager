@@ -5,7 +5,10 @@ use std::sync::Arc;
 
 use ofm_core::interactive_match::{AdvanceRequest, UserCommand};
 use ofm_core::state::StateManager;
-use tauri::State;
+use tauri::{AppHandle, State};
+
+use super::autosave::then_autosave;
+use crate::SaveManagerState;
 
 use crate::application::interactive_match::{
     advance_interactive_match_internal, finish_interactive_match_internal,
@@ -80,7 +83,14 @@ pub fn set_interactive_assistant(
 /// Applies the finished match to the career, through the one finalisation every match uses.
 #[tauri::command]
 pub fn finish_interactive_match(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
 ) -> Result<FinishLiveMatchResponse, String> {
-    finish_interactive_match_internal(&state)
+    then_autosave(
+        &app,
+        &state,
+        &saves,
+        finish_interactive_match_internal(&state),
+    )
 }

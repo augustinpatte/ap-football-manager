@@ -218,6 +218,10 @@
     "savingTitle": "Oyun kaydediliyor...",
     "savingMessage": "İlerleme kaydedilip ana menüye dönülüyor."
   },
+  "autoSaveFailure": {
+    "title": "Otomatik kayıt başarısız",
+    "message": "Kariyer son günden sonra otomatik kaydedilemedi, bu gün yalnızca bellekte duruyor: {{reason}} Sorunu giderin, ardından KAYDET'i kullanın."
+  },
   "closeConfirm": {
     "title": "Kaydedilmemiş Değişiklikler",
     "message": "Kaydedilmemiş değişiklikler var. Ne yapmak istiyorsunuz?",

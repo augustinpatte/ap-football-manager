@@ -218,6 +218,10 @@
     "savingTitle": "Ukládání hry...",
     "savingMessage": "Počkejte prosím, než se uloží váš postup a proběhne návrat do hlavního menu."
   },
+  "autoSaveFailure": {
+    "title": "Automatické ukládání selhalo",
+    "message": "Kariéru se po posledním dni nepodařilo automaticky uložit, takže tento den existuje jen v paměti: {{reason}} Odstraňte problém a použijte ULOŽIT."
+  },
   "closeConfirm": {
     "title": "Neuložené změny",
     "message": "Máte neuložené změny. Co chcete udělat?",

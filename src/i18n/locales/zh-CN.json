@@ -218,6 +218,10 @@
     "savingTitle": "正在保存您的游戏...",
     "savingMessage": "请稍候，我们正在保存您的进度并返回主菜单。"
   },
+  "autoSaveFailure": {
+    "title": "自动保存失败",
+    "message": "最后一天结束后未能自动保存生涯，该日仅存在于内存中：{{reason}} 请先解决问题，然后使用“保存”。"
+  },
   "closeConfirm": {
     "title": "未保存的更改",
     "message": "您有未保存的更改。您想如何操作？",

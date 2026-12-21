@@ -158,6 +158,20 @@ fn settings_path(
     Ok(dir.join("settings.json"))
 }
 
+/// Whether Auto-Save is on. A missing file is the default (on); a file that cannot be read or parsed
+/// also reads as on, because a career that is not saved is the worse way to be wrong.
+pub(crate) fn auto_save_enabled(app_handle: &tauri::AppHandle) -> bool {
+    let Ok(path) = settings_path(app_handle, SETTINGS_LOAD_FAILED_ERROR) else {
+        return AppSettings::default().auto_save;
+    };
+    let Ok(json) = std::fs::read_to_string(&path) else {
+        return AppSettings::default().auto_save;
+    };
+    serde_json::from_str::<AppSettings>(&json)
+        .map(|settings| settings.auto_save)
+        .unwrap_or(AppSettings::default().auto_save)
+}
+
 #[tauri::command]
 pub fn get_settings(app_handle: tauri::AppHandle) -> Result<AppSettingsResponse, String> {
     log::debug!("[cmd] get_settings");

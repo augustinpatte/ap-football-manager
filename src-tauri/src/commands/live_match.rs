@@ -1,5 +1,8 @@
 use std::sync::Arc;
-use tauri::State;
+use tauri::{AppHandle, State};
+
+use super::autosave::then_autosave;
+use crate::SaveManagerState;
 
 pub use crate::application::live_match::FinishLiveMatchResponse;
 use crate::application::live_match::{
@@ -93,9 +96,11 @@ pub fn get_match_snapshot(
 /// Finish the live match: generate report, update game state, clean up.
 #[tauri::command]
 pub fn finish_live_match(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
 ) -> Result<FinishLiveMatchResponse, String> {
-    finish_live_match_internal(&state)
+    then_autosave(&app, &state, &saves, finish_live_match_internal(&state))
 }
 
 #[cfg(test)]

@@ -210,6 +210,10 @@
     "matchDayTitle": "Dia de Jogo",
     "delegateWarning": "O teu assistente vai gerir o jogo. Não poderás intervir."
   },
+  "autoSaveFailure": {
+    "title": "Falha na gravação automática",
+    "message": "Não foi possível guardar a carreira automaticamente após o último dia, por isso esse dia só existe em memória: {{reason}} Resolve o problema e usa GUARDAR."
+  },
   "closeConfirm": {
     "title": "Alterações não guardadas",
     "message": "Tens alterações não guardadas. O que queres fazer?",

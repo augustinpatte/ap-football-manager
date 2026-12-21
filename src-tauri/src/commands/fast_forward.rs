@@ -5,6 +5,9 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter, State};
 
+use super::autosave::then_autosave;
+use crate::SaveManagerState;
+
 use crate::application::fast_forward::{self, FastForwardResponse};
 use ofm_core::fast_forward::FastForwardRequest;
 use ofm_core::state::StateManager;
@@ -27,13 +30,17 @@ pub fn fast_forward_to_date_internal(
 pub async fn fast_forward_to_date(
     app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
     request: FastForwardRequest,
 ) -> Result<FastForwardResponse, String> {
     let state = state.inner().clone();
+    let saves = saves.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        fast_forward_to_date_internal(&state, &request, &mut |progress| {
+        // One save at the end of the run, whatever stopped it: the latest completed day.
+        let played = fast_forward_to_date_internal(&state, &request, &mut |progress| {
             let _ = app.emit(FAST_FORWARD_PROGRESS_EVENT, progress);
-        })
+        });
+        then_autosave(&app, &state, &saves, played)
     })
     .await
     .map_err(|err| format!("be.error.taskJoinFailed: {err}"))?

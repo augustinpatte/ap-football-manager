@@ -210,6 +210,10 @@
     "matchDayTitle": "Dia de Jogo",
     "delegateWarning": "Seu assistente comandará a partida. Você não poderá intervir."
   },
+  "autoSaveFailure": {
+    "title": "Falha no salvamento automático",
+    "message": "Não foi possível salvar a carreira automaticamente após o último dia, então esse dia existe só na memória: {{reason}} Resolva o problema e use SALVAR."
+  },
   "closeConfirm": {
     "title": "Alterações não salvas",
     "message": "Você tem alterações não salvas. O que deseja fazer?",

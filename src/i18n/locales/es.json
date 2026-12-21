@@ -210,6 +210,10 @@
     "matchDayTitle": "Día de Partido",
     "delegateWarning": "Tu asistente gestionará el partido. No podrás intervenir."
   },
+  "autoSaveFailure": {
+    "title": "Error del guardado automático",
+    "message": "No se pudo guardar la carrera automáticamente tras el último día, así que ese día solo está en memoria: {{reason}} Resuelve el problema y usa GUARDAR."
+  },
   "closeConfirm": {
     "title": "Cambios sin guardar",
     "message": "Tienes cambios sin guardar. ¿Qué quieres hacer?",

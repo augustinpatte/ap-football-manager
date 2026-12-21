@@ -218,6 +218,10 @@
     "savingTitle": "Salvataggio della partita...",
     "savingMessage": "Attendi mentre salviamo i tuoi progressi e torniamo al menu principale."
   },
+  "autoSaveFailure": {
+    "title": "Salvataggio automatico non riuscito",
+    "message": "Non è stato possibile salvare automaticamente la carriera dopo l'ultimo giorno, quindi quel giorno esiste solo in memoria: {{reason}} Risolvi il problema, poi usa SALVA."
+  },
   "closeConfirm": {
     "title": "Modifiche non salvate",
     "message": "Hai modifiche non salvate. Cosa vuoi fare?",

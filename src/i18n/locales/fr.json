@@ -210,6 +210,10 @@
     "matchDayTitle": "Jour de Match",
     "delegateWarning": "Votre assistant gérera le match. Vous ne pourrez pas intervenir."
   },
+  "autoSaveFailure": {
+    "title": "Échec de la sauvegarde automatique",
+    "message": "La carrière n'a pas pu être sauvegardée automatiquement après le dernier jour ; ce jour n'existe qu'en mémoire : {{reason}} Réglez le problème, puis utilisez SAUVEGARDER."
+  },
   "closeConfirm": {
     "title": "Modifications non sauvegardées",
     "message": "Vous avez des modifications non sauvegardées. Que souhaitez-vous faire ?",

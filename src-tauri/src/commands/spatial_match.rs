@@ -3,7 +3,9 @@ use ofm_core::state::StateManager;
 use ofm_core::{game::Game, spatial_runner};
 use serde::Serialize;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{AppHandle, State};
+
+use super::autosave::then_autosave;
 
 #[derive(Serialize)]
 pub struct SpatialMatchResponse {
@@ -73,14 +75,24 @@ fn persist_replay(
 /// failed simulation leaves the player at the pre-match screen.
 #[tauri::command]
 pub fn simulate_spatial_match(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
     save_manager: State<'_, Arc<SaveManagerState>>,
+) -> Result<SpatialMatchResponse, String> {
+    // The application-wide gate is released when the match is finalised; the automatic save takes it.
+    let finished = simulate_spatial_match_gated(&state, &save_manager);
+    then_autosave(&app, &state, &save_manager, finished)
+}
+
+fn simulate_spatial_match_gated(
+    state: &Arc<StateManager>,
+    save_manager: &Arc<SaveManagerState>,
 ) -> Result<SpatialMatchResponse, String> {
     // Hold the application-wide gate through M12's read-only execution and
     // the final write. A second click, save, or ordinary live-match finish
     // cannot consume the same session between those two phases.
     let _operation = crate::application::live_session::operation();
-    let (fixture_index, competition_id, fixture_id) = selected_fixture(&state)?;
+    let (fixture_index, competition_id, fixture_id) = selected_fixture(state)?;
     let prepared = state
         .get_game(|game| {
             spatial_runner::build_selected_fixture_replay(
@@ -93,10 +105,10 @@ pub fn simulate_spatial_match(
         .ok_or("be.error.noActiveGameSession")?
         .map_err(|error| error.translation_key())?;
     let finalized =
-        crate::application::live_match::finish_spatial_match(&state, prepared.report.clone())?;
+        crate::application::live_match::finish_spatial_match(state, prepared.report.clone())?;
     persist_replay(
-        &state,
-        &save_manager,
+        state,
+        save_manager,
         &competition_id,
         &fixture_id,
         &prepared.replay_json,
@@ -130,26 +142,36 @@ pub fn prepare_spatial_replay(
 /// Applies the exact replay prepared for the 2D viewer and stores it if possible.
 #[tauri::command]
 pub fn finish_spatial_replay(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
     save_manager: State<'_, Arc<SaveManagerState>>,
 ) -> Result<SpatialMatchResponse, String> {
+    let finished = finish_spatial_replay_gated(&state, &save_manager);
+    then_autosave(&app, &state, &save_manager, finished)
+}
+
+fn finish_spatial_replay_gated(
+    state: &Arc<StateManager>,
+    save_manager: &Arc<SaveManagerState>,
+) -> Result<SpatialMatchResponse, String> {
     let _operation = crate::application::live_session::operation();
-    let (_, competition_id, fixture_id) = selected_fixture(&state)?;
+    let (_, competition_id, fixture_id) = selected_fixture(state)?;
     let prepared = state
         .take_spatial_replay()
         .ok_or("be.error.spatialReplay.notPrepared")?;
-    let finalized =
-        match crate::application::live_match::finish_spatial_match(&state, prepared.report.clone())
-        {
-            Ok(response) => response,
-            Err(error) => {
-                state.set_spatial_replay(prepared);
-                return Err(error);
-            }
-        };
+    let finalized = match crate::application::live_match::finish_spatial_match(
+        state,
+        prepared.report.clone(),
+    ) {
+        Ok(response) => response,
+        Err(error) => {
+            state.set_spatial_replay(prepared);
+            return Err(error);
+        }
+    };
     persist_replay(
-        &state,
-        &save_manager,
+        state,
+        save_manager,
         &competition_id,
         &fixture_id,
         &prepared.replay_json,

@@ -218,6 +218,10 @@
     "savingTitle": "Saving your game...",
     "savingMessage": "Please wait while we save your progress and return to the main menu."
   },
+  "autoSaveFailure": {
+    "title": "Auto-Save failed",
+    "message": "The career could not be saved automatically after the last day, so that day exists only in memory: {{reason}} Fix the problem, then use SAVE."
+  },
   "closeConfirm": {
     "title": "Unsaved Changes",
     "message": "You have unsaved changes. What would you like to do?",

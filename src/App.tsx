@@ -7,6 +7,7 @@ import { PRODUCT_NAME } from "./lib/product";
 import { formatAppVersion } from "./lib/appVersion";
 import { rootFontSizeFor } from "./lib/uiScale";
 import AppCloseGuard from "./components/app/AppCloseGuard";
+import AutoSaveFailureNotice from "./components/app/AutoSaveFailureNotice";
 import { setQuitMenuText } from "./services/sessionService";
 import "./App.css";
 
@@ -79,6 +80,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppCloseGuard />
+      <AutoSaveFailureNotice />
       <Suspense fallback={<LazyFallback />}>
         <Routes>
           <Route path="/" element={<MainMenu />} />

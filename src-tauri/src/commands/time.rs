@@ -1,6 +1,9 @@
 use log::info;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{AppHandle, State};
+
+use super::autosave::then_autosave;
+use crate::SaveManagerState;
 
 pub use crate::application::time_advancement::AdvanceTimeWithModeResponse;
 use crate::application::time_advancement::{advance_time_with_blocker_policy, BlockerPolicy};
@@ -59,21 +62,35 @@ pub fn advance_time_with_blockers_internal(
 /// Runs on a blocking worker so the day's simulation never freezes the webview.
 #[tauri::command]
 pub async fn advance_time_with_mode(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
     mode: String,
     ignore_blockers: Option<bool>,
 ) -> Result<AdvanceTimeWithModeResponse, String> {
     let state = state.inner().clone();
+    let saves = saves.inner().clone();
     run_off_thread(move || {
-        advance_time_with_blockers_internal(&state, &mode, ignore_blockers.unwrap_or(false))
+        let advanced =
+            advance_time_with_blockers_internal(&state, &mode, ignore_blockers.unwrap_or(false));
+        then_autosave(&app, &state, &saves, advanced)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn advance_time(state: State<'_, Arc<StateManager>>) -> Result<Game, String> {
+pub async fn advance_time(
+    app: AppHandle,
+    state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
+) -> Result<Game, String> {
     let state = state.inner().clone();
-    run_off_thread(move || advance_time_internal(&state)).await
+    let saves = saves.inner().clone();
+    run_off_thread(move || {
+        let advanced = advance_time_internal(&state);
+        then_autosave(&app, &state, &saves, advanced)
+    })
+    .await
 }
 
 /// Run blocking simulation work on Tauri's blocking thread pool so the webview
@@ -113,12 +130,18 @@ pub fn check_blocking_actions(
 
 #[tauri::command]
 pub async fn skip_to_match_day(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let state = state.inner().clone();
-    run_off_thread(move || skip_to_match_day_internal(&state, ignore_blockers.unwrap_or(false)))
-        .await
+    let saves = saves.inner().clone();
+    run_off_thread(move || {
+        let skipped = skip_to_match_day_internal(&state, ignore_blockers.unwrap_or(false));
+        then_autosave(&app, &state, &saves, skipped)
+    })
+    .await
 }
 
 /// `ignore_blockers` is the manager's "Continue anyway": without it, blockers already standing
@@ -453,11 +476,18 @@ pub fn advance_one_day_internal(
 
 #[tauri::command]
 pub async fn advance_one_day(
+    app: AppHandle,
     state: State<'_, Arc<StateManager>>,
+    saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let state = state.inner().clone();
-    run_off_thread(move || advance_one_day_internal(&state, ignore_blockers.unwrap_or(false))).await
+    let saves = saves.inner().clone();
+    run_off_thread(move || {
+        let advanced = advance_one_day_internal(&state, ignore_blockers.unwrap_or(false));
+        then_autosave(&app, &state, &saves, advanced)
+    })
+    .await
 }
 
 /// The manager chose to carry on past the contract warnings showing: they are dealt with until

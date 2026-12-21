@@ -218,6 +218,10 @@
     "savingTitle": "Menyimpan permainan...",
     "savingMessage": "Mohon tunggu — progres akan disimpan lalu kembali ke menu utama."
   },
+  "autoSaveFailure": {
+    "title": "Simpan otomatis gagal",
+    "message": "Karier tidak dapat disimpan otomatis setelah hari terakhir, sehingga hari itu hanya ada di memori: {{reason}} Perbaiki masalahnya, lalu gunakan SIMPAN."
+  },
   "closeConfirm": {
     "title": "Perubahan Belum Disimpan",
     "message": "Ada perubahan yang belum disimpan. Bagaimana kamu ingin melanjutkan?",
