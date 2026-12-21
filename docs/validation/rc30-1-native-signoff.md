@@ -3,6 +3,11 @@
 Start: `audit/rc30-closure` at `2ab8ff7e90198a5b82b4efba066e0dd68d4cd0e3` (packaged RC30 code `11a78510`).
 Branch: `rc30-1-signoff`. Written 2026-12-21.
 
+> **Superseded package, 2026-12-21 (Auto-Save hotfix).** The final package is now **H** (section 8):
+> DMG SHA-256 `f96ce8814402748ee730fc8dd764075c564af2455b13a5d3f230c8780fe15b88`, built from `ac5e412a`.
+> Package G, described in sections 1 to 7, is the one the native matrix was run on and is kept only as the
+> previous installer. Section 8 replaces the two Auto-Save and Dock Quit statements in section 6.
+
 **Verdict.** **GO for the owner's own play of the final package below. NOT a public distribution.**
 The package is ad-hoc signed and not notarised. No known P0 or P1 remains for career continuity, match
 settlement, accessibility/control or persistence. Residual P2/P3 items and the evidence that was not
@@ -126,7 +131,7 @@ above. Only the 45-minute run that produced the rows above is evidence.
 
 - **P2: Dock → Quit, logout and shutdown bypass the unsaved-changes guard** and lose everything since the last save.
   The file is never corrupted. Use the menu Quit, Cmd+Q, Cmd+W or the red button, or save with SAVE first.
-- **P2: the "Auto-Save: automatically save your game after each day" setting did not save anything.** After a
+- ~~**P2: the "Auto-Save: automatically save your game after each day" setting did not save anything.**~~ **Fixed in package H (section 8).** Original finding: After a
   delegated day with it on, the career file was byte-identical to its previous save. The setting is only read by the
   settings screen. Not changed (no new features this iteration); it makes the Dock Quit limit worse because players
   will believe days are saved.
@@ -152,3 +157,58 @@ above. Only the 45-minute run that produced the rows above is evidence.
 - A tie recorded level with no winner by an older build stays flagged (`stalled_ties`); restore the backup made
   before the match. History is not rewritten.
 - Remote: see the delivery note in the session hand-off for the pushed SHA and the CI result.
+
+## 8. Hotfix: Auto-Save now saves every completed day (package H)
+
+**Defect (P1, persistence).** The Auto-Save setting was stored and shown, and nothing read it. After a delegated
+day with it on, the career file was byte-identical to the previous save; any exit that skips the unsaved-changes
+guard (Dock Quit, logout, a crash) lost every day since the last manual save.
+
+**Fix.** `application::autosave::after_completed_day` writes through the manual path (`persist_active_game`: same
+gate, snapshot, journal flush and saved-marker, so the close guard, backups and recovery see an ordinary save).
+It writes only when the setting is on and no match is still to be played. `commands::autosave::then_autosave`
+wraps the commands that complete a day: `advance_time_with_mode`, `advance_time`, `advance_one_day`,
+`skip_to_match_day`, `fast_forward_to_date` (one save at the end of the run, so it holds the latest completed day),
+`finish_live_match`, `finish_interactive_match`, `simulate_spatial_match` (quick) and `finish_spatial_replay`.
+A failed write is logged and announced with the `autosave-failed` event; the screen shows a notice in all 12 locales
+(`autoSaveFailure.*`). The day itself is never failed by it. Schema v081, the save format, the manual save and the
+backup/recovery code are untouched. MCP tool calls do not auto-save (the setting is the desktop player's).
+
+**Tests.** `application::autosave` (6): delegated match day saved once with each club on exactly one game played;
+setting off writes nothing; failed save returns its key, the day stands, the file is at the last save, and a manual
+save after fixing it writes the day; a match still to be played is not saved, and is once finished; a multi-day skip
+saves at its latest day; a reloaded automatic save plays on without repeating a day. Mutation (setting ignored): 4
+of 6 red. `AutoSaveFailureNotice.test.tsx` (2). Lib suite 799 passed, 0 failed; frontend 4050 passed, 12 skipped;
+clippy (default and `mcp`) and fmt clean; `vitest run src/i18n` and lint (6 pre-existing informational findings) clean.
+
+**Native, package H (generated career, isolated data root, file read with sqlite after each step).**
+
+| Row | Result |
+|---|---|
+| Auto-Save on (default), advance one day, no manual save | file date = on-screen date after every one of 5 days |
+| **Dock → Quit with no manual save**, reopen | app gone, no prompt; reopened career at the same date (June 5) |
+| Auto-Save turned off in Settings (settings file `auto_save: false`), advance 2 days | screen June 5 → 7, **file stays June 5** |
+| Turned back on, advance a day | file jumps to the latest day (June 8) |
+| Save file made read-only, advance a day | native alert "Auto-Save failed… that day exists only in memory: Failed to save game data. Fix the problem, then use SAVE."; log line `[autosave] the career could not be saved`; the day stands |
+| Permissions restored, next day | file = latest day (June 10), including the day whose save had failed |
+| Multi-day ("Advance until date", 92 s) | stopped at 2026-09-08, file at 2026-09-08 |
+| Watched (classic) match | file stays at match day while it runs; after Go to result the file holds the next day |
+| Managed match | file stays at match day through half-time; after Finish the file holds the next day |
+| Delegated match | file holds the next day immediately |
+| Reopen after the last Dock → Quit | Sept 20; 12 completed matches of the club before and after (no duplicate effects); file hash identical across the quit |
+| Manual SAVE, then Cmd+Q | no error; quits without a prompt (the file is current) |
+
+**Package H.** Built from clean `ac5e412a1372ae1db939dd67db72a3c3ea415600`
+(`git status` empty at build). DMG `~/apfm-scratch/rc301/release-H/AP-Football-Manager_0.3.0_arm64.dmg`,
+SHA-256 `f96ce8814402748ee730fc8dd764075c564af2455b13a5d3f230c8780fe15b88`, executable SHA-256
+`2504d9f8392c2c6a2fea73b644087cd1e6520c8f8283b81d8bc680518ac3c0fd`, ad-hoc signed, arm64, hdiutil valid, schema v081,
+engine pin `e950fd95`, no dependency changes. Previous installers kept: G (`a37740c5…`, built from `e20043a4`) and
+RC30-D (`af1d2307…`).
+
+**Updated limits.** Dock → Quit, logout and shutdown still skip the unsaved-changes prompt, but with Auto-Save on
+they now lose at most the day in progress (a match that is still to be played), never completed days. With Auto-Save
+off they lose everything since the last manual save, as before. Not rerun for this hotfix: the full previous
+validation (ET/penalty rows, owner copies, the 45-minute session); nothing they exercise was touched, and the
+Auto-Save path adds one save after each day (a 25 to 125 MB write of about 0.2 to 1 s on this machine; no stall was
+seen across the 92 s multi-day run and the match days above). Remote CI is still red only for the missing
+`APFM_ENGINE_READ_TOKEN`.
