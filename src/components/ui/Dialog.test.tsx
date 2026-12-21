@@ -260,10 +260,10 @@ describe("Dialog stack", () => {
     const view = (closeLower: () => void) => (
       <>
         <Dialog label="Lower" onClose={closeLower}>
-          <button>Lower action</button>
+          <button type="button">Lower action</button>
         </Dialog>
         <Dialog label="Top" onClose={top}>
-          <button>Top action</button>
+          <button type="button">Top action</button>
         </Dialog>
       </>
     );
@@ -284,12 +284,12 @@ describe("Dialog stack", () => {
     const fresh = vi.fn();
     const { rerender } = render(
       <Dialog label="Only" onClose={stale}>
-        <button>Action</button>
+        <button type="button">Action</button>
       </Dialog>,
     );
     rerender(
       <Dialog label="Only" onClose={fresh}>
-        <button>Action</button>
+        <button type="button">Action</button>
       </Dialog>,
     );
     fireEvent.keyDown(window, { key: "Escape" });
@@ -306,11 +306,11 @@ describe("Dialog stack", () => {
     const view = (busy: boolean) => (
       <>
         <Dialog label="Lower" busy={busy} onClose={() => (busy ? undefined : undefined)}>
-          <button>Lower action</button>
+          <button type="button">Lower action</button>
         </Dialog>
         <Dialog label="Top" onClose={() => {}}>
-          <button>Top first</button>
-          <button>Top last</button>
+          <button type="button">Top first</button>
+          <button type="button">Top last</button>
         </Dialog>
       </>
     );
@@ -335,10 +335,10 @@ describe("Dialog stack", () => {
     render(
       <>
         <Dialog label="Lower" onClose={lower}>
-          <button>Lower action</button>
+          <button type="button">Lower action</button>
         </Dialog>
         <Dialog label="Top" onClose={() => {}} busy>
-          <button>Top action</button>
+          <button type="button">Top action</button>
         </Dialog>
       </>,
     );
