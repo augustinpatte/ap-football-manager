@@ -1,19 +1,23 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useGameStore } from "../../store/gameStore";
+import type { GameStateData } from "../../store/types";
 import type { DigestEntry } from "./advanceRecap";
 import DashboardSimulatingModal from "./DashboardSimulatingModal";
 
 Element.prototype.scrollIntoView = vi.fn();
 
-let announce: (() => void) | null = null;
+let announce: ((stamp: { career_token: number; state_revision: number }) => void) | null = null;
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
 vi.mock("../../services/sessionService", () => ({
-  onAutoSaved: async (handler: () => void) => {
+  onAutoSaved: async (
+    handler: (stamp: { career_token: number; state_revision: number }) => void,
+  ) => {
     announce = handler;
     return () => {
       announce = null;
@@ -38,6 +42,9 @@ const ENTRY: DigestEntry = {
 describe("DashboardSimulatingModal: Auto-Save feedback", () => {
   beforeEach(() => {
     announce = null;
+    useGameStore.setState({
+      gameState: { career_token: 1, state_revision: 4 } as GameStateData,
+    });
   });
 
   /**
@@ -50,7 +57,7 @@ describe("DashboardSimulatingModal: Auto-Save feedback", () => {
       <DashboardSimulatingModal digestEntries={[]} isDigestRunning onStop={vi.fn()} />,
     );
     await waitFor(() => expect(announce).not.toBeNull());
-    await act(async () => announce?.());
+    await act(async () => announce?.({ career_token: 1, state_revision: 5 }));
 
     rerender(
       <DashboardSimulatingModal

@@ -392,9 +392,7 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
 
   // Auto-Save writes without the player pressing SAVE: say so on the same button, for the same
   // two seconds, so a working Auto-Save is seen and not merely assumed.
-  useAutoSaveSaved(
-    showSaved,
-  );
+  useAutoSaveSaved(showSaved);
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
