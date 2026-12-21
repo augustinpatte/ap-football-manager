@@ -442,6 +442,34 @@ built-in Quit calls `terminate:`, which skips every window event), so the guard 
 logout and shutdown call `terminate:` directly; a Rust build with `forbid(unsafe_code)` cannot hook
 that. Auto-save is the mitigation for those.
 
+### Lock order, and what Auto-Save promises (RC31)
+
+Two locks guard every write: the `SaveManager` (the save files) and the application gate
+(`application::live_session::operation`, which keeps a save, an advance, a live-match finish and a career
+replacement from interleaving). The order is always **save manager, then gate, then the state locks**.
+Manual save, exit, close, load, a new career, the automatic save, the checkpoints of a long fast-forward
+and the replay write of a finished match all take them that way; a path that already holds the gate
+never waits for the save manager. `commands::save_lock_order_tests` pauses a finalisation just before
+its replay write (a barrier, not a sleep) and runs a manual save, a save-and-close and an automatic
+save against it; they deadlock on the opposite order.
+
+Auto-Save, when on, writes the career:
+
+* after every command that completes a day (a day, a skip to match day, the end of a fast-forward, a
+  finished live, managed, quick or replayed match) **if a day was completed since the file was written**
+  (`StateManager::day_completed_since_save`: the date moved or a fixture finished). A refused advance
+  or a blocked command writes nothing, and neither does opening another career;
+* **during** a long fast-forward, at a day boundary, at most once a minute
+  (`commands::fast_forward::CHECKPOINT_EVERY`), under the gate the run already holds, so a crash or a
+  Dock Quit mid-run loses at most about a minute of play instead of the whole run. A checkpoint that
+  fails is logged and retried at the next interval; the final save of the command reports a failure
+  that persists (`autosave-failed`). A save that succeeds is announced (`autosave-saved`) and the
+  SAVE button says "Saved".
+
+Not promised: changes made between two days (a lineup, a bid, a contract) are in the file only after
+the next completed day or a manual save. Quit from the Dock, logout and shutdown still bypass the close
+guard (see above); the checkpoints bound what they can lose.
+
 ### What a listing may and may not do
 
 Listing, rebuilding the index and reading a career for a new game never open a career for play and

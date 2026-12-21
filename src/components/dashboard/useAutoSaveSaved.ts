@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef } from "react";
 
 import { onAutoSaved } from "../../services/sessionService";
@@ -12,10 +11,12 @@ export function useAutoSaveSaved(onSaved: () => void): void {
   latest.current = onSaved;
 
   useEffect(() => {
-    if (!isTauri()) return;
     let release: (() => void) | undefined;
     let disposed = false;
-    void onAutoSaved(() => latest.current())
+    // Outside the desktop shell (a test, the browser) there is nothing to listen to: the
+    // subscription is refused and the screen simply never hears of an automatic save.
+    Promise.resolve()
+      .then(() => onAutoSaved(() => latest.current()))
       .then((unlisten) => {
         if (disposed) unlisten();
         else release = unlisten;

@@ -5,7 +5,6 @@ import { useAutoSaveSaved } from "./useAutoSaveSaved";
 
 let announce: (() => void) | null = null;
 
-vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
 vi.mock("../../services/sessionService", () => ({
   onAutoSaved: async (handler: () => void) => {
     announce = handler;
