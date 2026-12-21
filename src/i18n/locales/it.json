@@ -3545,7 +3545,8 @@
         "playerNotInStartingXi": "Il giocatore non è nell'undici titolare",
         "pressConferenceAlreadyHeld": "Hai già tenuto una conferenza stampa oggi",
         "noCompletedMatch": "Nessuna partita disputata trovata per la tua squadra",
-        "firstLegUnplayed": "Questa gara di ritorno non può essere giocata: l'andata non ha un risultato registrato. Ripristina il backup precedente all'andata."
+        "firstLegUnplayed": "Questa gara di ritorno non può essere giocata: l'andata non ha un risultato registrato. Ripristina il backup precedente all'andata.",
+        "tieUndecided": "Questa partita è finita con il turno ancora in parità e senza un vincitore ai rigori, quindi non è stata registrata. Rigiocala o ripristina il backup precedente alla partita."
       },
       "csv": {
         "writeFailed": "Impossibile scrivere il file CSV."

@@ -3580,7 +3580,8 @@
         "playerNotInStartingXi": "Pemain tidak berada di Starting XI",
         "pressConferenceAlreadyHeld": "Kamu sudah menggelar konferensi pers hari ini",
         "noCompletedMatch": "Tidak ada pertandingan selesai yang ditemukan untuk tim kamu",
-        "firstLegUnplayed": "Leg kedua tidak dapat dimainkan: leg pertama belum memiliki hasil tercatat. Pulihkan cadangan sebelum leg pertama."
+        "firstLegUnplayed": "Leg kedua tidak dapat dimainkan: leg pertama belum memiliki hasil tercatat. Pulihkan cadangan sebelum leg pertama.",
+        "tieUndecided": "Pertandingan ini berakhir dengan agregat masih seri dan tanpa pemenang adu penalti, sehingga tidak dicatat. Mainkan lagi, atau pulihkan cadangan sebelum pertandingan."
       },
       "csv": {
         "writeFailed": "Gagal menulis berkas CSV."

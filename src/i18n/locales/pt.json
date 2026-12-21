@@ -3545,7 +3545,8 @@
         "playerNotInStartingXi": "O jogador não está no onze inicial",
         "pressConferenceAlreadyHeld": "Já deste uma conferência de imprensa hoje",
         "noCompletedMatch": "Não foi encontrado nenhum jogo disputado pela tua equipa",
-        "firstLegUnplayed": "Este jogo da segunda mão não pode ser disputado: a primeira mão não tem resultado registado. Restaura a cópia anterior à primeira mão."
+        "firstLegUnplayed": "Este jogo da segunda mão não pode ser disputado: a primeira mão não tem resultado registado. Restaura a cópia anterior à primeira mão.",
+        "tieUndecided": "Este jogo terminou com a eliminatória ainda empatada e sem vencedor nos penáltis, por isso não foi registado. Joga-o de novo ou restaura a cópia anterior ao jogo."
       },
       "csv": {
         "writeFailed": "Falha ao escrever o ficheiro CSV."

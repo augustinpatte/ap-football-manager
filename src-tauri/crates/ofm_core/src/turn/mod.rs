@@ -609,7 +609,26 @@ fn simulate_single_match_with_capture<F>(
     // and no tactical change was possible in any match but the player's own.
     // Extra time, and the engine's own shootout, follow the one knockout
     // predicate inside `play_unwatched_fixture`.
-    match live_match_manager::play_unwatched_fixture_with(game, idx, lookups.as_deref_mut()) {
+    let played = live_match_manager::play_unwatched_fixture_with(game, idx, lookups.as_deref_mut())
+        .and_then(|played| {
+            // A report that leaves the tie level with no shootout winner would be recorded as a
+            // result no bracket can move past; it is treated as a match that could not be played.
+            let decides = game.league.as_ref().is_none_or(|league| {
+                league.fixtures.get(idx).is_none_or(|fixture| {
+                    crate::competition_flow::report_decides_its_tie(
+                        league,
+                        &fixture.id,
+                        &played.report,
+                    )
+                })
+            });
+            if decides {
+                Ok(played)
+            } else {
+                Err("the match ended with its knockout tie undecided".to_string())
+            }
+        });
+    match played {
         Ok(played) => post_match::apply_match_report_in(
             game,
             idx,

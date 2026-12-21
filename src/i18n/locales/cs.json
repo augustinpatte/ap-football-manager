@@ -3580,7 +3580,8 @@
         "playerNotInStartingXi": "Hráč není v základní sestavě",
         "pressConferenceAlreadyHeld": "Tisková konference dnes už proběhla",
         "noCompletedMatch": "Pro váš tým nebyl nalezen žádný odehraný zápas",
-        "firstLegUnplayed": "Odvetu nelze odehrát: první zápas nemá zapsaný výsledek. Obnovte zálohu z doby před prvním zápasem."
+        "firstLegUnplayed": "Odvetu nelze odehrát: první zápas nemá zapsaný výsledek. Obnovte zálohu z doby před prvním zápasem.",
+        "tieUndecided": "Zápas skončil s postupem stále nerozhodnutým a bez vítěze penaltového rozstřelu, proto nebyl zapsán. Odehrajte ho znovu nebo obnovte zálohu z doby před zápasem."
       },
       "csv": {
         "writeFailed": "Nepodařilo se zapsat soubor CSV."

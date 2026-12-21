@@ -18,6 +18,9 @@ pub struct FinishLiveMatchResponse {
     pub cup_round_summaries: Vec<CupRoundSummary>,
 }
 
+/// The match produced a result that leaves its knockout tie level with no shootout winner.
+pub const TIE_UNDECIDED_ERROR: &str = "be.error.liveMatch.tieUndecided";
+
 type FinishedDay = (Game, Option<RoundSummaryDto>, Vec<CupRoundSummary>);
 
 struct FinalizationContext {
@@ -145,6 +148,18 @@ fn finish_taken_live_match(
             }
             if fixture.status != FixtureStatus::Scheduled {
                 return Err("be.error.liveMatch.fixtureNotScheduled".to_string());
+            }
+            // A deciding match that ended level on the tie with no winning shootout is not a result
+            // the bracket can move past. Refused before anything changes, so the session stays
+            // available to be played again.
+            if let Some(league) = league {
+                if !ofm_core::competition_flow::report_decides_its_tie(league, &fixture_id, &report)
+                {
+                    log::error!(
+                        "[live] fixture {fixture_id}: the match ended with its tie undecided"
+                    );
+                    return Err(TIE_UNDECIDED_ERROR.to_string());
+                }
             }
 
             // `fixture_index` belongs to the session's competition (possibly

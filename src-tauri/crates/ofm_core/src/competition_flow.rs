@@ -33,6 +33,25 @@ pub(crate) fn shootout_required(
     home_goals == away_goals && league.is_knockout_fixture(fixture_id)
 }
 
+/// Whether `report` leaves the knockout tie of `fixture_id` decided: a match whose tie is not level
+/// after its score, or one that is level and was settled by a shootout with a winner. A report that
+/// ends level on aggregate with no decisive shootout can never advance a bracket, so no caller
+/// applies it: the match is refused (live) or settled another way (unwatched) instead of being
+/// recorded as a result the competition cannot move past.
+pub fn report_decides_its_tie(
+    league: &League,
+    fixture_id: &str,
+    report: &engine::MatchReport,
+) -> bool {
+    if !shootout_required(league, fixture_id, report.home_goals, report.away_goals) {
+        return true;
+    }
+    matches!(
+        (report.home_penalties, report.away_penalties),
+        (Some(home), Some(away)) if home != away
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

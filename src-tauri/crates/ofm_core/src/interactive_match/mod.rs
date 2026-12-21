@@ -294,6 +294,16 @@ pub struct InteractiveMatch {
     sampler: FrameSampler,
 }
 
+/// The sides and tie rules a match was started with ([`InteractiveMatch::stored_rules`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredRules {
+    pub home_team_id: String,
+    pub away_team_id: String,
+    pub allows_extra_time: bool,
+    /// The earlier leg's (home, away) goals from this match's side; `None` when absent or goalless.
+    pub prior_leg_goals: Option<(u8, u8)>,
+}
+
 /// A fresh identifier for a session: commands addressed to any other session are refused.
 pub fn new_session_id() -> String {
     uuid::Uuid::new_v4().to_string()
@@ -384,6 +394,21 @@ impl InteractiveMatch {
     /// capture starts again from the current instant instead of assuming they were seen.
     pub fn reset_frame_sampling(&mut self) {
         self.sampler.forget();
+    }
+
+    /// The tie rules this match was started with, as the engine holds them: what a stored match
+    /// must still agree with in the career before it is resumed. A goalless earlier leg reads as
+    /// none, as the adapter sends it.
+    pub fn stored_rules(&self) -> StoredRules {
+        let competition = self.input.config.competition.as_ref();
+        StoredRules {
+            home_team_id: self.input.home.id.0.clone(),
+            away_team_id: self.input.away.id.0.clone(),
+            allows_extra_time: self.input.config.allow_extra_time,
+            prior_leg_goals: competition
+                .and_then(|rules| rules.prior_leg_goals)
+                .filter(|goals| *goals != (0, 0)),
+        }
     }
 
     pub fn identity(&self) -> &FixtureIdentity {

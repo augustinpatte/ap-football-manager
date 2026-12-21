@@ -3580,7 +3580,8 @@
         "playerNotInStartingXi": "Oyuncu ilk 11'de değil",
         "pressConferenceAlreadyHeld": "Bugün zaten bir basın toplantısı düzenlediniz",
         "noCompletedMatch": "Takımınız için tamamlanmış bir maç bulunamadı",
-        "firstLegUnplayed": "Rövanş maçı oynanamaz: ilk maçın kayıtlı bir sonucu yok. İlk maçtan önceki yedeği geri yükleyin."
+        "firstLegUnplayed": "Rövanş maçı oynanamaz: ilk maçın kayıtlı bir sonucu yok. İlk maçtan önceki yedeği geri yükleyin.",
+        "tieUndecided": "Bu maç, eleme hâlâ eşit ve penaltı atışlarında kazanan olmadan bittiği için kaydedilmedi. Maçı yeniden oynayın veya maçtan önceki yedeği geri yükleyin."
       },
       "csv": {
         "writeFailed": "CSV dosyası yazılamadı."

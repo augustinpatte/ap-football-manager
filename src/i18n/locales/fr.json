@@ -3545,7 +3545,8 @@
         "playerNotInStartingXi": "Le joueur n'est pas dans le onze de départ",
         "pressConferenceAlreadyHeld": "Vous avez déjà tenu une conférence de presse aujourd'hui",
         "noCompletedMatch": "Aucun match terminé n'a été trouvé pour votre équipe",
-        "firstLegUnplayed": "Ce match retour ne peut pas être joué : l'aller n'a pas de résultat enregistré. Restaurez la sauvegarde faite avant l'aller."
+        "firstLegUnplayed": "Ce match retour ne peut pas être joué : l'aller n'a pas de résultat enregistré. Restaurez la sauvegarde faite avant l'aller.",
+        "tieUndecided": "Ce match s'est terminé avec la qualification toujours à égalité et sans vainqueur aux tirs au but : il n'a pas été enregistré. Rejouez-le ou restaurez la sauvegarde faite avant le match."
       },
       "csv": {
         "writeFailed": "Échec de l'écriture du fichier CSV."

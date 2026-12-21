@@ -3580,7 +3580,8 @@
         "playerNotInStartingXi": "Player not in starting XI",
         "pressConferenceAlreadyHeld": "You have already held a press conference today",
         "noCompletedMatch": "No completed match found for your team",
-        "firstLegUnplayed": "This return leg cannot be played: its first leg has no recorded result. Restore the backup made before the first leg."
+        "firstLegUnplayed": "This return leg cannot be played: its first leg has no recorded result. Restore the backup made before the first leg.",
+        "tieUndecided": "This match ended with its tie still level and no shoot-out winner, so it was not recorded. Play it again, or restore the backup made before the match."
       },
       "csv": {
         "writeFailed": "Failed to write the CSV file."

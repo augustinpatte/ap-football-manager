@@ -246,6 +246,15 @@ pub fn restore_saved_match(
         discarded();
         return;
     }
+    // The rules the match was started with must be the ones the bracket holds now. Checked before
+    // anything is rebuilt: refusing here changes nothing, and the fixture starts from kick-off.
+    if state
+        .get_game(|game| saved::check_against_career(&interactive, game))
+        .is_some_and(|verdict| verdict.is_err())
+    {
+        discarded();
+        return;
+    }
     // Rebuilding the live session is idempotent for the day's other fixtures (already played). A
     // fixture that is no longer scheduled means the match was finished: nothing to resume.
     if super::live_match::start_live_match_with_identity(
@@ -2320,5 +2329,298 @@ mod tests {
             "/../src/components/match/liveMatch.real.generated.json"
         );
         std::fs::write(path, fixture).expect("written");
+    }
+
+    // ---- a return leg saved by a build that did not decide ties on the aggregate
+
+    /// The test league's one fixture made the return leg of a two-legged tie, with a first leg
+    /// already played: `first_leg` is (return leg's home club, its away club) goals over both legs'
+    /// first meeting, so `(2, 0)` is the home club ahead by two.
+    fn return_leg_game(first_leg: (u8, u8)) -> ofm_core::game::Game {
+        use domain::league::{Fixture, FixtureCompetition, MatchResult};
+        use domain::league_phase::{KnockoutStage, KnockoutTie, LeaguePhaseState};
+        let mut game = game_with_spatial_fixture();
+        let first = Fixture {
+            id: "fixture-first-leg".into(),
+            competition_id: COMPETITION.into(),
+            matchday: 0,
+            date: "2025-06-08".into(),
+            home_team_id: "away".into(),
+            away_team_id: "home".into(),
+            competition: FixtureCompetition::League,
+            status: FixtureStatus::Completed,
+            result: Some(MatchResult {
+                home_goals: first_leg.1,
+                away_goals: first_leg.0,
+                ..Default::default()
+            }),
+            postponement: None,
+        };
+        let tie = KnockoutTie {
+            id: "tie-1".into(),
+            stage: KnockoutStage::Playoffs,
+            seeded_team_id: "home".into(),
+            unseeded_team_id: "away".into(),
+            fixture_ids: vec![first.id.clone(), FIXTURE.into()],
+            ..Default::default()
+        };
+        for league in game.league.iter_mut().chain(game.competitions.iter_mut()) {
+            league.fixtures.push(first.clone());
+            league.rules.format = domain::league::CompetitionFormat::LeaguePhaseAndKnockout;
+            league.league_phase = Some(LeaguePhaseState {
+                ties: vec![tie.clone()],
+                ..Default::default()
+            });
+        }
+        game
+    }
+
+    /// Rewrites the stored checkpoint of the only save in `directory` through the repository's own
+    /// writer, so the envelope's checksum stays valid and only the payload's content differs.
+    fn rewrite_stored_payload(directory: &TempDir, edit: impl FnOnce(&mut serde_json::Value)) {
+        let db_file = std::fs::read_dir(directory.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|x| x == "db"))
+            .expect("the save file");
+        let database = db::game_database::GameDatabase::open_save(&db_file).unwrap();
+        let mut stored = db::interactive_match_repo::load(database.conn())
+            .expect("reads")
+            .expect("one is stored")
+            .expect("readable");
+        let mut payload: serde_json::Value = serde_json::from_str(&stored.payload).unwrap();
+        edit(&mut payload);
+        stored.payload = payload.to_string();
+        db::interactive_match_repo::replace(database.conn(), Some(&stored)).expect("rewritten");
+    }
+
+    fn remove_everywhere(value: &mut serde_json::Value, key: &str) -> usize {
+        match value {
+            serde_json::Value::Object(map) => {
+                usize::from(map.remove(key).is_some())
+                    + map
+                        .values_mut()
+                        .map(|inner| remove_everywhere(inner, key))
+                        .sum::<usize>()
+            }
+            serde_json::Value::Array(items) => items
+                .iter_mut()
+                .map(|item| remove_everywhere(item, key))
+                .sum(),
+            _ => 0,
+        }
+    }
+
+    fn saved_return_leg_at_half_time(
+        directory: &TempDir,
+        first_leg: (u8, u8),
+    ) -> (SaveManager, String) {
+        let state = StateManager::new();
+        let game = return_leg_game(first_leg);
+        let mut saves = SaveManager::init(directory.path()).expect("save manager");
+        let save_id = saves.create_save(&game, "return-leg").expect("save");
+        state.set_save_id(save_id.clone());
+        state.set_game(game);
+        begin(&state);
+        to_halftime(&state);
+        crate::application::saving::persist_active_game(&state, &mut saves).expect("save");
+        (saves, save_id)
+    }
+
+    /// Given a return leg saved at half-time by this build, over a first leg won by 2-0 by either
+    ///   club,
+    /// When the career is loaded,
+    /// Then the match resumes: nothing about a current checkpoint is refused.
+    #[test]
+    fn a_current_return_leg_checkpoint_resumes_over_a_nonzero_aggregate() {
+        for first_leg in [(2, 0), (0, 2)] {
+            let directory = TempDir::new().expect("dir");
+            let (mut saves, save_id) = saved_return_leg_at_half_time(&directory, first_leg);
+
+            let resumed = reload(&mut saves, &save_id);
+
+            assert!(resumed.take_restore_notice().is_none(), "{first_leg:?}");
+            assert!(
+                resumed.with_interactive_match(|_| ()).is_some(),
+                "{first_leg:?}"
+            );
+        }
+    }
+
+    /// Given a return leg saved at half-time by a build whose checkpoint carries no earlier-leg
+    ///   score (the payload is this build's own with that one field removed, which is what the
+    ///   earlier engine pin wrote), over a first leg won 2-0 by either club,
+    /// When the career is loaded,
+    /// Then the match is refused with one notice before the live session is rebuilt, nothing in the
+    ///   career differs from a load with no stored match, and the fixture starts again from kick-off,
+    ///   is decided on the aggregate (a shootout when level) and is finalised once.
+    #[test]
+    fn a_legacy_return_leg_is_refused_before_anything_changes_and_restarts_on_the_aggregate() {
+        for first_leg in [(2, 0), (0, 2)] {
+            let directory = TempDir::new().expect("dir");
+            let (mut saves, save_id) = saved_return_leg_at_half_time(&directory, first_leg);
+            rewrite_stored_payload(&directory, |payload| {
+                assert_eq!(remove_everywhere(payload, "prior_leg_goals"), 2);
+            });
+
+            let refused = reload(&mut saves, &save_id);
+
+            assert!(
+                refused.with_interactive_match(|_| ()).is_none(),
+                "{first_leg:?}"
+            );
+            assert!(
+                refused.with_live_match(|_| ()).is_none(),
+                "no session was rebuilt"
+            );
+            assert_eq!(
+                refused.take_restore_notice().as_deref(),
+                Some("be.error.interactive.savedMatchDiscarded")
+            );
+            assert!(refused.take_restore_notice().is_none(), "told once");
+            let fixture_status = |state: &StateManager| {
+                state
+                    .get_game(|g| g.competitions[0].fixtures[0].status.clone())
+                    .unwrap()
+            };
+            assert_eq!(fixture_status(&refused), FixtureStatus::Scheduled);
+            let refused_game = refused
+                .get_game(|g| serde_json::to_value(g).unwrap())
+                .unwrap();
+            // The same career with no stored match at all: the refusal changed nothing more.
+            let database = {
+                let db_file = std::fs::read_dir(directory.path())
+                    .unwrap()
+                    .filter_map(Result::ok)
+                    .map(|e| e.path())
+                    .find(|p| p.extension().is_some_and(|x| x == "db"))
+                    .unwrap();
+                db::game_database::GameDatabase::open_save(&db_file).unwrap()
+            };
+            db::interactive_match_repo::replace(database.conn(), None).expect("cleared");
+            drop(database);
+            let plain = reload(&mut saves, &save_id);
+            assert_eq!(
+                plain
+                    .get_game(|g| serde_json::to_value(g).unwrap())
+                    .unwrap(),
+                refused_game,
+                "{first_leg:?}: refusing the checkpoint must leave the career as a plain load does"
+            );
+
+            begin(&refused);
+            to_full_time(&refused);
+            finish_interactive_match_internal(&refused).expect("finishes");
+            let result = refused
+                .get_game(|g| g.competitions[0].fixtures[0].result.clone())
+                .unwrap()
+                .expect("a result");
+            let home = u16::from(result.home_goals) + u16::from(first_leg.0);
+            let away = u16::from(result.away_goals) + u16::from(first_leg.1);
+            if home == away {
+                let (h, a) = (result.home_penalties, result.away_penalties);
+                assert!(
+                    matches!((h, a), (Some(h), Some(a)) if h != a),
+                    "{first_leg:?}: level on aggregate and no winning shootout"
+                );
+            }
+            assert!(
+                finish_interactive_match_internal(&refused).is_err(),
+                "no second finalisation"
+            );
+        }
+    }
+
+    /// Given a checkpoint whose fixture identity is valid but whose earlier-leg score is not the
+    ///   one the bracket holds (here 3-0 stored over a recorded 2-0),
+    /// When the career is loaded,
+    /// Then it is refused before the live session is rebuilt, with one notice.
+    #[test]
+    fn a_checkpoint_with_another_earlier_leg_score_than_the_bracket_is_refused() {
+        let directory = TempDir::new().expect("dir");
+        let (mut saves, save_id) = saved_return_leg_at_half_time(&directory, (2, 0));
+        fn rewrite(value: &mut serde_json::Value) -> usize {
+            match value {
+                serde_json::Value::Object(map) => {
+                    let mut changed = 0;
+                    for (key, inner) in map.iter_mut() {
+                        if key == "prior_leg_goals" {
+                            *inner = serde_json::json!([3, 0]);
+                            changed += 1;
+                        } else {
+                            changed += rewrite(inner);
+                        }
+                    }
+                    changed
+                }
+                serde_json::Value::Array(items) => items.iter_mut().map(rewrite).sum(),
+                _ => 0,
+            }
+        }
+        rewrite_stored_payload(&directory, |payload| assert_eq!(rewrite(payload), 2));
+
+        let refused = reload(&mut saves, &save_id);
+
+        assert!(refused.with_interactive_match(|_| ()).is_none());
+        assert!(refused.with_live_match(|_| ()).is_none());
+        assert_eq!(
+            refused.take_restore_notice().as_deref(),
+            Some("be.error.interactive.savedMatchDiscarded")
+        );
+    }
+
+    /// Given a deciding return leg whose report ends level on the aggregate with no shootout (a
+    ///   wrong or incomplete output, which the engines do not produce),
+    /// When the live match is finalised with it,
+    /// Then it is refused with its own key, nothing in the career changes, the live session is still
+    ///   there, and finalising the match's genuine report afterwards succeeds exactly once.
+    #[test]
+    fn a_deciding_report_that_leaves_the_tie_level_is_refused_and_can_be_retried() {
+        let directory = TempDir::new().expect("dir");
+        let state = StateManager::new();
+        let game = return_leg_game((1, 0));
+        let mut saves = SaveManager::init(directory.path()).expect("save manager");
+        let save_id = saves.create_save(&game, "return-leg").expect("save");
+        state.set_save_id(save_id);
+        state.set_game(game);
+        begin(&state);
+        to_full_time(&state);
+        let genuine = state
+            .with_interactive_match(|m| m.complete().expect("completed").clone())
+            .expect("a match");
+        let mut level = genuine.clone();
+        // 0-1 over a first leg of 1-0 for the home club: level on aggregate, no shootout.
+        (level.home_goals, level.away_goals) = (0, 1);
+        (level.home_penalties, level.away_penalties) = (None, None);
+        // `state_revision` is the lock's own write counter, which any attempt to write moves.
+        let content = |state: &StateManager| {
+            let mut value = state
+                .get_game(|g| serde_json::to_value(g).unwrap())
+                .unwrap();
+            value.as_object_mut().unwrap().remove("state_revision");
+            value
+        };
+        let before = content(&state);
+
+        let refused = crate::application::live_match::finish_spatial_match(&state, level);
+
+        assert_eq!(
+            refused.err().as_deref(),
+            Some(crate::application::live_match::TIE_UNDECIDED_ERROR)
+        );
+        assert_eq!(content(&state), before, "a refused report changes nothing");
+        assert!(
+            state.with_live_match(|_| ()).is_some(),
+            "the session is kept for a retry"
+        );
+        crate::application::live_match::finish_spatial_match(&state, genuine)
+            .expect("the genuine report is accepted");
+        assert_eq!(
+            state
+                .get_game(|g| g.competitions[0].fixtures[0].status.clone())
+                .unwrap(),
+            FixtureStatus::Completed
+        );
     }
 }

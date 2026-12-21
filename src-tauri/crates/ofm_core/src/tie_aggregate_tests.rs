@@ -935,3 +935,194 @@ fn a_refused_kick_off_does_not_top_the_squad_up() {
         "control: with a short squad the kick-off does top it up, so the refusal test above can tell"
     );
 }
+
+/// Removes every `key` from `value`, wherever it nests, and says how many it removed.
+fn strip_key(value: &mut serde_json::Value, key: &str) -> usize {
+    match value {
+        serde_json::Value::Object(map) => {
+            let removed = usize::from(map.remove(key).is_some());
+            removed
+                + map
+                    .values_mut()
+                    .map(|inner| strip_key(inner, key))
+                    .sum::<usize>()
+        }
+        serde_json::Value::Array(items) => items.iter_mut().map(|i| strip_key(i, key)).sum(),
+        _ => 0,
+    }
+}
+
+/// A return leg started in the interactive session and played to the break after the first half,
+/// stored the way a save stores it.
+fn stored_return_leg(first_leg: (u8, u8)) -> (TieGame, String) {
+    use crate::interactive_match::{
+        AdvanceRequest, AdvanceTarget, FixtureIdentity, InteractiveMatch, saved,
+    };
+    let tie = tie_game(5, Some(first_leg));
+    let league = tie.game.league.as_ref().unwrap();
+    let identity = FixtureIdentity {
+        fixture_index: tie.second,
+        competition_id: league.id.clone(),
+        fixture_id: league.fixtures[tie.second].id.clone(),
+    };
+    let mut live = InteractiveMatch::start(&tie.game, identity, "session").unwrap();
+    live.advance(AdvanceRequest {
+        target: AdvanceTarget::ToMinute(46),
+        stop_at_key_events: false,
+    })
+    .expect("plays to half-time");
+    let baselines = saved::RoundBaselines {
+        round_matchday: 0,
+        round_previous_standings: Vec::new(),
+        league_round_context: None,
+    };
+    let text = saved::encode(&live, baselines).expect("encodes");
+    (tie, text)
+}
+
+/// Given a return leg stored at half-time by a build that did not decide ties on the aggregate (its
+///      checkpoint has no earlier-leg score), over a first leg of 2-0 for either club,
+/// When it is checked against the career's bracket,
+/// Then it still decodes and replays (the engine's own guards pass, which is the gap), and it is
+///      refused: resuming it would finish a level tie with no winner.
+///
+/// Provenance: the payload is this build's own encoder output for the return leg with the one field
+/// the earlier engine pin (ca04f05d) never wrote removed (`TieRules::prior_leg_goals` is skipped when
+/// absent), so it is the byte layout those builds stored.
+#[test]
+fn a_return_leg_stored_without_the_aggregate_is_refused_whichever_club_won_the_first_leg() {
+    use crate::interactive_match::saved::{self, RestoreProblem};
+    for first_leg in [(2, 0), (0, 2)] {
+        let (tie, text) = stored_return_leg(first_leg);
+        let mut value: serde_json::Value = serde_json::from_str(&text).unwrap();
+        // Held twice: in the controller's input and in the engine session's.
+        assert_eq!(strip_key(&mut value, "prior_leg_goals"), 2, "{first_leg:?}");
+        let (_, legacy) = saved::decode(&value.to_string())
+            .expect("the engine alone cannot tell the checkpoint is out of date");
+        assert_eq!(
+            saved::check_against_career(&legacy, &tie.game),
+            Err(RestoreProblem::RulesChanged),
+            "first leg {first_leg:?}"
+        );
+    }
+}
+
+/// Given a return leg stored by this build over a first leg of 2-0, in either orientation,
+/// When it is checked against the same bracket,
+/// Then it is accepted; checked against a bracket whose first leg is another score, the other way
+///      round, or unrecorded, it is refused.
+#[test]
+fn a_current_return_leg_is_accepted_only_by_the_bracket_it_was_started_in() {
+    use crate::interactive_match::saved::{self, RestoreProblem};
+    for first_leg in [(2, 0), (0, 2)] {
+        let (tie, text) = stored_return_leg(first_leg);
+        let (_, current) = saved::decode(&text).expect("decodes");
+        assert_eq!(saved::check_against_career(&current, &tie.game), Ok(()));
+        let mirrored = (first_leg.1, first_leg.0);
+        for (other, expected) in [
+            (Some((3, 0)), Err(RestoreProblem::RulesChanged)),
+            (Some(mirrored), Err(RestoreProblem::RulesChanged)),
+            (Some((0, 0)), Err(RestoreProblem::RulesChanged)),
+            (None, Err(RestoreProblem::Unusable)),
+        ] {
+            let elsewhere = tie_game(5, other);
+            assert_eq!(
+                saved::check_against_career(&current, &elsewhere.game),
+                expected,
+                "stored over {first_leg:?}, bracket has {other:?}"
+            );
+        }
+    }
+}
+
+/// Given a return leg over a goalless first leg stored by a build that sent no aggregate,
+/// When it is checked against the bracket,
+/// Then it is accepted: with nothing to add, the old rules and the aggregate rules are the same
+///      match; and its resumed report is the report of the match that was not interrupted.
+#[test]
+fn a_legacy_return_leg_over_a_goalless_first_leg_still_resumes() {
+    use crate::interactive_match::{AdvanceRequest, AdvanceTarget, StopReason, saved};
+    let (tie, text) = stored_return_leg((0, 0));
+    let mut value: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(
+        strip_key(&mut value, "prior_leg_goals"),
+        0,
+        "a goalless first leg is never sent, so this is what an old build stored"
+    );
+    let (_, mut resumed) = saved::decode(&text).expect("decodes");
+    assert_eq!(saved::check_against_career(&resumed, &tie.game), Ok(()));
+    loop {
+        let out = resumed
+            .advance(AdvanceRequest {
+                target: AdvanceTarget::ToEnd,
+                stop_at_key_events: false,
+            })
+            .expect("advances");
+        if out.stop == StopReason::Finished {
+            break;
+        }
+    }
+    let straight = report_of(Engine::Managed, &tie.game, tie.second);
+    assert_eq!(
+        (
+            resumed.complete().unwrap().home_goals,
+            resumed.complete().unwrap().away_goals
+        ),
+        (straight.home_goals, straight.away_goals)
+    );
+}
+
+/// Given a report of a return leg that is level on the aggregate,
+/// When the report has a winning shootout, none, or a shootout that ends level,
+/// Then only the first decides the tie; a report that leaves the tie won on goals needs no shootout.
+#[test]
+fn only_a_decided_report_passes_the_tie_check() {
+    use crate::competition_flow::report_decides_its_tie;
+    let (tie, report) = (1..40u64)
+        .find_map(|seed| {
+            let tie = tie_game(seed, Some((0, 0)));
+            let report = report_of(Engine::Managed, &tie.game, tie.second);
+            report.home_penalties.is_some().then_some((tie, report))
+        })
+        .expect("a seed goes to a shootout");
+    let league = tie.game.league.as_ref().unwrap();
+    let fixture = &league.fixtures[tie.second].id;
+    assert!(report_decides_its_tie(league, fixture, &report));
+
+    let mut without = report.clone();
+    (without.home_penalties, without.away_penalties) = (None, None);
+    assert!(!report_decides_its_tie(league, fixture, &without));
+
+    let mut level = report.clone();
+    (level.home_penalties, level.away_penalties) = (Some(4), Some(4));
+    assert!(!report_decides_its_tie(league, fixture, &level));
+
+    let mut half = report.clone();
+    half.away_penalties = None;
+    assert!(!report_decides_its_tie(league, fixture, &half));
+
+    // The same match over a first leg that A won by two goals is not level: no shootout is asked.
+    let ahead = tie_game(
+        (1..40u64)
+            .find(|seed| {
+                let t = tie_game(*seed, Some((0, 0)));
+                report_of(Engine::Managed, &t.game, t.second)
+                    .home_penalties
+                    .is_some()
+            })
+            .unwrap(),
+        Some((0, 9)),
+    );
+    let report = {
+        let mut r = without.clone();
+        r.home_goals = 0;
+        r.away_goals = 0;
+        r
+    };
+    let league = ahead.game.league.as_ref().unwrap();
+    assert!(report_decides_its_tie(
+        league,
+        &league.fixtures[ahead.second].id,
+        &report
+    ));
+}

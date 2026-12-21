@@ -23,6 +23,7 @@ use domain::league::StandingEntry;
 use serde::{Deserialize, Serialize};
 
 use super::{InteractiveCheckpoint, InteractiveError, InteractiveMatch};
+use crate::game::Game;
 use crate::live_match_manager::LiveMatchSession;
 use crate::matchday::LeagueRoundContext;
 
@@ -71,6 +72,10 @@ pub enum RestoreProblem {
     Incompatible(u32),
     /// The engine rejected the checkpoint, or replaying it does not reproduce the saved world.
     Unusable,
+    /// The checkpoint decodes and replays, but was started under other rules than the career now
+    /// holds for its fixture: another sides' orientation, extra-time policy or earlier-leg score
+    /// (a return leg saved by a build that did not decide a tie on the aggregate).
+    RulesChanged,
 }
 
 impl RestoreProblem {
@@ -109,4 +114,63 @@ pub fn decode(text: &str) -> Result<(RoundBaselines, InteractiveMatch), RestoreP
     let interactive =
         InteractiveMatch::restore(saved.checkpoint).map_err(|_| RestoreProblem::Unusable)?;
     Ok((saved.baselines, interactive))
+}
+
+/// Whether a decoded match plays by the rules the career holds for its fixture, read without
+/// changing anything: call it before the live session is rebuilt.
+///
+/// The envelope and the engine's digest prove the match replays as it was saved; neither knows what
+/// the competition says now. A return leg saved before the engine decided ties on the aggregate
+/// carries no earlier-leg score, and resuming it would finish a level tie with no winner. The rules
+/// are compared with the authoritative bracket ([`crate::league_phase::knockout_leg`], oriented to
+/// this fixture), treating an absent score and a goalless one as the same.
+///
+/// A fixture the career no longer schedules is not a disagreement: it is left to the live-session
+/// rebuild, which finds nothing to resume and says nothing.
+pub fn check_against_career(
+    interactive: &InteractiveMatch,
+    game: &Game,
+) -> Result<(), RestoreProblem> {
+    let identity = interactive.identity();
+    let Some(league) = game
+        .competitions
+        .iter()
+        .find(|competition| competition.id == identity.competition_id)
+        .or_else(|| {
+            game.league
+                .as_ref()
+                .filter(|league| league.id == identity.competition_id)
+        })
+    else {
+        return Ok(());
+    };
+    let Some(fixture) = league
+        .fixtures
+        .iter()
+        .find(|fixture| fixture.id == identity.fixture_id)
+    else {
+        return Ok(());
+    };
+    if fixture.status != domain::league::FixtureStatus::Scheduled {
+        return Ok(());
+    }
+    let (allows_extra_time, prior) = match crate::league_phase::knockout_leg(league, &fixture.id) {
+        // A return leg whose first leg is not a played, matching fixture has no authoritative
+        // score to compare with: it cannot be kicked off, so a stored match for it is not usable.
+        Some(leg) => (
+            leg.allows_extra_time,
+            leg.first_leg_goals.ok_or(RestoreProblem::Unusable)?,
+        ),
+        None => (league.is_knockout_fixture(&fixture.id), (0, 0)),
+    };
+    let stored = interactive.stored_rules();
+    let agrees = stored.home_team_id == fixture.home_team_id
+        && stored.away_team_id == fixture.away_team_id
+        && stored.allows_extra_time == allows_extra_time
+        && stored.prior_leg_goals.unwrap_or((0, 0)) == prior;
+    if agrees {
+        Ok(())
+    } else {
+        Err(RestoreProblem::RulesChanged)
+    }
 }
