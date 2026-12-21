@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n, { i18nReady } from "../../i18n";
+import DashboardMatchConfirmModal from "../dashboard/DashboardMatchConfirmModal";
 import AppCloseGuard from "./AppCloseGuard";
 
 const closeSessionMock = vi.fn();
@@ -191,5 +193,65 @@ describe("AppCloseGuard", () => {
     await waitFor(() => expect(closeSessionMock).toHaveBeenCalledOnce());
     expect(destroyMock).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: saveQuit() })).toBeEnabled();
+  });
+});
+
+describe("AppCloseGuard over a match-day confirmation", () => {
+  beforeEach(async () => {
+    await i18nReady;
+    await i18n.changeLanguage("en");
+    closeSessionMock.mockReset();
+    destroyMock.mockClear();
+    announce = null;
+  });
+
+  /**
+   * Given the match-day confirmation is waiting for an answer (the day has not been played) and the
+   *      page rerenders with a new cancel callback, as the dashboard does on every tick
+   * When the window is asked to close and the player presses Escape
+   * Then only the close guard is cancelled: the career is not closed or saved, the day is not
+   *      played, and the match is still awaiting confirmation.
+   */
+  it("Escape cancels only the close guard and leaves the match awaiting confirmation", async () => {
+    const played = vi.fn();
+    const cancelledMatch = vi.fn();
+    let tick: () => void = () => {};
+    function Page() {
+      const [, setTicks] = useState(0);
+      tick = () => setTicks((n) => n + 1);
+      return (
+        <>
+          <AppCloseGuard />
+          <DashboardMatchConfirmModal
+            matchMode="live"
+            modeMeta={{ desc: "d", icon: null, label: "Classic" }}
+            onCancel={() => cancelledMatch()}
+            onConfirm={() => played()}
+            teams={[]}
+            todayMatchFixture={null}
+          />
+        </>
+      );
+    }
+    render(<Page />);
+    await waitFor(() => expect(announce).not.toBeNull());
+    await act(async () => announce?.());
+    const closeDialog = screen.getByRole("dialog", { name: i18n.t("closeConfirm.title") });
+    act(() => tick());
+
+    fireEvent.keyDown(closeDialog, { key: "Escape" });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: i18n.t("closeConfirm.title") }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("dialog", { name: i18n.t("continueMenu.matchDayTitle") }),
+    ).toBeInTheDocument();
+    expect(cancelledMatch).not.toHaveBeenCalled();
+    expect(played).not.toHaveBeenCalled();
+    expect(closeSessionMock).not.toHaveBeenCalled();
+    expect(destroyMock).not.toHaveBeenCalled();
   });
 });

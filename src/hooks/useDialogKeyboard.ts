@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * The dialogs that are open, oldest first. Only the newest answers the keyboard: with two open
@@ -6,6 +6,37 @@ import { type RefObject, useEffect, useState } from "react";
  * first control and Escape would close both.
  */
 const openDialogs: RefObject<HTMLElement | null>[] = [];
+
+/**
+ * What the open dialogs made inert, so closing one gives back exactly that and never an element
+ * that was inert for its own reasons.
+ */
+const madeInert = new Set<Element>();
+
+/**
+ * `aria-modal` is a promise to assistive technology; the browser does not enforce it, so a
+ * keyboard, a screen reader's browse mode or a pointer can still reach the page behind the
+ * overlay. Everything that is not the newest dialog (or one of its ancestors) is made `inert`:
+ * not focusable, not clickable, not read. The layer is the dialog panel's parent, so a backdrop
+ * that dismisses on click stays live.
+ */
+function isolateTopDialog(): void {
+  for (const element of madeInert) element.removeAttribute("inert");
+  madeInert.clear();
+  const top = openDialogs[openDialogs.length - 1]?.current?.parentElement;
+  if (!top) return;
+  for (
+    let node: Element = top;
+    node !== document.body && node.parentElement;
+    node = node.parentElement
+  ) {
+    for (const sibling of Array.from(node.parentElement.children)) {
+      if (sibling === node || sibling.hasAttribute("inert")) continue;
+      sibling.setAttribute("inert", "");
+      madeInert.add(sibling);
+    }
+  }
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,14 +52,23 @@ export function useDialogKeyboard(
   dialogRef: RefObject<HTMLElement | null>,
   onEscape: () => void,
 ): void {
+  // The newest callback, read when Escape is pressed. The registration below must not depend on
+  // it: a caller that passes a new function on every render (a busy-dependent cancel) would
+  // otherwise be removed and pushed again, moving it above a dialog that is still on top.
+  const onEscapeRef = useRef(onEscape);
+  useLayoutEffect(() => {
+    onEscapeRef.current = onEscape;
+  });
+
   useEffect(() => {
     openDialogs.push(dialogRef);
+    isolateTopDialog();
     const onKeyDown = (event: KeyboardEvent) => {
       if (openDialogs[openDialogs.length - 1] !== dialogRef) return;
       if (event.key === "Escape") {
         // A control inside the dialog (an open menu, a select list) that already used this Escape
         // to close itself has handled it; the dialog stays.
-        if (!event.defaultPrevented) onEscape();
+        if (!event.defaultPrevented) onEscapeRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -67,8 +107,9 @@ export function useDialogKeyboard(
       window.removeEventListener("keydown", onKeyDown);
       const at = openDialogs.indexOf(dialogRef);
       if (at !== -1) openDialogs.splice(at, 1);
+      isolateTopDialog();
     };
-  }, [dialogRef, onEscape]);
+  }, [dialogRef]);
 
   // A dialog that never takes focus is one a keyboard user cannot reach: `aria-modal` alone leaves
   // focus on the button behind the overlay. Whatever had focus when the dialog opened gets it back

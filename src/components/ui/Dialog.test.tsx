@@ -248,6 +248,224 @@ describe("Dialog", () => {
   });
 });
 
+describe("Dialog stack", () => {
+  /**
+   * Given two dialogs are open and the lower one's owner rerenders with a new onClose
+   * When Escape is pressed
+   * Then only the top dialog answers: a rerender must not move the lower one back to the top.
+   */
+  it("keeps top dialog keyboard authority when a lower one rerenders", () => {
+    const lower = vi.fn();
+    const top = vi.fn();
+    const view = (closeLower: () => void) => (
+      <>
+        <Dialog label="Lower" onClose={closeLower}>
+          <button>Lower action</button>
+        </Dialog>
+        <Dialog label="Top" onClose={top}>
+          <button>Top action</button>
+        </Dialog>
+      </>
+    );
+    const { rerender } = render(view(lower));
+    rerender(view(() => lower()));
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Top" }), { key: "Escape" });
+    expect(top).toHaveBeenCalledTimes(1);
+    expect(lower).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given a lower dialog whose callback changes on every render and a top dialog above it
+   * When the lower one rerenders and Escape is pressed, then the top one closes
+   * Then the lower one answers the next Escape with its newest callback, not a stale one.
+   */
+  it("calls the newest onClose of the dialog that is on top", () => {
+    const stale = vi.fn();
+    const fresh = vi.fn();
+    const { rerender } = render(
+      <Dialog label="Only" onClose={stale}>
+        <button>Action</button>
+      </Dialog>,
+    );
+    rerender(
+      <Dialog label="Only" onClose={fresh}>
+        <button>Action</button>
+      </Dialog>,
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(fresh).toHaveBeenCalledTimes(1);
+    expect(stale).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given a top dialog that was busy and a lower dialog that rerenders as busy changes
+   * When Tab and Shift+Tab are pressed in the top dialog after the busy -> idle transition
+   * Then focus stays inside the top dialog.
+   */
+  it("keeps Tab and Shift+Tab in the top dialog across a busy -> idle rerender below", () => {
+    const view = (busy: boolean) => (
+      <>
+        <Dialog label="Lower" busy={busy} onClose={() => (busy ? undefined : undefined)}>
+          <button>Lower action</button>
+        </Dialog>
+        <Dialog label="Top" onClose={() => {}}>
+          <button>Top first</button>
+          <button>Top last</button>
+        </Dialog>
+      </>
+    );
+    const { rerender } = render(view(true));
+    rerender(view(false));
+    const topFirst = screen.getByRole("button", { name: "Top first" });
+    const topLast = screen.getByRole("button", { name: "Top last" });
+    topLast.focus();
+    fireEvent.keyDown(topLast, { key: "Tab" });
+    expect(topFirst).toHaveFocus();
+    fireEvent.keyDown(topFirst, { key: "Tab", shiftKey: true });
+    expect(topLast).toHaveFocus();
+  });
+
+  /**
+   * Given an upper dialog that cannot be dismissed over a lower one that can
+   * When Escape is pressed
+   * Then nothing closes: the lower dialog never answers for a dialog above it.
+   */
+  it("lets a non-dismissible top dialog swallow Escape", () => {
+    const lower = vi.fn();
+    render(
+      <>
+        <Dialog label="Lower" onClose={lower}>
+          <button>Lower action</button>
+        </Dialog>
+        <Dialog label="Top" onClose={() => {}} busy>
+          <button>Top action</button>
+        </Dialog>
+      </>,
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(lower).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Given an opener, a lower dialog opened from it and an upper dialog opened from the lower one
+   * When the upper then the lower dialog close
+   * Then focus returns to the lower dialog's control, then to the original opener.
+   */
+  it("returns focus to the correct opener after closing the upper then the lower dialog", () => {
+    function Stack() {
+      const [lowerOpen, setLowerOpen] = useState(false);
+      const [upperOpen, setUpperOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setLowerOpen(true)}>
+            Page opener
+          </button>
+          {lowerOpen && (
+            <Dialog label="Lower" onClose={() => setLowerOpen(false)}>
+              <button type="button" onClick={() => setUpperOpen(true)}>
+                Lower opener
+              </button>
+              {upperOpen && (
+                <Dialog label="Upper" onClose={() => setUpperOpen(false)}>
+                  <button type="button">Upper action</button>
+                </Dialog>
+              )}
+            </Dialog>
+          )}
+        </>
+      );
+    }
+    render(<Stack />);
+    const pageOpener = screen.getByRole("button", { name: "Page opener" });
+    pageOpener.focus();
+    fireEvent.click(pageOpener);
+    const lowerOpener = screen.getByRole("button", { name: "Lower opener" });
+    lowerOpener.focus();
+    fireEvent.click(lowerOpener);
+    expect(screen.getByRole("dialog", { name: "Upper" })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Upper" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lower opener" })).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(pageOpener).toHaveFocus();
+  });
+
+  /**
+   * Given a dialog is open over a page and over another dialog
+   * When the top dialog is open
+   * Then everything behind it is inert (keyboard and assistive technology cannot reach it, which
+   *      `aria-modal` alone does not guarantee), and it becomes live again as dialogs close.
+   */
+  it("makes everything behind the top dialog inert and restores it on close", () => {
+    function Stack() {
+      const [upperOpen, setUpperOpen] = useState(true);
+      return (
+        <>
+          <main data-testid="page">
+            <button type="button">Page action</button>
+          </main>
+          <Dialog label="Lower" onClose={() => {}}>
+            <button type="button">Lower action</button>
+          </Dialog>
+          {upperOpen && (
+            <Dialog label="Upper" onClose={() => setUpperOpen(false)}>
+              <button type="button">Upper action</button>
+            </Dialog>
+          )}
+        </>
+      );
+    }
+    render(<Stack />);
+    const lowerLayer = screen.getByRole("dialog", { name: "Lower" }).parentElement;
+    const upperLayer = screen.getByRole("dialog", { name: "Upper" }).parentElement;
+    expect(screen.getByTestId("page")).toHaveAttribute("inert");
+    expect(lowerLayer).toHaveAttribute("inert");
+    expect(upperLayer).not.toHaveAttribute("inert");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.getByTestId("page")).toHaveAttribute("inert");
+    expect(lowerLayer).not.toHaveAttribute("inert");
+  });
+
+  /**
+   * Given the last dialog closes
+   * When the page is shown again
+   * Then nothing that the dialogs made inert stays inert, and an element that was inert for its
+   *      own reasons stays inert.
+   */
+  it("leaves the page live again once no dialog is open, and keeps foreign inert as it was", () => {
+    function Stack() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <main data-testid="page">
+            <button type="button">Page action</button>
+          </main>
+          <aside data-testid="foreign" inert>
+            <button type="button">Foreign</button>
+          </aside>
+          {open && (
+            <Dialog label="Only" onClose={() => setOpen(false)}>
+              <button type="button">Action</button>
+            </Dialog>
+          )}
+        </>
+      );
+    }
+    render(<Stack />);
+    expect(screen.getByTestId("page")).toHaveAttribute("inert");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.getByTestId("page")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("foreign")).toHaveAttribute("inert");
+  });
+});
+
 describe("DialogCloseButton", () => {
   /**
    * Given the shared close button
