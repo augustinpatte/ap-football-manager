@@ -32,8 +32,8 @@ What was **investigated and deliberately left alone**, with the reason: the loan
 | World for studies | FM24 rev 11 `apfm-fm24-2026.json` sha256 `fb3204e7c27db03312a5ce059d2b4be5830bb71b04b54a3ff29e10d29f73e354`; database copy `world-copy.db` sha256 `36b6908caa90f57e6e4bb758cec724f05123eaefe8a5b8dec5efc0dda27439f7`; installed-world record (`fm24-install.json`) sha256 `678718d7ad4e694d8e38f041703f8e4973696b929850a3400d09c83675425e72`. None published; originals not touched; studies read the JSON and a byte-identical copy |
 | Generated-world controls | Demo (generated) world for the native session; shipped 440-club generated world for `perf_baseline` |
 | Hardware / toolchain | Apple M4, 16 GB, macOS 27 (Darwin 27.0.0), rustc 1.95.0, node via `npm ci` |
-| Rollback artifact (kept) | `~/apfm-scratch/rc301/release-H/AP-Football-Manager_0.3.0_arm64.dmg`, sha256 `f96ce8814402748ee730fc8dd764075c564af2455b13a5d3f230c8780fe15b88` |
-| **Final artifact** | `~/apfm-scratch/rc31/release-J/AP-Football-Manager_0.3.0_arm64.dmg`, sha256 `eba88777845d12d755027dbf1b1700cd0081d6991fd54c0fe5fa3a680b4b1ebd`, size `19071662` bytes, arm64, ad-hoc signed (`codesign --verify --deep --strict` ok), schema v081, built from a clean worktree of `6748a221db42d141f9e6bd6175a18d8154aa8e1b` with `--locked` dependencies; the running executable `.../release-J/stage/AP Football Manager.app/Contents/MacOS/openfootmanager` has sha256 `dfa36200371d73c0d71e9984a34a94a62f60102fb49b552dabd4038b0b20b4bf`; the window title reads `v0.3.0-nightly · 6748a22` |
+| Rollback artifact (kept) | `<scratch>/rc301/release-H/AP-Football-Manager_0.3.0_arm64.dmg`, sha256 `f96ce8814402748ee730fc8dd764075c564af2455b13a5d3f230c8780fe15b88` |
+| **Final artifact** | `<scratch>/rc31/release-J/AP-Football-Manager_0.3.0_arm64.dmg`, sha256 `eba88777845d12d755027dbf1b1700cd0081d6991fd54c0fe5fa3a680b4b1ebd`, size `19071662` bytes, arm64, ad-hoc signed (`codesign --verify --deep --strict` ok), schema v081, built from a clean worktree of `6748a221db42d141f9e6bd6175a18d8154aa8e1b` with `--locked` dependencies; the running executable `.../release-J/stage/AP Football Manager.app/Contents/MacOS/openfootmanager` has sha256 `dfa36200371d73c0d71e9984a34a94a62f60102fb49b552dabd4038b0b20b4bf`; the window title reads `v0.3.0-nightly · 6748a22` |
 | Previous packages kept | H (rollback), `release-I` (build of `0d3d6bd8`, superseded by J: J adds only the recap line) |
 
 How the work was organised: the five workstreams are implementation, with the existing harnesses (`measure_ai_market_volume`,
@@ -409,7 +409,7 @@ Playtest guidance: play normally; leave Auto-Save on; watch for the "Saved" flas
 
 ## 10. Evidence index (private owner data stays local)
 
-`~/apfm-scratch/rc31/evidence/`: `a2_baseline_h_none.log`, `a2_candidate_h60.log`, `a2_criteria_predeclared.md`, `a2_decision.md`, `a2_table.py`;
+`<scratch>/rc31/evidence/`: `a2_baseline_h_none.log`, `a2_candidate_h60.log`, `a2_criteria_predeclared.md`, `a2_decision.md`, `a2_table.py`;
 `a3/`, `a3_after/` (the archetype runs, `a3_table.py`); `b_expectations_frozen.md`, `b_p61_five_zone.log`; `d_perf_candidate_shipped.log`;
 `rust_gates.log`, `gate_fm24_rc31.log`; `ax/` (the 21 screen trees of release-H); `native_session.log`; `csv-out/rc31-analysis.csv`
 (the exported table). Scripts: `run_market_baseline.sh`, `run_a2.sh`, `run_a3.sh`, `run_a3_after.sh`, `rust_gates.sh`, `fm24_gates.sh`, `nlib.sh`.
