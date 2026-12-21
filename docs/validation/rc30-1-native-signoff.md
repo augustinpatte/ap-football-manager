@@ -61,6 +61,8 @@ there is nothing to feed it. The live and managed path has the behavioural test 
 | Release profile: application `interactive_match` tests | 36 passed, 3 ignored |
 | Release profile: `ofm_core` tie aggregate (14), schedule (16), competition flow (5) | all passed |
 | i18n gate `vitest run src/i18n` | 37 passed |
+| `npm run gate:real-replay` (local, final pin) | passed: real extra-time replay (seed 7) and real penalties replay (seed 1), 2 suites each, 10 tests passed and 2 skipped per replay |
+| Remote CI, `build-check` via `workflow_dispatch` on `audit/rc30-1-signoff` @ `e6ed3a0a` (run 50800527872) | **failed, for a reason outside the code**: `frontend`, `format`, `toolchain-pin` passed; `backend`, `real-replay`, `tauri-smoke`, `dependencies` failed at the engine fetch because the repository secret `APFM_ENGINE_READ_TOKEN` is not set ("revision e950fd95… not found", "APFM_ENGINE_READ_TOKEN is not available to this run"). Nothing was altered in branch protection or secrets. To get a green remote run, set that secret to a read-only token for `apfm-match-lab` and re-run the workflow; the exact local outputs above stand in for it until then. |
 
 Not rerun, because nothing they depend on changed: FM24 five- and ten-season calibration, the 144-scenario layout
 suite, golden engine digests (no engine change). Previous evidence: RC30 report `rc30-final-release-closure.md`.
