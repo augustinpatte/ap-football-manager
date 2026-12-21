@@ -247,6 +247,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # The app links the private match engine through `ofm_core`, so cargo has to fetch it here
+      # as in the `backend` job; without this the build stops at "failed to fetch the pinned revision".
+      - name: Allow fetching the private match engine
+        uses: ./.github/actions/private-engine-access
+        with:
+          token: ${{ secrets.APFM_ENGINE_READ_TOKEN }}
+
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
