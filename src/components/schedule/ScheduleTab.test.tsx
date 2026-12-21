@@ -13,8 +13,22 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 vi.mock("../match/M12ReplayViewer", () => ({
-  default: ({ replayJson, onBack }: { replayJson: string; onBack?: () => void }) => (
-    <div data-testid="historical-m12-viewer">
+  default: ({
+    replayJson,
+    onBack,
+    teams,
+    playerNames,
+  }: {
+    replayJson: string;
+    onBack?: () => void;
+    teams?: ReadonlyArray<{ id: string; name: string }>;
+    playerNames?: Readonly<Record<string, string>>;
+  }) => (
+    <div
+      data-testid="historical-m12-viewer"
+      data-teams={(teams ?? []).map((team) => team.name).join("|")}
+      data-players={Object.keys(playerNames ?? {}).length}
+    >
       {replayJson}
       <button type="button" data-testid="historical-m12-back" onClick={onBack}>
         Back
@@ -737,6 +751,11 @@ describe("ScheduleTab", () => {
       });
       expect(screen.getByTestId("historical-m12-viewer")).toHaveTextContent("stored-replay");
     });
+    // The scoreboard and the feed are named from the game's clubs and players, not "Home"/"Away".
+    expect(screen.getByTestId("historical-m12-viewer")).toHaveAttribute(
+      "data-teams",
+      "Alpha FC|Beta FC",
+    );
     expect(mockedInvoke).not.toHaveBeenCalledWith("simulate_spatial_match");
     expect(mockedInvoke).not.toHaveBeenCalledWith("prepare_spatial_replay");
 

@@ -6,6 +6,7 @@ import { useGameStore, type GameStateData } from "../store/gameStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { resolveBackendKeyError } from "../utils/backendI18n";
 import { showError } from "../lib/errorDialog";
+import { gamePlayerNames } from "../lib/replayNames";
 import type {
   MatchSnapshot,
   MatchEvent,
@@ -77,15 +78,6 @@ function snapshotPlayerNames(snapshot: MatchSnapshot): Record<string, string> {
     ...snapshot.away_bench,
   ];
   return Object.fromEntries(everyone.map((player) => [player.id, player.name]));
-}
-
-/** Every player the game knows, so a stored replay (which has no match snapshot) is still named. */
-function gamePlayerNames(
-  players: ReadonlyArray<{ id: string; match_name?: string; full_name: string }>,
-): Record<string, string> {
-  return Object.fromEntries(
-    players.map((player) => [player.id, player.match_name || player.full_name]),
-  );
 }
 
 function snapshotHomePlayerIds(snapshot: MatchSnapshot): ReadonlySet<string> {

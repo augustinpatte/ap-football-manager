@@ -10,6 +10,7 @@ import {
   getUserCalledUpPlayers,
 } from "../../lib/helpers";
 import { competitionDisplayName } from "../../lib/competitionName";
+import { gamePlayerNames } from "../../lib/replayNames";
 import type { GameStateData } from "../../store/gameStore";
 import {
   fetchSchedule,
@@ -182,6 +183,8 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
     return (
       <M12ReplayViewer
         replayJson={replayJson}
+        teams={gameState.teams}
+        playerNames={gamePlayerNames(gameState.players)}
         readOnly
         onFinish={() => setReplayJson(null)}
         onBack={() => setReplayJson(null)}
