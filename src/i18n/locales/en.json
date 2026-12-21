@@ -2352,7 +2352,7 @@
     "continueToNextEventDesc": "Continue rolls forward until your next match, a blocker, a transfer deadline, or important news",
     "savesData": "Saves & Data",
     "autoSave": "Auto-Save",
-    "autoSaveDesc": "Saves your career after every completed day, and about once a minute during a long fast-forward. Changes made between two days are saved with the next completed day or by a manual save.",
+    "autoSaveDesc": "Saves your career after every completed day, and about every 30 seconds during a long fast-forward. Changes made between two days are saved with the next completed day or by a manual save.",
     "exportWorld": "Export World Database",
     "exportWorldDesc": "Save the current world data as a shareable JSON file",
     "export": "Export",

@@ -459,9 +459,9 @@ Auto-Save, when on, writes the career:
   finished live, managed, quick or replayed match) **if a day was completed since the file was written**
   (`StateManager::day_completed_since_save`: the date moved or a fixture finished). A refused advance
   or a blocked command writes nothing, and neither does opening another career;
-* **during** a long fast-forward, at a day boundary, at most once a minute
+* **during** a long fast-forward, at a day boundary, at most once every 30 seconds
   (`commands::fast_forward::CHECKPOINT_EVERY`), under the gate the run already holds, so a crash or a
-  Dock Quit mid-run loses at most about a minute of play instead of the whole run. A checkpoint that
+  Dock Quit mid-run loses at most about half a minute of play instead of the whole run. A checkpoint that
   fails is logged and retried at the next interval; the final save of the command reports a failure
   that persists (`autosave-failed`). A save that succeeds is announced (`autosave-saved`) and the
   SAVE button says "Saved".

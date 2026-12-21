@@ -2379,7 +2379,7 @@
     "continueToNextEventDesc": "Continua avanza fino alla prossima partita, un blocco, una scadenza di mercato o una notizia importante",
     "savesData": "Salvataggi e dati",
     "autoSave": "Salvataggio automatico",
-    "autoSaveDesc": "Salva la carriera dopo ogni giorno completato e, durante un lungo avanzamento rapido, circa una volta al minuto. Le modifiche fatte tra due giorni vengono salvate con il giorno completato successivo o con un salvataggio manuale.",
+    "autoSaveDesc": "Salva la carriera dopo ogni giorno completato e, durante un lungo avanzamento rapido, circa ogni 30 secondi. Le modifiche fatte tra due giorni vengono salvate con il giorno completato successivo o con un salvataggio manuale.",
     "exportWorld": "Esporta database del mondo",
     "exportWorldDesc": "Salva i dati del mondo attuale come file JSON condivisibile",
     "export": "Esporta",

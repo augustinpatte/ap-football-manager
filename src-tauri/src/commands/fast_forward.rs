@@ -24,10 +24,11 @@ pub fn fast_forward_to_date_internal(
 }
 
 /// How often a long run writes the career while it plays: a crash, or a quit from the Dock that the
-/// application cannot intercept, loses at most this much play. A save takes about a second on a
-/// full career, so one a minute costs a few per cent of the run.
+/// application cannot intercept, loses at most this much play. A save takes 0.15 to 0.2 s on the
+/// shipped 440-club world (27 MB) and about a second on the largest careers, so one every half
+/// minute costs under one to three per cent of the run (RC31 `perf_baseline`: `autosave_cost`).
 #[cfg(not(test))]
-const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(30);
 #[cfg(test)]
 const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 

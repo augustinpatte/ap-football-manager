@@ -2352,7 +2352,7 @@
     "continueToNextEventDesc": "Continuar avanza hasta tu próximo partido, un bloqueo, una fecha límite de fichajes o una noticia importante",
     "savesData": "Guardados y Datos",
     "autoSave": "Autoguardado",
-    "autoSaveDesc": "Guarda tu carrera después de cada día completado y, durante un avance largo, aproximadamente una vez por minuto. Los cambios hechos entre dos días se guardan con el siguiente día completado o con un guardado manual.",
+    "autoSaveDesc": "Guarda tu carrera después de cada día completado y, durante un avance largo, aproximadamente cada 30 segundos. Los cambios hechos entre dos días se guardan con el siguiente día completado o con un guardado manual.",
     "exportWorld": "Exportar Base de Datos del Mundo",
     "exportWorldDesc": "Guardar los datos del mundo como archivo JSON compartible",
     "export": "Exportar",
