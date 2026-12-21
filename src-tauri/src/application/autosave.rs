@@ -28,6 +28,9 @@ pub enum Outcome {
     NoCareer,
     /// A match is still to be played: the day is not complete, nothing was written.
     MatchPending,
+    /// The command completed no day (a blocker stopped it, or it was refused): the file already
+    /// holds every completed day, so nothing was written.
+    NoNewDay,
     Saved(SavedStamp),
     /// The write failed, with the backend's translation key. The day itself stands; the career
     /// file is still at the previous save.
@@ -48,6 +51,9 @@ pub fn after_completed_day(
     }
     if state.with_live_match(|_| ()).is_some() {
         return Outcome::MatchPending;
+    }
+    if !state.day_completed_since_save() {
+        return Outcome::NoNewDay;
     }
     let mut manager = match saves.lock() {
         Ok(manager) => manager,
@@ -80,6 +86,8 @@ mod tests {
         let save_id = saves.create_save(&game, "autosave").expect("save");
         state.set_save_id(save_id.clone());
         state.set_game(game);
+        // A career that has just been created is what its file holds.
+        state.note_current_state_saved();
         (state, Mutex::new(saves), save_id)
     }
 
@@ -260,5 +268,89 @@ mod tests {
         assert_ne!(date(&resumed), after_first);
         assert_eq!(played(&resumed), vec![1, 1], "the next day had no match");
         assert_eq!(fixture_status(&resumed), FixtureStatus::Completed);
+    }
+
+    /// Counts the writes the save path makes for `state`.
+    fn count_writes(state: &StateManager) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let writes = std::sync::Arc::new(AtomicUsize::new(0));
+        let counter = writes.clone();
+        crate::application::saving::test_seam::set_after_the_snapshot(
+            state,
+            Box::new(move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        writes
+    }
+
+    /// Given a command answered `Ok` but completed no day (a blocker stopped it, so the game was
+    /// touched only by the refused request)
+    /// When Auto-Save is asked
+    /// Then nothing is written, and the state is not reported as saved by a stale marker.
+    #[test]
+    fn a_command_that_completed_no_day_writes_nothing() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, _save_id) = career(&directory);
+        let writes = count_writes(&state);
+
+        // A refused advance still takes the write lock, which advances the revision.
+        state.update_game(|_| ()).expect("a write");
+        let outcome = after_completed_day(&state, &saves, true);
+
+        assert_eq!(outcome, Outcome::NoNewDay);
+        assert_eq!(writes.load(Ordering::SeqCst), 0, "no write was made");
+    }
+
+    /// Given Auto-Save wrote day one
+    /// When a second command completes no further day
+    /// Then the second asks for no write; and once a day does complete it is written.
+    #[test]
+    fn a_second_command_on_the_same_day_is_not_written_again() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        let writes = count_writes(&state);
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        assert!(matches!(
+            after_completed_day(&state, &saves, true),
+            Outcome::Saved(_)
+        ));
+        assert_eq!(writes.load(Ordering::SeqCst), 1);
+
+        state.update_game(|_| ()).expect("a refused request");
+        assert_eq!(after_completed_day(&state, &saves, true), Outcome::NoNewDay);
+        assert_eq!(writes.load(Ordering::SeqCst), 1, "still one write");
+
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        assert!(matches!(
+            after_completed_day(&state, &saves, true),
+            Outcome::Saved(_)
+        ));
+        assert_eq!(writes.load(Ordering::SeqCst), 2);
+        assert_eq!(date(&reload(&saves, &save_id)), date(&state));
+    }
+
+    /// Given a career was just loaded
+    /// When a command that completed no day is followed by Auto-Save
+    /// Then nothing is written: loading a file is not a reason to write it back.
+    #[test]
+    fn a_just_loaded_career_is_not_written_back_without_a_new_day() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        after_completed_day(&state, &saves, true);
+        let resumed = reload(&saves, &save_id);
+        let writes = count_writes(&resumed);
+
+        resumed.update_game(|_| ()).expect("a refused request");
+
+        assert_eq!(
+            after_completed_day(&resumed, &saves, true),
+            Outcome::NoNewDay
+        );
+        assert_eq!(writes.load(Ordering::SeqCst), 0);
     }
 }

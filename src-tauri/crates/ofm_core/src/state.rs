@@ -58,6 +58,34 @@ pub struct SavedMarker {
     /// their own. A save reads it before it copies the stats, so a change that lands in between
     /// can only make the state look unsaved, never saved.
     pub stats_revision: u64,
+    /// How far the career's days had got: lets "a day completed since the file was written" be told
+    /// from "something was written", because a refused advance still advances the revision.
+    pub day_progress: DayProgress,
+}
+
+/// The calendar day and the number of finished fixtures: the two things a completed day moves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DayProgress {
+    pub days_from_ce: i32,
+    pub finished_fixtures: u32,
+}
+
+impl DayProgress {
+    pub fn of(game: &Game) -> Self {
+        use chrono::Datelike;
+        use domain::league::FixtureStatus;
+        let finished = game
+            .league
+            .iter()
+            .chain(game.competitions.iter())
+            .flat_map(|league| league.fixtures.iter())
+            .filter(|fixture| fixture.status == FixtureStatus::Completed)
+            .count();
+        Self {
+            days_from_ce: game.clock.current_date.num_days_from_ce(),
+            finished_fixtures: u32::try_from(finished).unwrap_or(u32::MAX),
+        }
+    }
 }
 
 /// The active session, behind mutexes.
@@ -197,6 +225,7 @@ impl StateManager {
             state_revision: game.state_revision,
             match_progress: interactive.map(InteractiveMatch::progress),
             stats_revision: self.stats_revision.load(Ordering::SeqCst),
+            day_progress: DayProgress::of(game),
         }
     }
 
@@ -209,6 +238,7 @@ impl StateManager {
             state_revision: game.state_revision,
             match_progress,
             stats_revision: self.stats_revision.load(Ordering::SeqCst),
+            day_progress: DayProgress::of(game),
         }
     }
 
@@ -238,6 +268,18 @@ impl StateManager {
         };
         let saved = cloned_option(&self.saved_marker);
         saved != Some(self.marker_with(game, interactive.as_ref()))
+    }
+
+    /// Whether a day has completed since the file was written (the date moved or a fixture
+    /// finished). A write that completed no day, such as a refused advance, is not one. True when
+    /// nothing is known to be saved; false when there is no career.
+    pub fn day_completed_since_save(&self) -> bool {
+        let installed = self.active_game.lock().unwrap();
+        let Some(game) = installed.as_ref() else {
+            return false;
+        };
+        cloned_option(&self.saved_marker).map(|saved| saved.day_progress)
+            != Some(DayProgress::of(game))
     }
 
     /// [`Self::clear_game`] only if the file already holds the live career exactly (the career, its

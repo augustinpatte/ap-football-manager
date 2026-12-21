@@ -23,6 +23,14 @@ pub fn fast_forward_to_date_internal(
     fast_forward::fast_forward(state, request, emit_progress)
 }
 
+/// How often a long run writes the career while it plays: a crash, or a quit from the Dock that the
+/// application cannot intercept, loses at most this much play. A save takes about a second on a
+/// full career, so one a minute costs a few per cent of the run.
+#[cfg(not(test))]
+const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+#[cfg(test)]
+const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
+
 /// Play every day up to `request.target_date`, as far as the policy allows. Runs on a blocking
 /// worker so the days never freeze the webview, and tells it where the run stands through
 /// [`FAST_FORWARD_PROGRESS_EVENT`].
@@ -36,10 +44,28 @@ pub async fn fast_forward_to_date(
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        // One save at the end of the run, whatever stopped it: the latest completed day.
-        let played = fast_forward_to_date_internal(&state, &request, &mut |progress| {
+        let mut announce = |progress: &ofm_core::fast_forward::FastForwardProgress| {
             let _ = app.emit(FAST_FORWARD_PROGRESS_EVENT, progress);
-        });
+        };
+        // With Auto-Save on, the career is also written while the run plays (see `CHECKPOINT_EVERY`),
+        // under the lock order every save follows: the save manager first, then the run's gate.
+        // One more save at the end, whatever stopped the run: the latest completed day.
+        let played = if super::settings::auto_save_enabled(&app) {
+            match saves.0.lock() {
+                Ok(mut manager) => fast_forward::fast_forward_with_checkpoints(
+                    &state,
+                    &request,
+                    &mut announce,
+                    Some(fast_forward::Checkpoints {
+                        manager: &mut manager,
+                        every: CHECKPOINT_EVERY,
+                    }),
+                ),
+                Err(_) => fast_forward_to_date_internal(&state, &request, &mut announce),
+            }
+        } else {
+            fast_forward_to_date_internal(&state, &request, &mut announce)
+        };
         then_autosave(&app, &state, &saves, played)
     })
     .await

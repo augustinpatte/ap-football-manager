@@ -27,6 +27,8 @@ pub mod registry;
 pub mod report;
 pub mod retirees;
 pub mod round_summary;
+#[cfg(test)]
+mod save_lock_order_tests;
 pub mod save_recovery;
 pub mod scouting;
 pub mod season;

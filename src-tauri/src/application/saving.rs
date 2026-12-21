@@ -129,6 +129,16 @@ pub fn persist_active_game(
     persist_game_under_operation(state, save_manager, &operation)
 }
 
+/// A save made by a run that already holds the gate (a long fast-forward, at a day boundary). The
+/// caller took the save manager before the gate, as every save does.
+pub(crate) fn persist_under_held_gate(
+    state: &StateManager,
+    save_manager: &mut SaveManager,
+    gate: &MutexGuard<'_, ()>,
+) -> Result<SavedStamp, String> {
+    persist_game_under_operation(state, save_manager, gate)
+}
+
 // Ordinary saves and save-on-exit snapshot dirty journal ids before I/O, then
 // remove only the flushed ids so concurrent new posts remain dirty. The guard
 // token keeps this shared flush protocol inside its caller's idle gate.

@@ -11,6 +11,19 @@
 //! the same lock and discards the previous career's transient session. Ordinary
 //! same-career writes retain it; `StateManager::clear_game` discards it on clear.
 //! Exit holds the lock through both persistence and clearing the active state.
+//!
+//! ## Lock order
+//!
+//! `SaveManagerState` (the save files) → this gate → the state locks (game, then match).
+//!
+//! Every command that writes a save takes the save manager first and the gate second: a manual
+//! save, an exit, a close, a load, a new career, the automatic save and the checkpoints of a
+//! long fast-forward. A path that already holds the gate must therefore never wait for the save
+//! manager; it takes the save manager *before* the gate (replay finalisation does, in
+//! `commands::spatial_match`) or it does not write. The opposite order let a save that held the
+//! save manager and waited for the gate meet a finalisation that held the gate and waited for
+//! the save manager. `commands::save_lock_order_tests` pauses a finalisation just before its
+//! replay write and runs each rival against it; they fail on the opposite order.
 use ofm_core::state::StateManager;
 use std::sync::{Mutex, MutexGuard};
 

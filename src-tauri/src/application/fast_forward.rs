@@ -10,6 +10,11 @@
 //! * **One operation.** The run holds [`super::live_session::idle_operation`] for its whole
 //!   length. A save or a live match requested meanwhile waits for the run to end instead of seeing
 //!   the world part-way; a second fast-forward is refused outright ([`ACTIVE`]).
+//! * **Checkpoints.** A run that is asked to ([`Checkpoints`]) writes the career at a day boundary
+//!   at most once per interval, so a crash or a Dock Quit mid-run loses at most that interval of
+//!   play, not the whole run. The write is the manual one, made under the gate the run already
+//!   holds; the caller therefore takes the save manager *before* the run (the application's lock
+//!   order: save manager, then gate).
 //! * **One copy of the state.** The screen gets the world once, at the end. A day-by-day loop on
 //!   the screen pays that copy, and the IPC serialization of it, on every day.
 //!
@@ -28,6 +33,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use db::save_manager::SaveManager;
 use log::info;
 use serde::{Deserialize, Serialize};
 
@@ -124,12 +130,32 @@ fn blocker_decisions(game: &Game) -> Vec<PendingDecision> {
         .collect()
 }
 
+/// Durable progress while a run is in flight: the career is written at a day boundary whenever
+/// `every` has passed since the last write.
+pub struct Checkpoints<'a> {
+    /// Locked by the caller before the run (see the module's note on lock order).
+    pub manager: &'a mut SaveManager,
+    pub every: Duration,
+}
+
 /// Plays the request, telling `on_progress` where it stands (at most every
-/// [`PROGRESS_INTERVAL`], and at the start and the end).
+/// [`PROGRESS_INTERVAL`], and at the start and the end). Writes nothing until it ends.
 pub fn fast_forward(
     state: &StateManager,
     request: &FastForwardRequest,
     on_progress: &mut dyn FnMut(&FastForwardProgress),
+) -> Result<FastForwardResponse, String> {
+    fast_forward_with_checkpoints(state, request, on_progress, None)
+}
+
+/// [`fast_forward`], writing the career at day boundaries as `checkpoints` asks. A checkpoint that
+/// fails is logged and tried again at the next interval; it never stops the days already played,
+/// and the final save of the command reports a failure that persists.
+pub fn fast_forward_with_checkpoints(
+    state: &StateManager,
+    request: &FastForwardRequest,
+    on_progress: &mut dyn FnMut(&FastForwardProgress),
+    mut checkpoints: Option<Checkpoints<'_>>,
 ) -> Result<FastForwardResponse, String> {
     let _operation = super::live_session::idle_operation(state)?;
     let _active = ActiveRun::claim()?;
@@ -155,6 +181,7 @@ pub fn fast_forward(
     };
     state.get_game(|game| announce(&run, game, true));
 
+    let mut last_checkpoint = Instant::now();
     let stop = loop {
         if CANCEL.load(Ordering::Acquire) {
             break StopReason::Cancelled;
@@ -179,6 +206,16 @@ pub fn fast_forward(
         }
         if let Some(stop) = step {
             break stop;
+        }
+        if let Some(checkpoints) = checkpoints.as_mut() {
+            if last_checkpoint.elapsed() >= checkpoints.every {
+                if let Err(key) =
+                    super::saving::persist_under_held_gate(state, checkpoints.manager, &_operation)
+                {
+                    log::warn!("[fast_forward] checkpoint not written: {key}");
+                }
+                last_checkpoint = Instant::now();
+            }
         }
     };
 
@@ -355,5 +392,135 @@ mod tests {
         advance_time_with_mode(&state, "delegate").expect("the game carries on after a cancel");
         let after = state.get_game(|game| game.clock.current_date).unwrap();
         assert_eq!(after - before, chrono::Duration::days(1));
+    }
+
+    /// A saved career whose file the test can read back through a second, independent manager.
+    fn saved_quiet_career(directory: &tempfile::TempDir) -> (StateManager, SaveManager, String) {
+        let game = quiet_game();
+        let mut manager = db::save_manager::SaveManager::init(directory.path()).expect("saves");
+        let save_id = manager.create_save(&game, "ff").expect("create save");
+        let state = StateManager::new();
+        state.set_save_id(save_id.clone());
+        state.set_game(game);
+        state.note_current_state_saved();
+        (state, manager, save_id)
+    }
+
+    fn date_in_file(directory: &tempfile::TempDir, save_id: &str) -> String {
+        db::save_manager::SaveManager::init(directory.path())
+            .expect("a second reader")
+            .load_game(save_id)
+            .expect("the file loads")
+            .clock
+            .current_date
+            .format("%Y-%m-%d")
+            .to_string()
+    }
+
+    /// Given Auto-Save is on and a run of ten days is in progress
+    /// When the run is on its fifth day and the process were to die there
+    /// Then the file already holds the fourth day's world: a long run is not lost wholesale.
+    #[test]
+    fn a_long_run_leaves_a_durable_checkpoint_at_a_day_boundary() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, save_id) = saved_quiet_career(&directory);
+        let mut seen_in_file = None;
+
+        let response = fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |progress| {
+                if progress.days_done == 5 {
+                    seen_in_file = Some(date_in_file(&directory, &save_id));
+                }
+            },
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::ZERO,
+            }),
+        )
+        .expect("the run");
+
+        assert_eq!(response.summary.stop, StopReason::TargetReached);
+        assert_eq!(seen_in_file.as_deref(), Some("2025-06-19"));
+    }
+
+    /// Given a run with no checkpoints (Auto-Save off, or the previous behaviour)
+    /// When the run is on its fifth day
+    /// Then the file still holds the day the run started on: nothing is written behind the
+    ///   player's back.
+    #[test]
+    fn a_run_without_checkpoints_writes_nothing_while_it_runs() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, _manager, save_id) = saved_quiet_career(&directory);
+        let mut seen_in_file = None;
+
+        fast_forward(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |progress| {
+                if progress.days_done == 5 {
+                    seen_in_file = Some(date_in_file(&directory, &save_id));
+                }
+            },
+        )
+        .expect("the run");
+
+        assert_eq!(seen_in_file.as_deref(), Some("2025-06-15"));
+    }
+
+    /// Given checkpoints are due only every long interval
+    /// When a short run plays
+    /// Then no checkpoint is written mid-run: the cost is bounded by time, not by days.
+    #[test]
+    fn checkpoints_are_paced_by_elapsed_time_not_by_every_day() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, save_id) = saved_quiet_career(&directory);
+        let mut seen_in_file = None;
+
+        fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |progress| {
+                if progress.days_done == 5 {
+                    seen_in_file = Some(date_in_file(&directory, &save_id));
+                }
+            },
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::from_secs(3600),
+            }),
+        )
+        .expect("the run");
+
+        assert_eq!(seen_in_file.as_deref(), Some("2025-06-15"));
+    }
+
+    /// Given a checkpoint that cannot be written
+    /// When the run goes on
+    /// Then the days stand and the run ends as it would have: a failed write never aborts a run.
+    #[test]
+    fn a_checkpoint_that_cannot_be_written_does_not_stop_the_run() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, _save_id) = saved_quiet_career(&directory);
+        state.set_save_id("a-save-that-does-not-exist".into());
+
+        let response = fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |_| {},
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::ZERO,
+            }),
+        )
+        .expect("the run");
+
+        assert_eq!(response.summary.stop, StopReason::TargetReached);
+        assert_eq!(response.summary.progress.days_done, 10);
     }
 }

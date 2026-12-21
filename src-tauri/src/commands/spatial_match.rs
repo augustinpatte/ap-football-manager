@@ -48,9 +48,14 @@ fn selected_fixture(state: &StateManager) -> Result<(usize, String, String), Str
         .ok_or("be.error.noActiveLiveMatch".to_string())
 }
 
+/// Stores the replay of a match the career has just finished, under the career's own save id.
+///
+/// The caller holds the save manager *and* the application gate (see `live_session`'s lock order),
+/// so the save id read here is the career the match belongs to: no career switch, exit or close can
+/// run between the finalisation and this write.
 fn persist_replay(
     state: &StateManager,
-    save_manager: &SaveManagerState,
+    manager: Option<&mut db::save_manager::SaveManager>,
     competition_id: &str,
     fixture_id: &str,
     replay_json: &str,
@@ -58,7 +63,7 @@ fn persist_replay(
     let Some(save_id) = state.get_save_id() else {
         return;
     };
-    let Ok(mut manager) = save_manager.0.lock() else {
+    let Some(manager) = manager else {
         log::warn!("M12 replay was not persisted: save manager unavailable");
         return;
     };
@@ -84,13 +89,16 @@ pub fn simulate_spatial_match(
     then_autosave(&app, &state, &save_manager, finished)
 }
 
-fn simulate_spatial_match_gated(
+pub(crate) fn simulate_spatial_match_gated(
     state: &Arc<StateManager>,
     save_manager: &Arc<SaveManagerState>,
 ) -> Result<SpatialMatchResponse, String> {
-    // Hold the application-wide gate through M12's read-only execution and
-    // the final write. A second click, save, or ordinary live-match finish
-    // cannot consume the same session between those two phases.
+    // Lock order is the save manager, then the application-wide gate: the order every save, exit,
+    // close and load already takes. The gate is held through M12's read-only execution and the
+    // final write, so a second click, save, or ordinary live-match finish cannot consume the same
+    // session between those two phases; the save manager is held with it so the replay is written
+    // without ever waiting on a lock while holding the gate.
+    let mut manager = save_manager.0.lock().ok();
     let _operation = crate::application::live_session::operation();
     let (fixture_index, competition_id, fixture_id) = selected_fixture(state)?;
     let prepared = state
@@ -106,9 +114,11 @@ fn simulate_spatial_match_gated(
         .map_err(|error| error.translation_key())?;
     let finalized =
         crate::application::live_match::finish_spatial_match(state, prepared.report.clone())?;
+    #[cfg(test)]
+    seam::before_the_replay_is_written(state);
     persist_replay(
         state,
-        save_manager,
+        manager.as_deref_mut(),
         &competition_id,
         &fixture_id,
         &prepared.replay_json,
@@ -150,10 +160,12 @@ pub fn finish_spatial_replay(
     then_autosave(&app, &state, &save_manager, finished)
 }
 
-fn finish_spatial_replay_gated(
+pub(crate) fn finish_spatial_replay_gated(
     state: &Arc<StateManager>,
     save_manager: &Arc<SaveManagerState>,
 ) -> Result<SpatialMatchResponse, String> {
+    // Same order as `simulate_spatial_match_gated`: save manager first, then the gate.
+    let mut manager = save_manager.0.lock().ok();
     let _operation = crate::application::live_session::operation();
     let (_, competition_id, fixture_id) = selected_fixture(state)?;
     let prepared = state
@@ -169,9 +181,11 @@ fn finish_spatial_replay_gated(
             return Err(error);
         }
     };
+    #[cfg(test)]
+    seam::before_the_replay_is_written(state);
     persist_replay(
         state,
-        save_manager,
+        manager.as_deref_mut(),
         &competition_id,
         &fixture_id,
         &prepared.replay_json,
@@ -197,13 +211,47 @@ pub fn load_spatial_replay(
         .map(|replay_json| replay_json.map(|replay_json| SpatialReplayResponse { replay_json }))
 }
 
+/// A pause at the one moment a finished match has been applied and its replay is not yet written:
+/// where a save, an exit or an automatic save can meet the finalisation.
+#[cfg(test)]
+pub(crate) mod seam {
+    use ofm_core::state::StateManager;
+    use std::sync::Mutex;
+
+    type Hook = Box<dyn Fn() + Send>;
+    /// One hook per state, by address: tests run side by side.
+    static HOOKS: Mutex<Vec<(usize, Hook)>> = Mutex::new(Vec::new());
+
+    fn address(state: &StateManager) -> usize {
+        std::ptr::from_ref(state) as usize
+    }
+
+    pub(crate) fn set_before_the_replay_is_written(state: &StateManager, hook: Hook) {
+        let mut hooks = HOOKS.lock().unwrap_or_else(|e| e.into_inner());
+        hooks.retain(|(at, _)| *at != address(state));
+        hooks.push((address(state), hook));
+    }
+
+    pub(super) fn before_the_replay_is_written(state: &StateManager) {
+        // The hook may block: take it out of the list first, so a blocked hook never holds the
+        // list that other tests' hooks are looked up in.
+        let hook = {
+            let mut hooks = HOOKS.lock().unwrap_or_else(|e| e.into_inner());
+            hooks
+                .iter()
+                .position(|(at, _)| *at == address(state))
+                .map(|index| hooks.remove(index).1)
+        };
+        if let Some(hook) = hook {
+            hook();
+        }
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::persist_replay;
-    use crate::{
-        application::live_match::{finish_spatial_match, start_live_match_with_identity},
-        SaveManagerState,
-    };
+    use crate::application::live_match::{finish_spatial_match, start_live_match_with_identity};
     use chrono::{TimeZone, Utc};
     use db::save_manager::SaveManager;
     use domain::{
@@ -222,7 +270,7 @@ pub(crate) mod tests {
         spatial_runner::build_selected_fixture_replay,
         state::StateManager,
     };
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
     use tempfile::TempDir;
 
     fn attributes(position: Position) -> PlayerAttributes {
@@ -467,21 +515,17 @@ pub(crate) mod tests {
 
         let finalized =
             finish_spatial_match(&state, prepared.report).expect("official finalisation");
-        let save_manager = SaveManagerState(Mutex::new(manager));
         persist_replay(
             &state,
-            &save_manager,
+            Some(&mut manager),
             "competition-m12-1",
             "fixture-m12-1",
             &prepared.replay_json,
         );
-        save_manager
-            .0
-            .lock()
-            .expect("save manager lock")
+        manager
             .save_game(&finalized.game, &save_id)
             .expect("save finalized career");
-        drop(save_manager);
+        drop(manager);
 
         let mut reader = SaveManager::init(directory.path()).expect("fresh save manager");
         let reloaded = reader
