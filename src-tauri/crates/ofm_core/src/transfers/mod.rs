@@ -83,7 +83,6 @@ pub use promises::{ERR_PROMISE_NOT_WANTED, process_stepping_stone_promises, want
 pub(crate) use promises::{discounted_wage, make_promise, on_offer_refused, on_player_sold};
 use realism::*;
 pub(crate) use realism::{DESIRED_DEPTH, LONG_INJURY_DAYS, group_is_thin, window_phase};
-pub use registration::set_return_hold_horizon_days;
 use registration::*;
 pub(crate) use registration::{
     has_pending_transfer_registration, holds_return_place, pending_fee_commitments,

@@ -762,18 +762,6 @@ fn ai_market_volume_and_funnel_per_season() {
     let room_making = std::env::var("APFM_ROOM_MAKING").map_or(true, |value| value != "0");
     set_room_making_enabled(room_making);
     println!("ROOM_MAKING enabled: {room_making}");
-    // RC31 A2: `APFM_RETURN_HOLD_HORIZON=<days>` holds a loaned-out senior's place only once his
-    // loan ends within that many days (unset: held from the day the loan begins, as shipped).
-    if let Some(days) = std::env::var("APFM_RETURN_HOLD_HORIZON")
-        .ok()
-        .and_then(|v| v.parse::<u32>().ok())
-    {
-        ofm_core::transfers::set_return_hold_horizon_days(days);
-    }
-    println!(
-        "RETURN_HOLD_HORIZON {:?}",
-        std::env::var("APFM_RETURN_HOLD_HORIZON").ok()
-    );
     for seed in seeds {
         reset_room_making_report();
         let mut game = match (&path, generated) {

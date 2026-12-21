@@ -5704,6 +5704,7 @@
       "saleSurplus": "Tim nyaris tidak kehilangan dia (sekitar {{loss}} poin rating) dan harganya wajar.",
       "saleFunds": "Uang itu akan memperkuat posisi lemah tim lebih besar daripada sumbangan dia (kehilangannya bernilai sekitar {{loss}} poin rating).",
       "saleFair": "Harga wajar untuk pemain yang bisa dilepas tim (kehilangannya bernilai sekitar {{loss}} poin rating).",
+      "saleBelowFee": "Keuangan klub memaksa penjualan dan tim bisa melepasnya (sekitar {{loss}} poin penilaian), tetapi ini kurang dari {{paid}} yang baru-baru ini dibayarkan untuknya, jadi kerugian ini Anda yang menerima.",
       "listSurplus": "Skuad punya lebih banyak pemain di posisinya daripada yang dibutuhkan: tim hanya kehilangan sekitar {{loss}} poin rating.",
       "listLeaving": "Kontraknya hampir habis dan klub tidak berencana memperpanjangnya.",
       "listFunds": "Menjualnya akan mendanai tim yang lebih kuat: kepergiannya merugikan tim sekitar {{loss}} poin rating.",

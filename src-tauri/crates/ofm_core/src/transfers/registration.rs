@@ -112,43 +112,6 @@ pub(crate) fn loaned_out_seniors(game: &Game, team_id: &str, except_player_id: &
         .count()
 }
 
-/// RC31 A2 study switch: how many days before a loan ends the parent starts to hold the place for
-/// the returning senior. `u32::MAX` (the shipped behaviour) holds it from the day the loan begins.
-///
-/// Measured and REJECTED as a default (rev-11 world, seeds 1 to 3, three seasons, criteria written
-/// before the run): a 60-day horizon doubled first-season transfers (304 to 646) with no gain in the
-/// AI clubs' best-18 rating (73.07 to 73.10), and sent 60 % more returning loanees home off the
-/// list, 77-rated ones included. The hold stays; this exists so the study can be repeated.
-static RETURN_HOLD_HORIZON_DAYS: std::sync::atomic::AtomicU32 =
-    std::sync::atomic::AtomicU32::new(u32::MAX);
-
-/// Studies only: change how early a loaned-out senior's place is held (see the static).
-pub fn set_return_hold_horizon_days(days: u32) {
-    RETURN_HOLD_HORIZON_DAYS.store(days, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// [`holds_return_place`] as the gate reads it on `today`: the place is held only once his loan ends
-/// within the horizon.
-fn holds_return_place_on(
-    today: chrono::NaiveDate,
-    player: &domain::player::Player,
-    parent_team_id: &str,
-) -> bool {
-    if !holds_return_place(player, parent_team_id) {
-        return false;
-    }
-    let horizon = RETURN_HOLD_HORIZON_DAYS.load(std::sync::atomic::Ordering::Relaxed);
-    if horizon == u32::MAX {
-        return true;
-    }
-    player
-        .active_loan
-        .as_ref()
-        .and_then(|loan| chrono::NaiveDate::parse_from_str(&loan.end_date, "%Y-%m-%d").ok())
-        // A loan whose end cannot be read keeps the place held: never promise less than is owed.
-        .is_none_or(|end| (end - today).num_days() <= i64::from(horizon))
-}
-
 /// The refusal when `team_id` has no place left on its senior list for `incoming_player_id` once
 /// the places taken by purchases and loans agreed and waiting to register, and the places its own
 /// seniors out on loan will return to, are set aside; `None` when he can be registered.
@@ -208,7 +171,6 @@ pub(crate) fn senior_places_held(
     // above (kept for the tests as the plain statement of the rule) are what each branch sums.
     let mut registered_seniors = 0;
     let mut promised = 0;
-    let today = game.clock.current_date.date_naive();
     for player in &game.players {
         if player.team_id.as_deref() == Some(team_id) {
             if !player.retired && player.squad_role == domain::player::SquadRole::Senior {
@@ -216,7 +178,7 @@ pub(crate) fn senior_places_held(
             }
             continue;
         }
-        let reserved = places_reserved_by(today, player, team_id);
+        let reserved = places_reserved_by(player, team_id);
         if reserved > 0 && player.id != incoming_player_id {
             promised += reserved;
         }
@@ -231,7 +193,6 @@ pub(crate) fn senior_places_held(
 /// sweep, which would otherwise let such a club choose a purchase that registration is certain to
 /// refuse, and which lets a club short of exactly one place make it ([`room_making`](super::room_making)).
 pub(super) fn senior_places_short(game: &Game) -> std::collections::HashMap<String, usize> {
-    let today = game.clock.current_date.date_naive();
     let mut registered: std::collections::HashMap<&str, usize> = Default::default();
     let mut promised: std::collections::HashMap<&str, usize> = Default::default();
     for player in &game.players {
@@ -263,7 +224,7 @@ pub(super) fn senior_places_short(game: &Game) -> std::collections::HashMap<Stri
             if player.team_id.as_deref() == Some(club) || !counted.insert(club) {
                 continue;
             }
-            let reserved = places_reserved_by(today, player, club);
+            let reserved = places_reserved_by(player, club);
             if reserved > 0 {
                 *promised.entry(club).or_default() += reserved;
             }
@@ -284,13 +245,12 @@ pub(super) fn senior_places_short(game: &Game) -> std::collections::HashMap<Stri
 /// waiting to register, a loan agreed and waiting to register, and, if he is one of its seniors out
 /// on loan, the place he returns to. Each counts one. The incoming player's own exception is the
 /// caller's.
-fn places_reserved_by(
-    today: chrono::NaiveDate,
-    player: &domain::player::Player,
-    team_id: &str,
-) -> usize {
-    pending_places_reserved_by(player, team_id)
-        + usize::from(holds_return_place_on(today, player, team_id))
+fn places_reserved_by(player: &domain::player::Player, team_id: &str) -> usize {
+    // One policy for every route: a senior out on loan holds his place from the day the loan begins.
+    // A shorter hold (60 days before the loan ends) was measured in RC31 and rejected: it doubled
+    // first-season transfers with no gain in best-18 rating and sent 60 % more returning loanees home
+    // off the list. It is not a configuration; see docs/validation/rc31-gameplay-quality-and-experience.md.
+    pending_places_reserved_by(player, team_id) + usize::from(holds_return_place(player, team_id))
 }
 
 /// Whether `parent_team_id` holds a place on its senior list for `player`'s return from loan: he

@@ -80,6 +80,11 @@ const SHELVE_DECLINED_DAYS: u64 = 90;
 const RECENT_SIGNING_DAYS: i64 = 180;
 
 /// What `team_id` paid for `player` if it signed him by transfer within [`RECENT_SIGNING_DAYS`].
+///
+/// A signing dated in the future, or a date that cannot be read, is not evidence of anything and
+/// protects nobody (it would otherwise look "recent" with a negative age). A movement without a fee
+/// is no evidence of a price either: no fee is invented for it. The 180th day is still protected, the
+/// 181st is not.
 pub(super) fn paid_for_recently(game: &Game, team_id: &str, player: &Player) -> Option<u64> {
     let today = date(game);
     player
@@ -91,10 +96,46 @@ pub(super) fn paid_for_recently(game: &Game, team_id: &str, player: &Player) -> 
                 && entry.to_team_id.as_deref() == Some(team_id)
         })
         .filter(|entry| {
-            chrono::NaiveDate::parse_from_str(&entry.date, "%Y-%m-%d")
-                .is_ok_and(|signed| (today - signed).num_days() <= RECENT_SIGNING_DAYS)
+            chrono::NaiveDate::parse_from_str(&entry.date, "%Y-%m-%d").is_ok_and(|signed| {
+                (0..=RECENT_SIGNING_DAYS).contains(&(today - signed).num_days())
+            })
         })
         .and_then(|entry| entry.fee)
+}
+
+/// Whether the club's books force a sale: it is in the red, or its wage bill is over its wage budget.
+/// The same test [`sale_leave`] uses to let a needed player go without his replacement.
+fn financial_emergency(game: &Game, team_id: &str) -> bool {
+    game.teams
+        .iter()
+        .find(|t| t.id == team_id)
+        .is_some_and(|team| {
+            team.finance < 0 || crate::finances::calc_wages(game, team_id) > team.wage_budget
+        })
+}
+
+/// What the club paid for a player it signed within [`RECENT_SIGNING_DAYS`] when `price` is less
+/// than that: selling him now would book a loss on a decision the club has just made.
+pub(super) fn recent_fee_above(
+    game: &Game,
+    team_id: &str,
+    player: &Player,
+    price: u64,
+) -> Option<u64> {
+    paid_for_recently(game, team_id, player).filter(|paid| price < *paid)
+}
+
+/// Whether the assistant must not sell or list `player` at `price` for being a recent signing sold at
+/// a loss. Speculative churn is blocked outright; a sale the books force is not: with the club in the
+/// red or over its wage budget it is a constrained sale, judged on its merits and brought to the
+/// manager (see [`judge`] and `act`) instead of being refused as if it were impossible.
+pub(super) fn blocks_loss_making_resale(
+    game: &Game,
+    team_id: &str,
+    player: &Player,
+    price: u64,
+) -> bool {
+    recent_fee_above(game, team_id, player, price).is_some() && !financial_emergency(game, team_id)
 }
 
 /// Why an offer is turned down.
@@ -325,7 +366,7 @@ fn judge(
     if game.delegation.is_protected(&player.id) {
         return Verdict::Refuse(Refusal::Protected);
     }
-    if paid_for_recently(game, team_id, player).is_some_and(|paid| offer.fee < paid) {
+    if blocks_loss_making_resale(game, team_id, player, offer.fee) {
         return Verdict::Refuse(Refusal::RecentSigning);
     }
     if share < derisory_share_pct(eye.rating) {
@@ -439,7 +480,20 @@ fn act(game: &mut Game, pending: &Pending, player: &Player, verdict: Verdict, to
         Verdict::Leave => {}
         Verdict::Refuse(refusal) => refuse(game, pending, player, refusal, today),
         Verdict::Accept { why, loss_points } => {
-            match authorize_sale(&game.delegation, Duty::Offers) {
+            // A constrained sale below what the club has just paid for him is never made on the
+            // assistant's own authority, whatever the manager delegated: the loss is the manager's to
+            // book (owner instruction or emergency), so it is brought to him with the figures.
+            let below_fee = player
+                .team_id
+                .as_deref()
+                .and_then(|team_id| recent_fee_above(game, team_id, player, offer.fee));
+            let authorization = match (authorize_sale(&game.delegation, Duty::Offers), below_fee) {
+                (Authorization::Auto, Some(_)) => {
+                    Authorization::NeedsApproval(super::delegation_policy::Reason::ApprovalRequired)
+                }
+                (other, _) => other,
+            };
+            match authorization {
                 Authorization::Auto => accept(game, pending, player, why, loss_points, today),
                 Authorization::NeedsApproval(_) => propose_sale(
                     game,
@@ -451,7 +505,7 @@ fn act(game: &mut Game, pending: &Pending, player: &Player, verdict: Verdict, to
                     "delegation.proposal.sellPlayer",
                     pending,
                     player,
-                    (why, loss_points, offer.fee),
+                    (why, loss_points, offer.fee, below_fee),
                     today,
                 ),
                 Authorization::NotDelegated => {}
@@ -473,7 +527,7 @@ fn act(game: &mut Game, pending: &Pending, player: &Player, verdict: Verdict, to
                 "delegation.proposal.counterOffer",
                 pending,
                 player,
-                (why, loss_points, fee),
+                (why, loss_points, fee, None),
                 today,
             ),
             Authorization::NotDelegated => {}
@@ -623,7 +677,7 @@ fn propose_sale(
     title_key: &str,
     pending: &Pending,
     player: &Player,
-    (why, loss_points, fee): (Sound, i32, u64),
+    (why, loss_points, fee, paid_recently): (Sound, i32, u64, Option<u64>),
     today: &str,
 ) {
     if game.delegation.sales.is_shelved(&player.id, today) {
@@ -631,23 +685,26 @@ fn propose_sale(
     }
     let club = buyer_name(game, &pending.offer);
     let fair = suggested_incoming_fee(date(game), player);
-    game.delegation.propose(
-        Duty::Offers,
-        today,
-        action,
-        title_key,
-        vec![
-            param("player", &player.full_name),
-            param("player_id", &player.id),
-            param("club", club),
-            param("fee", fee),
-            param("offered", pending.offer.fee),
-            param("fair", fair),
-            param("why", why.name()),
-            param("loss", loss_points),
-        ],
-        why.reason_key(),
-    );
+    let mut params = vec![
+        param("player", &player.full_name),
+        param("player_id", &player.id),
+        param("club", club),
+        param("fee", fee),
+        param("offered", pending.offer.fee),
+        param("fair", fair),
+        param("why", why.name()),
+        param("loss", loss_points),
+    ];
+    // A sale below what the club has just paid says so, with that price, instead of the usual reason.
+    let reason_key = match paid_recently {
+        Some(paid) => {
+            params.push(param("paid", paid));
+            "delegation.reason.saleBelowFee"
+        }
+        None => why.reason_key(),
+    };
+    game.delegation
+        .propose(Duty::Offers, today, action, title_key, params, reason_key);
     game.delegation
         .sales
         .record_mut(&pending.offer.id, today)

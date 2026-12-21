@@ -5704,6 +5704,7 @@
       "saleSurplus": "Die Elf würde ihn kaum vermissen (etwa {{loss}} Bewertungspunkte) und die Ablöse ist fair.",
       "saleFunds": "Das Geld würde die schwächeren Positionen der Elf stärker verbessern, als er ihr nützt (sein Verlust kostet etwa {{loss}} Bewertungspunkte).",
       "saleFair": "Ein fairer Preis für einen Spieler, auf den die Elf verzichten kann (sein Verlust kostet etwa {{loss}} Bewertungspunkte).",
+      "saleBelowFee": "Die Finanzen des Vereins erzwingen einen Verkauf und die Mannschaft kann auf ihn verzichten (etwa {{loss}} Bewertungspunkte), aber das ist weniger als die {{paid}}, die erst kürzlich für ihn gezahlt wurden – diesen Verlust müssen Sie entscheiden.",
       "listSurplus": "Der Kader hat auf seiner Position mehr Spieler als nötig: Die Elf verlöre etwa {{loss}} Bewertungspunkte.",
       "listLeaving": "Sein Vertrag läuft aus und der Verein will ihn nicht verlängern.",
       "listFunds": "Sein Verkauf würde eine stärkere Elf finanzieren: Er kostet die Elf etwa {{loss}} Bewertungspunkte.",

@@ -5704,6 +5704,7 @@
       "saleSurplus": "Tým by ho sotva postrádal (asi {{loss}} bodů hodnocení) a částka je férová.",
       "saleFunds": "Peníze by posílily slabší místa týmu víc, než kolik hráč týmu přináší (jeho ztráta stojí asi {{loss}} bodů hodnocení).",
       "saleFair": "Férová cena za hráče, bez kterého se tým obejde (jeho ztráta stojí asi {{loss}} bodů hodnocení).",
+      "saleBelowFee": "Finance klubu si vynucují prodej a tým se bez něj obejde (asi {{loss}} bodů hodnocení), ale je to méně než {{paid}}, které se za něj nedávno zaplatilo: tuto ztrátu musíte přijmout vy.",
       "listSurplus": "Kádr má na jeho postu víc hráčů, než potřebuje: tým by přišel asi o {{loss}} bodů hodnocení.",
       "listLeaving": "Jeho smlouva končí a klub ji neplánuje prodloužit.",
       "listFunds": "Jeho prodej by financoval silnější tým: jeho odchod stojí tým asi {{loss}} bodů hodnocení.",

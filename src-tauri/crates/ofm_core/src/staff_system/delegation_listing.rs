@@ -216,8 +216,12 @@ fn may_list(game: &Game, candidate: &ListingCandidate, today: &str) -> bool {
     !player.transfer_listed
         && !game.delegation.is_protected(&player.id)
         // Not listed at a price below what the club paid for him within the last months.
-        && super::delegation_offers::paid_for_recently(game, &player.team_id.clone().unwrap_or_default(), player)
-            .is_none_or(|paid| player.market_value >= paid)
+        && !super::delegation_offers::blocks_loss_making_resale(
+            game,
+            player.team_id.as_deref().unwrap_or_default(),
+            player,
+            player.market_value,
+        )
         && !game.delegation.sales.is_shelved(&player.id, today)
         && !crate::transfers::player_has_pending_registration(player)
         && crate::squad_floor::departure_would_leave_short(game, &player.id).is_none()

@@ -5704,6 +5704,7 @@
       "saleSurplus": "L'équipe ne le regretterait guère (environ {{loss}} points de note) et le prix est correct.",
       "saleFunds": "L'argent renforcerait les points faibles de l'équipe plus qu'il ne lui apporte (le perdre coûte environ {{loss}} points de note).",
       "saleFair": "Un prix correct pour un joueur dont l'équipe peut se passer (le perdre coûte environ {{loss}} points de note).",
+      "saleBelowFee": "Les comptes du club imposent une vente et l'équipe peut se passer de lui (environ {{loss}} points de note), mais c'est moins que les {{paid}} payés récemment pour lui : c'est à vous d'accepter cette perte.",
       "listSurplus": "L'effectif compte plus de joueurs que nécessaire à son poste : l'équipe perdrait environ {{loss}} points de note.",
       "listLeaving": "Son contrat arrive à terme et le club ne compte pas le renouveler.",
       "listFunds": "Le vendre financerait une équipe plus forte : son départ coûte environ {{loss}} points de note à l'équipe.",

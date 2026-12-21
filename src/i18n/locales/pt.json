@@ -5704,6 +5704,7 @@
       "saleSurplus": "A equipa mal daria pela falta dele (cerca de {{loss}} pontos de avaliação) e o valor é justo.",
       "saleFunds": "O dinheiro reforçaria as posições mais fracas da equipa mais do que ele vale para ela (perdê-lo custa cerca de {{loss}} pontos de avaliação).",
       "saleFair": "Um preço justo por um jogador de que a equipa pode prescindir (perdê-lo custa cerca de {{loss}} pontos de avaliação).",
+      "saleBelowFee": "As contas do clube obrigam a vender e a equipa pode dispensá-lo (cerca de {{loss}} pontos de avaliação), mas é menos do que os {{paid}} pagos há pouco por ele: cabe-lhe a si aceitar a perda.",
       "listSurplus": "O plantel tem mais jogadores do que precisa na posição dele: a equipa perderia cerca de {{loss}} pontos de avaliação.",
       "listLeaving": "O contrato dele está a acabar e o clube não pensa renová-lo.",
       "listFunds": "Vendê-lo financiaria uma equipa mais forte: a saída dele custa à equipa cerca de {{loss}} pontos de avaliação.",

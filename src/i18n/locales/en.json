@@ -5704,6 +5704,7 @@
       "saleSurplus": "The side would hardly miss him (about {{loss}} rating points) and the fee is fair.",
       "saleFunds": "The money would strengthen weaker places in the side by more than he is worth to it (losing him costs about {{loss}} rating points).",
       "saleFair": "A fair price for a player the side can spare (losing him costs about {{loss}} rating points).",
+      "saleBelowFee": "The club's books force a sale and the side can spare him (about {{loss}} rating points), but this is less than the {{paid}} paid for him recently, so the loss is yours to accept.",
       "listSurplus": "The squad has more players than it needs in his position: the side would lose about {{loss}} rating points.",
       "listLeaving": "His contract is running out and the club does not plan to renew it.",
       "listFunds": "Selling him would fund a stronger side: he costs the side about {{loss}} rating points.",

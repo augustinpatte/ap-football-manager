@@ -5704,6 +5704,7 @@
       "saleSurplus": "Takım onu pek aramaz (yaklaşık {{loss}} reyting puanı) ve bedel adil.",
       "saleFunds": "Bu para takımın zayıf noktalarını onun katkısından daha fazla güçlendirir (onu kaybetmek yaklaşık {{loss}} reyting puanına mal olur).",
       "saleFair": "Takımın vazgeçebileceği bir oyuncu için adil bir bedel (onu kaybetmek yaklaşık {{loss}} reyting puanına mal olur).",
+      "saleBelowFee": "Kulübün mali durumu satışı zorunlu kılıyor ve takım onsuz olabilir (yaklaşık {{loss}} puanlık değerlendirme kaybı), ancak bu, kısa süre önce onun için ödenen {{paid}} tutarından az: bu zararı kabul etmek size kalmış.",
       "listSurplus": "Kadroda onun mevkiinde ihtiyaçtan fazla oyuncu var: takım yaklaşık {{loss}} reyting puanı kaybeder.",
       "listLeaving": "Sözleşmesi bitiyor ve kulüp yenilemeyi planlamıyor.",
       "listFunds": "Onu satmak daha güçlü bir takımı finanse eder: ayrılışı takıma yaklaşık {{loss}} reyting puanına mal olur.",
