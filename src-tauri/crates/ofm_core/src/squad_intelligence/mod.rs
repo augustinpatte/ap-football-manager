@@ -21,6 +21,33 @@
 //! decision policies that use the answers (the market's, the board's, the manager's delegation
 //! modes) live with their callers: this module decides nothing and changes nothing.
 
+/// What a club's squad is short of, in expected rating points, by kind (a measurement, read by the
+/// harness to tell recruitment that meets a need from turnover). Every club is read with the same
+/// neutral appetite so the figures compare across clubs and across runs.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NeedsReport {
+    /// A slot whose first choice is below the club's own standard.
+    pub starter_points: f32,
+    /// A slot whose replacement is far below the standard.
+    pub cover_points: f32,
+    /// A slot whose first choice will be worse or gone within two years.
+    pub succession_points: f32,
+}
+
+/// The needs of `team_id` today, `None` when the club is unknown or has no squad to model.
+pub fn needs_report(game: &crate::game::Game, team_id: &str) -> Option<NeedsReport> {
+    let squad = ClubSquad::of(game, team_id, appetite::Appetite::NEUTRAL)?;
+    let mut report = NeedsReport::default();
+    for need in squad.needs() {
+        match need.kind {
+            needs::NeedKind::Starter => report.starter_points += need.severity,
+            needs::NeedKind::Cover => report.cover_points += need.severity,
+            needs::NeedKind::Succession => report.succession_points += need.severity,
+        }
+    }
+    Some(report)
+}
+
 pub(crate) mod appetite;
 pub(crate) mod assignment;
 pub(crate) mod horizon;

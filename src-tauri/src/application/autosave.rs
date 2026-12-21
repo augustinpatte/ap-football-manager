@@ -353,4 +353,40 @@ mod tests {
         );
         assert_eq!(writes.load(Ordering::SeqCst), 0);
     }
+
+    /// Given a day was played in career A and the player opened career B before the automatic save
+    /// ran (the command had returned, the save had not started)
+    /// When Auto-Save is asked
+    /// Then nothing is written: B holds no new day, and A's file is not touched by B's session.
+    #[test]
+    fn opening_another_career_before_the_automatic_save_writes_nothing() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, first_id) = career(&directory);
+        let before = date(&reload(&saves, &first_id));
+        let second_id = {
+            let mut manager = saves.lock().unwrap();
+            manager
+                .create_save(&game_with_spatial_fixture(), "second")
+                .expect("second save")
+        };
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        {
+            let mut manager = saves.lock().unwrap();
+            crate::application::career::load_saved_career(&state, &mut manager, &second_id, None)
+                .expect("the second career opens");
+        }
+        let writes = count_writes(&state);
+
+        let outcome = after_completed_day(&state, &saves, true);
+
+        assert_eq!(outcome, Outcome::NoNewDay);
+        assert_eq!(writes.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            date(&reload(&saves, &first_id)),
+            before,
+            "A's file is untouched"
+        );
+        assert_eq!(state.get_save_id().as_deref(), Some(second_id.as_str()));
+    }
 }

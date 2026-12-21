@@ -271,6 +271,51 @@ fn perf_baseline() {
         json!({ "save_ms": save, "load_ms": load, "dir_bytes": size }),
     );
 
+    // 7b. What Auto-Save costs: an update of a career that already has a file (what every automatic
+    // save is), and the same 30 days fast-forwarded with a write at every day boundary (the worst
+    // case of `CHECKPOINT_EVERY`) against the same days with none.
+    let dir = tempfile::tempdir().expect("a temp dir");
+    let mut saves = SaveManager::init(dir.path()).expect("saves open");
+    let id = saves
+        .create_save_with_stats(&base, &StatsState::default(), "perf-autosave")
+        .expect("saves");
+    let (mut update, mut checkpointed, mut plain) = (vec![], vec![], vec![]);
+    let request = FastForwardRequest {
+        target_date: target.clone(),
+        policy: InterruptPolicy::ToTargetDate,
+    };
+    for _ in 0..rounds {
+        let state = fresh(&base);
+        state.set_save_id(id.clone());
+        let t = Instant::now();
+        crate::application::saving::persist_active_game(&state, &mut saves).expect("the update");
+        update.push(ms(t));
+
+        let t = Instant::now();
+        crate::application::fast_forward::fast_forward_with_checkpoints(
+            &state,
+            &request,
+            &mut |_| {},
+            Some(crate::application::fast_forward::Checkpoints {
+                manager: &mut saves,
+                every: std::time::Duration::ZERO,
+            }),
+        )
+        .expect("the checkpointed fast-forward runs");
+        checkpointed.push(ms(t));
+
+        let state = fresh(&base);
+        let t = Instant::now();
+        fast_forward_to_date_internal(&state, &request, &mut |_| {}).expect("plain");
+        plain.push(ms(t));
+    }
+    report(
+        "autosave_cost",
+        &world,
+        seed,
+        json!({ "update_save_ms": update, "ff30_checkpoint_every_day_ms": checkpointed, "ff30_no_checkpoint_ms": plain }),
+    );
+
     // 8. The AI market sweep: one `evaluate_transfer_market` on a window-open day, on a clone.
     let mut warm = base.clone();
     let mut opened = None;

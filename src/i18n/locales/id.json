@@ -2348,7 +2348,7 @@
     "continueToNextEventDesc": "Lanjut berjalan maju hingga pertandingan berikutnya, hambatan, batas tenggat transfer, atau berita penting",
     "savesData": "Simpanan & Data",
     "autoSave": "Simpan Otomatis",
-    "autoSaveDesc": "Simpan permainan secara otomatis setelah setiap hari",
+    "autoSaveDesc": "Menyimpan karier Anda setelah setiap hari selesai, dan sekitar sekali per menit selama maju cepat yang panjang. Perubahan di antara dua hari disimpan bersama hari selesai berikutnya atau dengan simpan manual.",
     "exportWorld": "Ekspor Database Dunia",
     "exportWorldDesc": "Simpan data dunia saat ini sebagai file JSON yang dapat dibagikan",
     "export": "Ekspor",

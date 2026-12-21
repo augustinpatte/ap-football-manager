@@ -2348,7 +2348,7 @@
     "continueToNextEventDesc": "Fortfahren spult bis zum nächsten Spiel, einer nötigen Aktion, einer Transferfrist oder wichtigen Neuigkeiten vor",
     "savesData": "Speicherstände & Daten",
     "autoSave": "Automatisch speichern",
-    "autoSaveDesc": "Automatisch nach jedem Tag speichern",
+    "autoSaveDesc": "Speichert deine Karriere nach jedem abgeschlossenen Tag und bei einem langen Vorspulen etwa einmal pro Minute. Änderungen zwischen zwei Tagen werden mit dem nächsten abgeschlossenen Tag oder per manuellem Speichern gesichert.",
     "exportWorld": "Weltdatenbank exportieren",
     "exportWorldDesc": "Aktuelle Weltdaten als teilbare JSON-Datei speichern",
     "export": "Exportieren",

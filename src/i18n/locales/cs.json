@@ -2348,7 +2348,7 @@
     "continueToNextEventDesc": "Pokračovat posouvá čas dopředu až do vašeho dalšího zápasu, blokační události, uzávěrky přestupů nebo důležitých zpráv",
     "savesData": "Uložené pozice a data",
     "autoSave": "Automatické ukládání",
-    "autoSaveDesc": "Automaticky uložit hru po skončení každého dne",
+    "autoSaveDesc": "Ukládá kariéru po každém dokončeném dni a při dlouhém převíjení zhruba jednou za minutu. Změny provedené mezi dvěma dny se uloží s dalším dokončeným dnem nebo ručním uložením.",
     "exportWorld": "Exportovat databázi světa",
     "exportWorldDesc": "Uložit aktuální data světa jako sdílený soubor JSON",
     "export": "Exportovat",

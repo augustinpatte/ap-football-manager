@@ -70,6 +70,21 @@ struct Season {
     commitments_at_window_open: Option<(usize, usize, usize, usize, usize)>,
     /// Unregistered players of AI clubs on the last day read.
     unregistered_now: usize,
+    /// RC31 A2, over the window's days: AI-club-days on which the places held for seniors out on
+    /// loan were the only thing between a club and a free place (registered seniors and agreed
+    /// deals would leave room, the return holds do not), and the places that held back, summed.
+    hold_blocked_club_days: u32,
+    hold_blocked_places: u32,
+    /// Clubs that were ever blocked that way in the season.
+    hold_blocked_clubs: HashSet<String>,
+    /// Loans that ended at an AI club's parent, how many came home off the list (no place free) and
+    /// the sum of their ratings against those who came home registered.
+    loan_returns: u32,
+    loan_returns_unregistered: u32,
+    returned_unregistered_ovr_sum: u64,
+    returned_registered_ovr_sum: u64,
+    /// Places held for returning loanees on the first window day, summed over AI clubs.
+    return_holds_at_window_open: Option<usize>,
     /// Permanent transfers of players who were unregistered when the career opened, and the
     /// registered seniors among them (a left-off professional bought by a club that registered him).
     permanent_of_opening_unregistered: u32,
@@ -326,6 +341,23 @@ impl SeasonObserver for Volume {
             }
         }
         self.current.unregistered_now = held.values().map(|h| h.unregistered).sum();
+        if game.season_context.transfer_window.days_remaining.is_some() {
+            for (club, h) in &held {
+                let without_holds = h.registered + h.pending_purchases + h.pending_loans;
+                let with_holds = without_holds + h.loaned_out_seniors;
+                if without_holds < SENIOR_LIMIT && with_holds >= SENIOR_LIMIT {
+                    self.current.hold_blocked_club_days += 1;
+                    self.current.hold_blocked_places +=
+                        u32::try_from((SENIOR_LIMIT - without_holds).min(h.loaned_out_seniors))
+                            .unwrap_or(u32::MAX);
+                    self.current.hold_blocked_clubs.insert(club.clone());
+                }
+            }
+            if self.current.return_holds_at_window_open.is_none() {
+                self.current.return_holds_at_window_open =
+                    Some(held.values().map(|h| h.loaned_out_seniors).sum());
+            }
+        }
         if game.season_context.transfer_window.days_remaining.is_some()
             && self.current.commitments_at_window_open.is_none()
         {
@@ -427,8 +459,17 @@ impl SeasonObserver for Volume {
                                 .or_default() += 1;
                         }
                     }
-                    PlayerMovementKind::LoanReturn
-                    | PlayerMovementKind::LoanToBuy
+                    PlayerMovementKind::LoanReturn => {
+                        self.current.loan_returns += 1;
+                        let ovr = u64::from(player.ovr);
+                        if player.squad_role == domain::player::SquadRole::Unregistered {
+                            self.current.loan_returns_unregistered += 1;
+                            self.current.returned_unregistered_ovr_sum += ovr;
+                        } else {
+                            self.current.returned_registered_ovr_sum += ovr;
+                        }
+                    }
+                    PlayerMovementKind::LoanToBuy
                     | PlayerMovementKind::Renewal
                     | PlayerMovementKind::Retired
                     | PlayerMovementKind::InitialContract => {}
@@ -460,6 +501,26 @@ impl SeasonObserver for Volume {
             season_row.commitment_crossings,
             season_row.unregistered_now,
             season_row.permanent_of_opening_unregistered,
+        );
+        println!(
+            "HOLDS seed {} season {season}: places held for seniors out on loan at window open {}; AI club-days blocked only by those holds {} ({} per window day, {} clubs), places they held back {}",
+            self.seed,
+            season_row.return_holds_at_window_open.unwrap_or(0),
+            season_row.hold_blocked_club_days,
+            season_row.hold_blocked_club_days / season_row.window_open_days.max(1),
+            season_row.hold_blocked_clubs.len(),
+            season_row.hold_blocked_places,
+        );
+        let returned_registered = season_row.loan_returns - season_row.loan_returns_unregistered;
+        println!(
+            "RETURNS seed {} season {season}: {} loans ended; {} came home off the list (mean rating {:.1}), {} registered (mean rating {:.1})",
+            self.seed,
+            season_row.loan_returns,
+            season_row.loan_returns_unregistered,
+            season_row.returned_unregistered_ovr_sum as f64
+                / f64::from(season_row.loan_returns_unregistered.max(1)),
+            returned_registered,
+            season_row.returned_registered_ovr_sum as f64 / f64::from(returned_registered.max(1)),
         );
         let fee_median = median(&mut season_row.permanent_fees);
         println!(
@@ -701,6 +762,18 @@ fn ai_market_volume_and_funnel_per_season() {
     let room_making = std::env::var("APFM_ROOM_MAKING").map_or(true, |value| value != "0");
     set_room_making_enabled(room_making);
     println!("ROOM_MAKING enabled: {room_making}");
+    // RC31 A2: `APFM_RETURN_HOLD_HORIZON=<days>` holds a loaned-out senior's place only once his
+    // loan ends within that many days (unset: held from the day the loan begins, as shipped).
+    if let Some(days) = std::env::var("APFM_RETURN_HOLD_HORIZON")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+    {
+        ofm_core::transfers::set_return_hold_horizon_days(days);
+    }
+    println!(
+        "RETURN_HOLD_HORIZON {:?}",
+        std::env::var("APFM_RETURN_HOLD_HORIZON").ok()
+    );
     for seed in seeds {
         reset_room_making_report();
         let mut game = match (&path, generated) {
