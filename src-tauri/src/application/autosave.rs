@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use db::save_manager::SaveManager;
 use ofm_core::state::StateManager;
 
-use super::saving::{persist_active_game, SavedStamp};
+use super::saving::{persist_active_game_if_due, SavedStamp};
 use crate::SAVE_MANAGER_UNAVAILABLE_ERROR;
 
 /// The translation key `persist_active_game` refuses with while a non-interactive match is live.
@@ -46,9 +46,9 @@ pub fn after_completed_day(
     if !enabled {
         return Outcome::Off;
     }
-    if state.get_game(|_| ()).is_none() {
+    let Some(career_token) = state.get_game(|game| game.career_token) else {
         return Outcome::NoCareer;
-    }
+    };
     if state.with_live_match(|_| ()).is_some() {
         return Outcome::MatchPending;
     }
@@ -59,8 +59,11 @@ pub fn after_completed_day(
         Ok(manager) => manager,
         Err(_) => return Outcome::Failed(SAVE_MANAGER_UNAVAILABLE_ERROR.to_string()),
     };
-    match persist_active_game(state, &mut manager) {
-        Ok(stamp) => Outcome::Saved(stamp),
+    // The checks above ran before the save manager and the gate were taken; the write re-checks both
+    // under them (see `persist_active_game_if_due`).
+    match persist_active_game_if_due(state, &mut manager, career_token) {
+        Ok(Some(stamp)) => Outcome::Saved(stamp),
+        Ok(None) => Outcome::NoNewDay,
         Err(key) if key == LIVE_MATCH_IN_PROGRESS => Outcome::MatchPending,
         Err(key) => Outcome::Failed(key),
     }
@@ -388,5 +391,49 @@ mod tests {
             "A's file is untouched"
         );
         assert_eq!(state.get_save_id().as_deref(), Some(second_id.as_str()));
+    }
+
+    /// Given Auto-Save decided to write a completed day, and a manual save of the same day landed
+    /// before the automatic one took the save manager and the gate
+    /// When the automatic write runs
+    /// Then it finds nothing left to write under the gate and writes nothing: no duplicate, and no
+    ///   acknowledgement of a save it did not make.
+    #[test]
+    fn a_manual_save_that_lands_first_leaves_the_automatic_one_nothing_to_write() {
+        use crate::application::saving::persist_active_game_if_due;
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, _save_id) = career(&directory);
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        let token = state.get_game(|g| g.career_token).unwrap();
+        let mut manager = saves.lock().unwrap();
+        crate::application::saving::persist_active_game(&state, &mut manager).expect("manual save");
+        let writes = count_writes(&state);
+
+        let outcome = persist_active_game_if_due(&state, &mut manager, token).expect("no error");
+
+        assert_eq!(outcome, None);
+        assert_eq!(writes.load(Ordering::SeqCst), 0, "no second write");
+    }
+
+    /// Given a completed day is unsaved but the career that played it is no longer the open one
+    /// When the automatic write runs for the old career's token
+    /// Then nothing is written: a write is never made on behalf of another career.
+    #[test]
+    fn an_automatic_write_for_a_replaced_career_writes_nothing() {
+        use crate::application::saving::persist_active_game_if_due;
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, _save_id) = career(&directory);
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        let token = state.get_game(|g| g.career_token).unwrap();
+        let writes = count_writes(&state);
+        let mut manager = saves.lock().unwrap();
+
+        let outcome =
+            persist_active_game_if_due(&state, &mut manager, token + 1).expect("no error");
+
+        assert_eq!(outcome, None);
+        assert_eq!(writes.load(Ordering::SeqCst), 0);
     }
 }

@@ -54,6 +54,7 @@ import {
 } from "../components/dashboard/dashboardHelpers";
 import { useAdvanceTime } from "../hooks/useAdvanceTime";
 import { useAutoSaveSaved } from "../components/dashboard/useAutoSaveSaved";
+import { useSaveFlash } from "../components/dashboard/useSaveFlash";
 import { useFastForward } from "../hooks/useFastForward";
 import { Cpu, Eye, Gamepad2 } from "lucide-react";
 import { formatDate, formatDateFull, getFixtureCompetitionName } from "../lib/helpers";
@@ -136,7 +137,7 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     if (!settingsLoaded) loadSettings();
   }, [settingsLoaded, loadSettings]);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveFlash, setSaveFlash] = useState(false);
+  const { saveFlash, showSaved, hideSaved } = useSaveFlash(gameState?.career_token);
   const [saveError, setSaveError] = useState<unknown>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [profileNavigation, setProfileNavigation] = useState(() =>
@@ -392,23 +393,19 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
   // Auto-Save writes without the player pressing SAVE: say so on the same button, for the same
   // two seconds, so a working Auto-Save is seen and not merely assumed.
   useAutoSaveSaved(
-    useCallback(() => {
-      setSaveFlash(true);
-      setTimeout(() => setSaveFlash(false), 2000);
-    }, []),
+    showSaved,
   );
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     setSaveError(null);
-    setSaveFlash(false);
+    hideSaved();
     try {
       // "Saved" only when the file holds everything on screen. A change that arrived while the
       // save was written leaves the screen dirty, and the player is told so rather than shown
       // nothing: they are asked to save again.
       if (await saveCareer()) {
-        setSaveFlash(true);
-        setTimeout(() => setSaveFlash(false), 2000);
+        showSaved();
       } else {
         setSaveError(SAVE_SUPERSEDED);
       }
@@ -418,7 +415,7 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     } finally {
       setIsSaving(false);
     }
-  }, [saveCareer]);
+  }, [saveCareer, showSaved, hideSaved]);
 
   const MODE_META: Record<MatchModeType, DashboardMatchModeMeta> = {
     live: {

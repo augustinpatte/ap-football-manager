@@ -111,9 +111,22 @@ export const AUTOSAVE_FAILED_EVENT = "autosave-failed";
 /** Emitted by the backend when Auto-Save has written the career after a completed day. */
 export const AUTOSAVE_SAVED_EVENT = "autosave-saved";
 
-/** Subscribes to [`AUTOSAVE_SAVED_EVENT`]; resolves to the function that stops listening. */
-export function onAutoSaved(handler: () => void): Promise<() => void> {
-  return listen(AUTOSAVE_SAVED_EVENT, () => handler());
+/**
+ * Subscribes to [`AUTOSAVE_SAVED_EVENT`]; resolves to the function that stops listening. The handler
+ * receives the stamp of what the file now holds, so it can tell a save that covers the screen from
+ * one for another career or an older state. A payload that is not a stamp is dropped, not guessed at.
+ */
+export function onAutoSaved(handler: (stamp: SavedStamp) => void): Promise<() => void> {
+  return listen<SavedStamp>(AUTOSAVE_SAVED_EVENT, (event) => {
+    const stamp = event.payload;
+    if (
+      stamp &&
+      typeof stamp.career_token === "number" &&
+      typeof stamp.state_revision === "number"
+    ) {
+      handler(stamp);
+    }
+  });
 }
 
 /** Subscribes to [`AUTOSAVE_FAILED_EVENT`]; resolves to the function that stops listening. */

@@ -299,6 +299,7 @@ fn perf_baseline() {
             Some(crate::application::fast_forward::Checkpoints {
                 manager: &mut saves,
                 every: std::time::Duration::ZERO,
+                on_outcome: &mut |_| {},
             }),
         )
         .expect("the checkpointed fast-forward runs");

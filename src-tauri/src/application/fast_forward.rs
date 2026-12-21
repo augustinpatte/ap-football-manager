@@ -136,6 +136,21 @@ pub struct Checkpoints<'a> {
     /// Locked by the caller before the run (see the module's note on lock order).
     pub manager: &'a mut SaveManager,
     pub every: Duration,
+    /// Told what a checkpoint did, as it happens, so the screen learns of durable progress or of a
+    /// failure while the run is still going (see [`CheckpointOutcome`]).
+    pub on_outcome: &'a mut dyn FnMut(CheckpointOutcome),
+}
+
+/// What a checkpoint of a long run did, reported only when it changes what the player should know:
+/// every write that landed, but a failure only when the previous checkpoint had not failed, so a
+/// disk that stays full is one message, not one every half minute. A write that lands after a
+/// failure is the recovery, announced as any other.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CheckpointOutcome {
+    /// The career is in the file at this stamp.
+    Saved(super::saving::SavedStamp),
+    /// The write failed, with its translation key; the days stand and the next interval retries.
+    Failed(String),
 }
 
 /// Plays the request, telling `on_progress` where it stands (at most every
@@ -182,6 +197,7 @@ pub fn fast_forward_with_checkpoints(
     state.get_game(|game| announce(&run, game, true));
 
     let mut last_checkpoint = Instant::now();
+    let mut checkpoint_failing = false;
     let stop = loop {
         if CANCEL.load(Ordering::Acquire) {
             break StopReason::Cancelled;
@@ -209,10 +225,22 @@ pub fn fast_forward_with_checkpoints(
         }
         if let Some(checkpoints) = checkpoints.as_mut() {
             if last_checkpoint.elapsed() >= checkpoints.every {
-                if let Err(key) =
-                    super::saving::persist_under_held_gate(state, checkpoints.manager, &_operation)
-                {
-                    log::warn!("[fast_forward] checkpoint not written: {key}");
+                match super::saving::persist_under_held_gate(
+                    state,
+                    checkpoints.manager,
+                    &_operation,
+                ) {
+                    Ok(stamp) => {
+                        checkpoint_failing = false;
+                        (checkpoints.on_outcome)(CheckpointOutcome::Saved(stamp));
+                    }
+                    Err(key) => {
+                        log::warn!("[fast_forward] checkpoint not written: {key}");
+                        if !checkpoint_failing {
+                            checkpoint_failing = true;
+                            (checkpoints.on_outcome)(CheckpointOutcome::Failed(key));
+                        }
+                    }
                 }
                 last_checkpoint = Instant::now();
             }
@@ -438,6 +466,7 @@ mod tests {
             Some(Checkpoints {
                 manager: &mut manager,
                 every: Duration::ZERO,
+                on_outcome: &mut |_| {},
             }),
         )
         .expect("the run");
@@ -492,6 +521,7 @@ mod tests {
             Some(Checkpoints {
                 manager: &mut manager,
                 every: Duration::from_secs(3600),
+                on_outcome: &mut |_| {},
             }),
         )
         .expect("the run");
@@ -499,15 +529,17 @@ mod tests {
         assert_eq!(seen_in_file.as_deref(), Some("2025-06-15"));
     }
 
-    /// Given a checkpoint that cannot be written
+    /// Given a checkpoint that cannot be written, every day of a ten-day run
     /// When the run goes on
-    /// Then the days stand and the run ends as it would have: a failed write never aborts a run.
+    /// Then the days stand and the run ends as it would have, and the failure is reported once, not
+    ///   once per attempt: a failed write never aborts a run and never floods the screen.
     #[test]
     fn a_checkpoint_that_cannot_be_written_does_not_stop_the_run() {
         let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let directory = tempfile::TempDir::new().expect("dir");
         let (state, mut manager, _save_id) = saved_quiet_career(&directory);
         state.set_save_id("a-save-that-does-not-exist".into());
+        let mut outcomes = Vec::new();
 
         let response = fast_forward_with_checkpoints(
             &state,
@@ -516,11 +548,65 @@ mod tests {
             Some(Checkpoints {
                 manager: &mut manager,
                 every: Duration::ZERO,
+                on_outcome: &mut |outcome| outcomes.push(outcome),
             }),
         )
         .expect("the run");
 
         assert_eq!(response.summary.stop, StopReason::TargetReached);
         assert_eq!(response.summary.progress.days_done, 10);
+        assert_eq!(
+            outcomes.len(),
+            1,
+            "one failure, however many attempts: {outcomes:?}"
+        );
+        assert!(matches!(outcomes[0], CheckpointOutcome::Failed(_)));
+    }
+
+    /// Given a checkpoint that fails at first and can be written from the fifth day on
+    /// When the run goes on
+    /// Then the failure is reported once, the recovery is reported, and the file ends up holding a
+    ///   later day than the failed attempts could have written: the final status is the truth.
+    #[test]
+    fn a_checkpoint_that_recovers_is_reported_and_lands_in_the_file() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, save_id) = saved_quiet_career(&directory);
+        state.set_save_id("a-save-that-does-not-exist".into());
+        let mut outcomes = Vec::new();
+
+        fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |progress| {
+                if progress.days_done == 5 {
+                    state.set_save_id(save_id.clone());
+                }
+            },
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::ZERO,
+                on_outcome: &mut |outcome| outcomes.push(outcome),
+            }),
+        )
+        .expect("the run");
+
+        assert!(
+            matches!(outcomes.first(), Some(CheckpointOutcome::Failed(_))),
+            "{outcomes:?}"
+        );
+        assert_eq!(
+            outcomes
+                .iter()
+                .filter(|o| matches!(o, CheckpointOutcome::Failed(_)))
+                .count(),
+            1,
+            "{outcomes:?}"
+        );
+        assert!(
+            matches!(outcomes.last(), Some(CheckpointOutcome::Saved(_))),
+            "{outcomes:?}"
+        );
+        assert!(date_in_file(&directory, &save_id).as_str() > "2025-06-19");
     }
 }

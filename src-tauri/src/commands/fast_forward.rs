@@ -53,15 +53,28 @@ pub async fn fast_forward_to_date(
         // One more save at the end, whatever stopped the run: the latest completed day.
         let played = if super::settings::auto_save_enabled(&app) {
             match saves.0.lock() {
-                Ok(mut manager) => fast_forward::fast_forward_with_checkpoints(
-                    &state,
-                    &request,
-                    &mut announce,
-                    Some(fast_forward::Checkpoints {
-                        manager: &mut manager,
-                        every: CHECKPOINT_EVERY,
-                    }),
-                ),
+                Ok(mut manager) => {
+                    // A checkpoint that landed or failed is told to the screen as it happens,
+                    // not at the end of a run that may last minutes.
+                    let mut report = |outcome: fast_forward::CheckpointOutcome| match outcome {
+                        fast_forward::CheckpointOutcome::Saved(stamp) => {
+                            let _ = app.emit(super::autosave::AUTOSAVE_SAVED_EVENT, stamp);
+                        }
+                        fast_forward::CheckpointOutcome::Failed(key) => {
+                            let _ = app.emit(super::autosave::AUTOSAVE_FAILED_EVENT, key);
+                        }
+                    };
+                    fast_forward::fast_forward_with_checkpoints(
+                        &state,
+                        &request,
+                        &mut announce,
+                        Some(fast_forward::Checkpoints {
+                            manager: &mut manager,
+                            every: CHECKPOINT_EVERY,
+                            on_outcome: &mut report,
+                        }),
+                    )
+                }
                 Err(_) => fast_forward_to_date_internal(&state, &request, &mut announce),
             }
         } else {

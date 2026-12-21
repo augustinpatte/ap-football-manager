@@ -129,6 +129,24 @@ pub fn persist_active_game(
     persist_game_under_operation(state, save_manager, &operation)
 }
 
+/// Auto-Save's write: [`persist_active_game`], but only if, once the gate is held, the career is
+/// still `career_token` and a completed day is still unsaved. The caller decided to save before it
+/// took the save manager and the gate; a manual save, a close or a career replacement can have run
+/// in between, and a write that no longer has a reason would be a duplicate at best and, for a
+/// replaced career, a write of the wrong career. `Ok(None)`: nothing to write, nothing written.
+pub(crate) fn persist_active_game_if_due(
+    state: &StateManager,
+    save_manager: &mut SaveManager,
+    career_token: u64,
+) -> Result<Option<SavedStamp>, String> {
+    let operation = super::live_session::savable_operation(state)?;
+    let same_career = state.get_game(|game| game.career_token) == Some(career_token);
+    if !same_career || !state.day_completed_since_save() {
+        return Ok(None);
+    }
+    persist_game_under_operation(state, save_manager, &operation).map(Some)
+}
+
 /// A save made by a run that already holds the gate (a long fast-forward, at a day boundary). The
 /// caller took the save manager before the gate, as every save does.
 pub(crate) fn persist_under_held_gate(

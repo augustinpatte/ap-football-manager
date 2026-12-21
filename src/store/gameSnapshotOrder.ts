@@ -41,3 +41,24 @@ export function isFromClosedCareer(
   const incomingCareer = incoming.career_token;
   return incomingCareer !== undefined && incomingCareer <= closedCareerToken;
 }
+
+/** What a save wrote: the career and the revision of the state the file now holds. */
+export interface SavedStampLike {
+  career_token: number;
+  state_revision: number;
+}
+
+/**
+ * True when the file written at `saved` holds everything `shown` has: the same career, and a
+ * revision of the screen that the file has reached or passed. A stamp that arrives before the
+ * answer to the command that produced it (the file is ahead of the screen) still holds what is
+ * shown; a change made after the save (the screen is ahead of the file) does not, and must never be
+ * reported as saved. A game or save without stamps carries no order and is taken as held, as
+ * `isStaleSnapshot` accepts it.
+ */
+export function fileHoldsShown(shown: Stamp | null | undefined, saved: SavedStampLike): boolean {
+  if (!shown) return false;
+  const sameCareer = shown.career_token === undefined || shown.career_token === saved.career_token;
+  const held = shown.state_revision === undefined || shown.state_revision <= saved.state_revision;
+  return sameCareer && held;
+}
