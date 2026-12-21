@@ -203,11 +203,20 @@ pub fn query_user_schedule(game: &Game) -> Option<UserSchedule> {
                 .filter(|fixture| {
                     fixture.home_team_id == user_team_id || fixture.away_team_id == user_team_id
                 })
-                .map(|fixture| UserFixture {
-                    fixture: project_fixture(fixture, &team_name),
-                    competition_name: competition.name.clone(),
-                    is_home: fixture.home_team_id == user_team_id,
-                    is_next: false,
+                .map(|fixture| {
+                    let mut projected = project_fixture(fixture, &team_name);
+                    // A generated world's domestic fixtures carry no competition id of their own
+                    // (the field is serde-defaulted); the competition holding them is the key a
+                    // stored replay was filed under, so the replay lookup needs it.
+                    if projected.competition_id.is_empty() {
+                        projected.competition_id = competition.id.clone();
+                    }
+                    UserFixture {
+                        fixture: projected,
+                        competition_name: competition.name.clone(),
+                        is_home: fixture.home_team_id == user_team_id,
+                        is_next: false,
+                    }
                 })
         })
         .collect();
@@ -798,6 +807,31 @@ mod tests {
             ]
         );
         assert_eq!(schedule.today, "2033-03-12");
+    }
+
+    /// Given a fixture stored with no competition id of its own (a generated world's domestic league)
+    /// When the user's schedule is queried
+    /// Then the row names the competition that holds it, which is the key its replay is stored under
+    #[test]
+    fn a_fixture_without_its_own_competition_id_is_keyed_by_the_competition_holding_it() {
+        let mut game = three_competition_game();
+        for fixture in &mut game.competitions[0].fixtures {
+            fixture.competition_id = String::new();
+        }
+
+        let schedule = query_user_schedule(&game).unwrap();
+
+        let league_rows: Vec<&str> = schedule
+            .fixtures
+            .iter()
+            .filter(|row| row.competition_name == game.competitions[0].name)
+            .map(|row| row.fixture.competition_id.as_str())
+            .collect();
+        assert!(!league_rows.is_empty());
+        assert!(
+            league_rows.iter().all(|id| *id == "league-1"),
+            "{league_rows:?}"
+        );
     }
 
     /// Given matches in several competitions
