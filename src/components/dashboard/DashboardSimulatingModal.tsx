@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -21,6 +21,7 @@ import { formatVal } from "../../lib/valueFormatting";
 import { resolveBackendText } from "../../utils/backendI18n";
 import { getBlockerTabLabel } from "../../utils/blockerUtils";
 import DashboardModalFrame from "./DashboardModalFrame";
+import { useAutoSaveSaved } from "./useAutoSaveSaved";
 
 interface DashboardSimulatingModalProps {
   // Digest-mode props (optional — omit for a plain single-advance spinner)
@@ -278,6 +279,9 @@ export default function DashboardSimulatingModal({
     digestEntries !== undefined || isDigestRunning === true || stopReason != null;
   const isRunning = isDigestRunning ?? false;
   const isInProgress = isRunning || (isBatchAdvancing ?? false);
+  // The header's SAVE button is behind this dialog, so an automatic save is reported here.
+  const [savedAutomatically, setSavedAutomatically] = useState(false);
+  useAutoSaveSaved(() => setSavedAutomatically(true));
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -330,6 +334,9 @@ export default function DashboardSimulatingModal({
           >
             {isInProgress ? t("dashboard.digestAdvancing") : t("dashboard.digestDone")}
           </h3>
+          {!isInProgress && savedAutomatically && (
+            <span className="text-caption text-fg-muted">{t("dashboard.savedAutomatically")}</span>
+          )}
           {isRunning && onStop && (
             <button
               type="button"

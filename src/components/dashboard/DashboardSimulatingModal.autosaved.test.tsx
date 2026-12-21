@@ -1,0 +1,79 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { DigestEntry } from "./advanceRecap";
+import DashboardSimulatingModal from "./DashboardSimulatingModal";
+
+Element.prototype.scrollIntoView = vi.fn();
+
+let announce: (() => void) | null = null;
+
+vi.mock("react-i18next", () => ({
+  initReactI18next: { type: "3rdParty", init: () => undefined },
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
+}));
+vi.mock("../../services/sessionService", () => ({
+  onAutoSaved: async (handler: () => void) => {
+    announce = handler;
+    return () => {
+      announce = null;
+    };
+  },
+}));
+
+const ENTRY: DigestEntry = {
+  date: "2026-06-02",
+  recap: {
+    advancedTo: "2026-06-02",
+    matches: [],
+    transfers: [],
+    news: [],
+    inbox: [],
+    hasEvents: false,
+    userTransferInWindow: false,
+    userNewsInWindow: false,
+  },
+};
+
+describe("DashboardSimulatingModal: Auto-Save feedback", () => {
+  beforeEach(() => {
+    announce = null;
+  });
+
+  /**
+   * Given a day was advanced and the backend wrote the career automatically
+   * When the recap shows "Done"
+   * Then it says the day was saved automatically, because the SAVE button behind the dialog cannot.
+   */
+  it("says so when Auto-Save wrote the day that the recap reports", async () => {
+    const { rerender } = render(
+      <DashboardSimulatingModal digestEntries={[]} isDigestRunning onStop={vi.fn()} />,
+    );
+    await waitFor(() => expect(announce).not.toBeNull());
+    await act(async () => announce?.());
+
+    rerender(
+      <DashboardSimulatingModal
+        digestEntries={[ENTRY]}
+        isDigestRunning={false}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("dashboard.savedAutomatically")).toBeInTheDocument();
+  });
+
+  /** Given Auto-Save wrote nothing (off, or no day completed), then the recap claims no save. */
+  it("claims nothing when no automatic save happened", async () => {
+    render(
+      <DashboardSimulatingModal
+        digestEntries={[ENTRY]}
+        isDigestRunning={false}
+        onDismiss={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(announce).not.toBeNull());
+
+    expect(screen.queryByText("dashboard.savedAutomatically")).not.toBeInTheDocument();
+  });
+});
