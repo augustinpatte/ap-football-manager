@@ -108,6 +108,14 @@ export interface SessionState {
 /** Emitted by the backend when Auto-Save could not write the career; the payload is a translation key. */
 export const AUTOSAVE_FAILED_EVENT = "autosave-failed";
 
+/** Emitted by the backend when Auto-Save has written the career after a completed day. */
+export const AUTOSAVE_SAVED_EVENT = "autosave-saved";
+
+/** Subscribes to [`AUTOSAVE_SAVED_EVENT`]; resolves to the function that stops listening. */
+export function onAutoSaved(handler: () => void): Promise<() => void> {
+  return listen(AUTOSAVE_SAVED_EVENT, () => handler());
+}
+
 /** Subscribes to [`AUTOSAVE_FAILED_EVENT`]; resolves to the function that stops listening. */
 export function onAutoSaveFailed(handler: (reasonKey: string) => void): Promise<() => void> {
   return listen<string>(AUTOSAVE_FAILED_EVENT, (event) => handler(String(event.payload)));

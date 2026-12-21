@@ -112,8 +112,13 @@ pub(crate) fn loaned_out_seniors(game: &Game, team_id: &str, except_player_id: &
         .count()
 }
 
-/// RC31 A2 experiment: how many days before a loan ends the parent starts to hold the place for the
-/// returning senior. `u32::MAX` (the shipped behaviour) holds it from the day the loan begins.
+/// RC31 A2 study switch: how many days before a loan ends the parent starts to hold the place for
+/// the returning senior. `u32::MAX` (the shipped behaviour) holds it from the day the loan begins.
+///
+/// Measured and REJECTED as a default (rev-11 world, seeds 1 to 3, three seasons, criteria written
+/// before the run): a 60-day horizon doubled first-season transfers (304 to 646) with no gain in the
+/// AI clubs' best-18 rating (73.07 to 73.10), and sent 60 % more returning loanees home off the
+/// list, 77-rated ones included. The hold stays; this exists so the study can be repeated.
 static RETURN_HOLD_HORIZON_DAYS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(u32::MAX);
 

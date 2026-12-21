@@ -10,6 +10,9 @@ use ofm_core::state::StateManager;
 /// Carries the translation key of why an automatic save did not write.
 pub const AUTOSAVE_FAILED_EVENT: &str = "autosave-failed";
 
+/// Announced after an automatic save has written the career, so the screen can say "Saved".
+pub const AUTOSAVE_SAVED_EVENT: &str = "autosave-saved";
+
 /// Passes `result` through; when it is a success, saves the career if Auto-Save is on and the day is
 /// complete. A failed save is logged and announced, never turned into a failure of the day that
 /// already happened.
@@ -21,9 +24,15 @@ pub fn then_autosave<T>(
 ) -> Result<T, String> {
     if result.is_ok() {
         let enabled = super::settings::auto_save_enabled(app);
-        if let Outcome::Failed(key) = after_completed_day(state, &saves.0, enabled) {
-            log::warn!("[autosave] the career could not be saved: {key}");
-            let _ = app.emit(AUTOSAVE_FAILED_EVENT, key);
+        match after_completed_day(state, &saves.0, enabled) {
+            Outcome::Failed(key) => {
+                log::warn!("[autosave] the career could not be saved: {key}");
+                let _ = app.emit(AUTOSAVE_FAILED_EVENT, key);
+            }
+            Outcome::Saved(stamp) => {
+                let _ = app.emit(AUTOSAVE_SAVED_EVENT, stamp);
+            }
+            Outcome::Off | Outcome::NoCareer | Outcome::MatchPending | Outcome::NoNewDay => {}
         }
     }
     result

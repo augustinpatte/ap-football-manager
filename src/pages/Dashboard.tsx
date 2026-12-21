@@ -53,6 +53,7 @@ import {
   getUnreadMessagesCount,
 } from "../components/dashboard/dashboardHelpers";
 import { useAdvanceTime } from "../hooks/useAdvanceTime";
+import { useAutoSaveSaved } from "../components/dashboard/useAutoSaveSaved";
 import { useFastForward } from "../hooks/useFastForward";
 import { Cpu, Eye, Gamepad2 } from "lucide-react";
 import { formatDate, formatDateFull, getFixtureCompetitionName } from "../lib/helpers";
@@ -386,6 +387,15 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setGameState,
     useCallback(() => setShowFiredModal(true), [setShowFiredModal]),
     gameState?.career_token,
+  );
+
+  // Auto-Save writes without the player pressing SAVE: say so on the same button, for the same
+  // two seconds, so a working Auto-Save is seen and not merely assumed.
+  useAutoSaveSaved(
+    useCallback(() => {
+      setSaveFlash(true);
+      setTimeout(() => setSaveFlash(false), 2000);
+    }, []),
   );
 
   const handleSave = useCallback(async () => {
