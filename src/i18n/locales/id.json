@@ -5733,6 +5733,7 @@
       "trainingIntensity": "Mengatur latihan ke {{focus}} dengan intensitas {{intensity}}",
       "offerDeclined": "Menolak tawaran {{club}} sebesar {{fee}} untuk {{player}}: jauh di bawah nilainya",
       "offerKeepsStarter": "Menolak tawaran {{club}} sebesar {{fee}} untuk {{player}}: dia pemain inti",
+      "offerRecentSigning": "Tawaran {{club}} sebesar {{fee}} untuk {{player}} ditolak: ia baru direkrut dengan harga lebih tinggi",
       "offerDeclinedProtected": "Menolak tawaran {{club}} sebesar {{fee}} untuk {{player}}: Anda meminta dia tidak dijual",
       "offerKept": "Menolak tawaran {{club}} sebesar {{fee}} untuk {{player}}: klub lebih memilih mempertahankannya",
       "offerAcceptedSurplus": "Menjual {{player}} ke {{club}} seharga {{fee}}: tim nyaris tidak kehilangan dia ({{loss}} poin rating), dan gajinya {{wage}} per minggu keluar dari total gaji",

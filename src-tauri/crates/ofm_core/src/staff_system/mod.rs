@@ -17,6 +17,8 @@ mod delegation_plan;
 #[cfg(test)]
 mod delegation_playtest;
 pub mod delegation_policy;
+#[cfg(test)]
+mod delegation_recent_signing_tests;
 mod delegation_recruitment;
 mod delegation_replacement;
 #[cfg(test)]

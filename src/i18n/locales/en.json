@@ -5733,6 +5733,7 @@
       "trainingIntensity": "Set training to {{focus}} at {{intensity}} intensity",
       "offerDeclined": "Turned down {{club}}'s offer of {{fee}} for {{player}}: far below his worth",
       "offerKeepsStarter": "Turned down {{club}}'s offer of {{fee}} for {{player}}: he is in the first eleven",
+      "offerRecentSigning": "Turned down {{club}}'s offer of {{fee}} for {{player}}: he was signed recently for more than that",
       "offerDeclinedProtected": "Turned down {{club}}'s offer of {{fee}} for {{player}}: you asked that he not be sold",
       "offerKept": "Turned down {{club}}'s offer of {{fee}} for {{player}}: the club prefers to keep him",
       "offerAcceptedSurplus": "Sold {{player}} to {{club}} for {{fee}}: the side would hardly miss him ({{loss}} rating points), and his {{wage}} a week comes off the bill",

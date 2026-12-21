@@ -5733,6 +5733,7 @@
       "trainingIntensity": "已将训练设为{{focus}}，强度{{intensity}}",
       "offerDeclined": "已拒绝{{club}}为{{player}}开出的{{fee}}报价：远低于其身价",
       "offerKeepsStarter": "已拒绝{{club}}为{{player}}开出的{{fee}}报价：他是首发主力",
+      "offerRecentSigning": "已拒绝{{club}}为{{player}}开出的{{fee}}报价：他不久前以更高的价格签下",
       "offerDeclinedProtected": "已拒绝{{club}}为{{player}}开出的{{fee}}报价：你要求不出售他",
       "offerKept": "已拒绝{{club}}为{{player}}开出的{{fee}}报价：俱乐部更愿意留下他",
       "offerAcceptedSurplus": "以 {{fee}} 将 {{player}} 卖给{{club}}：球队几乎不受影响（{{loss}} 点能力值），他每周 {{wage}} 的薪水从总额中扣除",

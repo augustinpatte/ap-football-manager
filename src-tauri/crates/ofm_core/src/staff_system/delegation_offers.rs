@@ -73,9 +73,35 @@ const WALKING_DAYS: i64 = 183;
 /// Days a sale the manager refused is not raised again.
 const SHELVE_DECLINED_DAYS: u64 = 90;
 
+/// Days after a signing during which the assistant will not sell the player for less than the club
+/// paid. A transfer is the club's own judgement of what the side needs; undoing it within months, at
+/// a loss, is the assistant disagreeing with himself (the A3 study saw a keeper bought for 45.5 M and
+/// sold for 35 M a month later "to fund" a stronger side).
+const RECENT_SIGNING_DAYS: i64 = 180;
+
+/// What `team_id` paid for `player` if it signed him by transfer within [`RECENT_SIGNING_DAYS`].
+pub(super) fn paid_for_recently(game: &Game, team_id: &str, player: &Player) -> Option<u64> {
+    let today = date(game);
+    player
+        .movement_history
+        .iter()
+        .rev()
+        .find(|entry| {
+            entry.kind == domain::player::PlayerMovementKind::PermanentTransfer
+                && entry.to_team_id.as_deref() == Some(team_id)
+        })
+        .filter(|entry| {
+            chrono::NaiveDate::parse_from_str(&entry.date, "%Y-%m-%d")
+                .is_ok_and(|signed| (today - signed).num_days() <= RECENT_SIGNING_DAYS)
+        })
+        .and_then(|entry| entry.fee)
+}
+
 /// Why an offer is turned down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Refusal {
+    /// Signed within [`RECENT_SIGNING_DAYS`] for more than is offered.
+    RecentSigning,
     Protected,
     Derisory,
     KeepsStarter,
@@ -88,6 +114,7 @@ enum Refusal {
 impl Refusal {
     fn key(self) -> &'static str {
         match self {
+            Self::RecentSigning => "delegation.log.offerRecentSigning",
             Self::Protected => "delegation.log.offerDeclinedProtected",
             Self::Derisory => "delegation.log.offerDeclined",
             Self::KeepsStarter => "delegation.log.offerKeepsStarter",
@@ -297,6 +324,9 @@ fn judge(
     let terms = sell_terms(game.delegation.negotiation.selling);
     if game.delegation.is_protected(&player.id) {
         return Verdict::Refuse(Refusal::Protected);
+    }
+    if paid_for_recently(game, team_id, player).is_some_and(|paid| offer.fee < paid) {
+        return Verdict::Refuse(Refusal::RecentSigning);
     }
     if share < derisory_share_pct(eye.rating) {
         return Verdict::Refuse(Refusal::Derisory);

@@ -5733,6 +5733,7 @@
       "trainingIntensity": "A réglé l'entraînement sur {{focus}}, intensité {{intensity}}",
       "offerDeclined": "A refusé l'offre de {{club}} de {{fee}} pour {{player}} : bien en dessous de sa valeur",
       "offerKeepsStarter": "A refusé l'offre de {{club}} de {{fee}} pour {{player}} : il est titulaire",
+      "offerRecentSigning": "Offre de {{club}} refusée ({{fee}}) pour {{player}} : il a été recruté récemment pour plus que cela",
       "offerDeclinedProtected": "A refusé l'offre de {{club}} de {{fee}} pour {{player}} : vous avez demandé qu'il ne soit pas vendu",
       "offerKept": "A refusé l'offre de {{club}} de {{fee}} pour {{player}} : le club préfère le garder",
       "offerAcceptedSurplus": "A vendu {{player}} à {{club}} pour {{fee}} : l'équipe ne le regrettera guère ({{loss}} points de note) et ses {{wage}} par semaine quittent la masse salariale",

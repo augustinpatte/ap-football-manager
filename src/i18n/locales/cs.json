@@ -5733,6 +5733,7 @@
       "trainingIntensity": "Nastavil trénink na {{focus}} s intenzitou {{intensity}}",
       "offerDeclined": "Odmítl nabídku klubu {{club}} ve výši {{fee}} za hráče {{player}}: hluboko pod jeho hodnotou",
       "offerKeepsStarter": "Odmítl nabídku klubu {{club}} ve výši {{fee}} za hráče {{player}}: patří do základní sestavy",
+      "offerRecentSigning": "Nabídka klubu {{club}} ve výši {{fee}} za hráče {{player}} odmítnuta: byl nedávno koupen za víc",
       "offerDeclinedProtected": "Odmítl nabídku klubu {{club}} ve výši {{fee}} za hráče {{player}}: žádal jsi, aby se neprodával",
       "offerKept": "Odmítl nabídku klubu {{club}} ve výši {{fee}} za hráče {{player}}: klub si ho raději nechá",
       "offerAcceptedSurplus": "Prodal hráče {{player}} klubu {{club}} za {{fee}}: tým ho sotva postrádá ({{loss}} bodů hodnocení) a jeho {{wage}} týdně zmizí z mzdového účtu",

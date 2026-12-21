@@ -5733,6 +5733,7 @@
       "trainingIntensity": "Training auf {{focus}} mit Intensität {{intensity}} gestellt",
       "offerDeclined": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: weit unter seinem Wert",
       "offerKeepsStarter": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: er gehört zur Stammelf",
+      "offerRecentSigning": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: Er wurde kürzlich für mehr Geld verpflichtet",
       "offerDeclinedProtected": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: du wolltest, dass er nicht verkauft wird",
       "offerKept": "Angebot von {{club}} über {{fee}} für {{player}} abgelehnt: der Verein behält ihn lieber",
       "offerAcceptedSurplus": "{{player}} für {{fee}} an {{club}} verkauft: die Elf vermisst ihn kaum ({{loss}} Bewertungspunkte), seine {{wage}} pro Woche entfallen",

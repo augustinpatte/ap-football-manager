@@ -5733,6 +5733,7 @@
       "trainingIntensity": "Antrenmanı {{focus}} odağında, {{intensity}} yoğunlukta ayarladı",
       "offerDeclined": "{{club}} kulübünün {{player}} için yaptığı {{fee}} teklifini reddetti: değerinin çok altında",
       "offerKeepsStarter": "{{club}} kulübünün {{player}} için yaptığı {{fee}} teklifini reddetti: ilk on birde yer alıyor",
+      "offerRecentSigning": "{{club}} kulübünün {{player}} için {{fee}} tutarındaki teklifi reddedildi: oyuncu kısa süre önce bundan daha pahalıya alındı",
       "offerDeclinedProtected": "{{club}} kulübünün {{player}} için yaptığı {{fee}} teklifini reddetti: satılmamasını istemiştiniz",
       "offerKept": "{{club}} kulübünün {{player}} için yaptığı {{fee}} teklifini reddetti: kulüp onu tutmayı tercih ediyor",
       "offerAcceptedSurplus": "{{player}} oyuncusunu {{club}} kulübüne {{fee}} karşılığında sattı: takım onu pek aramaz ({{loss}} reyting puanı), haftalık {{wage}} maaşı yükten düşer",
