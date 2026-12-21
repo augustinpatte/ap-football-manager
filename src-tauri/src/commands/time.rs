@@ -12,6 +12,58 @@ use ofm_core::advance_results::collect_advance_results;
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 
+/// The answer of the multi-day and one-day commands: the action that ended the call, the screen's
+/// copy of the game, and what the call played. A typed struct, not `serde_json::json!`, because a
+/// JSON value built from the game is a second copy of 28 MB (RC31.1 `perf_baseline`
+/// `one_day_breakdown_ms`: `Game` to bytes 20 ms against `Game` to value 53 ms plus value to bytes
+/// 26 ms, of a 224 ms day). The wire shape is exactly the old object's.
+#[derive(Debug, serde::Serialize)]
+pub struct DayResponse {
+    pub action: String,
+    pub game: Game,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blockers: Option<Vec<serde_json::Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub days_skipped: Option<u32>,
+    pub results: Vec<ofm_core::advance_results::AdvanceMatchResult>,
+}
+
+impl DayResponse {
+    fn new(action: &str, game: Game) -> Self {
+        Self {
+            action: action.to_string(),
+            game,
+            date: None,
+            blockers: None,
+            days_skipped: None,
+            results: Vec::new(),
+        }
+    }
+    fn on(mut self, date: &str) -> Self {
+        self.date = Some(date.to_string());
+        self
+    }
+    fn blocked_by(mut self, blockers: Vec<serde_json::Value>) -> Self {
+        self.blockers = Some(blockers);
+        self
+    }
+    fn after_days(mut self, days: u32) -> Self {
+        self.days_skipped = Some(days);
+        self
+    }
+    fn with_results(mut self, results: Vec<ofm_core::advance_results::AdvanceMatchResult>) -> Self {
+        self.results = results;
+        self
+    }
+    /// The object as a JSON value, for callers (MCP tools, tests) that read it by key.
+    #[cfg(test)]
+    pub fn into_value(self) -> Result<serde_json::Value, String> {
+        serde_json::to_value(self).map_err(|err| format!("be.error.serializeFailed: {err}"))
+    }
+}
+
 pub fn advance_time_internal(state: &StateManager) -> Result<Game, String> {
     let _operation = crate::application::live_session::idle_operation(state)?;
     crate::platform::keep_simulation_awake();
@@ -134,11 +186,11 @@ pub async fn skip_to_match_day(
     state: State<'_, Arc<StateManager>>,
     saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
-) -> Result<serde_json::Value, String> {
+) -> Result<DayResponse, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
-        let skipped = skip_to_match_day_internal(&state, ignore_blockers.unwrap_or(false));
+        let skipped = skip_to_match_day_response(&state, ignore_blockers.unwrap_or(false));
         then_autosave(&app, &state, &saves, skipped)
     })
     .await
@@ -146,10 +198,19 @@ pub async fn skip_to_match_day(
 
 /// `ignore_blockers` is the manager's "Continue anyway": without it, blockers already standing
 /// stop the skip before its first day is played.
+#[cfg(test)]
 pub fn skip_to_match_day_internal(
     state: &StateManager,
     ignore_blockers: bool,
 ) -> Result<serde_json::Value, String> {
+    skip_to_match_day_response(state, ignore_blockers)?.into_value()
+}
+
+/// [`skip_to_match_day_internal`] as the typed answer the Tauri command sends.
+pub fn skip_to_match_day_response(
+    state: &StateManager,
+    ignore_blockers: bool,
+) -> Result<DayResponse, String> {
     let _operation = crate::application::live_session::idle_operation(state)?;
     crate::platform::keep_simulation_awake();
     info!("[cmd] skip_to_match_day");
@@ -186,13 +247,9 @@ pub fn skip_to_match_day_internal(
             let game = state
                 .get_game(|game| game.ui_clone())
                 .ok_or("be.error.noActiveGameSession")?;
-            return Ok(serde_json::json!({
-                "action": "blocked",
-                "game": game,
-                "blockers": standing,
-                "days_skipped": 0,
-                "results": []
-            }));
+            return Ok(DayResponse::new("blocked", game)
+                .blocked_by(standing)
+                .after_days(0));
         }
     }
 
@@ -216,7 +273,7 @@ pub fn skip_to_match_day_internal(
                 // The function errors out above when the manager starts unemployed, so a missing
                 // club here can only be a real employed → unemployed transition.
                 match stop_after_the_day(game, &start_date, days_skipped + 1) {
-                    Some(response) => Step::Terminal(response),
+                    Some(response) => Step::Terminal(Box::new(response)),
                     None => Step::Advanced,
                 }
             })
@@ -227,7 +284,7 @@ pub fn skip_to_match_day_internal(
 
         match step {
             Step::Stopped(stop) => break stop.action(),
-            Step::Terminal(response) => return Ok(response),
+            Step::Terminal(response) => return Ok(*response),
             // Skipping to a match day never raises one; the arm keeps the match exhaustive.
             Step::AdvancedThenStop => {
                 days_skipped += 1;
@@ -250,7 +307,7 @@ enum Step {
     /// The run ends before this day is played.
     Stopped(Stop),
     /// The run ends here with this response (fired / blocked).
-    Terminal(serde_json::Value),
+    Terminal(Box<DayResponse>),
     /// The day was processed and it raised something to show: the run ends after it.
     /// (Only "continue to the next event" stops for attention.)
     AdvancedThenStop,
@@ -300,19 +357,14 @@ fn stop_before_the_day(game: &Game, days_skipped: u32) -> Option<Stop> {
 
 /// What the day just processed ends a run with, if anything: the manager lost their post, or an
 /// action-required blocker arose. `days_played` counts that day.
-fn stop_after_the_day(
-    game: &Game,
-    start_date: &str,
-    days_played: u32,
-) -> Option<serde_json::Value> {
+fn stop_after_the_day(game: &Game, start_date: &str, days_played: u32) -> Option<DayResponse> {
     if game.manager.team_id.is_none() {
         info!("[cmd] multi-day run: manager fired after {days_played} days");
-        return Some(serde_json::json!({
-            "action": "fired",
-            "game": game.ui_clone(),
-            "days_skipped": days_played,
-            "results": collect_advance_results(game, start_date)
-        }));
+        return Some(
+            DayResponse::new("fired", game.ui_clone())
+                .after_days(days_played)
+                .with_results(collect_advance_results(game, start_date)),
+        );
     }
     let blockers = compute_blocking_actions(game);
     if blockers.is_empty() {
@@ -323,13 +375,12 @@ fn stop_after_the_day(
         game.clock.current_date.format("%Y-%m-%d"),
         blockers.len()
     );
-    Some(serde_json::json!({
-        "action": "blocked",
-        "game": game.ui_clone(),
-        "blockers": blockers,
-        "days_skipped": days_played,
-        "results": collect_advance_results(game, start_date)
-    }))
+    Some(
+        DayResponse::new("blocked", game.ui_clone())
+            .blocked_by(blockers)
+            .after_days(days_played)
+            .with_results(collect_advance_results(game, start_date)),
+    )
 }
 
 /// The answer to a run that ended by a [`Stop`] or by an attention event: the screen's copy of the
@@ -340,7 +391,7 @@ fn end_of_run_response(
     action: &str,
     days_skipped: u32,
     start_date: &str,
-) -> Result<serde_json::Value, String> {
+) -> Result<DayResponse, String> {
     let game = state
         .get_game(|g| g.ui_clone())
         .ok_or("be.error.noActiveGameSession")?;
@@ -349,12 +400,9 @@ fn end_of_run_response(
         game.clock.current_date.format("%Y-%m-%d")
     );
     let results = collect_advance_results(&game, start_date);
-    Ok(serde_json::json!({
-        "action": action,
-        "game": game,
-        "days_skipped": days_skipped,
-        "results": results
-    }))
+    Ok(DayResponse::new(action, game)
+        .after_days(days_skipped)
+        .with_results(results))
 }
 
 /// Days one multi-day run may play before it hands control back.
@@ -375,10 +423,19 @@ const MAX_DAYS_PER_RUN: u32 = 60;
 /// played without asking again, and the contract warnings among them are recorded as dealt with,
 /// so the same warning does not stop every following day. It is not a standing permission:
 /// tomorrow's blockers are checked as usual.
+#[cfg(test)]
 pub fn advance_one_day_internal(
     state: &StateManager,
     ignore_blockers: bool,
 ) -> Result<serde_json::Value, String> {
+    advance_one_day_response(state, ignore_blockers)?.into_value()
+}
+
+/// [`advance_one_day_internal`] as the typed answer the Tauri command sends.
+pub fn advance_one_day_response(
+    state: &StateManager,
+    ignore_blockers: bool,
+) -> Result<DayResponse, String> {
     let _operation = crate::application::live_session::idle_operation(state)?;
     // The whole check-process-respond sequence runs under the game lock
     // (update_game) so a concurrent GUI/MCP write is never clobbered by a
@@ -391,23 +448,13 @@ pub fn advance_one_day_internal(
 
             if game.user_has_scheduled_match_on(&today) {
                 info!("[cmd] advance_one_day: match_day={}", today);
-                return serde_json::json!({
-                    "action": "match_day",
-                    "game": game.ui_clone(),
-                    "date": today,
-                    "results": []
-                });
+                return DayResponse::new("match_day", game.ui_clone()).on(&today);
             }
 
             // A completed season is the player's to close; a run in progress must not play past it.
             if ofm_core::end_of_season::is_season_complete(game) {
                 info!("[cmd] advance_one_day: season_complete date={}", today);
-                return serde_json::json!({
-                    "action": "season_complete",
-                    "game": game.ui_clone(),
-                    "date": today,
-                    "results": []
-                });
+                return DayResponse::new("season_complete", game.ui_clone()).on(&today);
             }
 
             if ignore_blockers {
@@ -425,13 +472,9 @@ pub fn advance_one_day_internal(
                     today,
                     blockers.len()
                 );
-                return serde_json::json!({
-                    "action": "blocked",
-                    "game": game.ui_clone(),
-                    "date": today,
-                    "blockers": blockers,
-                    "results": []
-                });
+                return DayResponse::new("blocked", game.ui_clone())
+                    .on(&today)
+                    .blocked_by(blockers);
             }
 
             // Unlike the multi-day handlers there is no employment guard at
@@ -446,12 +489,9 @@ pub fn advance_one_day_internal(
             if was_employed && game.manager.team_id.is_none() {
                 info!("[cmd] advance_one_day: manager fired on date={}", today);
                 let results = collect_advance_results(game, &today);
-                return serde_json::json!({
-                    "action": "fired",
-                    "game": game.ui_clone(),
-                    "date": today,
-                    "results": results
-                });
+                return DayResponse::new("fired", game.ui_clone())
+                    .on(&today)
+                    .with_results(results);
             }
 
             let results = collect_advance_results(game, &today);
@@ -460,12 +500,9 @@ pub fn advance_one_day_internal(
                 today,
                 game.clock.current_date.format("%Y-%m-%d")
             );
-            serde_json::json!({
-                "action": "advanced",
-                "game": game.ui_clone(),
-                "date": today,
-                "results": results
-            })
+            DayResponse::new("advanced", game.ui_clone())
+                .on(&today)
+                .with_results(results)
         })
         .ok_or("be.error.noActiveGameSession")?;
     for capture in captures {
@@ -480,11 +517,11 @@ pub async fn advance_one_day(
     state: State<'_, Arc<StateManager>>,
     saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
-) -> Result<serde_json::Value, String> {
+) -> Result<DayResponse, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
-        let advanced = advance_one_day_internal(&state, ignore_blockers.unwrap_or(false));
+        let advanced = advance_one_day_response(&state, ignore_blockers.unwrap_or(false));
         then_autosave(&app, &state, &saves, advanced)
     })
     .await
@@ -530,9 +567,9 @@ fn continue_reached_attention_event(
 #[tauri::command]
 pub async fn advance_to_next_event(
     state: State<'_, Arc<StateManager>>,
-) -> Result<serde_json::Value, String> {
+) -> Result<DayResponse, String> {
     let state = state.inner().clone();
-    run_off_thread(move || advance_to_next_event_internal(&state)).await
+    run_off_thread(move || advance_to_next_event_response(&state)).await
 }
 
 /// Roll the clock forward day by day until the next thing the user should see:
@@ -541,7 +578,13 @@ pub async fn advance_to_next_event(
 /// and at a finished season as `season_complete`, rather than as an arrival. Mirrors
 /// `skip_to_match_day` but with the broader stop conditions of an opt-in
 /// "smart Continue".
+#[cfg(test)]
 pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json::Value, String> {
+    advance_to_next_event_response(state)?.into_value()
+}
+
+/// [`advance_to_next_event_internal`] as the typed answer the Tauri command sends.
+pub fn advance_to_next_event_response(state: &StateManager) -> Result<DayResponse, String> {
     let _operation = crate::application::live_session::idle_operation(state)?;
     info!("[cmd] advance_to_next_event");
     // Require an employed manager at entry so a later `team_id.is_none()` in the
@@ -572,7 +615,7 @@ pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json
                     captures.push(capture);
                 });
                 if let Some(response) = stop_after_the_day(game, &start_date, days_skipped + 1) {
-                    return Step::Terminal(response);
+                    return Step::Terminal(Box::new(response));
                 }
                 let new_today = game.clock.current_date.format("%Y-%m-%d").to_string();
                 if continue_reached_attention_event(
@@ -593,7 +636,7 @@ pub fn advance_to_next_event_internal(state: &StateManager) -> Result<serde_json
 
         match step {
             Step::Stopped(stop) => break stop.action(),
-            Step::Terminal(response) => return Ok(response),
+            Step::Terminal(response) => return Ok(*response),
             Step::AdvancedThenStop => {
                 days_skipped += 1;
                 break Stop::MatchDay.action();
@@ -1655,6 +1698,56 @@ mod tests {
             game.clock.current_date.date_naive().to_string(),
             "2025-06-16"
         );
+    }
+
+    /// Given the screen reads every one-day, skip and continue answer by these keys
+    /// When a quiet day, a blocked day and a multi-day run are answered through the typed response
+    /// Then each is the object it always was: no key added, none renamed, optional ones absent
+    ///   rather than null, and the bytes sent equal the bytes of the value the tests read.
+    #[test]
+    fn the_typed_answers_keep_the_wire_shape_the_screen_reads() {
+        fn keys(value: &Value) -> Vec<String> {
+            let mut keys: Vec<String> = value.as_object().unwrap().keys().cloned().collect();
+            keys.sort();
+            keys
+        }
+        let state = StateManager::new();
+        state.set_game(make_game(11));
+        let quiet = super::advance_one_day_response(&state, false).expect("a quiet day");
+        let sent = serde_json::to_vec(&quiet).expect("the answer is sent");
+        let read = quiet.into_value().expect("as a value");
+        assert_eq!(keys(&read), ["action", "date", "game", "results"]);
+        assert_eq!(serde_json::to_vec(&read).unwrap().len(), sent.len());
+
+        let blocked_state = StateManager::new();
+        let mut game = make_game(11);
+        for player_id in ["p2", "p5"] {
+            let player = game.players.iter_mut().find(|p| p.id == player_id).unwrap();
+            player.injury = Some(Injury {
+                name: "Hamstring".to_string(),
+                days_remaining: 7,
+            });
+        }
+        blocked_state.set_game(game);
+        let blocked = super::advance_one_day_response(&blocked_state, false)
+            .and_then(|r| r.into_value())
+            .expect("a blocked day");
+        assert_eq!(
+            keys(&blocked),
+            ["action", "blockers", "date", "game", "results"]
+        );
+
+        let run = super::skip_to_match_day_response(&state, true)
+            .and_then(|r| r.into_value())
+            .expect("a run");
+        // This quiet world meets a blocker on the way; either ending carries the same run keys, and a
+        // blocked one names its blockers.
+        let expected: &[&str] = if run["action"] == "blocked" {
+            &["action", "blockers", "days_skipped", "game", "results"]
+        } else {
+            &["action", "days_skipped", "game", "results"]
+        };
+        assert_eq!(keys(&run), expected, "{}", run["action"]);
     }
 
     #[test]

@@ -176,6 +176,41 @@ fn perf_baseline() {
         json!({ "days": days, "rounds": per_day }),
     );
 
+    // 1b. Where one day's time goes inside the backend (RC31.1 lane C): the day itself, the copy for
+    // the screen, the response the screen's hot command builds (`advance_one_day` wraps the copy in
+    // a JSON value), and what each way of encoding it costs.
+    let (mut day_only, mut ui_copy, mut to_value, mut value_vec, mut game_vec) =
+        (vec![], vec![], vec![], vec![], vec![]);
+    for _ in 0..rounds {
+        let state = fresh(&base);
+        let _ = advance_time_internal(&state).expect("a warm-up day advances");
+        let t = Instant::now();
+        let _ =
+            state.update_game(|game| ofm_core::turn::process_day_with_capture(game, &mut |_| {}));
+        day_only.push(ms(t));
+        let t = Instant::now();
+        let copy = state.get_game(|game| game.ui_clone()).expect("a game");
+        ui_copy.push(ms(t));
+        let t = Instant::now();
+        let value = serde_json::to_value(&copy).expect("to value");
+        to_value.push(ms(t));
+        let t = Instant::now();
+        let _ = serde_json::to_vec(&value).expect("value to bytes");
+        value_vec.push(ms(t));
+        let t = Instant::now();
+        let _ = serde_json::to_vec(&copy).expect("game to bytes");
+        game_vec.push(ms(t));
+    }
+    report(
+        "one_day_breakdown_ms",
+        &world,
+        seed,
+        json!({
+            "process_day": day_only, "ui_clone": ui_copy, "game_to_value": to_value,
+            "value_to_bytes": value_vec, "game_to_bytes": game_vec,
+        }),
+    );
+
     // 2 and 3. "Continue to the next decision" and "skip to match day", and what each returns.
     for (name, run) in [
         (
@@ -340,5 +375,86 @@ fn perf_baseline() {
         &world,
         seed,
         json!({ "window_open_on": opened, "rounds": sweeps }),
+    );
+}
+
+/// RC31.1 lane C: the one-day command as the screen calls it, answered as a JSON value (before) and
+/// as the typed response (after), on identical states, paired and alternating so the order cannot
+/// favour either. Each figure is the command and the bytes the webview would receive.
+///
+/// ```text
+/// PERF_WORLD=shipped PERF_SEASONS=3 PERF_ROUNDS=15 cargo test --release --lib perf_one_day_wire -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "benchmark: release build only; see the module comment"]
+fn perf_one_day_wire() {
+    let world: String = env_or("PERF_WORLD", "gate".to_string());
+    let seed: u64 = env_or("PERF_SEED", 1);
+    let rounds: usize = env_or("PERF_ROUNDS", 15);
+    let spec = if world == "shipped" {
+        WorldSpec::shipped(seed)
+    } else {
+        WorldSpec::gate(seed)
+    };
+    let mut base = spec.build().expect("the world builds");
+    let seasons_first: u32 = env_or("PERF_SEASONS", 0);
+    if seasons_first > 0 {
+        struct Quiet;
+        impl season_harness::driver::SeasonObserver for Quiet {}
+        season_harness::driver::run_seasons(
+            &mut base,
+            season_harness::driver::RunOptions::seasons(seasons_first),
+            &mut Quiet,
+        )
+        .expect("the seasons play");
+    }
+    // A day on which the user has no match: the digest's ordinary day.
+    let state = fresh(&base);
+    while state
+        .get_game(|game| {
+            let today = game.clock.current_date.format("%Y-%m-%d").to_string();
+            game.user_has_scheduled_match_on(&today)
+        })
+        .unwrap_or(false)
+    {
+        let _ = advance_time_internal(&state).expect("a day advances");
+    }
+    let start = state.get_game(|game| game.clone()).expect("a game");
+    let (mut before, mut after, mut bytes_before, mut bytes_after) = (vec![], vec![], 0, 0);
+    for round in 0..rounds {
+        let run_before = |state: &StateManager| {
+            let t = Instant::now();
+            let response = super::time::advance_one_day_internal(state, true).expect("a day");
+            let encoded = serde_json::to_vec(&response).expect("encodes");
+            (ms(t), encoded.len())
+        };
+        let run_after = |state: &StateManager| {
+            let t = Instant::now();
+            let response = super::time::advance_one_day_response(state, true).expect("a day");
+            let encoded = serde_json::to_vec(&response).expect("encodes");
+            (ms(t), encoded.len())
+        };
+        // Alternate which comes first.
+        let (a, b) = (fresh(&start), fresh(&start));
+        if round % 2 == 0 {
+            let r = run_before(&a);
+            let s = run_after(&b);
+            (before.push(r.0), bytes_before = r.1);
+            (after.push(s.0), bytes_after = s.1);
+        } else {
+            let s = run_after(&b);
+            let r = run_before(&a);
+            (before.push(r.0), bytes_before = r.1);
+            (after.push(s.0), bytes_after = s.1);
+        }
+    }
+    report(
+        "one_day_wire_paired_ms",
+        &world,
+        seed,
+        json!({
+            "seasons_first": seasons_first, "before_value": before, "after_typed": after,
+            "bytes_before": bytes_before, "bytes_after": bytes_after,
+        }),
     );
 }

@@ -203,8 +203,8 @@ fn diagnose_the_opening_floor_deficit() {
                 "cured by registering an unregistered player"
             } else {
                 let mut mixed = [0; 4];
-                for g in 0..4 {
-                    mixed[g] = state.loaned_out[g] + state.reserves[g] + state.unregistered[g];
+                for (g, slot) in mixed.iter_mut().enumerate() {
+                    *slot = state.loaned_out[g] + state.reserves[g] + state.unregistered[g];
                 }
                 if covered_by(&mixed) {
                     "cured by a mix of own players"
