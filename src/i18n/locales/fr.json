@@ -1843,7 +1843,11 @@
     "nPlayersFound": "{{count}} joueur(s) trouvé(s)",
     "noMatch": "Aucun joueur ne correspond à vos filtres.",
     "showingFirst": "Affichage des {{shown}} premiers sur {{total}} joueurs. Affinez votre recherche.",
-    "showingRange": "{{from}}–{{to}} sur {{total}}"
+    "showingRange": "{{from}}–{{to}} sur {{total}}",
+    "firstPage": "Première page",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "lastPage": "Dernière page"
   },
   "teams": {
     "searchPlaceholder": "Rechercher des clubs…",

@@ -1843,7 +1843,11 @@
     "nPlayersFound": "{{count}} pemain ditemukan",
     "noMatch": "Tidak ada pemain yang cocok dengan filter.",
     "showingFirst": "Menampilkan {{shown}} pemain pertama dari {{total}}. Sempurnakan pencarian untuk melihat lebih banyak.",
-    "showingRange": "{{from}}–{{to}} dari {{total}}"
+    "showingRange": "{{from}}–{{to}} dari {{total}}",
+    "firstPage": "Halaman pertama",
+    "previousPage": "Halaman sebelumnya",
+    "nextPage": "Halaman berikutnya",
+    "lastPage": "Halaman terakhir"
   },
   "teams": {
     "searchPlaceholder": "Cari klub…",

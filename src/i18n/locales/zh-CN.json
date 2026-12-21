@@ -1843,7 +1843,11 @@
     "nPlayersFound": "找到 {{count}} 名球员",
     "noMatch": "没有球员符合您的筛选条件。",
     "showingFirst": "显示前 {{shown}} / {{total}} 名球员。请细化搜索以查看更多。",
-    "showingRange": "{{from}}–{{to}} / {{total}}"
+    "showingRange": "{{from}}–{{to}} / {{total}}",
+    "firstPage": "第一页",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "lastPage": "最后一页"
   },
   "teams": {
     "searchPlaceholder": "搜索俱乐部…",

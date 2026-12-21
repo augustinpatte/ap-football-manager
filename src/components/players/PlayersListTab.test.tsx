@@ -426,6 +426,45 @@ describe("PlayersListTab", () => {
     });
   });
 
+  /**
+   * Given a directory longer than one page
+   * When the pager is read by its accessible names (as a screen reader or a keyboard user does)
+   * Then each of the four icon-only controls says what it does, and the next-page control asks the
+   *   backend for page 2.
+   */
+  it("names every pager control and pages forward", async () => {
+    const gameState = createGameState();
+    setupSliceMock(gameState, {
+      get_players_page: (args) => {
+        const query = (args as { query: PlayersPageQuery }).query;
+        const items = gameState.players.map((p) => summaryFrom(p, gameState.teams));
+        return {
+          items,
+          status_counts: { all: 0, transfer: 0, loan: 0, free_agent: 0, available: 0 },
+          total: 95,
+          page: query.page,
+          page_size: query.page_size,
+        };
+      },
+    });
+    render(
+      <PlayersListTab gameState={gameState} onSelectPlayer={vi.fn()} onSelectTeam={vi.fn()} />,
+    );
+    await screen.findByText("A. Keeper");
+
+    expect(screen.getByRole("button", { name: "players.firstPage" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "players.previousPage" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "players.lastPage" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "players.nextPage" }));
+
+    await waitFor(() => {
+      expect(mockedInvoke).toHaveBeenCalledWith(
+        "get_players_page",
+        expect.objectContaining({ query: expect.objectContaining({ page: 2 }) }),
+      );
+    });
+  });
+
   it("keeps team navigation separate from player row selection", async () => {
     const onSelectPlayer = vi.fn();
     const onSelectTeam = vi.fn();

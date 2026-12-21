@@ -1843,7 +1843,11 @@
     "nPlayersFound": "{{count}} игроков найдено",
     "noMatch": "Нет игроков, подходящих под фильтры.",
     "showingFirst": "Показаны первые {{shown}} из {{total}} игроков. Уточните свой поиск, чтобы увидеть больше.",
-    "showingRange": "{{from}}–{{to}} из {{total}}"
+    "showingRange": "{{from}}–{{to}} из {{total}}",
+    "firstPage": "Первая страница",
+    "previousPage": "Предыдущая страница",
+    "nextPage": "Следующая страница",
+    "lastPage": "Последняя страница"
   },
   "teams": {
     "searchPlaceholder": "Поиск клубов…",

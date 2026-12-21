@@ -1843,7 +1843,11 @@
     "nPlayersFound": "Nalezení hráči: {{count}}",
     "noMatch": "Vašim filtrům neodpovídají žádní hráči.",
     "showingFirst": "Zobrazeno prvních {{shown}} z {{total}} hráčů. Pro upřesnění upravte vyhledávání.",
-    "showingRange": "{{from}}–{{to}} z {{total}}"
+    "showingRange": "{{from}}–{{to}} z {{total}}",
+    "firstPage": "První stránka",
+    "previousPage": "Předchozí stránka",
+    "nextPage": "Další stránka",
+    "lastPage": "Poslední stránka"
   },
   "teams": {
     "searchPlaceholder": "Hledat kluby…",

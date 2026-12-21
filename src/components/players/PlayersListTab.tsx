@@ -69,6 +69,10 @@ const DEFAULT_QUERY: PlayersPageQuery = {
   page_size: PAGE_SIZE,
 };
 
+/** An icon-only pager control: named by its `aria-label`, focus ring as `Button`'s, dimmed when it cannot act. */
+const PAGER_BUTTON =
+  "rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:pointer-events-none disabled:opacity-50";
+
 export default function PlayersListTab({
   gameState,
   onGameUpdate,
@@ -461,7 +465,8 @@ export default function PlayersListTab({
                   type="button"
                   onClick={() => patchQuery({ page: 1 })}
                   disabled={page === 1}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  aria-label={t("players.firstPage")}
+                  className={PAGER_BUTTON}
                 >
                   <ChevronsLeft className="w-4 h-4" />
                 </button>
@@ -469,7 +474,8 @@ export default function PlayersListTab({
                   type="button"
                   onClick={() => patchQuery({ page: Math.max(1, page - 1) })}
                   disabled={page === 1}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  aria-label={t("players.previousPage")}
+                  className={PAGER_BUTTON}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -480,7 +486,8 @@ export default function PlayersListTab({
                   type="button"
                   onClick={() => patchQuery({ page: Math.min(totalPages, page + 1) })}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  aria-label={t("players.nextPage")}
+                  className={PAGER_BUTTON}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -488,7 +495,8 @@ export default function PlayersListTab({
                   type="button"
                   onClick={() => patchQuery({ page: totalPages })}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  aria-label={t("players.lastPage")}
+                  className={PAGER_BUTTON}
                 >
                   <ChevronsRight className="w-4 h-4" />
                 </button>
