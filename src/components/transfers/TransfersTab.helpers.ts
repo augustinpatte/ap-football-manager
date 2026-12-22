@@ -212,25 +212,22 @@ export function parseTransferFeeInput(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** The amounts in a negotiation answer: the backend sends plain numbers, the player reads money. */
+const FEEDBACK_MONEY = ["fee", "wage"];
+
 export function normalizeTransferNegotiationFeedback(
   feedback: TransferNegotiationFeedbackData | null,
 ): TransferNegotiationFeedbackData | null {
-  if (!feedback?.params?.fee) {
+  if (!feedback?.params) {
     return feedback;
   }
 
-  const parsedFee = Number.parseInt(feedback.params.fee, 10);
-  if (!Number.isFinite(parsedFee)) {
-    return feedback;
+  const params = { ...feedback.params };
+  for (const name of FEEDBACK_MONEY) {
+    const amount = Number.parseInt(params[name] ?? "", 10);
+    if (Number.isFinite(amount)) params[name] = formatExactMoney(amount);
   }
-
-  return {
-    ...feedback,
-    params: {
-      ...feedback.params,
-      fee: formatExactMoney(parsedFee),
-    },
-  };
+  return { ...feedback, params };
 }
 
 export function getOfferNegotiationRound(round: number | null | undefined): number {

@@ -224,6 +224,22 @@ describe("TransfersTab.helpers", () => {
     );
   });
 
+  // Scenario: given the clubs agreed and the player named his wage, when the answer is shown, then
+  // both amounts read as money and the years stay a number.
+  it("shows the wage the player asks for as money, like the fee", () => {
+    const shown = normalizeTransferNegotiationFeedback({
+      mood: "positive",
+      headline_key: "transfers.transferFeedbackPlayerTermsHeadline",
+      detail_key: "transfers.transferFeedbackPlayerTermsDetail",
+      tension: 20,
+      patience: 80,
+      round: 1,
+      params: { fee: "12000000", wage: "168000", years: "3" },
+    });
+
+    expect(shown?.params).toEqual({ fee: "€12,000,000", wage: "€168,000", years: "3" });
+  });
+
   it("normalizes transfer feedback fee params for display", () => {
     expect(
       normalizeTransferNegotiationFeedback({
