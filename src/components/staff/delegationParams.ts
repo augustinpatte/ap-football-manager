@@ -4,7 +4,7 @@ import { formatDate } from "../../lib/dateFormatting";
 import { formatExactMoney } from "../../lib/helpers";
 
 /** The params the backend sends as a bare number of money. */
-const MONEY = new Set(["fee", "wage", "offered", "asked", "fair", "value", "bill"]);
+const MONEY = new Set(["fee", "wage", "offered", "asked", "fair", "value", "bill", "paid"]);
 
 /**
  * Backend params carry raw enum names, numbers and saved dates; they are translated and formatted

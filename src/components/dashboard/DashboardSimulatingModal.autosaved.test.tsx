@@ -9,6 +9,7 @@ import DashboardSimulatingModal from "./DashboardSimulatingModal";
 Element.prototype.scrollIntoView = vi.fn();
 
 let announce: ((stamp: { career_token: number; state_revision: number }) => void) | null = null;
+let announceFailure: (() => void) | null = null;
 
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
@@ -21,6 +22,12 @@ vi.mock("../../services/sessionService", () => ({
     announce = handler;
     return () => {
       announce = null;
+    };
+  },
+  onAutoSaveFailed: async (handler: () => void) => {
+    announceFailure = handler;
+    return () => {
+      announceFailure = null;
     };
   },
 }));
@@ -68,6 +75,31 @@ describe("DashboardSimulatingModal: Auto-Save feedback", () => {
     );
 
     expect(screen.getByText("dashboard.savedAutomatically")).toBeInTheDocument();
+  });
+
+  /**
+   * Given a checkpoint of the run was written and the final save then failed
+   * When the recap shows "Done"
+   * Then it does not claim a save: the file is behind what the checkpoint reported.
+   */
+  it("withdraws the claim when a later automatic save fails", async () => {
+    const { rerender } = render(
+      <DashboardSimulatingModal digestEntries={[]} isDigestRunning onStop={vi.fn()} />,
+    );
+    await waitFor(() => expect(announce).not.toBeNull());
+    await waitFor(() => expect(announceFailure).not.toBeNull());
+    await act(async () => announce?.({ career_token: 1, state_revision: 5 }));
+    await act(async () => announceFailure?.());
+
+    rerender(
+      <DashboardSimulatingModal
+        digestEntries={[ENTRY]}
+        isDigestRunning={false}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("dashboard.savedAutomatically")).not.toBeInTheDocument();
   });
 
   /** Given Auto-Save wrote nothing (off, or no day completed), then the recap claims no save. */

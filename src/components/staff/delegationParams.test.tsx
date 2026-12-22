@@ -25,6 +25,10 @@ describe("useDelegationParams", () => {
     });
   });
 
+  it("reads what the club paid recently as money, so a sale below it shows a price", () => {
+    expect(named([["paid", "35000000"]])).toEqual({ paid: formatExactMoney(35000000) });
+  });
+
   it("reads a date in the player's language, not as the saved string", () => {
     expect(named([["date", "2027-06-30"]])).toEqual({ date: formatDate("2027-06-30", "fr") });
   });

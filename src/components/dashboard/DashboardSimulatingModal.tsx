@@ -21,6 +21,7 @@ import { formatVal } from "../../lib/valueFormatting";
 import { resolveBackendText } from "../../utils/backendI18n";
 import { getBlockerTabLabel } from "../../utils/blockerUtils";
 import DashboardModalFrame from "./DashboardModalFrame";
+import { onAutoSaveFailed } from "../../services/sessionService";
 import { useAutoSaveSaved } from "./useAutoSaveSaved";
 
 interface DashboardSimulatingModalProps {
@@ -282,6 +283,23 @@ export default function DashboardSimulatingModal({
   // The header's SAVE button is behind this dialog, so an automatic save is reported here.
   const [savedAutomatically, setSavedAutomatically] = useState(false);
   useAutoSaveSaved(() => setSavedAutomatically(true));
+  // A later write that failed means the file is behind what an earlier checkpoint of the same run
+  // reported: the recap must not claim a save the file does not hold.
+  useEffect(() => {
+    let release: (() => void) | undefined;
+    let disposed = false;
+    Promise.resolve()
+      .then(() => onAutoSaveFailed(() => setSavedAutomatically(false)))
+      .then((unlisten) => {
+        if (disposed) unlisten();
+        else release = unlisten;
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      release?.();
+    };
+  }, []);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: "smooth" });
