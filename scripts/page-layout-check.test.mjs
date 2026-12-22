@@ -32,6 +32,13 @@ describe("page layout check", () => {
     expect(judge(clean)).toEqual([]);
   });
 
+  /** Given hidden text that stretches the window behind a framed page, then it fails. */
+  it("fails a framed page whose window scrolls behind it", () => {
+    expect(judge({ ...clean, spillsBelow: 477 })).toEqual([
+      "the window scrolls behind the page (477 px)",
+    ]);
+  });
+
   /** Given a page wider than the window, then it fails: the page scrolls sideways. */
   it("fails a page that scrolls sideways", () => {
     expect(judge({ ...clean, scrollWidth: 1003 })).toEqual([

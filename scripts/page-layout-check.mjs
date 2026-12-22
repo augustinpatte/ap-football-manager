@@ -98,10 +98,14 @@ export const CASES = [
   ...GLOBAL_MARKET_WINDOWS.map((window) => ({ page: "globalMarket", ...window })),
 ];
 
+/** The pages with a frame of their own: only their panels scroll, never the window around them. */
+const FRAMED_PAGES = ALL_PAGES.slice(0, ALL_PAGES.indexOf("settings"));
+
 /** What is wrong with one measured case; empty when it passes. */
 export function judge({
   scrollWidth,
   innerWidth,
+  spillsBelow = 0,
   unanswered,
   pastEdge,
   rendered,
@@ -113,6 +117,7 @@ export function judge({
   if (scrollWidth > innerWidth) {
     problems.push(`the page scrolls sideways (${scrollWidth} > ${innerWidth})`);
   }
+  if (spillsBelow > 0) problems.push(`the window scrolls behind the page (${spillsBelow} px)`);
   if (pastEdge.length > 0) problems.push(`past the right edge: ${pastEdge.join(", ")}`);
   if (unanswered.length > 0) problems.push(`unanswered commands: ${unanswered.join(", ")}`);
   if (!rendered) problems.push("nothing rendered");
@@ -133,6 +138,7 @@ const READY = `Boolean(window.__pageHarness) && document.readyState === "complet
 const MEASURE = `JSON.stringify({
   scrollWidth: document.documentElement.scrollWidth,
   innerWidth: window.innerWidth,
+  spillsBelow: document.documentElement.scrollHeight - window.innerHeight,
   unanswered: window.__pageHarness ? window.__pageHarness.unanswered : [],
   pastEdge: window.__pageHarness ? window.__pageHarness.pastEdge() : [],
   rendered: (document.getElementById("root")?.childElementCount ?? 0) > 0,
@@ -185,6 +191,7 @@ async function measure(call, base, testCase, options) {
   const measured = JSON.parse(await evaluate(call, MEASURE));
   // The style guide itself is a design reference whose demos show error states on purpose.
   if (!testCase.page) measured.alerts = [];
+  if (!FRAMED_PAGES.includes(testCase.page)) measured.spillsBelow = 0;
   if (options.shots) {
     const picture = await call("Page.captureScreenshot", { format: "png" });
     if (picture.result?.data) {

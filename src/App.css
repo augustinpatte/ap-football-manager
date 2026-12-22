@@ -55,6 +55,7 @@
   --color-navy-800: #131b33;
   --color-navy-700: #1a2340;
   --color-navy-600: #243054;
+  --color-navy-500: #2f3d66;
 
   /* Type: role-named sizes, in rem so ui_scale moves every one of them. Nothing goes below 12px. */
   --text-caption: 0.75rem;
