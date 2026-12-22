@@ -12,6 +12,7 @@ import type {
   FastForwardStop,
 } from "../../services/fastForwardService";
 import { resolveBackendError } from "../../utils/backendI18n";
+import { datesOf, type DecisionLine, decisionLines } from "./decisionGroups";
 import type { ReportNavigation } from "./simulationReport/ReportLines";
 import SimulationReportView from "./simulationReport/SimulationReportView";
 import { userErrorText } from "../../utils/errorMessage";
@@ -197,23 +198,23 @@ function RunningView({ state }: { state: FastForwardState }) {
   );
 }
 
-function DecisionList({
-  title,
-  decisions,
-}: {
-  title: string;
-  decisions: { kind: FastForwardDecisionKind; id: string; date?: string }[];
-}) {
+function DecisionList({ title, lines }: { title: string; lines: DecisionLine[] }) {
   const { t } = useTranslation();
-  if (decisions.length === 0) return null;
+  if (lines.length === 0) return null;
   return (
     <div className="mt-3">
       <p className="text-caption font-medium text-fg-muted">{title}</p>
       <ul className="mt-1 flex flex-col gap-1">
-        {decisions.map((decision) => (
-          <li key={`${decision.kind}-${decision.id}`} className="text-body text-fg">
-            {t(DECISION_LABELS[decision.kind])}
-            {decision.date ? ` · ${decision.date}` : ""}
+        {lines.map((line) => (
+          <li key={line.key} className="text-body text-fg">
+            {[
+              t(DECISION_LABELS[line.kind]),
+              line.playerName,
+              line.count > 1 ? `×${line.count}` : "",
+              datesOf(line),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </li>
         ))}
       </ul>
@@ -224,6 +225,7 @@ function DecisionList({
 function ResultBody({ response }: { response: FastForwardResponse }) {
   const { t } = useTranslation();
   const { progress, stop } = response;
+  const players = response.game?.players ?? [];
   return (
     <>
       <p className="mt-2 text-body text-fg-muted">
@@ -242,15 +244,17 @@ function ResultBody({ response }: { response: FastForwardResponse }) {
         </p>
       ) : null}
       {stop.kind === "decisions" ? (
-        <DecisionList title={t("fastForward.decisionsTitle")} decisions={stop.decisions} />
+        <DecisionList
+          title={t("fastForward.decisionsTitle")}
+          lines={decisionLines(
+            stop.decisions.map((decision) => ({ decision })),
+            players,
+          )}
+        />
       ) : null}
       <DecisionList
         title={t("fastForward.passedTitle")}
-        decisions={response.passed_decisions.map((passed) => ({
-          kind: passed.decision.kind,
-          id: passed.decision.id,
-          date: passed.date,
-        }))}
+        lines={decisionLines(response.passed_decisions, players)}
       />
       {stop.kind === "error" ? (
         <p role="alert" className="mt-3 text-caption text-danger">

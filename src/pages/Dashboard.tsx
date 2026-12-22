@@ -126,6 +126,7 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     setGameActive,
     clearGame,
     saveCareer,
+    messageEditSeq,
   } = useGameStore();
   const { t } = useTranslation();
   const { settings, loaded: settingsLoaded, loadSettings } = useSettingsStore();
@@ -137,7 +138,11 @@ export default function Dashboard({ initialTab = "Home" }: DashboardProps): JSX.
     if (!settingsLoaded) loadSettings();
   }, [settingsLoaded, loadSettings]);
   const [isSaving, setIsSaving] = useState(false);
-  const { saveFlash, showSaved, hideSaved } = useSaveFlash(gameState?.career_token);
+  const { saveFlash, showSaved, hideSaved } = useSaveFlash({
+    career_token: gameState?.career_token,
+    state_revision: gameState?.state_revision,
+    messageEdits: messageEditSeq,
+  });
   const [saveError, setSaveError] = useState<unknown>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [profileNavigation, setProfileNavigation] = useState(() =>
