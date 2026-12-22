@@ -209,7 +209,14 @@ export function useAdvanceTime(
       matchMode,
       showMatchConfirm,
     });
-    // If there's a match today, show confirmation modal first
+    // Going to the field opens the pre-match screen, where the match is shown and nothing starts
+    // until the manager chooses how to play it: asking here as well would ask twice. Watching and
+    // delegating start on the spot, so they are confirmed first.
+    if (hasMatchToday && resolvedMode === "live") {
+      if (mode) setMatchMode("live");
+      void doAdvance("live");
+      return;
+    }
     if (hasMatchToday && !showMatchConfirm) {
       console.info("[useAdvanceTime] handleContinue:showMatchConfirm", {
         effectiveMode: resolvedMode,

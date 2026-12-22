@@ -3402,7 +3402,10 @@
         "other": "Play stopped"
       },
       "attacksRight": "{{team}} attacks to the right",
-      "attacksLeft": "{{team}} attacks to the left"
+      "attacksLeft": "{{team}} attacks to the left",
+      "startExtraTime": "Start extra time",
+      "startExtraTimeSecond": "Start the second half of extra time",
+      "beforeExtraTime": "Before extra time"
     },
     "selectedPlayer": {
       "title": "Selected player",

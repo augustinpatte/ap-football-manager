@@ -3402,7 +3402,10 @@
         "other": "Hra je přerušena"
       },
       "attacksRight": "{{team}} útočí doprava",
-      "attacksLeft": "{{team}} útočí doleva"
+      "attacksLeft": "{{team}} útočí doleva",
+      "startExtraTime": "Zahájit prodloužení",
+      "startExtraTimeSecond": "Zahájit druhou část prodloužení",
+      "beforeExtraTime": "Před prodloužením"
     },
     "selectedPlayer": {
       "title": "Vybraný hráč",

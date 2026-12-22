@@ -3402,7 +3402,10 @@
         "other": "比赛暂停"
       },
       "attacksRight": "{{team}}向右进攻",
-      "attacksLeft": "{{team}}向左进攻"
+      "attacksLeft": "{{team}}向左进攻",
+      "startExtraTime": "开始加时赛",
+      "startExtraTimeSecond": "开始加时赛下半场",
+      "beforeExtraTime": "加时赛之前"
     },
     "selectedPlayer": {
       "title": "所选球员",

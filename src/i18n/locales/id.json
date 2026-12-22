@@ -3402,7 +3402,10 @@
         "other": "Permainan dihentikan"
       },
       "attacksRight": "{{team}} menyerang ke kanan",
-      "attacksLeft": "{{team}} menyerang ke kiri"
+      "attacksLeft": "{{team}} menyerang ke kiri",
+      "startExtraTime": "Mulai perpanjangan waktu",
+      "startExtraTimeSecond": "Mulai babak kedua perpanjangan waktu",
+      "beforeExtraTime": "Sebelum perpanjangan waktu"
     },
     "selectedPlayer": {
       "title": "Pemain terpilih",

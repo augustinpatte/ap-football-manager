@@ -69,8 +69,9 @@ describe("useAdvanceTime", (): void => {
     navigateMock.mockReset();
   });
 
+  /** Given a match day on which the match would be delegated, when Continue is pressed, then it is confirmed before anything is played. */
   it("shows match confirmation before advancing on match day", async (): Promise<void> => {
-    render(<HookHarness hasMatchToday defaultMatchMode="live" />);
+    render(<HookHarness hasMatchToday defaultMatchMode="delegate" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
@@ -81,7 +82,8 @@ describe("useAdvanceTime", (): void => {
     expect(mockedInvoke).not.toHaveBeenCalled();
   });
 
-  it("navigates to the live match with snapshot and fixture state after confirmation", async (): Promise<void> => {
+  /** Given a match day the manager plays himself, when Continue is pressed, then the pre-match screen opens at once: it is where the way to play is chosen. */
+  it("goes straight to the pre-match screen without asking first", async (): Promise<void> => {
     const snapshot = {
       phase: "PreKickOff",
       current_minute: 0,
@@ -103,7 +105,6 @@ describe("useAdvanceTime", (): void => {
     render(<HookHarness hasMatchToday defaultMatchMode="live" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm Match" }));
 
     await waitFor((): void => {
       expect(mockedInvoke).toHaveBeenCalledWith("advance_time_with_mode", {

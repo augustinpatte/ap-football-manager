@@ -3429,7 +3429,10 @@
         "other": "Gioco fermo"
       },
       "attacksRight": "{{team}} attacca verso destra",
-      "attacksLeft": "{{team}} attacca verso sinistra"
+      "attacksLeft": "{{team}} attacca verso sinistra",
+      "startExtraTime": "Inizia i supplementari",
+      "startExtraTimeSecond": "Inizia il secondo tempo supplementare",
+      "beforeExtraTime": "Prima dei supplementari"
     },
     "selectedPlayer": {
       "title": "Giocatore selezionato",

@@ -5,6 +5,8 @@ use super::plan::TacticalChange;
 use super::*;
 use crate::spatial_runner::tests::game_with_substitutes;
 use apfm_match_lab::model::Position;
+use apfm_match_lab::output::Period;
+use apfm_match_lab::sim::GameState;
 
 fn identity() -> FixtureIdentity {
     FixtureIdentity {
@@ -314,8 +316,12 @@ fn the_clock_view_follows_the_periods_and_their_added_time() {
     assert_eq!(kickoff.nominal_end_ms, 45 * 60_000);
     assert_eq!(kickoff.added_time_ms, None);
 
-    let out = m.advance(request(AdvanceTarget::ToEnd)).unwrap();
+    let out = m.advance_capturing(request(AdvanceTarget::ToEnd)).unwrap();
     assert_eq!(out.stop, StopReason::PeriodBreak);
+    // The break belongs to the half it ends: the screen names it, and what comes next, by that.
+    let at_break = out.frames.last().expect("the frame of the break");
+    assert_eq!(at_break.period, Period::FirstHalf);
+    assert_eq!(at_break.state, GameState::HalfTime);
     let first = out.view.clock;
     assert_eq!(first.nominal_end_ms, 45 * 60_000);
     let added = first

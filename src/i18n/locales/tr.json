@@ -3402,7 +3402,10 @@
         "other": "Oyun durdu"
       },
       "attacksRight": "{{team}} sağa doğru hücum ediyor",
-      "attacksLeft": "{{team}} sola doğru hücum ediyor"
+      "attacksLeft": "{{team}} sola doğru hücum ediyor",
+      "startExtraTime": "Uzatmaları başlat",
+      "startExtraTimeSecond": "Uzatmaların ikinci devresini başlat",
+      "beforeExtraTime": "Uzatmalardan önce"
     },
     "selectedPlayer": {
       "title": "Seçili oyuncu",

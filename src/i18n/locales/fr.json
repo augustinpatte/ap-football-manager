@@ -3402,7 +3402,10 @@
         "other": "Jeu arrêté"
       },
       "attacksRight": "{{team}} attaque vers la droite",
-      "attacksLeft": "{{team}} attaque vers la gauche"
+      "attacksLeft": "{{team}} attaque vers la gauche",
+      "startExtraTime": "Lancer les prolongations",
+      "startExtraTimeSecond": "Lancer la seconde période des prolongations",
+      "beforeExtraTime": "Avant les prolongations"
     },
     "selectedPlayer": {
       "title": "Joueur sélectionné",

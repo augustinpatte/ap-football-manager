@@ -3402,7 +3402,10 @@
         "other": "Spielunterbrechung"
       },
       "attacksRight": "{{team}} greift nach rechts an",
-      "attacksLeft": "{{team}} greift nach links an"
+      "attacksLeft": "{{team}} greift nach links an",
+      "startExtraTime": "Verlängerung beginnen",
+      "startExtraTimeSecond": "Zweite Hälfte der Verlängerung beginnen",
+      "beforeExtraTime": "Vor der Verlängerung"
     },
     "selectedPlayer": {
       "title": "Ausgewählter Spieler",

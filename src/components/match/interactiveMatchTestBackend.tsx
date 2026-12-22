@@ -111,11 +111,12 @@ function team(side: "home" | "away", prefix: string): MatchTeamView {
 }
 
 function frameAt(t: number): LiveFrame {
-  const second = t >= HALF_MS;
+  // The break belongs to the half it ends, as the engine reports it.
+  const second = t > HALF_MS;
   return {
     t_ms: t,
     period: second ? "second_half" : "first_half",
-    state: backend.state.stoppage ? "stoppage" : "in_play",
+    state: backend.state.stoppage ? "stoppage" : t === HALF_MS ? "half_time" : "in_play",
     stoppage: backend.state.stoppage,
     ball: [30 + t / 1000, 34, 0],
     holder: 0,
@@ -133,7 +134,7 @@ function frameAt(t: number): LiveFrame {
 function snapshot(): InteractiveSnapshot {
   const s = backend.state;
   const events = SCHEDULED.filter((e) => e.t_ms <= s.clockMs);
-  const second = s.brokeAtHalf;
+  const second = s.clockMs > HALF_MS;
   return {
     view: {
       session: {

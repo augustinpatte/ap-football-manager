@@ -334,6 +334,8 @@ describe("saved player offers", () => {
     for (const name of ["Make Transfer Bid", "Make Loan Offer", "Offer Contract"]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
+    // The deal is done: the way out is where the deal was made, not only at the top of the page.
+    expect(screen.getByRole("button", { name: translations.t("transfers.close") })).toBeEnabled();
   });
 
   /** Given a deferred loan, when its workspace opens, then final loan dates, wage split and option are shown while further approaches are disabled. */

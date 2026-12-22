@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowRightLeft, Gavel, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PlayerData, TeamData } from "../../store/gameStore";
+import { Button } from "../ui";
 import { getPlayerDealBlocker } from "./TransfersTab.model";
 import {
   DealWorkspaceHeader,
@@ -139,6 +140,9 @@ export default function PlayerDealWorkspace({
                 >
                   {selectedOption.disabledReason}
                 </p>
+                <Button variant="outline" onClick={onClose} className="mx-auto mt-4">
+                  {t("transfers.close")}
+                </Button>
               </div>
             ) : (
               renderDealPanel(selectedKind)

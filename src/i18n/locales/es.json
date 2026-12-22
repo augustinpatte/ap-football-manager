@@ -3402,7 +3402,10 @@
         "other": "Juego detenido"
       },
       "attacksRight": "{{team}} ataca hacia la derecha",
-      "attacksLeft": "{{team}} ataca hacia la izquierda"
+      "attacksLeft": "{{team}} ataca hacia la izquierda",
+      "startExtraTime": "Empezar la prórroga",
+      "startExtraTimeSecond": "Empezar la segunda parte de la prórroga",
+      "beforeExtraTime": "Antes de la prórroga"
     },
     "selectedPlayer": {
       "title": "Jugador seleccionado",

@@ -7,10 +7,37 @@ import { HIGHLIGHT_MODES, type HighlightMode, type PlaybackSpeed, SPEEDS } from 
 import { MatchSaveControls } from "./MatchSaveControls";
 import type { MatchSaveStatus } from "./useMatchSave";
 
+/**
+ * The match stands at a break: reached just now, or found there in a career reopened at one (the
+ * engine then says so in the frame, with no stop of its own to report).
+ */
+function atBreak(snapshot: DirectorSnapshot): boolean {
+  return (
+    snapshot.status === "break" ||
+    (snapshot.status === "paused" && snapshot.frameState === "half_time")
+  );
+}
+
+/** What each break is, and what comes after it, by the period that has just ended. */
+const BREAKS: Record<string, { phase: string; next: string }> = {
+  first_half: { phase: "match.halfTime", next: "match.liveView.startSecondHalf" },
+  second_half: { phase: "match.liveView.beforeExtraTime", next: "match.liveView.startExtraTime" },
+  extra_time_first: {
+    phase: "match.extraTimeHalfTime",
+    next: "match.liveView.startExtraTimeSecond",
+  },
+};
+
+function breakOf(snapshot: DirectorSnapshot) {
+  return BREAKS[snapshot.period ?? "first_half"] ?? BREAKS.first_half;
+}
+
 /** The phase of the match as a person names it, from what the picture shows. */
 export function phaseLabelKey(snapshot: DirectorSnapshot): string {
   if (snapshot.status === "finished") return "match.fullTime";
-  if (snapshot.frameState === "half_time" || snapshot.status === "break") return "match.halfTime";
+  if (snapshot.frameState === "half_time" || snapshot.status === "break") {
+    return breakOf(snapshot).phase;
+  }
   if (snapshot.status === "loading") return "match.liveView.status.loading";
   if (snapshot.status === "paused" && snapshot.playheadMs === 0) {
     return "match.liveView.kickoffPending";
@@ -84,9 +111,9 @@ interface ControlsProps {
   onFinish: () => void;
 }
 
-function playLabelKey(snapshot: DirectorSnapshot): string {
+export function playLabelKey(snapshot: DirectorSnapshot): string {
   if (snapshot.status === "playing") return "match.pause";
-  if (snapshot.status === "break") return "match.liveView.startSecondHalf";
+  if (atBreak(snapshot)) return breakOf(snapshot).next;
   return snapshot.playheadMs === 0 ? "match.interactive.play" : "match.interactive.resume";
 }
 

@@ -3402,7 +3402,10 @@
         "other": "Игра остановлена"
       },
       "attacksRight": "{{team}} атакует вправо",
-      "attacksLeft": "{{team}} атакует влево"
+      "attacksLeft": "{{team}} атакует влево",
+      "startExtraTime": "Начать дополнительное время",
+      "startExtraTimeSecond": "Начать второй дополнительный тайм",
+      "beforeExtraTime": "Перед дополнительным временем"
     },
     "selectedPlayer": {
       "title": "Выбранный игрок",
