@@ -1,8 +1,34 @@
+use super::changed_rows::{retain_rows, upsert_changed_sql};
 use domain::staff::{CoachingSpecialization, Staff, StaffAttributes, StaffPost, StaffRole};
 use rusqlite::{Connection, params};
+use std::sync::LazyLock;
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
+
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "staff",
+        &[
+            "id",
+            "first_name",
+            "last_name",
+            "date_of_birth",
+            "nationality",
+            "football_nation",
+            "birth_country",
+            "role",
+            "attributes",
+            "team_id",
+            "specialization",
+            "wage",
+            "contract_end",
+            "known_as",
+            "post",
+            "detail_json",
+        ],
+    )
+});
 
 /// Insert or replace a staff row.
 pub fn upsert_staff(conn: &Connection, s: &Staff) -> Result<(), String> {
@@ -18,31 +44,28 @@ pub fn upsert_staff(conn: &Connection, s: &Staff) -> Result<(), String> {
         .transpose()
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
 
-    conn.execute(
-        "INSERT OR REPLACE INTO staff
-         (id, first_name, last_name, date_of_birth, nationality, football_nation, birth_country, role,
-          attributes, team_id, specialization, wage, contract_end, known_as, post, detail_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
-        params![
-            s.id,
-            s.first_name,
-            s.last_name,
-            s.date_of_birth,
-            s.nationality,
-            s.football_nation,
-            s.birth_country,
-            role_str,
-            attrs_json,
-            s.team_id,
-            spec_str,
-            s.wage,
-            s.contract_end,
-            s.known_as,
-            post_str,
-            detail_json,
-        ],
-    )
-    .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    conn.prepare_cached(&UPSERT)
+        .and_then(|mut statement| {
+            statement.execute(params![
+                s.id,
+                s.first_name,
+                s.last_name,
+                s.date_of_birth,
+                s.nationality,
+                s.football_nation,
+                s.birth_country,
+                role_str,
+                attrs_json,
+                s.team_id,
+                spec_str,
+                s.wage,
+                s.contract_end,
+                s.known_as,
+                post_str,
+                detail_json,
+            ])
+        })
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     Ok(())
 }
 
@@ -62,11 +85,10 @@ pub fn upsert_staff_list(conn: &Connection, staff: &[Staff]) -> Result<(), Strin
 /// a fresh batch every 30 days, but the clear never reached disk, so a loaded
 /// save listed every candidate the market had ever offered.
 ///
-/// Clearing first is the shape `replace_national_teams` and the competition and
-/// league repositories already use for a table the game owns outright.
+/// Only the difference is written (see `changed_rows`).
 pub fn replace_staff_list(conn: &Connection, staff: &[Staff]) -> Result<(), String> {
-    conn.execute("DELETE FROM staff", [])
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    let ids: Vec<&str> = staff.iter().map(|member| member.id.as_str()).collect();
+    retain_rows(conn, "staff", &ids).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     upsert_staff_list(conn, staff)
 }
 

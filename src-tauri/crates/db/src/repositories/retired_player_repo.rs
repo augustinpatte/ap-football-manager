@@ -26,21 +26,21 @@ pub fn remove_active_rows(conn: &Connection, retired: &[RetiredPlayer]) -> Resul
 pub fn archive_retired_players(conn: &Connection, retired: &[RetiredPlayer]) -> Result<(), String> {
     // The record is stored deflated (v068); a retiree archived before that keeps his JSON column
     // and is still read.
-    let records = retired
-        .iter()
-        .map(|player| {
+    // Compressing the whole archive on every save, only for the insert to be ignored, cost more
+    // than writing it: a record already held is left alone before it is encoded.
+    let stored = super::changed_rows::stored_keys(conn, "retired_players", "player_id")
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    for player in retired {
+        if !stored.contains(&player.id) {
             let json = serde_json::to_string(player)
                 .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-            deflate(&json).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    for (player, record_z) in retired.iter().zip(records) {
-        conn.execute(
-            "INSERT OR IGNORE INTO retired_players (player_id, record_json, record_z)
-             VALUES (?1, '', ?2)",
-            params![player.id, record_z],
-        )
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+            let record_z = deflate(&json).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+            conn.execute(
+                "INSERT INTO retired_players (player_id, record_json, record_z) VALUES (?1, '', ?2)",
+                params![player.id, record_z],
+            )
+            .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+        }
         conn.execute("DELETE FROM players WHERE id = ?1", params![player.id])
             .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     }

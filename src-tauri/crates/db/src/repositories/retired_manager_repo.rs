@@ -10,21 +10,21 @@ const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed
 /// never rewritten, whatever the payload now says.
 pub fn archive_retired_managers(conn: &Connection, retired: &[Manager]) -> Result<(), String> {
     // Stored deflated (v068); a manager archived before that keeps his JSON column and is still read.
-    let records = retired
-        .iter()
-        .map(|manager| {
+    // Compressing the whole archive on every save, only for the insert to be ignored, cost more
+    // than writing it: a record already held is left alone before it is encoded.
+    let stored = super::changed_rows::stored_keys(conn, "retired_managers", "manager_id")
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    for manager in retired {
+        if !stored.contains(&manager.id) {
             let json = serde_json::to_string(manager)
                 .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-            deflate(&json).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    for (manager, record_z) in retired.iter().zip(records) {
-        conn.execute(
-            "INSERT OR IGNORE INTO retired_managers (manager_id, record_json, record_z)
-             VALUES (?1, '', ?2)",
-            params![manager.id, record_z],
-        )
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+            let record_z = deflate(&json).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+            conn.execute(
+                "INSERT INTO retired_managers (manager_id, record_json, record_z) VALUES (?1, '', ?2)",
+                params![manager.id, record_z],
+            )
+            .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+        }
         conn.execute("DELETE FROM managers WHERE id = ?1", params![manager.id])
             .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     }

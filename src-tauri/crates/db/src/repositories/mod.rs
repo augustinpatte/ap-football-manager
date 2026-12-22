@@ -1,5 +1,6 @@
 pub mod archived_message_repo;
 pub mod career_memory_repo;
+mod changed_rows;
 pub mod competition_repo;
 pub mod custom_tactic_repo;
 pub mod delegation_repo;

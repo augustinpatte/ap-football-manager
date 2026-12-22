@@ -1,16 +1,80 @@
+use super::changed_rows::upsert_changed_sql;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use domain::player::{
     Footedness, Player, PlayerAttributes, PlayerMedia, PlayerProvenance, Position, SquadRole,
 };
 use domain::team::TrainingFocus;
-use rusqlite::{Connection, params};
+use rusqlite::{CachedStatement, Connection, Statement, params};
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
 
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "players",
+        &[
+            "id",
+            "match_name",
+            "full_name",
+            "date_of_birth",
+            "nationality",
+            "football_nation",
+            "birth_country",
+            "position",
+            "attributes",
+            "condition",
+            "morale",
+            "injury",
+            "team_id",
+            "retired",
+            "traits",
+            "contract_end",
+            "wage",
+            "market_value",
+            "stats",
+            "career",
+            "transfer_listed",
+            "loan_listed",
+            "transfer_offers",
+            "alternate_positions",
+            "natural_position",
+            "training_focus",
+            "morale_core",
+            "footedness",
+            "weak_foot",
+            "fitness",
+            "squad_role",
+            "ovr",
+            "potential",
+            "media_json",
+            "jersey_number",
+            "loan_offers",
+            "active_loan",
+            "movement_history",
+            "contract_start",
+            "suspended_matches",
+            "provenance",
+            "value_basis",
+            "background",
+        ],
+    )
+});
+
 /// Insert or replace a player row.
 pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
+    write_player(&mut *upsert_statement(conn)?, p)
+}
+
+fn upsert_statement(conn: &Connection) -> Result<CachedStatement<'_>, String> {
+    conn.prepare_cached(&UPSERT).map_err(|error| {
+        log::error!("[player_repo] preparing the player write failed: {error}");
+        GAME_PERSISTENCE_WRITE_ERROR.to_string()
+    })
+}
+
+fn write_player(statement: &mut Statement<'_>, p: &Player) -> Result<(), String> {
     let attrs_json = serde_json::to_string(&p.attributes)
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     let injury_json = p
@@ -61,62 +125,8 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
 
     // One statement per connection, parsed once: a save writes every player of the world
     // (12 000 rows), and parsing this 40-column upsert for each of them was 60 % of the save.
-    conn.prepare_cached(
-        "INSERT INTO players
-         (id, match_name, full_name, date_of_birth, nationality, football_nation, birth_country, position,
-          attributes, condition, morale, injury, team_id, retired, traits,
-          contract_end, wage, market_value, stats, career,
-          transfer_listed, loan_listed, transfer_offers, alternate_positions,
-          natural_position, training_focus, morale_core, footedness, weak_foot, fitness, squad_role,
-          ovr, potential, media_json, jersey_number, loan_offers, active_loan, movement_history,
-          contract_start, suspended_matches, provenance, value_basis, background)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43)
-         ON CONFLICT(id) DO UPDATE SET
-           match_name = excluded.match_name,
-           full_name = excluded.full_name,
-           date_of_birth = excluded.date_of_birth,
-           nationality = excluded.nationality,
-           football_nation = excluded.football_nation,
-           birth_country = excluded.birth_country,
-           position = excluded.position,
-           attributes = excluded.attributes,
-           condition = excluded.condition,
-           morale = excluded.morale,
-           injury = excluded.injury,
-           team_id = excluded.team_id,
-           retired = excluded.retired,
-           traits = excluded.traits,
-           contract_start = excluded.contract_start,
-           contract_end = excluded.contract_end,
-           wage = excluded.wage,
-           market_value = excluded.market_value,
-           stats = excluded.stats,
-           career = excluded.career,
-           transfer_listed = excluded.transfer_listed,
-           loan_listed = excluded.loan_listed,
-           transfer_offers = excluded.transfer_offers,
-           alternate_positions = excluded.alternate_positions,
-           natural_position = excluded.natural_position,
-           training_focus = excluded.training_focus,
-           morale_core = excluded.morale_core,
-           footedness = excluded.footedness,
-           weak_foot = excluded.weak_foot,
-           fitness = excluded.fitness,
-           squad_role = excluded.squad_role,
-           ovr = excluded.ovr,
-           potential = excluded.potential,
-           media_json = excluded.media_json,
-           jersey_number = excluded.jersey_number,
-           loan_offers = excluded.loan_offers,
-           active_loan = excluded.active_loan,
-           movement_history = excluded.movement_history,
-           suspended_matches = excluded.suspended_matches,
-           provenance = excluded.provenance,
-           value_basis = excluded.value_basis,
-           background = excluded.background",
-    )
-    .and_then(|mut statement| {
-        statement.execute(params![
+    statement
+        .execute(params![
             p.id,
             p.match_name,
             p.full_name,
@@ -161,19 +171,18 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
             value_basis_json,
             background_json,
         ])
-    })
-    .map_err(|error| {
-        // The player sees only the key, so the log is the one place the real
-        // cause can survive. #498 spent months as "save stops working" because
-        // this used to be dropped.
-        log::error!(
-            "[player_repo] writing player {} (team {:?}, jersey {:?}) failed: {error}",
-            p.id,
-            p.team_id,
-            p.jersey_number
-        );
-        GAME_PERSISTENCE_WRITE_ERROR.to_string()
-    })?;
+        .map_err(|error| {
+            // The player sees only the key, so the log is the one place the real
+            // cause can survive. #498 spent months as "save stops working" because
+            // this used to be dropped.
+            log::error!(
+                "[player_repo] writing player {} (team {:?}, jersey {:?}) failed: {error}",
+                p.id,
+                p.team_id,
+                p.jersey_number
+            );
+            GAME_PERSISTENCE_WRITE_ERROR.to_string()
+        })?;
     Ok(())
 }
 
@@ -193,8 +202,9 @@ pub fn upsert_player(conn: &Connection, p: &Player) -> Result<(), String> {
 /// leaves no row half-cleared.
 pub fn upsert_players(conn: &Connection, players: &[Player]) -> Result<(), String> {
     vacate_changed_shirts(conn, players)?;
+    let mut statement = upsert_statement(conn)?;
     for p in players {
-        upsert_player(conn, p)?;
+        write_player(&mut *statement, p)?;
     }
     Ok(())
 }

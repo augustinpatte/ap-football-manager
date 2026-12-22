@@ -184,7 +184,7 @@ fn write_game_to_connection(
     for manager in &managers {
         manager_repo::upsert_manager(conn, manager)?;
     }
-    team_repo::upsert_teams(conn, &game.teams)?;
+    team_repo::replace_teams(conn, &game.teams)?;
     journal_repo::persist_cash_journal(conn, game)?;
     // Before the roster: a retiree's row would still hold the shirt a recruit has just been given.
     retired_player_repo::remove_active_rows(conn, &game.retired_players)?;

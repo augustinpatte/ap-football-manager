@@ -1,8 +1,10 @@
+use super::changed_rows::{retain_rows, upsert_changed_sql};
 use domain::league::{
     CompetitionRules, CompetitionScope, CompetitionState, CompetitionType, GroupState,
     KnockoutRoundState, StandingEntry,
 };
 use rusqlite::{Connection, params};
+use std::sync::LazyLock;
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
@@ -47,11 +49,46 @@ fn parse_competition_scope(value: &str) -> CompetitionScope {
     }
 }
 
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "competitions",
+        &[
+            "id",
+            "name",
+            "kind",
+            "scope",
+            "season",
+            "region_id",
+            "country_id",
+            "required_region_ids_json",
+            "participant_ids_json",
+            "rules_json",
+            "fixtures_json",
+            "standings_json",
+            "groups_json",
+            "knockout_rounds_json",
+            "transfer_log_json",
+            "transfer_rumours_json",
+            "priority",
+            "berths_json",
+            "season_start_month",
+            "season_start_day",
+            "calendar_json",
+            "name_key",
+            "league_phase_json",
+        ],
+    )
+});
+
 pub fn replace_competitions(
     conn: &Connection,
     competitions: &[CompetitionState],
 ) -> Result<(), String> {
-    conn.execute("DELETE FROM competitions", [])
+    let ids: Vec<&str> = competitions
+        .iter()
+        .map(|competition| competition.id.as_str())
+        .collect();
+    retain_rows(conn, "competitions", &ids)
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
 
     for competition in competitions {
@@ -91,36 +128,35 @@ pub fn replace_competitions(
             .transpose()
             .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
 
-        conn.execute(
-            "INSERT INTO competitions (id, name, kind, scope, season, region_id, country_id, required_region_ids_json, participant_ids_json, rules_json, fixtures_json, standings_json, groups_json, knockout_rounds_json, transfer_log_json, transfer_rumours_json, priority, berths_json, season_start_month, season_start_day, calendar_json, name_key, league_phase_json)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
-            params![
-                competition.id,
-                competition.name,
-                competition_type_to_string(&competition.kind),
-                competition_scope_to_string(&competition.scope),
-                competition.season,
-                competition.region_id,
-                competition.country_id,
-                required_region_ids_json,
-                participant_ids_json,
-                rules_json,
-                fixtures_json,
-                standings_json,
-                groups_json,
-                knockout_rounds_json,
-                transfer_log_json,
-                transfer_rumours_json,
-                competition.priority,
-                berths_json,
-                competition.season_start_month as i64,
-                competition.season_start_day as i64,
-                calendar_json,
-                competition.name_key,
-                league_phase_json,
-            ],
-        )
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+        conn.prepare_cached(&UPSERT)
+            .and_then(|mut statement| {
+                statement.execute(params![
+                    competition.id,
+                    competition.name,
+                    competition_type_to_string(&competition.kind),
+                    competition_scope_to_string(&competition.scope),
+                    competition.season,
+                    competition.region_id,
+                    competition.country_id,
+                    required_region_ids_json,
+                    participant_ids_json,
+                    rules_json,
+                    fixtures_json,
+                    standings_json,
+                    groups_json,
+                    knockout_rounds_json,
+                    transfer_log_json,
+                    transfer_rumours_json,
+                    competition.priority,
+                    berths_json,
+                    competition.season_start_month as i64,
+                    competition.season_start_day as i64,
+                    calendar_json,
+                    competition.name_key,
+                    league_phase_json,
+                ])
+            })
+            .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     }
 
     Ok(())

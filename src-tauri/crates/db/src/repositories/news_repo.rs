@@ -1,5 +1,7 @@
+use super::changed_rows::{retain_rows, upsert_changed_sql};
 use domain::news::{NewsArticle, NewsCategory};
 use rusqlite::{Connection, params};
+use std::sync::LazyLock;
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
@@ -12,6 +14,25 @@ fn i18n_value(article: &NewsArticle) -> serde_json::Value {
         "i18n_params": article.i18n_params,
     })
 }
+
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "news",
+        &[
+            "id",
+            "headline",
+            "body",
+            "source",
+            "date",
+            "category",
+            "team_ids",
+            "player_ids",
+            "match_score",
+            "read",
+            "i18n",
+        ],
+    )
+});
 
 /// Insert or replace a news article row.
 pub fn upsert_news(conn: &Connection, article: &NewsArticle) -> Result<(), String> {
@@ -29,59 +50,23 @@ pub fn upsert_news(conn: &Connection, article: &NewsArticle) -> Result<(), Strin
     let i18n_json =
         serde_json::to_string(&i18n).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
 
-    conn.execute(
-        "INSERT OR REPLACE INTO news
-         (id, headline, body, source, date, category, team_ids, player_ids, match_score, read, i18n)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-        params![
-            article.id,
-            article.headline,
-            article.body,
-            article.source,
-            article.date,
-            category_str,
-            team_ids_json,
-            player_ids_json,
-            match_score_json,
-            article.read as i32,
-            i18n_json,
-        ],
-    )
-    .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-    Ok(())
-}
-
-/// Rewrites a stored article in place. `INSERT OR REPLACE` deletes and re-inserts the row, which
-/// would move it to the end of the feed when its id is reused by a later article.
-fn rewrite_news(conn: &Connection, article: &NewsArticle) -> Result<(), String> {
-    let team_ids_json = serde_json::to_string(&article.team_ids)
+    conn.prepare_cached(&UPSERT)
+        .and_then(|mut statement| {
+            statement.execute(params![
+                article.id,
+                article.headline,
+                article.body,
+                article.source,
+                article.date,
+                category_str,
+                team_ids_json,
+                player_ids_json,
+                match_score_json,
+                article.read as i32,
+                i18n_json,
+            ])
+        })
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-    let player_ids_json = serde_json::to_string(&article.player_ids)
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-    let match_score_json = article
-        .match_score
-        .as_ref()
-        .map(|s| serde_json::to_string(s).unwrap_or_default());
-    let i18n_json = serde_json::to_string(&i18n_value(article))
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-    conn.execute(
-        "UPDATE news SET headline = ?2, body = ?3, source = ?4, date = ?5, category = ?6,
-         team_ids = ?7, player_ids = ?8, match_score = ?9, read = ?10, i18n = ?11 WHERE id = ?1",
-        params![
-            article.id,
-            article.headline,
-            article.body,
-            article.source,
-            article.date,
-            format!("{:?}", article.category),
-            team_ids_json,
-            player_ids_json,
-            match_score_json,
-            article.read as i32,
-            i18n_json,
-        ],
-    )
-    .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     Ok(())
 }
 
@@ -107,121 +92,9 @@ pub fn upsert_news_list(conn: &Connection, articles: &[NewsArticle]) -> Result<(
 /// The stored feed ends up exactly `articles`, each id once. Runs on the caller's connection, which
 /// `save_game` wraps in a transaction, so an interrupted save cannot leave the feed half-written.
 pub fn sync_news_list(conn: &Connection, articles: &[NewsArticle]) -> Result<(), String> {
-    if stored_order_conflicts_with(conn, articles)? {
-        return rebuild_news(conn, articles);
-    }
-    let mut stored = stored_rows(conn)?;
-    let wanted: std::collections::HashSet<&str> =
-        articles.iter().map(|article| article.id.as_str()).collect();
-    for retired in stored.keys().filter(|id| !wanted.contains(id.as_str())) {
-        conn.execute("DELETE FROM news WHERE id = ?1", params![retired])
-            .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-    }
-    for article in articles {
-        match stored.get(&article.id) {
-            Some(row) if row.same_content_as(article) && row.read == article.read => {}
-            Some(row) if row.same_content_as(article) => {
-                conn.execute(
-                    "UPDATE news SET read = ?2 WHERE id = ?1",
-                    params![article.id, article.read as i32],
-                )
-                .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
-            }
-            Some(_) => rewrite_news(conn, article)?,
-            None => upsert_news(conn, article)?,
-        }
-        stored.insert(article.id.clone(), StoredNews::of(article));
-    }
-    Ok(())
-}
-
-/// Whether writing only the difference would load back in a different order from `articles`.
-///
-/// The feed loads in insertion order, so it is right when the articles the file already holds
-/// keep their relative order and every new article comes after all of them. A reused id that now
-/// sits behind a new article, or two articles that swapped, fail that, and the feed is rewritten.
-fn stored_order_conflicts_with(
-    conn: &Connection,
-    articles: &[NewsArticle],
-) -> Result<bool, String> {
-    let mut stmt = conn
-        .prepare("SELECT id FROM news ORDER BY rowid")
-        .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?;
-    let stored: Vec<String> = stmt
-        .query_map([], |row| row.get::<_, String>(0))
-        .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?
-        .collect::<Result<_, _>>()
-        .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?;
-    let wanted: std::collections::HashSet<&str> =
-        articles.iter().map(|article| article.id.as_str()).collect();
-    let mut survivors = stored.iter().filter(|id| wanted.contains(id.as_str()));
-    let mut a_new_article_was_seen = false;
-    for article in articles {
-        if stored.iter().any(|id| id == &article.id) {
-            if a_new_article_was_seen || survivors.next() != Some(&article.id) {
-                return Ok(true);
-            }
-        } else {
-            a_new_article_was_seen = true;
-        }
-    }
-    Ok(false)
-}
-
-fn rebuild_news(conn: &Connection, articles: &[NewsArticle]) -> Result<(), String> {
-    conn.execute("DELETE FROM news", [])
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    let ids: Vec<&str> = articles.iter().map(|article| article.id.as_str()).collect();
+    retain_rows(conn, "news", &ids).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     upsert_news_list(conn, articles)
-}
-
-/// What is stored of an article, enough to tell a reused id from an unchanged article.
-struct StoredNews {
-    read: bool,
-    date: String,
-    headline: String,
-    body: String,
-    i18n: serde_json::Value,
-}
-
-impl StoredNews {
-    fn of(article: &NewsArticle) -> Self {
-        Self {
-            read: article.read,
-            date: article.date.clone(),
-            headline: article.headline.clone(),
-            body: article.body.clone(),
-            i18n: i18n_value(article),
-        }
-    }
-
-    fn same_content_as(&self, article: &NewsArticle) -> bool {
-        self.date == article.date
-            && self.headline == article.headline
-            && self.body == article.body
-            && self.i18n == i18n_value(article)
-    }
-}
-
-fn stored_rows(conn: &Connection) -> Result<std::collections::HashMap<String, StoredNews>, String> {
-    let mut stmt = conn
-        .prepare("SELECT id, read, date, headline, body, i18n FROM news")
-        .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?;
-    stmt.query_map([], |row| {
-        let i18n: String = row.get(5)?;
-        Ok((
-            row.get::<_, String>(0)?,
-            StoredNews {
-                read: row.get::<_, i32>(1)? != 0,
-                date: row.get(2)?,
-                headline: row.get(3)?,
-                body: row.get(4)?,
-                i18n: serde_json::from_str(&i18n).unwrap_or_default(),
-            },
-        ))
-    })
-    .map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())?
-    .map(|row| row.map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string()))
-    .collect()
 }
 
 fn parse_news_category(s: &str) -> NewsCategory {

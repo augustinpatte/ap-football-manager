@@ -11,6 +11,8 @@ use crate::migrations::{
 use crate::save_load_error::SaveLoadError;
 use crate::scratch_dir::{self, ScratchDir};
 
+/// Pages a connection to a career file may keep in memory, in KiB.
+const SAVE_PAGE_CACHE_KIB: i64 = 64 * 1024;
 const GAME_DATABASE_OPEN_FAILED: &str = "be.error.gameDatabase.openFailed";
 const GAME_DATABASE_MIGRATION_FAILED: &str = "be.error.gameDatabase.migrationFailed";
 const GAME_DATABASE_SCHEMA_VERSION_READ_FAILED: &str =
@@ -213,6 +215,14 @@ impl GameDatabase {
             error!("[game_db] failed to open database at {:?}: {}", path, e);
             GAME_DATABASE_OPEN_FAILED.to_string()
         })?;
+        // A save changes some 15 MB of pages. SQLite's default cache holds 2 MB, so the rest was
+        // written out, and synced, more than once inside the one transaction. The cache is given
+        // back when the connection closes, right after the save.
+        conn.pragma_update(None, "cache_size", -SAVE_PAGE_CACHE_KIB)
+            .map_err(|e| {
+                error!("[game_db] cannot size the page cache of {path:?}: {e}");
+                GAME_DATABASE_OPEN_FAILED.to_string()
+            })?;
 
         if existed_before_open {
             backup_before_schema_change(&conn, path).map_err(|error| {

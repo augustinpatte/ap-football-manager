@@ -2,7 +2,7 @@ use log::info;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
-use super::autosave::then_autosave;
+use super::autosave::encoded_with_autosave;
 use crate::SaveManagerState;
 
 pub use crate::application::time_advancement::AdvanceTimeWithModeResponse;
@@ -119,13 +119,13 @@ pub async fn advance_time_with_mode(
     saves: State<'_, Arc<SaveManagerState>>,
     mode: String,
     ignore_blockers: Option<bool>,
-) -> Result<AdvanceTimeWithModeResponse, String> {
+) -> Result<tauri::ipc::Response, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
         let advanced =
             advance_time_with_blockers_internal(&state, &mode, ignore_blockers.unwrap_or(false));
-        then_autosave(&app, &state, &saves, advanced)
+        encoded_with_autosave(&app, &state, &saves, advanced)
     })
     .await
 }
@@ -135,12 +135,12 @@ pub async fn advance_time(
     app: AppHandle,
     state: State<'_, Arc<StateManager>>,
     saves: State<'_, Arc<SaveManagerState>>,
-) -> Result<Game, String> {
+) -> Result<tauri::ipc::Response, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
         let advanced = advance_time_internal(&state);
-        then_autosave(&app, &state, &saves, advanced)
+        encoded_with_autosave(&app, &state, &saves, advanced)
     })
     .await
 }
@@ -166,15 +166,14 @@ pub fn check_blocking_actions(
     state: State<'_, Arc<StateManager>>,
 ) -> Result<serde_json::Value, String> {
     log::debug!("[cmd] check_blocking_actions");
-    // The screen's copy, as every other response of this command and of `advance_time` carries.
-    let game = state
-        .get_game(|g| g.ui_clone())
+    // Read in place: this runs before every day, and copying the world to ask about it cost more
+    // than the question.
+    let (date, blockers) = state
+        .get_game(|game| (game.clock.current_date, compute_blocking_actions(game)))
         .ok_or("be.error.noActiveGameSession")?;
-
-    let blockers = compute_blocking_actions(&game);
     info!(
         "[cmd] check_blocking_actions: date={}, blocker_count={}",
-        game.clock.current_date.format("%Y-%m-%d"),
+        date.format("%Y-%m-%d"),
         blockers.len()
     );
     Ok(serde_json::json!(blockers))
@@ -186,12 +185,12 @@ pub async fn skip_to_match_day(
     state: State<'_, Arc<StateManager>>,
     saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
-) -> Result<DayResponse, String> {
+) -> Result<tauri::ipc::Response, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
         let skipped = skip_to_match_day_response(&state, ignore_blockers.unwrap_or(false));
-        then_autosave(&app, &state, &saves, skipped)
+        encoded_with_autosave(&app, &state, &saves, skipped)
     })
     .await
 }
@@ -517,12 +516,12 @@ pub async fn advance_one_day(
     state: State<'_, Arc<StateManager>>,
     saves: State<'_, Arc<SaveManagerState>>,
     ignore_blockers: Option<bool>,
-) -> Result<DayResponse, String> {
+) -> Result<tauri::ipc::Response, String> {
     let state = state.inner().clone();
     let saves = saves.inner().clone();
     run_off_thread(move || {
         let advanced = advance_one_day_response(&state, ignore_blockers.unwrap_or(false));
-        then_autosave(&app, &state, &saves, advanced)
+        encoded_with_autosave(&app, &state, &saves, advanced)
     })
     .await
 }

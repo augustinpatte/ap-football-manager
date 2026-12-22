@@ -1,8 +1,30 @@
+use super::changed_rows::{retain_rows, upsert_changed_sql};
 use domain::message::{InboxMessage, MessageCategory, MessagePriority};
 use rusqlite::{Connection, params};
+use std::sync::LazyLock;
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
+
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "messages",
+        &[
+            "id",
+            "subject",
+            "body",
+            "sender",
+            "sender_role",
+            "date",
+            "read",
+            "category",
+            "priority",
+            "actions",
+            "context",
+            "i18n",
+        ],
+    )
+});
 
 /// Insert or replace a message row.
 pub fn upsert_message(conn: &Connection, msg: &InboxMessage) -> Result<(), String> {
@@ -25,26 +47,24 @@ pub fn upsert_message(conn: &Connection, msg: &InboxMessage) -> Result<(), Strin
     let category_str = format!("{:?}", msg.category);
     let priority_str = format!("{:?}", msg.priority);
 
-    conn.execute(
-        "INSERT OR REPLACE INTO messages
-         (id, subject, body, sender, sender_role, date, read, category, priority, actions, context, i18n)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-        params![
-            msg.id,
-            msg.subject,
-            msg.body,
-            msg.sender,
-            msg.sender_role,
-            msg.date,
-            msg.read as i32,
-            category_str,
-            priority_str,
-            actions_json,
-            context_json,
-            i18n_json,
-        ],
-    )
-    .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    conn.prepare_cached(&UPSERT)
+        .and_then(|mut statement| {
+            statement.execute(params![
+                msg.id,
+                msg.subject,
+                msg.body,
+                msg.sender,
+                msg.sender_role,
+                msg.date,
+                msg.read as i32,
+                category_str,
+                priority_str,
+                actions_json,
+                context_json,
+                i18n_json,
+            ])
+        })
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     Ok(())
 }
 
@@ -65,8 +85,8 @@ pub fn upsert_messages(conn: &Connection, messages: &[InboxMessage]) -> Result<(
 /// Both statements run on the caller's connection, which `save_game` wraps in a transaction, so an
 /// interrupted save cannot leave the inbox empty.
 pub fn replace_messages(conn: &Connection, messages: &[InboxMessage]) -> Result<(), String> {
-    conn.execute("DELETE FROM messages", [])
-        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    let ids: Vec<&str> = messages.iter().map(|message| message.id.as_str()).collect();
+    retain_rows(conn, "messages", &ids).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     upsert_messages(conn, messages)
 }
 

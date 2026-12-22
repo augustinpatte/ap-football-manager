@@ -1,11 +1,57 @@
+use super::changed_rows::{retain_rows, upsert_changed_sql};
 use domain::team::{
     Facilities, FinancialTransaction, PlayStyle, PlayerRole, Sponsorship, TacticsPhaseSettings,
     Team, TeamColors, TeamMedia, TrainingFocus, TrainingIntensity, TrainingSchedule,
 };
 use rusqlite::{Connection, params};
+use std::sync::LazyLock;
 
 const GAME_PERSISTENCE_LOAD_ERROR: &str = "be.error.gamePersistence.loadFailed";
 const GAME_PERSISTENCE_WRITE_ERROR: &str = "be.error.gamePersistence.writeFailed";
+
+static UPSERT: LazyLock<String> = LazyLock::new(|| {
+    upsert_changed_sql(
+        "teams",
+        &[
+            "id",
+            "name",
+            "short_name",
+            "country",
+            "football_nation",
+            "city",
+            "stadium_name",
+            "stadium_capacity",
+            "finance",
+            "manager_id",
+            "reputation",
+            "wage_budget",
+            "transfer_budget",
+            "season_income",
+            "season_expenses",
+            "formation",
+            "out_of_possession_formation",
+            "play_style",
+            "training_focus",
+            "training_intensity",
+            "training_schedule",
+            "founded_year",
+            "colors_primary",
+            "colors_secondary",
+            "starting_xi_ids",
+            "match_roles",
+            "form",
+            "history",
+            "training_groups",
+            "financial_ledger",
+            "sponsorship",
+            "facilities",
+            "media_json",
+            "kit_pattern",
+            "player_roles_json",
+            "tactics_phase_json",
+        ],
+    )
+});
 
 /// Insert or replace a team row.
 pub fn upsert_team(conn: &Connection, t: &Team) -> Result<(), String> {
@@ -37,56 +83,48 @@ pub fn upsert_team(conn: &Connection, t: &Team) -> Result<(), String> {
     let training_intensity_str = format!("{:?}", t.training_intensity);
     let training_schedule_str = format!("{:?}", t.training_schedule);
 
-    conn.execute(
-        "INSERT OR REPLACE INTO teams
-         (id, name, short_name, country, football_nation, city, stadium_name, stadium_capacity,
-          finance, manager_id, reputation, wage_budget, transfer_budget,
-         season_income, season_expenses, formation, out_of_possession_formation, play_style,
-         training_focus, training_intensity, training_schedule,
-         founded_year, colors_primary, colors_secondary,
-         starting_xi_ids, match_roles, form, history, training_groups, financial_ledger, sponsorship, facilities, media_json, kit_pattern,
-         player_roles_json, tactics_phase_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36)",
-        params![
-            t.id,
-            t.name,
-            t.short_name,
-            t.country,
-            t.football_nation,
-            t.city,
-            t.stadium_name,
-            t.stadium_capacity,
-            t.finance,
-            t.manager_id,
-            t.reputation,
-            t.wage_budget,
-            t.transfer_budget,
-            t.season_income,
-            t.season_expenses,
-            t.formation,
-            t.out_of_possession_formation,
-            play_style_str,
-            training_focus_str,
-            training_intensity_str,
-            training_schedule_str,
-            t.founded_year,
-            t.colors.primary,
-            t.colors.secondary,
-            starting_xi_json,
-            match_roles_json,
-            form_json,
-            history_json,
-            training_groups_json,
-            financial_ledger_json,
-            sponsorship_json,
-            facilities_json,
-            media_json,
-            kit_pattern_str,
-            player_roles_json,
-            tactics_phase_json,
-        ],
-    )
-    .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    conn.prepare_cached(&UPSERT)
+        .and_then(|mut statement| {
+            statement.execute(params![
+                t.id,
+                t.name,
+                t.short_name,
+                t.country,
+                t.football_nation,
+                t.city,
+                t.stadium_name,
+                t.stadium_capacity,
+                t.finance,
+                t.manager_id,
+                t.reputation,
+                t.wage_budget,
+                t.transfer_budget,
+                t.season_income,
+                t.season_expenses,
+                t.formation,
+                t.out_of_possession_formation,
+                play_style_str,
+                training_focus_str,
+                training_intensity_str,
+                training_schedule_str,
+                t.founded_year,
+                t.colors.primary,
+                t.colors.secondary,
+                starting_xi_json,
+                match_roles_json,
+                form_json,
+                history_json,
+                training_groups_json,
+                financial_ledger_json,
+                sponsorship_json,
+                facilities_json,
+                media_json,
+                kit_pattern_str,
+                player_roles_json,
+                tactics_phase_json,
+            ])
+        })
+        .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     Ok(())
 }
 
@@ -96,6 +134,13 @@ pub fn upsert_teams(conn: &Connection, teams: &[Team]) -> Result<(), String> {
         upsert_team(conn, t)?;
     }
     Ok(())
+}
+
+/// Makes the stored clubs exactly `teams`, in that order, writing only the clubs that changed.
+pub fn replace_teams(conn: &Connection, teams: &[Team]) -> Result<(), String> {
+    let ids: Vec<&str> = teams.iter().map(|team| team.id.as_str()).collect();
+    retain_rows(conn, "teams", &ids).map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
+    upsert_teams(conn, teams)
 }
 
 fn parse_play_style(s: &str) -> PlayStyle {
