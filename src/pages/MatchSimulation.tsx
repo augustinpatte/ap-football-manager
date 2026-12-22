@@ -118,6 +118,9 @@ export default function MatchSimulation() {
   const [spatialError, setSpatialError] = useState<string | null>(null);
   const [managing, setManaging] = useState(routeState?.resume === true);
   const spatialActionInFlight = useRef(false);
+  // Closing the career renders this page once more before the router removes it. That render must
+  // not read the match again: there is none, and the answer was an error message over the menu.
+  const hasLeftCareer = useRef(false);
 
   // Each match screen is a new live session; commands from an earlier one must not hold it up.
   useEffect(() => {
@@ -172,7 +175,7 @@ export default function MatchSimulation() {
     // Don't refetch after finalize — finish_live_match has cleared the backend
     // session, so get_match_snapshot would fail and the catch path would
     // start_live_match a fresh 0-0 session, clobbering the final score.
-    if (hasFinalizedMatch) return;
+    if (hasFinalizedMatch || hasLeftCareer.current) return;
     let isCancelled = false;
 
     const fetchSnapshot = async () => {
@@ -378,6 +381,7 @@ export default function MatchSimulation() {
   // The backend saved the career (with this match as a checkpoint) and cleared its session: the
   // match is not finalised here, it resumes from the save.
   const handleManagedExited = useCallback(() => {
+    hasLeftCareer.current = true;
     clearGame();
     navigate("/");
   }, [clearGame, navigate]);
