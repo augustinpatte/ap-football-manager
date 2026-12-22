@@ -95,6 +95,14 @@ fn periods_and_kicks(replay_json: &str) -> Result<(Vec<String>, usize), String> 
     Ok((periods, kicks))
 }
 
+/// The stored document, and beside it the shape the application hands the viewer.
+fn write_replay(out: &str, replay_json: &str) -> Result<(), String> {
+    let view = ofm_core::replay_view::replay_for_viewing(replay_json).ok_or("no viewer shape")?;
+    std::fs::write(format!("{out}.view.json"), view)
+        .and_then(|()| std::fs::write(out, replay_json))
+        .map_err(|error| error.to_string())
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let out = args
@@ -143,7 +151,7 @@ fn main() -> Result<(), String> {
                     fixture_row.home_team_id.clone(),
                     fixture_row.away_team_id.clone(),
                 );
-                std::fs::write(out, &replay.replay_json).map_err(|e| e.to_string())?;
+                write_replay(out, &replay.replay_json)?;
                 let ids = |team: &str| -> Vec<String> {
                     game.players
                         .iter()
@@ -200,7 +208,7 @@ fn main() -> Result<(), String> {
     let (home, away) = sides.split_once('|').ok_or("sides")?;
     let replay = build_selected_fixture_replay(&game, index, &competition, &fixture)
         .map_err(|error| format!("{error:?}"))?;
-    std::fs::write(out, &replay.replay_json).map_err(|e| e.to_string())?;
+    write_replay(out, &replay.replay_json)?;
     let ids = |team: &str| -> Vec<String> {
         game.players
             .iter()

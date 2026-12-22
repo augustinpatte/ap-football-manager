@@ -1295,6 +1295,54 @@ mod tests {
         )
     }
 
+    /// Given a career whose clubs were saved in one order
+    /// When it is saved unchanged, and then with one club gone and the others in another order
+    /// Then the first save writes no club, player, staff or competition row, and a fresh reading of
+    ///   the second gives exactly the clubs in memory, in their order.
+    #[test]
+    fn a_save_writes_only_what_changed_and_reads_back_in_order() {
+        let mut game = sample_game_with_league();
+        game.staff = sample_game().staff;
+        let mut third = game.teams[0].clone();
+        third.id = "team-003".to_string();
+        game.teams.push(third);
+        let db = GameDatabase::open_in_memory().unwrap();
+        let rows = |table: &str| -> Vec<(i64, String)> {
+            db.conn()
+                .prepare(&format!("SELECT rowid, id FROM {table} ORDER BY rowid"))
+                .unwrap()
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap()
+        };
+        let write = |game: &Game| GamePersistenceWriter::write_game(&db, game, "s", "S").unwrap();
+        write(&game);
+        // A row that is updated fires the trigger; one left alone does not.
+        for table in ["teams", "players", "staff", "competitions"] {
+            db.conn()
+                .execute_batch(&format!(
+                    "CREATE TEMP TRIGGER touched_{table} BEFORE UPDATE ON {table}
+                     BEGIN SELECT RAISE(ABORT, 'rewritten'); END;"
+                ))
+                .unwrap();
+        }
+        let all = || ["teams", "players", "staff", "competitions"].map(rows);
+        let before = all();
+        write(&game);
+        assert_eq!(all(), before);
+        db.conn()
+            .execute_batch("DROP TRIGGER touched_teams;")
+            .unwrap();
+
+        game.teams.remove(1);
+        game.teams.reverse();
+        write(&game);
+        let read = crate::game_persistence::GamePersistenceReader::read_game(&db).unwrap();
+        let ids = |game: &Game| game.teams.iter().map(|t| t.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&read), ids(&game));
+    }
+
     fn sample_game_with_league() -> Game {
         let start = Utc.with_ymd_and_hms(2026, 7, 1, 0, 0, 0).unwrap();
         let clock = GameClock::new(start);

@@ -95,11 +95,16 @@ mod tests {
             )
             .unwrap();
         assert!(json.is_empty() && z.is_some());
+        // Every later save archives the whole list again: the stored records stand.
+        let mut renamed = make("mgr-b-new");
+        renamed.first_name = "Changed".into();
+        archive_retired_managers(db.conn(), &[legacy, renamed]).unwrap();
         let loaded = load_retired_managers(db.conn()).unwrap();
         assert_eq!(
             loaded.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
             vec!["mgr-a-legacy", "mgr-b-new"]
         );
+        assert_eq!(loaded[1].first_name, "Ada");
     }
 
     /// Given a deflated manager record that has been damaged,

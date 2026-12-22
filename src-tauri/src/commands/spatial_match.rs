@@ -139,11 +139,17 @@ pub(crate) fn simulate_spatial_match_gated(
 
 /// Builds one deterministic M12 replay for the active fixture without applying it.
 #[tauri::command]
-pub fn prepare_spatial_replay(
+pub async fn prepare_spatial_replay(
     state: State<'_, Arc<StateManager>>,
 ) -> Result<SpatialReplayResponse, String> {
+    let state = state.inner().clone();
+    // A whole match is played and encoded: off the main thread, which draws the window.
+    super::time::run_off_thread(move || prepare_spatial_replay_internal(&state)).await
+}
+
+fn prepare_spatial_replay_internal(state: &StateManager) -> Result<SpatialReplayResponse, String> {
     let _operation = crate::application::live_session::operation();
-    let (fixture_index, competition_id, fixture_id) = selected_fixture(&state)?;
+    let (fixture_index, competition_id, fixture_id) = selected_fixture(state)?;
     let prepared = state
         .get_game(|game| {
             spatial_runner::build_selected_fixture_replay(
@@ -206,11 +212,26 @@ pub(crate) fn finish_spatial_replay_gated(
 
 /// Retrieves a stored replay. Invalid JSON is returned for viewer validation, never re-simulated.
 #[tauri::command]
-pub fn load_spatial_replay(
+pub async fn load_spatial_replay(
     state: State<'_, Arc<StateManager>>,
     save_manager: State<'_, Arc<SaveManagerState>>,
     competition_id: String,
     fixture_id: String,
+) -> Result<Option<SpatialReplayResponse>, String> {
+    let state = state.inner().clone();
+    let saves = save_manager.inner().clone();
+    // Reading and preparing tens of megabytes: off the main thread, which draws the window.
+    super::time::run_off_thread(move || {
+        load_spatial_replay_internal(&state, &saves, &competition_id, &fixture_id)
+    })
+    .await
+}
+
+fn load_spatial_replay_internal(
+    state: &StateManager,
+    save_manager: &SaveManagerState,
+    competition_id: &str,
+    fixture_id: &str,
 ) -> Result<Option<SpatialReplayResponse>, String> {
     let save_id = state.get_save_id().ok_or("be.error.noActiveSaveSession")?;
     // Read under the lock, prepared outside it: a save must not wait for the document's size.
@@ -218,7 +239,7 @@ pub fn load_spatial_replay(
         .0
         .lock()
         .map_err(|_| SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?
-        .load_match_replay(&save_id, &competition_id, &fixture_id)?;
+        .load_match_replay(&save_id, competition_id, fixture_id)?;
     Ok(stored.as_deref().map(SpatialReplayResponse::of))
 }
 

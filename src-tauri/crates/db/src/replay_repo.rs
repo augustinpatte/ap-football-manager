@@ -270,6 +270,38 @@ mod tests {
         );
     }
 
+    /// Given a replay stored as plain JSON by an earlier version
+    /// When five more are stored after it
+    /// Then it is dropped with its text: the row left behind only says that it was there.
+    #[test]
+    fn a_legacy_json_replay_is_dropped_with_its_text() {
+        let database = GameDatabase::open_in_memory().unwrap();
+        let conn = database.conn();
+        conn.execute(
+            "INSERT INTO match_replays (competition_id, fixture_id, schema_version, replay_json)
+             VALUES ('league', 'old', 1, '{\"frames\":[]}')",
+            [],
+        )
+        .unwrap();
+        for index in 0..REPLAYS_KEPT {
+            save(conn, "league", &format!("new-{index}"), "{}").unwrap();
+        }
+        let left: String = conn
+            .query_row(
+                "SELECT replay_json FROM match_replays WHERE fixture_id = 'old'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(left, "");
+        assert!(
+            list(conn)
+                .unwrap()
+                .iter()
+                .any(|replay| replay.fixture_id == "old" && !replay.kept)
+        );
+    }
+
     /// Given a stored replay whose deflated bytes are damaged,
     /// When it is loaded,
     /// Then the player is told through the translated error, not through a library's message.

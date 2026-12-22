@@ -122,6 +122,23 @@ mod tests {
         RetiredPlayer::from_player(&player, "2030-06-30", 2030)
     }
 
+    /// Given a retiree already archived,
+    /// When a later save archives him again, whatever the payload now says, beside a new one,
+    /// Then the save succeeds, the first record stands, and the new one is added.
+    #[test]
+    fn a_retiree_archived_twice_keeps_his_first_record() {
+        let db = GameDatabase::open_in_memory().unwrap();
+        let first = retiree("p-1");
+        archive_retired_players(db.conn(), std::slice::from_ref(&first)).unwrap();
+        let mut again = first.clone();
+        again.full_name = "Someone Else".to_string();
+        archive_retired_players(db.conn(), &[again, retiree("p-2")]).unwrap();
+        assert_eq!(
+            load_retired_players(db.conn()).unwrap(),
+            vec![first, retiree("p-2")]
+        );
+    }
+
     /// Given a retiree archived by this build,
     /// When the archive is read back,
     /// Then he is the same person, and his row holds the deflated record and no JSON beside it.

@@ -8,7 +8,8 @@
 //! played for it. A live or watched match that has just been set up is not a completed day: it is
 //! saved when it is finished (or by hand, as a managed match in progress always could be).
 
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 use db::save_manager::SaveManager;
 use ofm_core::state::StateManager;
@@ -86,28 +87,62 @@ fn after_completed_day_checked_by(
     }
 }
 
+/// How long the end of the application waits for a write already under way. An ordinary day's save
+/// takes a fraction of a second; a stuck one must not keep the system waiting for ever.
+const TERMINATION_PATIENCE: Duration = Duration::from_secs(5);
+const TERMINATION_POLL: Duration = Duration::from_millis(20);
+
 /// The system is ending the application (Dock Quit, logout, shutdown) and nothing can be asked:
 /// macOS announces it only once it is decided. With Auto-Save on, what the file does not hold yet
-/// is written, a managed match in progress included, by the same save-and-close the player's own
-/// "save and quit" takes; with it off, the file stays as the player last saved it.
+/// is written by the same save-and-close the player's own "save and quit" takes; with it off, the
+/// file stays as the player last saved it.
 ///
-/// Never waits: a save manager held elsewhere belongs to a run that writes its own checkpoints, and
-/// blocking here would leave the system waiting for an application that does not end.
+/// A managed match in progress is stored with the career. A match of any other kind cannot be: it
+/// is given up and the career is written as it stood at the kick-off, so the player finds the day
+/// of the match with everything done before it, and plays it again.
+///
+/// A save under way is waited for, and a long run is asked to stop at its next day: ending the
+/// process in the middle of either would lose the day being written.
 pub fn before_termination(
     state: &StateManager,
     saves: &Mutex<SaveManager>,
     enabled: bool,
 ) -> Result<(), String> {
+    before_termination_within(state, saves, enabled, TERMINATION_PATIENCE)
+}
+
+fn before_termination_within(
+    state: &StateManager,
+    saves: &Mutex<SaveManager>,
+    enabled: bool,
+    patience: Duration,
+) -> Result<(), String> {
     if !enabled {
         return Ok(());
     }
-    let Ok(mut manager) = saves.try_lock() else {
-        return Err(SAVE_MANAGER_UNAVAILABLE_ERROR.to_string());
-    };
-    if close_session(state, &mut manager, CloseRequest::IfSaved)? == CloseOutcome::NeedsDecision {
-        close_session(state, &mut manager, CloseRequest::Save)?;
+    super::fast_forward::request_cancel();
+    let mut manager =
+        lock_within(saves, patience).ok_or_else(|| SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?;
+    if close_session(state, &mut manager, CloseRequest::IfSaved)? == CloseOutcome::Closed {
+        return Ok(());
     }
-    Ok(())
+    super::live_session::give_up_unsavable_match(state);
+    close_session(state, &mut manager, CloseRequest::Save).map(|_| ())
+}
+
+fn lock_within(
+    saves: &Mutex<SaveManager>,
+    patience: Duration,
+) -> Option<MutexGuard<'_, SaveManager>> {
+    let deadline = Instant::now() + patience;
+    loop {
+        match saves.try_lock() {
+            Ok(manager) => return Some(manager),
+            Err(TryLockError::Poisoned(_)) => return None,
+            Err(TryLockError::WouldBlock) if Instant::now() >= deadline => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(TERMINATION_POLL),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -137,27 +172,91 @@ mod tests {
     fn without_auto_save_the_file_stays_as_the_player_left_it() {
         let directory = TempDir::new().expect("dir");
         let (state, saves, save_id) = career(&directory);
-        let kept = reload(&saves, &save_id).get_game(|game| game.manager.satisfaction);
+        let file = directory.path().join(format!("{save_id}.db"));
+        let kept = std::fs::read(&file).expect("the save");
         state.update_game(|game| game.manager.satisfaction = 3);
 
         assert_eq!(before_termination(&state, &saves, false), Ok(()));
+
+        assert_eq!(std::fs::read(&file).expect("the save"), kept);
+    }
+
+    /// Given a day whose save is still being written
+    /// When the system ends the application
+    /// Then the write is waited for, and what changed after it is saved too.
+    #[test]
+    fn a_save_under_way_is_waited_for() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        state.update_game(|game| game.manager.satisfaction = 3);
+        std::thread::scope(|scope| {
+            let writing = saves.lock().unwrap();
+            let ending = scope.spawn(|| before_termination(&state, &saves, true));
+            std::thread::sleep(Duration::from_millis(150));
+            assert!(!ending.is_finished(), "it must wait for the write");
+            drop(writing);
+            assert_eq!(ending.join().unwrap(), Ok(()));
+        });
+        let reloaded = reload(&saves, &save_id);
+        assert_eq!(reloaded.get_game(|game| game.manager.satisfaction), Some(3));
+    }
+
+    /// Given a save manager that is never given back
+    /// When the system ends the application
+    /// Then the wait ends and the failure is told, with the career left in memory.
+    #[test]
+    fn a_save_that_never_ends_does_not_hold_the_system() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, _) = career(&directory);
+        let stuck = saves.lock().unwrap();
+        std::thread::scope(|scope| {
+            let ending = scope.spawn(|| {
+                before_termination_within(&state, &saves, true, Duration::from_millis(50))
+            });
+            assert!(ending.join().unwrap().is_err());
+        });
+        drop(stuck);
+        assert!(state.get_game(|_| ()).is_some());
+    }
+
+    /// Given a change made on match day, and a watched match that has kicked off and not finished
+    /// When the system ends the application
+    /// Then the change is in the file, the match is still to be played, and playing it after a
+    ///   reload counts it once for each club.
+    #[test]
+    fn an_unsavable_match_is_given_up_and_the_career_before_it_is_saved() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        state.update_game(|game| game.manager.satisfaction = 3);
+        advance_time_with_blocker_policy(&state, "live", BlockerPolicy::Skip).expect("kick-off");
+        assert!(state.with_live_match(|_| ()).is_some());
+
+        assert_eq!(before_termination(&state, &saves, true), Ok(()));
+
+        let resumed = reload(&saves, &save_id);
+        assert_eq!(resumed.get_game(|game| game.manager.satisfaction), Some(3));
+        assert_eq!(fixture_status(&resumed), FixtureStatus::Scheduled);
+        advance_time_with_blocker_policy(&resumed, "delegate", BlockerPolicy::Skip).expect("day");
+        assert_eq!(played(&resumed), vec![1, 1]);
+    }
+
+    /// Given a career the player closed without saving
+    /// When the application then ends
+    /// Then nothing is written: the discarded change stays discarded.
+    #[test]
+    fn a_discarded_change_is_not_written_on_the_way_out() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        let kept = reload(&saves, &save_id).get_game(|game| game.manager.satisfaction);
+        state.update_game(|game| game.manager.satisfaction = 3);
+        close_session(&state, &mut saves.lock().unwrap(), CloseRequest::Discard).expect("closed");
+
+        assert_eq!(before_termination(&state, &saves, true), Ok(()));
 
         assert_eq!(
             reload(&saves, &save_id).get_game(|game| game.manager.satisfaction),
             kept
         );
-    }
-
-    /// Given a run that holds the save manager
-    /// When the system ends the application
-    /// Then it is not waited for: the run's own checkpoints stand.
-    #[test]
-    fn a_busy_save_manager_is_never_waited_for() {
-        let directory = TempDir::new().expect("dir");
-        let (state, saves, _) = career(&directory);
-        let held = saves.lock().unwrap();
-        assert!(before_termination(&state, &saves, true).is_err());
-        drop(held);
     }
 
     use crate::application::live_match::{finish_live_match, start_live_match_with_identity};

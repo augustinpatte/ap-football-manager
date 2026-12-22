@@ -666,24 +666,20 @@ pub(super) fn should_generate_major_transfer_news(
 ) -> bool {
     fee >= 1_000_000 || player.market_value >= 1_000_000
 }
-pub fn process_pending_transfer_registrations(game: &mut Game) {
-    if !transfer_window_is_open(game) {
-        return;
-    }
+type DueTransferRegistration = (
+    String,
+    String,
+    String,
+    u64,
+    domain::transfer_terms::TransferTerms,
+);
 
-    let current_date = game.clock.current_date.date_naive();
-    let today = current_date.format("%Y-%m-%d").to_string();
-    let user_team_id = game.manager.team_id.clone();
-    type DueTransferRegistration = (
-        String,
-        String,
-        String,
-        u64,
-        domain::transfer_terms::TransferTerms,
-    );
-
-    let due_registrations: Vec<DueTransferRegistration> = game
-        .players
+/// The agreed purchases whose registration day has come, in the order of the players.
+fn due_transfer_registrations(
+    game: &Game,
+    current_date: NaiveDate,
+) -> Vec<DueTransferRegistration> {
+    game.players
         .iter()
         .flat_map(|player| {
             player.transfer_offers.iter().filter_map(|offer| {
@@ -707,9 +703,20 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
                 ))
             })
         })
-        .collect();
+        .collect()
+}
 
-    for (player_id, offer_id, buyer_team_id, fee, terms) in due_registrations {
+pub fn process_pending_transfer_registrations(game: &mut Game) {
+    if !transfer_window_is_open(game) {
+        return;
+    }
+
+    let current_date = game.clock.current_date.date_naive();
+    let today = current_date.format("%Y-%m-%d").to_string();
+    let user_team_id = game.manager.team_id.clone();
+    for (player_id, offer_id, buyer_team_id, fee, terms) in
+        due_transfer_registrations(game, current_date)
+    {
         let player_snapshot = game
             .players
             .iter()
@@ -806,17 +813,11 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
         }
     }
 }
-pub fn process_pending_loan_registrations(game: &mut Game) {
-    if !transfer_window_is_open(game) {
-        return;
-    }
+type DueLoanRegistration = (String, String, String, String, String, u8, Option<u64>);
 
-    let current_date = game.clock.current_date.date_naive();
-    let today = current_date.format("%Y-%m-%d").to_string();
-    type DueLoanRegistration = (String, String, String, String, String, u8, Option<u64>);
-
-    let due_registrations: Vec<DueLoanRegistration> = game
-        .players
+/// The agreed loans whose first day has come, in the order of the players.
+fn due_loan_registrations(game: &Game, current_date: NaiveDate) -> Vec<DueLoanRegistration> {
+    game.players
         .iter()
         .flat_map(|player| {
             player.loan_offers.iter().filter_map(|offer| {
@@ -840,8 +841,53 @@ pub fn process_pending_loan_registrations(game: &mut Game) {
                 ))
             })
         })
-        .collect();
+        .collect()
+}
 
+#[derive(Debug, PartialEq, Eq)]
+enum LoanStartRefusal {
+    /// He has moved, is on loan elsewhere, or the dates no longer fit his contract.
+    NotPossible,
+    /// Everything else holds and the borrower cannot carry his wage any more.
+    NoWageRoom,
+}
+
+/// Whether a loan agreed earlier can still start today. The wage is judged last: it is the reason
+/// only when it is the one thing in the way.
+fn loan_can_start(
+    game: &Game,
+    player_id: &str,
+    parent_team_id: &str,
+    loan_team_id: &str,
+    end_date: &str,
+    wage_contribution_pct: u8,
+) -> Result<(), LoanStartRefusal> {
+    let today = game.clock.current_date.date_naive();
+    let player = game
+        .players
+        .iter()
+        .find(|player| player.id == player_id)
+        .filter(|player| {
+            player.team_id.as_deref() == Some(parent_team_id) && player.active_loan.is_none()
+        })
+        .ok_or(LoanStartRefusal::NotPossible)?;
+    NaiveDate::parse_from_str(end_date, "%Y-%m-%d")
+        .ok()
+        .filter(|end| *end > today && validate_loan_end_before_contract(player, *end).is_ok())
+        .ok_or(LoanStartRefusal::NotPossible)?;
+    // Every borrower, not only the user's club, as `transfer_buyer_can_register` does for
+    // permanent moves: finances can sink between agreement and window.
+    validate_loan_borrower_affordability(game, loan_team_id, player, wage_contribution_pct)
+        .map_err(|_| LoanStartRefusal::NoWageRoom)
+}
+
+pub fn process_pending_loan_registrations(game: &mut Game) {
+    if !transfer_window_is_open(game) {
+        return;
+    }
+
+    let current_date = game.clock.current_date.date_naive();
+    let today = current_date.format("%Y-%m-%d").to_string();
     for (
         player_id,
         offer_id,
@@ -850,37 +896,19 @@ pub fn process_pending_loan_registrations(game: &mut Game) {
         end_date,
         wage_contribution_pct,
         buy_option_fee,
-    ) in due_registrations
+    ) in due_loan_registrations(game, current_date)
     {
-        let mut wage_room_gone = false;
-        let agreement_is_valid = game
-            .players
-            .iter()
-            .find(|player| player.id == player_id)
-            .is_some_and(|player| {
-                // Every borrower, not only the user's club, as `transfer_buyer_can_register`
-                // does for permanent moves: finances can sink between agreement and window.
-                let borrower_can_register = validate_loan_borrower_affordability(
-                    game,
-                    &loan_team_id,
-                    player,
-                    wage_contribution_pct,
-                )
-                .is_ok();
-                wage_room_gone = !borrower_can_register;
+        let start = loan_can_start(
+            game,
+            &player_id,
+            &parent_team_id,
+            &loan_team_id,
+            &end_date,
+            wage_contribution_pct,
+        );
+        let wage_room_gone = start == Err(LoanStartRefusal::NoWageRoom);
 
-                player.team_id.as_deref() == Some(&parent_team_id)
-                    && player.active_loan.is_none()
-                    && borrower_can_register
-                    && NaiveDate::parse_from_str(&end_date, "%Y-%m-%d")
-                        .ok()
-                        .is_some_and(|loan_end_date| {
-                            loan_end_date > current_date
-                                && validate_loan_end_before_contract(player, loan_end_date).is_ok()
-                        })
-            });
-
-        let executed = agreement_is_valid
+        let executed = start.is_ok()
             && execute_loan(
                 game,
                 &player_id,
@@ -1215,12 +1243,9 @@ mod tests {
         );
     }
 
-    /// Given a loan agreed by the manager's club and wage room that has since gone
-    /// When the loan is due to start, and again the next day
-    /// Then it is withdrawn and he is told once, by name, that the wage room was gone.
-    #[test]
-    fn a_loan_that_cannot_start_is_not_silent() {
-        let mut game = pending_transfer_game(false);
+    /// A loan agreed by `team1` for a player of `team2`, due on the first day of the window.
+    fn pending_loan_game(user_is_seller: bool) -> Game {
+        let mut game = pending_transfer_game(user_is_seller);
         game.players[0].transfer_offers.clear();
         game.players[0].loan_offers.push(
             serde_json::from_value(serde_json::json!({
@@ -1230,6 +1255,58 @@ mod tests {
             }))
             .unwrap(),
         );
+        game
+    }
+
+    fn loan_failures(game: &Game) -> Vec<&str> {
+        game.messages
+            .iter()
+            .filter(|m| m.subject_key.as_deref() == Some("be.msg.loanRegistrationFailed.subject"))
+            .filter_map(|m| m.body_key.as_deref())
+            .collect()
+    }
+
+    /// Given an agreed loan whose player has moved meanwhile, and a borrower without wage room
+    /// When it is due
+    /// Then the club that lends or borrows is told it was not possible, not that wages stopped it.
+    #[test]
+    fn a_loan_whose_player_has_moved_is_not_blamed_on_wages() {
+        for lending in [false, true] {
+            let mut game = pending_loan_game(lending);
+            game.players[0].team_id = Some("elsewhere".to_string());
+            game.teams[0].wage_budget = 0;
+            game.teams[0].finance = -1_000_000;
+            process_pending_loan_registrations(&mut game);
+            assert_eq!(
+                loan_failures(&game),
+                ["be.msg.loanRegistrationFailed.NotPossible"],
+                "lending: {lending}"
+            );
+        }
+    }
+
+    /// Given a loan agreed between two clubs neither of which is the manager's
+    /// When it cannot start
+    /// Then it is withdrawn and he hears nothing of it.
+    #[test]
+    fn a_failed_loan_between_other_clubs_is_not_told() {
+        let mut game = pending_loan_game(false);
+        game.manager.team_id = Some("team3".to_string());
+        game.players[0].team_id = Some("elsewhere".to_string());
+        process_pending_loan_registrations(&mut game);
+        assert_eq!(
+            game.players[0].loan_offers[0].status,
+            LoanOfferStatus::Withdrawn
+        );
+        assert!(loan_failures(&game).is_empty());
+    }
+
+    /// Given a loan agreed by the manager's club and wage room that has since gone
+    /// When the loan is due to start, and again the next day
+    /// Then it is withdrawn and he is told once, by name, that the wage room was gone.
+    #[test]
+    fn a_loan_that_cannot_start_is_not_silent() {
+        let mut game = pending_loan_game(false);
         game.teams[0].wage_budget = 0;
         game.teams[0].finance = -1_000_000;
         process_pending_loan_registrations(&mut game);

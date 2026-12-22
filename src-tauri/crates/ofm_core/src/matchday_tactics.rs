@@ -72,7 +72,11 @@ pub(crate) fn opponent_response(
         DefensiveLine::VeryLow | DefensiveLine::Low
     ) {
         reach_for(TacticalDial::DefensiveLine(DefensiveLine::High));
-        reach_for(TacticalDial::Width(TacticsPitchWidth::Wide));
+        // Unless the block is stretched already: then the way through is between its men, which the
+        // shape below asks for, and answering both would spend the plan on two opposite widths.
+        if opponent.defensive_shape != DefensiveShape::Stretched {
+            reach_for(TacticalDial::Width(TacticsPitchWidth::Wide));
+        }
     }
 
     // A high line asks to be played over: break fast into the space behind it, and go long rather
@@ -121,6 +125,26 @@ pub(crate) fn opponent_response(
 mod tests {
     use super::*;
     use engine::types::CounterPressDuration;
+
+    /// Given a deep block that is stretched across the pitch, and a side already pushing up
+    /// When the match-day plan is made
+    /// Then it asks for one width, the narrow one its gaps invite, and not for both.
+    #[test]
+    fn a_deep_stretched_block_is_answered_with_one_width() {
+        let own = TacticsConfig {
+            defensive_line: DefensiveLine::High,
+            ..neutral()
+        };
+        let opponent = TacticsConfig {
+            defensive_line: DefensiveLine::Low,
+            defensive_shape: DefensiveShape::Stretched,
+            ..neutral()
+        };
+        assert_eq!(
+            opponent_response(&own, PlayStyle::Balanced, &opponent),
+            vec![TacticalDial::Width(TacticsPitchWidth::Narrow)]
+        );
+    }
 
     fn neutral() -> TacticsConfig {
         TacticsConfig::default()

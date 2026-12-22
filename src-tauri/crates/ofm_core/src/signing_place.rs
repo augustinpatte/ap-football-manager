@@ -344,6 +344,15 @@ mod tests {
         assert_eq!(read(&g).usable, 1);
     }
 
+    fn loan_waiting_for_january() -> domain::player::LoanOffer {
+        serde_json::from_value(serde_json::json!({
+            "id": "l", "from_team_id": CLUB, "parent_team_id": "other",
+            "start_date": "2027-01-01", "end_date": "2027-06-30", "wage_contribution_pct": 50,
+            "status": "PendingRegistration", "date": "2026-11-22"
+        }))
+        .unwrap()
+    }
+
     /// Given the last place, and a loan agreed for another player that waits for the window
     /// When a signing is read, and read again after the career went through its stored form
     /// Then the loan holds that place both times.
@@ -352,14 +361,7 @@ mod tests {
         let mut g = game(29, 0);
         let mut coming = player(&mut g, TARGET).clone();
         coming.id = "coming".to_string();
-        coming.loan_offers.push(
-            serde_json::from_value(serde_json::json!({
-                "id": "l", "from_team_id": CLUB, "start_date": "2027-01-01",
-                "end_date": "2027-06-30", "wage_contribution_pct": 50,
-                "status": "PendingRegistration", "date": "2026-11-22"
-            }))
-            .unwrap(),
-        );
+        coming.loan_offers.push(loan_waiting_for_january());
         g.players.push(coming);
         let place = read(&g);
         assert_eq!((place.pending_loans, place.usable), (1, 0));
@@ -367,6 +369,51 @@ mod tests {
         let stored = serde_json::to_string(&g.players).unwrap();
         g.players = serde_json::from_str(&stored).unwrap();
         assert_eq!(read(&g), place);
+    }
+
+    /// Given one usable place and two agreed arrivals waiting for it
+    /// When each deal is read
+    /// Then each holds its own place and still needs one freed: neither is told it is safe.
+    #[test]
+    fn two_agreed_deals_for_one_place_are_both_short() {
+        let mut g = game(29, 0);
+        agree_purchase(player(&mut g, TARGET), CLUB, "2027-01-01");
+        let mut rival = player(&mut g, TARGET).clone();
+        rival.id = "rival".to_string();
+        g.players.push(rival);
+        for id in [TARGET, "rival"] {
+            let place = signing_place(&g, CLUB, id).unwrap();
+            assert!(place.own_place_held);
+            assert_eq!((place.usable, place.places_to_free), (0, 1), "{id}");
+        }
+    }
+
+    /// Given a loan agreed for the player himself
+    /// When his deal is read
+    /// Then the place it holds is his own.
+    #[test]
+    fn a_loan_agreed_for_him_is_his_own_place() {
+        let mut g = game(29, 0);
+        player(&mut g, TARGET)
+            .loan_offers
+            .push(loan_waiting_for_january());
+        let place = read(&g);
+        assert!(place.own_place_held);
+        assert_eq!((place.pending_loans, place.usable), (0, 1));
+    }
+
+    /// Given a full list, and a player sold for January who holds no senior place
+    /// When a signing is read
+    /// Then his leaving promises none.
+    #[test]
+    fn a_departure_that_frees_no_senior_place_is_not_promised() {
+        let mut g = game(30, 0);
+        let mut young = player(&mut g, "p4").clone();
+        young.id = "young".to_string();
+        young.squad_role = SquadRole::Youth;
+        agree_purchase(&mut young, "other", "2027-01-01");
+        g.players.push(young);
+        assert_eq!(read(&g).place_known_on, None);
     }
 
     /// Given a full senior list and young players of the club's own

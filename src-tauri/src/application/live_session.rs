@@ -65,3 +65,12 @@ pub(crate) fn savable_operation(state: &StateManager) -> Result<MutexGuard<'stat
     }
     Ok(guard)
 }
+
+/// Drops a live match that no save can hold, so that the career it was started from can be written.
+/// Only the end of the application does this: anywhere else the player finishes the match.
+pub(crate) fn give_up_unsavable_match(state: &StateManager) {
+    let _operation = operation();
+    if state.with_live_match(|_| ()).is_some() && !checkpointable(state) {
+        let _ = state.take_live_match();
+    }
+}

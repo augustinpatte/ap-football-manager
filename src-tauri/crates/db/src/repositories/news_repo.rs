@@ -84,11 +84,10 @@ pub fn upsert_news_list(conn: &Connection, articles: &[NewsArticle]) -> Result<(
 /// season rollover clears `game.news`, and with upsert-only writes last season's coverage came
 /// back on the next load (and let a stale `roundup_md1` suppress the new season's first roundup).
 ///
-/// An article is written once and then only ever marked read, and the season rollover retires
-/// the whole feed, so the difference is small: new ids are inserted, a changed read flag is
-/// updated, and ids the feed no longer holds are deleted. An id the feed still holds is *not*
-/// necessarily the same article: the season preview is always `season_preview`, so next season's
-/// reuses last season's id. An id whose stored date or text differs is rewritten in full.
+/// An article is written once and then only ever marked read, and the season rollover retires the
+/// whole feed, so the difference is small. An id the feed still holds is *not* necessarily the same
+/// article: the season preview is always `season_preview`, so next season's reuses last season's
+/// id, and is rewritten because its columns differ.
 /// The stored feed ends up exactly `articles`, each id once. Runs on the caller's connection, which
 /// `save_game` wraps in a transaction, so an interrupted save cannot leave the feed half-written.
 pub fn sync_news_list(conn: &Connection, articles: &[NewsArticle]) -> Result<(), String> {

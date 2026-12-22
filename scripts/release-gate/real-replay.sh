@@ -37,6 +37,7 @@ for kind in extra-time penalties; do
   APFM_REAL_REPLAY="$replay" APFM_REQUIRE_REAL_REPLAY=1 \
     npm exec --no -- vitest run \
       src/components/match/replayConsistency.real.test.ts \
-      src/components/match/replayDerived.real.test.ts
+      src/components/match/replayDerived.real.test.ts \
+      src/components/match/replayView.real.test.ts
 done
 echo "real-replay gate: both replays passed"

@@ -210,8 +210,18 @@ mod tests {
     #[test]
     fn a_signing_place_is_read_for_the_managers_own_club() {
         let state = state();
+        state.update_game(|game| {
+            for (id, club) in [("a", "team-1"), ("b", "team-1"), ("c", "other")] {
+                let mut senior = game.players[0].clone();
+                senior.id = id.to_string();
+                senior.team_id = Some(club.to_string());
+                senior.active_loan = None;
+                game.players.push(senior);
+            }
+        });
+        // His own return place is his, so it is not among the places held against his deal.
         let place = get_signing_place_internal(&state, "away").unwrap();
-        assert_eq!((place.limit, place.registered, place.held), (30, 0, 0));
+        assert_eq!((place.limit, place.registered, place.held), (30, 2, 0));
         assert_eq!(
             get_signing_place_internal(&state, "nobody").unwrap_err(),
             "be.error.playerNotFound"

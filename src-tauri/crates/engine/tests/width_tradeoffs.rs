@@ -384,9 +384,103 @@ fn choosing_normal_width_is_the_default() {
     }
 }
 
-/// Given a cross that finds a head,
-/// when the shot is taken at once,
-/// then the man who shoots is one of the side's forwards and the statistics count it once.
+/// Shots taken for each time a side went the given way, over `matches` seeds against a block of the
+/// given shape: a cross is followed by a shot at once when it is won; a man sent inside leaves the
+/// ball in the box, and the shot is the side's next event.
+fn shots_per_try(path: Path, route: EventType, shape: DefensiveShape, matches: u64) -> f64 {
+    let subject = side("s", 70, Profile::Level, TacticsConfig::default());
+    let other = side("r", 70, Profile::Level, with_shape(shape));
+    let is_shot = |kind: EventType| {
+        matches!(
+            kind,
+            EventType::Goal
+                | EventType::ShotOnTarget
+                | EventType::ShotSaved
+                | EventType::ShotOffTarget
+                | EventType::ShotBlocked
+        )
+    };
+    let (mut tries, mut shots) = (0u32, 0u32);
+    for seed in 0..matches {
+        let events = play(path, &subject, &other, seed).events;
+        for (index, event) in events.iter().enumerate() {
+            let own = |i: usize| events.get(i).filter(|e| e.side == Side::Home);
+            // A beaten man who did not cross went inside.
+            let crossed = own(index + 1).is_some_and(|e| e.event_type == EventType::Cross);
+            if event.side != Side::Home
+                || event.event_type != route
+                || (route == EventType::Dribble && crossed)
+            {
+                continue;
+            }
+            tries += 1;
+            shots += u32::from(own(index + 1).is_some_and(|e| is_shot(e.event_type.clone())));
+        }
+    }
+    f64::from(shots) / f64::from(tries)
+}
+
+/// Given one attacking side against blocks of each shape,
+/// when it crosses and when it goes inside,
+/// then a compact block gives up the flank and a stretched one its middle, on both match paths:
+///   the shape read is the defending side's.
+#[test]
+fn the_defenders_shape_decides_which_route_pays_on_both_paths() {
+    for path in [Path::Batch, Path::Live] {
+        let at = |route, shape| shots_per_try(path, route, shape, 600);
+        let (compact, stretched) = (DefensiveShape::Compact, DefensiveShape::Stretched);
+        let cross = (
+            at(EventType::Cross, compact),
+            at(EventType::Cross, stretched),
+        );
+        let inside = (
+            at(EventType::Dribble, compact),
+            at(EventType::Dribble, stretched),
+        );
+        println!("{path:?} shots a try: cross {cross:?} inside {inside:?}");
+        assert!(cross.0 > cross.1, "{path:?} cross {cross:?}");
+        assert!(inside.0 < inside.1, "{path:?} inside {inside:?}");
+    }
+}
+
+/// Given a cross that is won,
+/// when the shot follows it at once,
+/// then it is a forward's: the man the cross was aimed at, never the one who delivered it unless
+///   he is a forward himself.
+#[test]
+fn the_shot_after_a_cross_is_a_forwards_on_both_paths() {
+    let subject = side(
+        "s",
+        74,
+        Profile::WingAndAir,
+        with_width(TacticsPitchWidth::Wide),
+    );
+    let other = side("r", 70, Profile::Level, with_shape(DefensiveShape::Compact));
+    for path in [Path::Batch, Path::Live] {
+        let mut shots = 0;
+        for seed in 0..60 {
+            let events = play(path, &subject, &other, seed).events;
+            for pair in events.windows(2) {
+                if pair[0].event_type == EventType::Cross
+                    && pair[1].side == pair[0].side
+                    && pair[1].event_type != EventType::Clearance
+                {
+                    let shooter = pair[1].player_id.as_deref().unwrap_or_default();
+                    assert!(
+                        shooter.contains("Forward"),
+                        "{path:?} seed {seed}: {shooter}"
+                    );
+                    shots += 1;
+                }
+            }
+        }
+        assert!(shots > 50, "{path:?}: only {shots} shots followed a cross");
+    }
+}
+
+/// Given sides that cross, go inside and shoot,
+/// when a match ends,
+/// then its statistics count every goal of its events once, and no more goals than shots on target.
 #[test]
 fn every_goal_and_shot_from_a_route_is_counted_once() {
     let subject = side(
