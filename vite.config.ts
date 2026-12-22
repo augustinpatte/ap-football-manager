@@ -64,6 +64,13 @@ function resolveChannel(version: string, isBuild: boolean): string {
   return isBuild ? defaultChannel(version) : "dev";
 }
 
+// `APFM_WORLD_IMPORT=off` builds the package that may be handed to other people: the generated world
+// only, with no way to import a Football Manager save. Rust reads the same variable
+// (`commands/fm24_world.rs`), so one setting switches both sides.
+function worldImportOffered(): boolean {
+  return env.APFM_WORLD_IMPORT !== "off";
+}
+
 function normalizeModuleId(id: string): string {
   return id.replaceAll("\\", "/");
 }
@@ -133,6 +140,7 @@ export default defineConfig(async ({ command }) => ({
       __APP_VERSION__: JSON.stringify(version),
       __APP_CHANNEL__: JSON.stringify(resolveChannel(version, command === "build")),
       __APP_COMMIT__: JSON.stringify(readCommitSha()),
+      __APP_WORLD_IMPORT__: JSON.stringify(worldImportOffered()),
     };
   })(),
   test: {

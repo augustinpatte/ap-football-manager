@@ -6,6 +6,8 @@
   "scripts": {
     "audit:i18n": "node scripts/audit-i18n.mjs",
     "check:docs": "node scripts/check-doc-links.mjs",
+    "check:notices": "node scripts/third-party-notices.mjs --check",
+    "notices": "node scripts/third-party-notices.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
@@ -48,12 +50,12 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^29.0.1",
     "knip": "^6.35.1",
     "tailwindcss": "^4.2.2",
     "typescript": "~6.0.2",
     "vite": "^8.0.16",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

@@ -79,6 +79,11 @@ jobs:
           # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      - name: Allow fetching the private match engine
+        uses: ./.github/actions/private-engine-access
+        with:
+          token: ${{ secrets.APFM_ENGINE_READ_TOKEN }}
+
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
@@ -101,6 +106,8 @@ jobs:
           # Bakes the channel into the bundled frontend; the in-app version then
           # reads "v0.4.0" with no channel suffix.
           OFM_CHANNEL: stable
+          # What is handed to other people carries the generated world only.
+          APFM_WORLD_IMPORT: "off"
           # Apple code-signing certificate (.p12 as base64) and identity.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -110,7 +117,7 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
         with:
           tagName: v__VERSION__
-          releaseName: "Openfoot Manager v__VERSION__"
+          releaseName: "AP Football Manager v__VERSION__"
           releaseBody: "Download the installer for your platform below. For feedback and bug reports, please refer to the [Beta Testing Guide](https://github.com/openfootmanager/openfootmanager/blob/v__VERSION__/docs/BETA_TESTING_GUIDE.md)."
           releaseDraft: true
           # Stable releases must not be prereleases, or GitHub has no release to

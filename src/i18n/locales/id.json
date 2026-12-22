@@ -5636,7 +5636,7 @@
     "basedOn": "Ini adalah salinan modifikasi dari {{upstream}}, © para kontributor OpenFoot Manager, yang juga dirilis di bawah GPL-3.0.",
     "modifications": "Perubahan oleh proyek AP Football Manager (2026): identitas produk, impor dan pemilihan dunia FM24, pengalaman berbahasa Prancis, tidak ada data dikirim ke pihak ketiga. Daftar rincinya ada di riwayat perubahan proyek.",
     "noWarranty": "Program ini disediakan TANPA JAMINAN APA PUN. Anda boleh mendistribusikannya ulang dengan ketentuan GPL-3.0; teks lengkapnya ada di bawah.",
-    "thirdParty": "Pustaka yang digunakan (React, Tauri, SQLite, dan lainnya) tetap memiliki lisensi sumber terbukanya masing-masing, tercantum di berkas package.json dan Cargo.lock proyek.",
+    "thirdParty": "Pustaka yang digunakan (React, Tauri, SQLite, dan lainnya) tetap memiliki lisensi sumber terbukanya masing-masing. Teks lengkapnya ada di berkas THIRD-PARTY-NOTICES.txt di dalam aplikasi.",
     "fm24Notice": "Football Manager adalah merek dagang Sports Interactive dan SEGA, yang tidak berafiliasi dengan proyek ini. Data FM24 dibaca dari save Anda sendiri, tetap di komputer Anda, dan tidak didistribusikan bersama game.",
     "privacy": "Game ini tidak mengirim data ke siapa pun: save, log, dan data FM24 tetap di Mac ini.",
     "upstreamSource": "Kode sumber proyek asli",

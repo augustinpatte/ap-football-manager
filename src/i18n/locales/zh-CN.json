@@ -5636,7 +5636,7 @@
     "basedOn": "它是 {{upstream}} 的修改副本，© OpenFoot Manager 贡献者，同样依据 GPL-3.0 发布。",
     "modifications": "AP Football Manager 项目的修改（2026）：产品标识、FM24 世界的导入与选择、以法语为主的体验、不向第三方发送任何数据。详细列表见项目的更改历史。",
     "noWarranty": "本程序不提供任何担保。你可以依据 GPL-3.0 的条款重新分发它；完整文本见下方。",
-    "thirdParty": "所用的库（React、Tauri、SQLite 等）保留各自的开源许可证，列于项目的 package.json 和 Cargo.lock 文件。",
+    "thirdParty": "所用的库（React、Tauri、SQLite 等）保留各自的开源许可证。完整文本位于应用内的 THIRD-PARTY-NOTICES.txt 文件中。",
     "fm24Notice": "Football Manager 是 Sports Interactive 和 SEGA 的商标，二者与本项目无关。FM24 数据读取自你自己的存档，保留在你的电脑上，不随游戏分发。",
     "privacy": "本游戏不向任何人发送数据：存档、日志和 FM24 数据都保留在这台 Mac 上。",
     "upstreamSource": "原项目源代码",

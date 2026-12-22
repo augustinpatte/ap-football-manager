@@ -24,7 +24,7 @@ function checkRelease(httpStatus, body, exitCode, options = {}) {
     symlinkSync(process.execPath, join(directory, "node"));
     symlinkSync("/bin/bash", join(directory, "bash"));
     symlinkSync("/usr/bin/dirname", join(directory, "dirname"));
-    symlinkSync("/usr/bin/date", join(directory, "date"));
+    symlinkSync(existsSync("/usr/bin/date") ? "/usr/bin/date" : "/bin/date", join(directory, "date"));
     if (options.gitError) {
       writeFileSync(join(directory, "git"), "#!/nonexistent/ofm-fixture-shell\n");
       chmodSync(join(directory, "git"), 0o755);
@@ -354,5 +354,17 @@ test("stable finalization publishes the app version without a prerelease flag", 
   assert.ok(finalize, "a finalization job must exist");
   assert.match(finalize, /require\('\.\/src-tauri\/tauri\.conf\.json'\)\.version/);
   assert.match(finalize, /gh release edit "v\$release_version" --draft=false --prerelease=false/);
+});
+
+// Given the match engine is a private repository, when either publisher builds, then it is allowed to
+// fetch it first; without this a release fails after every check has passed.
+test("both publishers can fetch the private engine and offer the generated world only", () => {
+  for (const [name, text, job] of [["stable", workflow, "\n  publish-tauri:"], ["nightly", nightly, "\n  publish-tauri-nightly:"]]) {
+    const publish = text.split(job)[1]?.split(/\n {2}[a-z-]+:\n/)[0];
+    assert.ok(publish, `${name}: a publishing job must exist`);
+    const access = publish.indexOf("./.github/actions/private-engine-access");
+    assert.ok(access > 0 && access < publish.indexOf("tauri-apps/tauri-action"), name);
+    assert.match(publish, /APFM_WORLD_IMPORT: "off"/, name);
+  }
 });
 NODE

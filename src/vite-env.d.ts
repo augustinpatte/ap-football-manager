@@ -11,3 +11,4 @@ interface ImportMetaEnv {
 declare const __APP_VERSION__: string;
 declare const __APP_CHANNEL__: string;
 declare const __APP_COMMIT__: string;
+declare const __APP_WORLD_IMPORT__: boolean;

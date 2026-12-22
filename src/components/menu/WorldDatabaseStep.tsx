@@ -244,6 +244,7 @@ function OutdatedWorldDialog({
 export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldDatabaseStepProps) {
   const { t } = useTranslation();
   const {
+    importOffered,
     worlds,
     fm24,
     others,
@@ -311,18 +312,20 @@ export default function WorldDatabaseStep({ onNext, onBack, onClose }: WorldData
         </div>
       ) : (
         <>
-          <Fm24Card
-            world={fm24}
-            selected={fm24 !== null && selectedId === fm24.id}
-            installing={installing}
-            outdated={outdated}
-            historyPlayers={historyPlayers}
-            statusRef={statusRef}
-            error={error}
-            onSelect={() => fm24 && setSelectedId(fm24.id)}
-            onInstall={() => void handleInstall()}
-            onChooseFile={() => void handleInstall(true)}
-          />
+          {importOffered && (
+            <Fm24Card
+              world={fm24}
+              selected={fm24 !== null && selectedId === fm24.id}
+              installing={installing}
+              outdated={outdated}
+              historyPlayers={historyPlayers}
+              statusRef={statusRef}
+              error={error}
+              onSelect={() => fm24 && setSelectedId(fm24.id)}
+              onInstall={() => void handleInstall()}
+              onChooseFile={() => void handleInstall(true)}
+            />
+          )}
 
           {others.map((world) => (
             <button

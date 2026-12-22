@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import { FM24_WORLD_ID } from "../../lib/product";
+import { WORLD_IMPORT_OFFERED } from "../../lib/worldImport";
 import {
   findFm24WorldSource,
   getFm24InstallStatus,
@@ -53,8 +54,9 @@ export function useWorldDatabases() {
   }, [refresh]);
 
   const fm24 = worlds?.find((world) => world.world_id === FM24_WORLD_ID) ?? null;
+  // Without the import card, an FM24 world already on this machine is listed like any other file.
   const others = (worlds ?? []).filter(
-    (world) => world.id !== DEMO_ID && world.world_id !== FM24_WORLD_ID,
+    (world) => world.id !== DEMO_ID && (!WORLD_IMPORT_OFFERED || world.world_id !== FM24_WORLD_ID),
   );
 
   const handleInstall = async (choose = false) => {
@@ -83,6 +85,7 @@ export function useWorldDatabases() {
   };
 
   return {
+    importOffered: WORLD_IMPORT_OFFERED,
     worlds,
     fm24,
     others,

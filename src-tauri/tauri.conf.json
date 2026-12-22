@@ -35,7 +35,10 @@
     "targets": "all",
     "resources": {
       "crates/ofm_core/data/default_names.json": "data/default_names.json",
-      "crates/ofm_core/data/default_nations.json": "data/default_nations.json"
+      "crates/ofm_core/data/default_nations.json": "data/default_nations.json",
+      "../docs/legal/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../LICENSE.md": "LICENSE.md",
+      "../NOTICE-APFM.md": "NOTICE-APFM.md"
     },
     "icon": [
       "icons/32x32.png",

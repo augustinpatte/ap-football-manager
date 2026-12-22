@@ -59,7 +59,7 @@ jobs:
           base_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           display_version="${base_version}-nightly.${compact_date}+${short_sha}"
 
-          release_name="Openfoot Manager Nightly ${display_version}"
+          release_name="AP Football Manager Nightly ${display_version}"
 
           compare_line=""
           last_stable="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)"
@@ -139,6 +139,11 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      - name: Allow fetching the private match engine
+        uses: ./.github/actions/private-engine-access
+        with:
+          token: ${{ secrets.APFM_ENGINE_READ_TOKEN }}
+
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
@@ -161,6 +166,8 @@ jobs:
           # Bakes the channel into the bundled frontend so the in-app version
           # reads "v0.3.0-nightly · <sha>" instead of looking like a stable build.
           OFM_CHANNEL: nightly
+          # What is handed to other people carries the generated world only.
+          APFM_WORLD_IMPORT: "off"
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

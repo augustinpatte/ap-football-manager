@@ -36,6 +36,12 @@ pub struct Fm24InstallStatus {
     pub history_players: Option<u32>,
 }
 
+/// Whether this build may import a Football Manager save. `APFM_WORLD_IMPORT=off` at build time
+/// makes the generated-world package; `vite.config.ts` reads the same variable to hide the screen.
+fn world_import_offered(setting: Option<&str>) -> bool {
+    setting != Some("off")
+}
+
 /// Is the FM24 world installed, and is it the current generation (else the screen offers to rebuild)?
 #[tauri::command]
 pub fn get_fm24_install_status(app_handle: tauri::AppHandle) -> Result<Fm24InstallStatus, String> {
@@ -109,6 +115,9 @@ pub async fn install_fm24_world(
         "[cmd] install_fm24_world: explicit_source={}",
         world_db.is_some()
     );
+    if !world_import_offered(option_env!("APFM_WORLD_IMPORT")) {
+        return Err("be.error.fm24.importFailed".to_string());
+    }
     let source = match world_db {
         Some(path) => PathBuf::from(path),
         None => find_fm24_world_source(app_handle.clone())
@@ -212,5 +221,14 @@ mod tests {
             response.registry_error.as_deref(),
             Some("be.error.fm24.registryBuildFailed")
         );
+    }
+
+    /// Given the build setting, when it is `off`, then no import is offered; any other build,
+    /// including the default one, offers it.
+    #[test]
+    fn only_the_generated_world_build_refuses_an_import() {
+        assert!(!world_import_offered(Some("off")));
+        assert!(world_import_offered(None));
+        assert!(world_import_offered(Some("on")));
     }
 }

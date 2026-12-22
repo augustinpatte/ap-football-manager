@@ -5636,7 +5636,7 @@
     "basedOn": "{{upstream}} yazılımının değiştirilmiş bir kopyasıdır; © OpenFoot Manager katkıda bulunanları, o da GPL-3.0 altındadır.",
     "modifications": "AP Football Manager projesinin değişiklikleri (2026): ürün kimliği, FM24 dünyasının içe aktarılması ve seçimi, Fransızca öncelikli deneyim, üçüncü taraflara veri gönderilmez. Ayrıntılı liste projenin değişiklik geçmişindedir.",
     "noWarranty": "Bu program HİÇBİR GARANTİ VERMEDEN sunulur. GPL-3.0 koşullarında yeniden dağıtabilirsin; tam metin aşağıdadır.",
-    "thirdParty": "Kullanılan kütüphaneler (React, Tauri, SQLite ve diğerleri) projenin package.json ve Cargo.lock dosyalarında belirtilen kendi açık kaynak lisanslarını korur.",
+    "thirdParty": "Kullanılan kütüphaneler (React, Tauri, SQLite ve diğerleri) kendi açık kaynak lisanslarını korur. Tam metinler uygulamanın içindeki THIRD-PARTY-NOTICES.txt dosyasındadır.",
     "fm24Notice": "Football Manager, bu projeyle bağlantısı olmayan Sports Interactive ve SEGA'nın ticari markasıdır. FM24 verileri kendi kaydından okunur, bilgisayarında kalır ve oyunla birlikte dağıtılmaz.",
     "privacy": "Bu oyun kimseye veri göndermez: kayıtlar, günlükler ve FM24 verileri bu Mac'te kalır.",
     "upstreamSource": "Özgün projenin kaynak kodu",

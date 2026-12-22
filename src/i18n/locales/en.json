@@ -5636,7 +5636,7 @@
     "basedOn": "It is a modified copy of {{upstream}}, © the OpenFoot Manager contributors, also released under the GPL-3.0.",
     "modifications": "Changes made by the AP Football Manager project (2026): product identity, FM24 world import and selection, French-first experience, no data sent to third parties. The detailed list is in the project's change history.",
     "noWarranty": "This program comes with ABSOLUTELY NO WARRANTY. You may redistribute it under the terms of the GPL-3.0; the full text is below.",
-    "thirdParty": "The libraries it uses (React, Tauri, SQLite and others) keep their own open source licences, listed in the project's package.json and Cargo.lock files.",
+    "thirdParty": "The libraries it uses (React, Tauri, SQLite and others) keep their own open source licences. The full texts are in the file THIRD-PARTY-NOTICES.txt inside the app.",
     "fm24Notice": "Football Manager is a trademark of Sports Interactive and SEGA, which are not affiliated with this project. FM24 data is read from your own save, stays on your computer and is not distributed with the game.",
     "privacy": "This game sends no data to anyone: saves, logs and FM24 data stay on this Mac.",
     "upstreamSource": "Upstream source code",

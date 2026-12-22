@@ -5636,7 +5636,7 @@
     "basedOn": "Je to upravená kopie projektu {{upstream}}, © přispěvatelé OpenFoot Manageru, rovněž vydaného pod GPL-3.0.",
     "modifications": "Změny projektu AP Football Manager (2026): identita produktu, import a výběr světa FM24, francouzské prostředí, žádná data nejsou posílána třetím stranám. Podrobný seznam je v historii změn projektu.",
     "noWarranty": "Tento program je poskytován BEZ JAKÉKOLI ZÁRUKY. Můžete jej šířit za podmínek GPL-3.0; úplné znění je níže.",
-    "thirdParty": "Použité knihovny (React, Tauri, SQLite a další) mají vlastní open source licence uvedené v souborech package.json a Cargo.lock projektu.",
+    "thirdParty": "Použité knihovny (React, Tauri, SQLite a další) mají vlastní open source licence. Jejich plné znění je v souboru THIRD-PARTY-NOTICES.txt uvnitř aplikace.",
     "fm24Notice": "Football Manager je ochranná známka společností Sports Interactive a SEGA, které s tímto projektem nejsou nijak spojeny. Data z FM24 se čtou z vašeho vlastního uložení, zůstávají ve vašem počítači a nejsou součástí hry.",
     "privacy": "Tato hra nikomu neodesílá žádná data: uložené hry, protokoly i data z FM24 zůstávají v tomto Macu.",
     "upstreamSource": "Zdrojový kód původního projektu",
