@@ -91,14 +91,24 @@ struct Season {
 }
 
 /// Whether each AI club meets the squad floor today (`squad_floor`), read in one pass over the world.
-fn floor_met_by_club(game: &Game, user: &str) -> HashMap<String, bool> {
-    let mut by_club: HashMap<&str, ([usize; 4], usize)> = HashMap::new();
+///
+/// The population is `ai_clubs` (the clubs of `game.teams`), never the team ids carried by player rows:
+/// the FM24 import lends players to borrowing teams that are not clubs of the world, and those ids
+/// must not be measured as AI clubs. A club with no eligible senior at all is a club below the floor
+/// and must be reported, so every AI club starts from zero.
+fn floor_met_by_club(game: &Game, ai_clubs: &HashSet<String>) -> HashMap<String, bool> {
+    let mut by_club: HashMap<&str, ([usize; 4], usize)> = ai_clubs
+        .iter()
+        .map(|club| (club.as_str(), ([0; 4], 0)))
+        .collect();
     for player in &game.players {
         if player.squad_role == domain::player::SquadRole::Senior
             && !player.retired
-            && let Some(club) = player.team_id.as_deref().filter(|club| *club != user)
+            && let Some(entry) = player
+                .team_id
+                .as_deref()
+                .and_then(|club| by_club.get_mut(club))
         {
-            let entry = by_club.entry(club).or_default();
             entry.1 += 1;
             let group = match player.position.to_group_position() {
                 domain::player::Position::Goalkeeper => 0,
@@ -316,7 +326,7 @@ impl SeasonObserver for Volume {
                 }
             }
         }
-        let floor_today = floor_met_by_club(game, &self.user);
+        let floor_today = floor_met_by_club(game, &self.ai_clubs);
         for (club, met) in &floor_today {
             if !met && self.floor_met_yesterday.get(club).copied().unwrap_or(true) {
                 self.current.crossed_the_floor += 1;
@@ -788,6 +798,161 @@ fn ai_market_volume_and_funnel_per_season() {
             } else {
                 format!("\n{}", volume.invariants.report())
             }
+        );
+    }
+}
+
+#[cfg(test)]
+mod floor_population {
+    use super::*;
+    use chrono::{TimeZone, Utc};
+    use domain::manager::Manager;
+    use domain::player::{Player, PlayerAttributes, Position, SquadRole};
+    use domain::team::Team;
+    use ofm_core::clock::GameClock;
+
+    fn attributes() -> PlayerAttributes {
+        PlayerAttributes {
+            pace: 60,
+            stamina: 60,
+            strength: 60,
+            agility: 60,
+            passing: 60,
+            shooting: 60,
+            tackling: 60,
+            dribbling: 60,
+            defending: 60,
+            positioning: 60,
+            vision: 60,
+            decisions: 60,
+            composure: 60,
+            aggression: 60,
+            teamwork: 60,
+            leadership: 60,
+            handling: 60,
+            reflexes: 60,
+            aerial: 60,
+        }
+    }
+
+    fn senior(id: &str, club: &str, position: Position) -> Player {
+        let mut player = Player::new(
+            id.to_string(),
+            id.to_string(),
+            id.to_string(),
+            "1998-01-01".to_string(),
+            "England".to_string(),
+            position,
+            attributes(),
+        );
+        player.team_id = Some(club.to_string());
+        player.squad_role = SquadRole::Senior;
+        player
+    }
+
+    fn team(id: &str) -> Team {
+        Team::new(
+            id.to_string(),
+            id.to_string(),
+            id.to_string(),
+            "England".to_string(),
+            "London".to_string(),
+            "Ground".to_string(),
+            20_000,
+        )
+    }
+
+    /// A squad that meets the floor exactly: 2 keepers, 5 defenders, 5 midfielders, 3 forwards.
+    fn sound_squad(club: &str) -> Vec<Player> {
+        let mut players = Vec::new();
+        for (position, count) in [
+            (Position::Goalkeeper, 2),
+            (Position::Defender, 5),
+            (Position::Midfielder, 5),
+            (Position::Forward, 3),
+        ] {
+            for i in 0..count {
+                players.push(senior(
+                    &format!("{club}-{position:?}-{i}"),
+                    club,
+                    position.clone(),
+                ));
+            }
+        }
+        players
+    }
+
+    /// The user's club "user", AI clubs "sound" (a full squad) and "empty" (no senior at all), and
+    /// players on "borrower", a team id that is not a club of the world.
+    fn world() -> (Game, HashSet<String>) {
+        let clock = GameClock::new(Utc.with_ymd_and_hms(2026, 8, 1, 12, 0, 0).unwrap());
+        let mut manager = Manager::new(
+            "m".into(),
+            "A".into(),
+            "B".into(),
+            "1980-01-01".into(),
+            "England".into(),
+        );
+        manager.hire("user".to_string());
+        let mut players = sound_squad("user");
+        players.extend(sound_squad("sound"));
+        players.push(senior("borrowed-1", "borrower", Position::Defender));
+        players.push(senior("borrowed-2", "borrower", Position::Forward));
+        let teams = vec![team("user"), team("sound"), team("empty")];
+        let game = Game::new(clock, manager, teams, players, vec![], vec![]);
+        let ai_clubs = game
+            .teams
+            .iter()
+            .filter(|team| Some(team.id.as_str()) != game.manager.team_id.as_deref())
+            .map(|team| team.id.clone())
+            .collect();
+        (game, ai_clubs)
+    }
+
+    /// Given a world whose players include seniors on a borrowing team that is not a club
+    /// When the AI clubs' floor is read
+    /// Then the borrowing team is not in the population, so it can never count as a breach.
+    #[test]
+    fn a_borrowing_team_outside_the_world_is_not_an_ai_club() {
+        let (game, ai_clubs) = world();
+        let floor = floor_met_by_club(&game, &ai_clubs);
+        assert!(!floor.contains_key("borrower"), "{floor:?}");
+        assert!(
+            !floor.contains_key("user"),
+            "the user's club is not an AI club"
+        );
+        assert_eq!(floor.len(), 2, "{floor:?}");
+    }
+
+    /// Given an AI club of the world that holds no senior player at all
+    /// When the AI clubs' floor is read
+    /// Then it is present and below the floor, instead of vanishing because no player names it.
+    #[test]
+    fn an_ai_club_with_no_senior_is_below_the_floor() {
+        let (game, ai_clubs) = world();
+        let floor = floor_met_by_club(&game, &ai_clubs);
+        assert_eq!(floor.get("empty"), Some(&false), "{floor:?}");
+    }
+
+    /// Given an AI club with exactly the floor squad
+    /// When the AI clubs' floor is read
+    /// Then it meets the floor, and one player fewer in a group breaks it.
+    #[test]
+    fn a_club_with_the_exact_floor_meets_it_and_one_fewer_in_a_group_does_not() {
+        let (mut game, ai_clubs) = world();
+        assert_eq!(
+            floor_met_by_club(&game, &ai_clubs).get("sound"),
+            Some(&true)
+        );
+        let keeper = game
+            .players
+            .iter_mut()
+            .find(|p| p.id == "sound-Goalkeeper-1")
+            .expect("a second keeper");
+        keeper.squad_role = SquadRole::Youth;
+        assert_eq!(
+            floor_met_by_club(&game, &ai_clubs).get("sound"),
+            Some(&false)
         );
     }
 }
