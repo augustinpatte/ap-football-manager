@@ -654,4 +654,49 @@ mod tests {
             "a recovery in between: {outcomes:?}"
         );
     }
+
+    /// Given a checkpointed run whose career is replaced by another one right after a checkpoint
+    /// When the run takes its next step
+    /// Then it stops with "career changed", writes no further checkpoint, and the first career's
+    ///   file keeps the day of its last checkpoint (the other career is never written under its id).
+    #[test]
+    fn a_run_whose_career_is_replaced_stops_and_writes_no_further_checkpoint() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, save_id) = saved_quiet_career(&directory);
+        let mut outcomes = Vec::new();
+
+        let response = fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |_| {},
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::ZERO,
+                on_outcome: &mut |outcome| {
+                    if outcomes.is_empty() {
+                        let mut other = quiet_game();
+                        other.career_token = state.get_game(|g| g.career_token).unwrap_or(0) + 1;
+                        state.set_game(other);
+                    }
+                    outcomes.push(outcome);
+                },
+            }),
+        )
+        .expect("the run answers");
+
+        assert_eq!(
+            response.summary.stop,
+            StopReason::Error {
+                error: "be.error.fastForward.careerChanged".to_string()
+            }
+        );
+        assert_eq!(outcomes.len(), 1, "{outcomes:?}");
+        assert!(matches!(outcomes[0], CheckpointOutcome::Saved(_)));
+        assert_eq!(
+            date_in_file(&directory, &save_id),
+            "2025-06-16",
+            "the file holds the first checkpoint's day, written for the first career only"
+        );
+    }
 }

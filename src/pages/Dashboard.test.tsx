@@ -1,13 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import type { GameStateData } from "../store/gameStore";
 import type { LeagueData, SeasonContextData } from "../store/types";
 import { applyExtraTranslations } from "../lib/extraTranslations";
 import { resetCareerSessionForTests } from "../services/careerSession";
 import Dashboard from "./Dashboard";
 import i18n, { i18nReady, SUPPORTED_LANGUAGES } from "../i18n";
 import { useTranslation } from "react-i18next";
-import { createSeasonContext } from "../test-utils/factories";
+import { createDashboardGameState, createSeasonContext } from "../test-utils/factories";
 import { spyOnLocalStorage } from "../test-utils/storageSpy";
 
 const { listenMock, registeredEventHandlers, matchConfirmState } = vi.hoisted(() => {
@@ -32,158 +31,7 @@ let saveCareerResult = true;
 const loadSettingsMock = vi.fn();
 let hasActiveGameFlag = true;
 
-function createGameState(): GameStateData {
-  return {
-    season_context: createSeasonContext(),
-    clock: {
-      current_date: "2026-07-10T12:00:00Z",
-      start_date: "2026-07-01T12:00:00Z",
-    },
-    manager: {
-      display_name: "Jane Doe",
-      id: "manager-1",
-      first_name: "Jane",
-      last_name: "Doe",
-      date_of_birth: "1980-01-01",
-      nationality: "England",
-      reputation: 50,
-      satisfaction: 50,
-      fan_approval: 50,
-      team_id: "team-1",
-      career_stats: {
-        matches_managed: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        trophies: 0,
-        best_finish: null,
-      },
-      career_history: [],
-    },
-    teams: [
-      {
-        id: "team-1",
-        name: "Alpha FC",
-        short_name: "ALP",
-        country: "GB",
-        city: "London",
-        stadium_name: "Alpha Ground",
-        stadium_capacity: 30000,
-        finance: 500000,
-        manager_id: "manager-1",
-        reputation: 50,
-        wage_budget: 50000,
-        transfer_budget: 250000,
-        season_income: 0,
-        season_expenses: 0,
-        formation: "4-4-2",
-        play_style: "Balanced",
-        training_focus: "General",
-        training_intensity: "Balanced",
-        training_schedule: "Balanced",
-        founded_year: 1900,
-        colors: { primary: "#000000", secondary: "#ffffff" },
-        starting_xi_ids: [],
-        form: [],
-        history: [],
-      },
-      {
-        id: "team-2",
-        name: "Beta FC",
-        short_name: "BET",
-        country: "GB",
-        city: "Manchester",
-        stadium_name: "Beta Ground",
-        stadium_capacity: 28000,
-        finance: 400000,
-        manager_id: "manager-2",
-        reputation: 48,
-        wage_budget: 45000,
-        transfer_budget: 200000,
-        season_income: 0,
-        season_expenses: 0,
-        formation: "4-3-3",
-        play_style: "Balanced",
-        training_focus: "General",
-        training_intensity: "Balanced",
-        training_schedule: "Balanced",
-        founded_year: 1901,
-        colors: { primary: "#111111", secondary: "#eeeeee" },
-        starting_xi_ids: [],
-        form: [],
-        history: [],
-      },
-    ],
-    players: [
-      {
-        id: "player-1",
-        match_name: "J. Smith",
-        full_name: "John Smith",
-        date_of_birth: "2000-01-01",
-        nationality: "GB",
-        position: "Forward",
-        natural_position: "Forward",
-        alternate_positions: [],
-        training_focus: null,
-        attributes: {
-          pace: 60,
-          stamina: 60,
-          strength: 60,
-          agility: 60,
-          passing: 60,
-          shooting: 60,
-          tackling: 60,
-          dribbling: 60,
-          defending: 60,
-          positioning: 60,
-          vision: 60,
-          decisions: 60,
-          composure: 60,
-          aggression: 60,
-          teamwork: 60,
-          leadership: 60,
-          handling: 20,
-          reflexes: 20,
-          aerial: 60,
-        },
-        condition: 80,
-        morale: 75,
-        injury: null,
-        team_id: "team-1",
-        retired: false,
-        contract_end: "2026-10-15",
-        wage: 12000,
-        market_value: 350000,
-        stats: {
-          appearances: 0,
-          goals: 0,
-          assists: 0,
-          clean_sheets: 0,
-          yellow_cards: 0,
-          red_cards: 0,
-          avg_rating: 0,
-          minutes_played: 0,
-        },
-        career: [],
-        transfer_listed: false,
-        loan_listed: false,
-        transfer_offers: [],
-        traits: [],
-      },
-    ],
-    staff: [],
-    messages: [],
-    news: [],
-    league: null,
-    scouting_assignments: [],
-    board_objectives: [],
-    extra_translations: {
-      en: { tournaments: { customCup: "Custom Cup" } },
-    },
-  };
-}
-
-let gameState = createGameState();
+let gameState = createDashboardGameState();
 function createBackendFinanceSnapshot() {
   return {
     annual_wage_bill: 12000,
@@ -221,18 +69,22 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 vi.mock("../store/gameStore", () => ({
-  useGameStore: () => ({
-    hasActiveGame: hasActiveGameFlag,
-    managerName: "Jane Doe",
-    gameState,
-    setGameActive: setGameActiveMock,
-    setGameState: setGameStateMock,
-    clearGame: clearGameMock,
-    saveCareer: async () => {
-      await invokeMock("save_game");
-      return saveCareerResult;
-    },
-  }),
+  // `getState` is what `useAutoSaveSaved` reads to compare an automatic save with the screen.
+  useGameStore: Object.assign(
+    () => ({
+      hasActiveGame: hasActiveGameFlag,
+      managerName: "Jane Doe",
+      gameState,
+      setGameActive: setGameActiveMock,
+      setGameState: setGameStateMock,
+      clearGame: clearGameMock,
+      saveCareer: async () => {
+        await invokeMock("save_game");
+        return saveCareerResult;
+      },
+    }),
+    { getState: () => ({ gameState }) },
+  ),
 }));
 
 vi.mock("../store/settingsStore", () => {
@@ -391,7 +243,7 @@ describe("Dashboard", () => {
     hasActiveGameFlag = true;
     setGameActiveMock.mockReset();
     resetCareerSessionForTests();
-    gameState = createGameState();
+    gameState = createDashboardGameState();
     backendFinanceSnapshot = createBackendFinanceSnapshot();
     matchConfirmState.visible = false;
     registeredEventHandlers.clear();
@@ -484,6 +336,76 @@ describe("Dashboard", () => {
 
     await waitFor(() => expect(screen.getByTestId("save-flash")).toHaveTextContent(/^saved$/));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  /** Tells the dashboard what the backend's "autosave-saved" event carries. */
+  async function announceAutoSave(payload: unknown) {
+    await waitFor(() => expect(registeredEventHandlers.has("autosave-saved")).toBe(true));
+    await act(async () => {
+      registeredEventHandlers.get("autosave-saved")?.({ payload });
+    });
+  }
+
+  /**
+   * Given the screen shows career 5 at revision 10 and Auto-Save wrote exactly that state
+   * When the backend announces it
+   * Then the SAVE button says "Saved" without the player pressing it.
+   */
+  it("shows the saved confirmation when an automatic save covers the screen", async () => {
+    gameState.career_token = 5;
+    gameState.state_revision = 10;
+    render(<Dashboard />);
+    await announceAutoSave({ career_token: 5, state_revision: 10 });
+
+    await waitFor(() => expect(screen.getByTestId("save-flash")).toHaveTextContent(/^saved$/));
+  });
+
+  /**
+   * Given the screen is at revision 11, past the file's revision 10 (stale revision)
+   * When the automatic save of revision 10 is announced late
+   * Then "Saved" is not shown: a later unsaved change is never reported as saved.
+   */
+  it("ignores an automatic save older than the screen", async () => {
+    gameState.career_token = 5;
+    gameState.state_revision = 11;
+    render(<Dashboard />);
+    await announceAutoSave({ career_token: 5, state_revision: 10 });
+
+    expect(screen.getByTestId("save-flash")).toHaveTextContent("not saved");
+  });
+
+  /**
+   * Given the screen shows career 5
+   * When an automatic save of another career (the one just replaced) is announced
+   * Then "Saved" is not shown.
+   */
+  it("ignores an automatic save of another career", async () => {
+    gameState.career_token = 5;
+    gameState.state_revision = 10;
+    render(<Dashboard />);
+    await announceAutoSave({ career_token: 4, state_revision: 10 });
+
+    expect(screen.getByTestId("save-flash")).toHaveTextContent("not saved");
+  });
+
+  /**
+   * Given a payload that is not a stamp (the old bare event, a string, a stamp with a missing key)
+   * When it reaches the dashboard through the real event service
+   * Then it is dropped, never guessed at, and the button does not say "Saved".
+   */
+  it.each([
+    ["nothing", undefined],
+    ["null", null],
+    ["a bare string", "saved"],
+    ["a stamp without its revision", { career_token: 5 }],
+    ["a stamp with text for a number", { career_token: "5", state_revision: "10" }],
+  ])("drops an automatic-save payload that is %s", async (_label, payload) => {
+    gameState.career_token = 5;
+    gameState.state_revision = 10;
+    render(<Dashboard />);
+    await announceAutoSave(payload);
+
+    expect(screen.getByTestId("save-flash")).toHaveTextContent("not saved");
   });
 
   /**
@@ -609,12 +531,12 @@ describe("Dashboard", () => {
     const { rerender } = render(<Dashboard />);
     expect(await screen.findByText("finance_crisis")).toBeInTheDocument();
 
-    gameState = createGameState();
+    gameState = createDashboardGameState();
     rerender(<Dashboard />);
     await waitFor(() => expect(pendingFinanceResponses).toHaveLength(1));
     expect(screen.getByText("finance_crisis")).toBeInTheDocument();
 
-    gameState = createGameState();
+    gameState = createDashboardGameState();
     gameState.manager.team_id = "team-2";
     rerender(<Dashboard />);
     await waitFor(() => expect(pendingFinanceResponses).toHaveLength(2));
@@ -647,7 +569,7 @@ describe("Dashboard", () => {
     const { rerender } = render(<Dashboard />);
     await waitFor(() => expect(pendingFinanceResponses).toHaveLength(1));
 
-    gameState = createGameState();
+    gameState = createDashboardGameState();
     gameState.manager.team_id = "team-2";
     rerender(<Dashboard />);
     await waitFor(() => expect(pendingFinanceResponses).toHaveLength(2));

@@ -32,6 +32,25 @@ const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(30)
 #[cfg(test)]
 const CHECKPOINT_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
+/// The event and payload a checkpoint outcome is announced with: the same two events a single-day
+/// Auto-Save uses, so the screen needs no second listener. A saved checkpoint carries its stamp as
+/// the screen reads it (`career_token`, `state_revision`); a failure carries the translation key.
+fn checkpoint_event(outcome: fast_forward::CheckpointOutcome) -> (&'static str, serde_json::Value) {
+    match outcome {
+        fast_forward::CheckpointOutcome::Saved(stamp) => (
+            super::autosave::AUTOSAVE_SAVED_EVENT,
+            serde_json::json!({
+                "career_token": stamp.career_token,
+                "state_revision": stamp.state_revision,
+            }),
+        ),
+        fast_forward::CheckpointOutcome::Failed(key) => (
+            super::autosave::AUTOSAVE_FAILED_EVENT,
+            serde_json::Value::String(key),
+        ),
+    }
+}
+
 /// Play every day up to `request.target_date`, as far as the policy allows. Runs on a blocking
 /// worker so the days never freeze the webview, and tells it where the run stands through
 /// [`FAST_FORWARD_PROGRESS_EVENT`].
@@ -56,13 +75,9 @@ pub async fn fast_forward_to_date(
                 Ok(mut manager) => {
                     // A checkpoint that landed or failed is told to the screen as it happens,
                     // not at the end of a run that may last minutes.
-                    let mut report = |outcome: fast_forward::CheckpointOutcome| match outcome {
-                        fast_forward::CheckpointOutcome::Saved(stamp) => {
-                            let _ = app.emit(super::autosave::AUTOSAVE_SAVED_EVENT, stamp);
-                        }
-                        fast_forward::CheckpointOutcome::Failed(key) => {
-                            let _ = app.emit(super::autosave::AUTOSAVE_FAILED_EVENT, key);
-                        }
+                    let mut report = |outcome: fast_forward::CheckpointOutcome| {
+                        let (event, payload) = checkpoint_event(outcome);
+                        let _ = app.emit(event, payload);
                     };
                     fast_forward::fast_forward_with_checkpoints(
                         &state,
@@ -90,4 +105,44 @@ pub async fn fast_forward_to_date(
 #[tauri::command]
 pub fn cancel_fast_forward() -> bool {
     fast_forward::request_cancel()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::application::saving::SavedStamp;
+
+    /// Given a checkpoint of a long run landed at a known stamp
+    /// When it is turned into the event the screen hears
+    /// Then it is the "saved" event with exactly the stamp keys `onAutoSaved` guards on.
+    #[test]
+    fn a_saved_checkpoint_is_announced_with_the_stamp_the_screen_reads() {
+        let stamp = SavedStamp {
+            career_token: 7,
+            state_revision: 42,
+        };
+        let (event, payload) = checkpoint_event(fast_forward::CheckpointOutcome::Saved(stamp));
+        assert_eq!(event, "autosave-saved");
+        assert_eq!(
+            payload,
+            serde_json::json!({ "career_token": 7, "state_revision": 42 })
+        );
+        // The adapter's payload is what the stamp serialises to anywhere else.
+        assert_eq!(
+            payload,
+            serde_json::to_value(stamp).expect("a stamp serialises")
+        );
+    }
+
+    /// Given a checkpoint failed with a translation key
+    /// When it is turned into the event the screen hears
+    /// Then it is the "failed" event whose payload is the bare key.
+    #[test]
+    fn a_failed_checkpoint_is_announced_as_its_translation_key() {
+        let (event, payload) = checkpoint_event(fast_forward::CheckpointOutcome::Failed(
+            "be.error.saveFailed".to_string(),
+        ));
+        assert_eq!(event, "autosave-failed");
+        assert_eq!(payload, serde_json::json!("be.error.saveFailed"));
+    }
 }

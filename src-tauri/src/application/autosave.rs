@@ -43,6 +43,20 @@ pub fn after_completed_day(
     saves: &Mutex<SaveManager>,
     enabled: bool,
 ) -> Outcome {
+    after_completed_day_checked_by(state, saves, enabled, &|| {})
+}
+
+/// [`after_completed_day`], with `between_check_and_write` run once the cheap eligibility checks
+/// have passed and before the save manager is taken: the one window in which a manual save, a close
+/// or a career replacement can overtake the automatic write. Production passes a no-op; a test
+/// runs the overtaking operation there, which is the only way to prove the write re-checks under
+/// the gate instead of trusting the check made before it.
+fn after_completed_day_checked_by(
+    state: &StateManager,
+    saves: &Mutex<SaveManager>,
+    enabled: bool,
+    between_check_and_write: &dyn Fn(),
+) -> Outcome {
     if !enabled {
         return Outcome::Off;
     }
@@ -55,6 +69,7 @@ pub fn after_completed_day(
     if !state.day_completed_since_save() {
         return Outcome::NoNewDay;
     }
+    between_check_and_write();
     let mut manager = match saves.lock() {
         Ok(manager) => manager,
         Err(_) => return Outcome::Failed(SAVE_MANAGER_UNAVAILABLE_ERROR.to_string()),
@@ -435,5 +450,59 @@ mod tests {
 
         assert_eq!(outcome, None);
         assert_eq!(writes.load(Ordering::SeqCst), 0);
+    }
+
+    /// Given Auto-Save passed its eligibility checks for a completed day, and a manual save of that
+    /// day lands before the automatic write takes the save manager
+    /// When `after_completed_day` carries on
+    /// Then it reports no new day and writes nothing: the production path itself re-checks under the
+    ///   gate (reverting it to the unconditional write makes this fail with a second `Saved`).
+    #[test]
+    fn the_production_path_writes_nothing_when_a_manual_save_overtakes_it() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        let writes = count_writes(&state);
+
+        let outcome = after_completed_day_checked_by(&state, &saves, true, &|| {
+            let mut manager = saves.lock().unwrap();
+            crate::application::saving::persist_active_game(&state, &mut manager)
+                .expect("the manual save");
+        });
+
+        assert_eq!(outcome, Outcome::NoNewDay);
+        assert_eq!(writes.load(Ordering::SeqCst), 1, "the manual save only");
+        assert_eq!(date(&reload(&saves, &save_id)), date(&state));
+    }
+
+    /// Given Auto-Save passed its eligibility checks for a completed day in career A, and career B is
+    /// opened before the automatic write takes the save manager
+    /// When `after_completed_day` carries on
+    /// Then it writes nothing: B's session never overwrites A's file or claims A's day.
+    #[test]
+    fn the_production_path_writes_nothing_when_the_career_is_replaced_under_it() {
+        use std::sync::atomic::Ordering;
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, first_id) = career(&directory);
+        let first_file_date = date(&reload(&saves, &first_id));
+        let second_id = saves
+            .lock()
+            .unwrap()
+            .create_save(&game_with_spatial_fixture(), "second")
+            .expect("second save");
+        advance_time_with_blocker_policy(&state, "delegate", BlockerPolicy::Skip).expect("a day");
+        let writes = count_writes(&state);
+
+        let outcome = after_completed_day_checked_by(&state, &saves, true, &|| {
+            let mut manager = saves.lock().unwrap();
+            crate::application::career::load_saved_career(&state, &mut manager, &second_id, None)
+                .expect("the second career opens");
+        });
+
+        assert_eq!(outcome, Outcome::NoNewDay);
+        assert_eq!(writes.load(Ordering::SeqCst), 0);
+        assert_eq!(date(&reload(&saves, &first_id)), first_file_date);
+        assert_eq!(state.get_save_id().as_deref(), Some(second_id.as_str()));
     }
 }
