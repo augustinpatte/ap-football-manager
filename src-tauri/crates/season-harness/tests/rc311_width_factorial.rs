@@ -74,13 +74,7 @@ fn set_width(game: &mut Game, subject: &str, width: PitchWidth) {
     }
 }
 
-fn play(
-    game: &mut Game,
-    subject: &str,
-    reference: &str,
-    matches: u64,
-    seed: u64,
-) -> Vec<Counted> {
+fn play(game: &mut Game, subject: &str, reference: &str, matches: u64, seed: u64) -> Vec<Counted> {
     (0..matches)
         .map(|n| {
             game.seed = seed.wrapping_mul(100_000).wrapping_add(n);
@@ -95,7 +89,12 @@ fn play(
             let (mine, theirs, my_side, share) = if subject_home {
                 (&r.home_stats, &r.away_stats, Side::Home, r.home_possession)
             } else {
-                (&r.away_stats, &r.home_stats, Side::Away, 100.0 - r.home_possession)
+                (
+                    &r.away_stats,
+                    &r.home_stats,
+                    Side::Away,
+                    100.0 - r.home_possession,
+                )
             };
             let points = match mine.goals.cmp(&theirs.goals) {
                 std::cmp::Ordering::Greater => 3.0,
@@ -129,7 +128,9 @@ fn effect(a: &[Counted], b: &[Counted], read: fn(&Counted) -> f64) -> (f64, f64)
 fn width_against_opposition_and_strength() {
     let matches = env::first("RC311_MATCHES", "2000");
     let seed = env::first("RC311_SEED", "1");
-    let mut game = env::world("RC311_WORLD", seed).build().expect("world builds");
+    let mut game = env::world("RC311_WORLD", seed)
+        .build()
+        .expect("world builds");
     let (subject, reference) = two_clubs(&game);
     set_formation(&mut game, &subject, "4-4-2");
     set_formation(&mut game, &reference, "4-4-2");
@@ -137,10 +138,8 @@ fn width_against_opposition_and_strength() {
     println!(
         "RC311_HEADER seed {seed} matches/cell {matches}; columns: effect of the width against Normal, same seeds, home and away alternating (mean +- se)"
     );
-    let mut verdicts: Vec<(PitchWidth, Vec<(f64, f64)>)> = vec![
-        (PitchWidth::Narrow, vec![]),
-        (PitchWidth::Wide, vec![]),
-    ];
+    let mut verdicts: Vec<(PitchWidth, Vec<(f64, f64)>)> =
+        vec![(PitchWidth::Narrow, vec![]), (PitchWidth::Wide, vec![])];
     for delta in [0i16, 6, -6] {
         for opposition in [Opposition::Neutral, Opposition::Compact, Opposition::Flank] {
             make_uniform(&mut game, &reference, 70);
@@ -209,7 +208,9 @@ fn width_against_opposition_and_strength() {
 #[ignore = "RC31.1 measurement study"]
 fn explicit_normal_width_is_identical_to_the_default() {
     let seed = env::first("RC311_SEED", "1");
-    let mut game = env::world("RC311_WORLD", seed).build().expect("world builds");
+    let mut game = env::world("RC311_WORLD", seed)
+        .build()
+        .expect("world builds");
     let (subject, reference) = two_clubs(&game);
     make_uniform(&mut game, &reference, 70);
     make_uniform(&mut game, &subject, 70);
@@ -245,7 +246,9 @@ fn set_aerial(game: &mut Game, club: &str, aerial: u8) {
 fn width_is_a_bet_on_the_air() {
     let matches = env::first("RC311_MATCHES", "2000");
     let seed = env::first("RC311_SEED", "1");
-    let mut game = env::world("RC311_WORLD", seed).build().expect("world builds");
+    let mut game = env::world("RC311_WORLD", seed)
+        .build()
+        .expect("world builds");
     let (subject, reference) = two_clubs(&game);
     set_formation(&mut game, &subject, "4-4-2");
     set_formation(&mut game, &reference, "4-4-2");

@@ -6,6 +6,8 @@
 //! player by what the money could buy and what the side would lose, and never asked what the club
 //! had just paid.
 
+#![cfg(test)]
+
 use chrono::Duration;
 use domain::delegation::DelegationMode;
 use domain::player::{PlayerMovementEntry, PlayerMovementKind, TransferOfferStatus};

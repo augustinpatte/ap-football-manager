@@ -436,17 +436,17 @@ fn perf_one_day_wire() {
         };
         // Alternate which comes first.
         let (a, b) = (fresh(&start), fresh(&start));
-        if round % 2 == 0 {
+        let (r, s) = if round % 2 == 0 {
             let r = run_before(&a);
-            let s = run_after(&b);
-            (before.push(r.0), bytes_before = r.1);
-            (after.push(s.0), bytes_after = s.1);
+            (r, run_after(&b))
         } else {
             let s = run_after(&b);
-            let r = run_before(&a);
-            (before.push(r.0), bytes_before = r.1);
-            (after.push(s.0), bytes_after = s.1);
-        }
+            (run_before(&a), s)
+        };
+        before.push(r.0);
+        bytes_before = r.1;
+        after.push(s.0);
+        bytes_after = s.1;
     }
     report(
         "one_day_wire_paired_ms",
