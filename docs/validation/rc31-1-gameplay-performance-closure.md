@@ -201,13 +201,16 @@ and the lint pass.
 |---|---|---|
 | `cargo fmt --all -- --check` | PASS (final) | |
 | `cargo clippy --locked --workspace --all-targets -- -D warnings`, default and `--features mcp` | PASS (final) | |
-| Rust workspace tests, default and MCP | **run at an earlier head (`9ee0bf1f`): 13,757 passed, 1 failed, 372 ignored.** The one failure, `finance_journal` (my new test file lacked `#![cfg(test)]`), is fixed and re-run green; the workspace was **not re-run in full on the final SHA** (see the last paragraph) | `rust_gates.log` |
+| Rust workspace tests, locked | **PASS on the final runtime source** (head `1675e510`, which differs from `477a379b` by documentation only): default 6,848 passed, 0 failed, 186 ignored; `--features mcp` 6,914 passed, 0 failed, 186 ignored. An earlier run at `9ee0bf1f` had one failure, `finance_journal` (my new test file lacked `#![cfg(test)]`), fixed in `b90263a0`. The ignored tests are the existing long studies, the source-backed FM24 tests (run separately below) and the MCP end-to-end tests that need a built MCP binary; none was newly ignored | `rust_gates.log`, `rust_gates_final.log` |
 | locale gates `vitest run src/i18n` | PASS (37) | |
 | full frontend suite | PASS: 465 files, 4,063 tests, 12 skipped, 2 files skipped | |
 | `npm run build`, `format:check`, `lint` (6 infos, no errors), `knip`, `check:docs` | PASS | |
 | layout gate (`page-layout-check`, real answers, real extra-time replay from the pinned engine) | **PASS 144 of 144** | `layout_gate.log` |
 | real-replay gate (`gate:real-replay`, extra time and penalties) | PASS | |
-| FM24 source gates incl. the ignored source-backed tests | see the last paragraph | `gate_fm24_rc311.log` |
+| FM24 source gates (real world JSON plus a byte-identical copy of the database): env-gated `fm24-adapter` and `season-harness` suites | **PASS** (exit 0) | `gate_fm24_rc311.log` |
+| FM24 explicitly ignored tests: `fm24_reload`, `integration5_europe`, `opening_registration`, `foreign_calendar`, `data2_named_players`, `real_world_hierarchy`, `realism3_value_scale` | **PASS** | same |
+| FM24 `fm24_global_market`, 3 of 4 tests | PASS | same |
+| **`the_market_reaches_its_historical_targets`** (the historical diagnostic, run separately and left unchanged) | **FAIL, identical to the baseline**: 175 of 272 permanent transfers cross a border (64 %) against the 55 % bar; the 272 total and the 175 are exactly RC31's figures for seed 7, so the candidate did not move the market on that seed. The decomposition by country, distance, league and finances was **NOT RUN**; no quota was introduced and 55 % is not claimed to be real-world truth | same |
 | remote CI | **BLOCKED** (no engine token; not requested again) | |
 | `cargo audit`: libsqlite3-sys (RUSTSEC-2026-0459, SQLite files the user chooses), rmcp x2 (MCP feature only) | **open, unchanged.** Not patched: the fix is a `rusqlite` major-version step across the save layer, and none is reachable from normal play; distribution risk retained | |
 
