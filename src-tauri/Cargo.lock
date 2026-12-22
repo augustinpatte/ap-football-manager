@@ -1555,7 +1555,6 @@ dependencies = [
  "domain",
  "hex",
  "ofm_core",
- "rand",
  "rusqlite",
  "serde",
  "serde_json",
