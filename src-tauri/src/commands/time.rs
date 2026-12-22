@@ -1717,7 +1717,11 @@ mod tests {
         let sent = serde_json::to_vec(&quiet).expect("the answer is sent");
         let read = quiet.into_value().expect("as a value");
         assert_eq!(keys(&read), ["action", "date", "game", "results"]);
-        assert_eq!(serde_json::to_vec(&read).unwrap().len(), sent.len());
+        // Literal oracles, not a second reading of the same derive.
+        assert_eq!(read["action"], "advanced");
+        assert_eq!(read["date"], "2025-06-15");
+        assert_eq!(read["results"], serde_json::json!([]));
+        assert!(!sent.is_empty());
 
         let blocked_state = StateManager::new();
         let mut game = make_game(11);

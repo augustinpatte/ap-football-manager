@@ -163,10 +163,10 @@ fn a_recent_signing_worth_less_than_was_paid_is_not_listed() {
 
 /// Whether Total authority sells `gk1` for 1.3 x fair a day after a signing for twice his fair price
 /// dated `days_ago` days back (`fee` as recorded).
-fn sells_a_signing(days_ago: i64, fee: Option<u64>) -> (bool, usize) {
+fn sells_a_signing(days_ago: i64, fee_recorded: bool) -> (bool, usize) {
     let mut g = world(80);
     g.delegation.apply_mode(DelegationMode::Full);
-    let paid = fee.map(|_| fair(&g, "gk1") * 2);
+    let paid = fee_recorded.then(|| fair(&g, "gk1") * 2);
     signed_with_fee(&mut g, "gk1", paid, days_ago);
     let offered = fair(&g, "gk1") * 13 / 10;
     offer_for(&mut g, "gk1", "flip", offered);
@@ -183,7 +183,7 @@ fn sells_a_signing(days_ago: i64, fee: Option<u64>) -> (bool, usize) {
 /// read a negative age as "recent").
 #[test]
 fn a_signing_dated_in_the_future_protects_nobody() {
-    assert_eq!(sells_a_signing(-30, Some(1)), (true, 0));
+    assert_eq!(sells_a_signing(-30, true), (true, 0));
 }
 
 /// Given a signing with no recorded fee
@@ -191,7 +191,7 @@ fn a_signing_dated_in_the_future_protects_nobody() {
 /// Then no price is invented for it: the sale is judged as for any other player.
 #[test]
 fn a_signing_without_a_recorded_fee_protects_nobody() {
-    assert_eq!(sells_a_signing(20, None), (true, 0));
+    assert_eq!(sells_a_signing(20, false), (true, 0));
 }
 
 /// Given signings 179, 180 and 181 days old, and one made today
@@ -200,13 +200,13 @@ fn a_signing_without_a_recorded_fee_protects_nobody() {
 #[test]
 fn the_protection_lasts_180_days_inclusive() {
     assert_eq!(
-        sells_a_signing(0, Some(1)),
+        sells_a_signing(0, true),
         (false, 1),
         "the day of the signing"
     );
-    assert_eq!(sells_a_signing(179, Some(1)), (false, 1));
-    assert_eq!(sells_a_signing(180, Some(1)), (false, 1), "the 180th day");
-    assert_eq!(sells_a_signing(181, Some(1)), (true, 0), "the 181st day");
+    assert_eq!(sells_a_signing(179, true), (false, 1));
+    assert_eq!(sells_a_signing(180, true), (false, 1), "the 180th day");
+    assert_eq!(sells_a_signing(181, true), (true, 0), "the 181st day");
 }
 
 fn into_the_red(g: &mut Game) {
@@ -275,6 +275,9 @@ fn an_emergency_does_not_make_a_derisory_offer_acceptable() {
 
     assert_eq!(status(&g, "gk1", "lowball"), TransferOfferStatus::Rejected);
     assert!(!is_sold_or_agreed(&g, "gk1", "lowball"));
+    // Refused as derisory, not as a recent signing: the emergency lifted that one guard only.
+    assert_eq!(logged(&g, "delegation.log.offerDeclined"), 1);
+    assert_eq!(logged(&g, "delegation.log.offerRecentSigning"), 0);
 }
 
 /// Given the same spare keeper signed at ten times his worth, but a club in the red
@@ -306,4 +309,28 @@ fn a_club_in_the_red_may_list_a_recent_signing_below_its_fee() {
         listed.contains(&spare),
         "{spare} was not listed: {listed:?}"
     );
+}
+
+/// Given a club with money in the bank whose wage bill is over its wage budget
+/// When a below-fee offer arrives for a recent signing
+/// Then it counts as the books forcing a sale, as a negative balance does: the proposal goes to the
+///   manager (the second half of the emergency test).
+#[test]
+fn a_wage_bill_over_budget_is_an_emergency_too() {
+    let mut g = world(80);
+    g.delegation.apply_mode(DelegationMode::Full);
+    let paid = fair(&g, "gk1") * 2;
+    signed(&mut g, "gk1", paid, 20);
+    g.teams
+        .iter_mut()
+        .find(|t| t.id == "team1")
+        .unwrap()
+        .wage_budget = 0;
+    let offered = fair(&g, "gk1") * 13 / 10;
+    offer_for(&mut g, "gk1", "wages", offered);
+
+    days(&mut g, 1);
+
+    assert_eq!(logged(&g, "delegation.log.offerRecentSigning"), 0);
+    assert!(!is_sold_or_agreed(&g, "gk1", "wages"));
 }

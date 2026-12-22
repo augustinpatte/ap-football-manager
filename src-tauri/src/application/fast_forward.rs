@@ -609,4 +609,49 @@ mod tests {
         );
         assert!(date_in_file(&directory, &save_id).as_str() > "2025-06-19");
     }
+
+    /// Given a checkpoint that fails, recovers and fails again
+    /// When the run goes on
+    /// Then each change is reported: a failure after a recovery is news again, not swallowed by the
+    ///   earlier one.
+    #[test]
+    fn a_failure_after_a_recovery_is_reported_again() {
+        let _slot = SLOT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = tempfile::TempDir::new().expect("dir");
+        let (state, mut manager, save_id) = saved_quiet_career(&directory);
+        state.set_save_id("a-save-that-does-not-exist".into());
+        let mut outcomes = Vec::new();
+
+        fast_forward_with_checkpoints(
+            &state,
+            &request("2025-06-25", InterruptPolicy::ToTargetDate),
+            &mut |progress| match progress.days_done {
+                4 => state.set_save_id(save_id.clone()),
+                7 => state.set_save_id("a-save-that-does-not-exist".into()),
+                _ => {}
+            },
+            Some(Checkpoints {
+                manager: &mut manager,
+                every: Duration::ZERO,
+                on_outcome: &mut |outcome| outcomes.push(outcome),
+            }),
+        )
+        .expect("the run");
+
+        let shape: Vec<bool> = outcomes
+            .iter()
+            .map(|o| matches!(o, CheckpointOutcome::Failed(_)))
+            .collect();
+        assert_eq!(shape.first(), Some(&true), "{outcomes:?}");
+        assert_eq!(shape.last(), Some(&true), "{outcomes:?}");
+        assert_eq!(
+            shape.iter().filter(|failed| **failed).count(),
+            2,
+            "{outcomes:?}"
+        );
+        assert!(
+            shape.contains(&false),
+            "a recovery in between: {outcomes:?}"
+        );
+    }
 }
