@@ -1,4 +1,5 @@
 pub mod ai;
+pub(crate) mod attack_route;
 pub mod engine;
 pub mod event;
 pub mod group_depth;

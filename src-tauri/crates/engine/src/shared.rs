@@ -3,7 +3,7 @@ use rand::{Rng, RngExt};
 use crate::types::{
     BreakSpeed, CounterPressDuration, DefensiveLine, DefensiveShape, MarkingStyle, MatchConfig,
     PlayStyle, PlayerData, PlayerRole, Position, PressingIntensity, Side, TacticsBuildUpStyle,
-    TacticsConfig, TacticsPitchWidth, Tempo, with_mindset,
+    TacticsConfig, Tempo, with_mindset,
 };
 
 // ---------------------------------------------------------------------------
@@ -523,15 +523,6 @@ pub(crate) fn tactics_foul_modifier(tactics: &TacticsConfig) -> f64 {
     press * marking
 }
 
-/// Cross attempt probability based on the attacking team's pitch width setting.
-pub(crate) fn tactics_cross_probability(tactics: &TacticsConfig) -> f64 {
-    match tactics.width {
-        TacticsPitchWidth::Wide => 0.72,
-        TacticsPitchWidth::Narrow => 0.45,
-        TacticsPitchWidth::Normal => 0.60,
-    }
-}
-
 /// Shot conversion multiplier from the defending team's defensive line depth.
 /// High line = more space in behind = easier for attackers to score.
 pub(crate) fn tactics_defensive_conversion_mod(tactics: &TacticsConfig) -> f64 {
@@ -691,30 +682,6 @@ pub(crate) fn tactics_counter_press_exposure(tactics: &TacticsConfig) -> f64 {
         CounterPressDuration::None => 0.0,
         CounterPressDuration::Short => 0.06,
         CounterPressDuration::Long => 0.14,
-    }
-}
-
-/// Width against shape, as a matchup rather than two separate dials.
-///
-/// A compact block defends the middle and can be pulled apart by width; a
-/// narrow attack plays straight into it. Without this, `Compact` was a free
-/// defensive gain and `Wide` a pure handicap — the engine charged for the
-/// crosses width produces without modelling the space it creates.
-///
-/// Multiplies the defender's rating in the attacking third, so below 1.0 means
-/// the attack has the better of the matchup.
-pub(crate) fn tactics_width_versus_shape(
-    attacking: &TacticsConfig,
-    defending: &TacticsConfig,
-) -> f64 {
-    match (&attacking.width, &defending.defensive_shape) {
-        (TacticsPitchWidth::Wide, DefensiveShape::Compact) => 0.93,
-        (TacticsPitchWidth::Wide, DefensiveShape::Normal) => 0.95,
-        (TacticsPitchWidth::Narrow, DefensiveShape::Compact) => 1.08,
-        (TacticsPitchWidth::Narrow, DefensiveShape::Normal) => 1.08,
-        // A stretched block has no middle to overload and no width to exploit,
-        // and a normal attack has no shape preference to reward either way.
-        _ => 1.0,
     }
 }
 
@@ -1091,20 +1058,6 @@ mod phase_modifier_tests {
             tactics_counter_press_exposure(&long) > tactics_counter_press_exposure(&short),
             "the longer the press, the further out of shape when it is beaten"
         );
-
-        // Width is a matchup, not a handicap: going wide pulls a compact block
-        // apart, going narrow plays straight into it.
-        let wide = cfg(|c| c.width = TacticsPitchWidth::Wide);
-        let narrow = cfg(|c| c.width = TacticsPitchWidth::Narrow);
-        let compact = cfg(|c| c.defensive_shape = DefensiveShape::Compact);
-        assert!(
-            tactics_width_versus_shape(&wide, &compact) < 1.0,
-            "a compact block must be vulnerable to width, or Compact is free"
-        );
-        assert!(
-            tactics_width_versus_shape(&narrow, &compact) > 1.0,
-            "attacking narrow into a compact block must be the hard way to play"
-        );
     }
 
     /// The neutrality invariant extends to the new dials: nothing new may fire
@@ -1115,7 +1068,6 @@ mod phase_modifier_tests {
         assert_eq!(tactics_defensive_line_recovery(&d), 1.0);
         assert_eq!(tactics_break_distance(&d), 1.0);
         assert_eq!(tactics_counter_press_exposure(&d), 0.0);
-        assert_eq!(tactics_width_versus_shape(&d, &d), 1.0);
     }
 
     #[test]

@@ -1,11 +1,11 @@
 use rand::{Rng, RngExt};
 
+use crate::attack_route::{self, Route};
 use crate::event::{EventType, MatchEvent};
 use crate::shared::{
-    PlayStylePhase, TraitContext, home_mod, play_style_modifier, role_modifier,
-    tactics_buildup_mod, tactics_cross_probability, tactics_defensive_conversion_mod,
-    tactics_foul_modifier, tactics_pressing_press, tactics_shape_modifier,
-    tactics_tempo_progression, tactics_width_versus_shape, trait_bonus,
+    PlayStylePhase, PlayerSnap, TraitContext, home_mod, play_style_modifier, role_modifier,
+    tactics_buildup_mod, tactics_defensive_conversion_mod, tactics_foul_modifier,
+    tactics_pressing_press, tactics_shape_modifier, tactics_tempo_progression, trait_bonus,
 };
 use crate::types::{Position, Side, Zone};
 
@@ -196,39 +196,15 @@ fn resolve_attacking_third<R: Rng>(
     let def_eff = def_rating
         * def_mod
         * home_mod(def_side, ctx.config)
-        * tactics_shape_modifier(&ctx.team(def_side).tactics)
-        * tactics_width_versus_shape(&ctx.team(att_side).tactics, &ctx.team(def_side).tactics);
+        * tactics_shape_modifier(&ctx.team(def_side).tactics);
     let success = att_eff / (att_eff + def_eff);
     let zone = Zone::attacking_third(att_side);
-    let cross_prob = tactics_cross_probability(&ctx.team(att_side).tactics);
 
     if rng.random_range(0.0..1.0f64) < success {
         ctx.emit(
             MatchEvent::new(minute, EventType::Dribble, att_side, zone).with_player(&attacker.id),
         );
-        if rng.random_range(0.0..1.0f64) < cross_prob {
-            ctx.emit(
-                MatchEvent::new(minute, EventType::Cross, att_side, zone).with_player(&attacker.id),
-            );
-            let header = snap_player(ctx, att_side, Position::Forward, rng);
-            let def_header = snap_player(ctx, def_side, Position::Defender, rng);
-            let aerial_att = header.aerial as f64;
-            let aerial_def = def_header.aerial as f64;
-            let aerial_win = aerial_att / (aerial_att + aerial_def);
-            if rng.random_range(0.0..1.0f64) < aerial_win {
-                ctx.ball_zone = Zone::attacking_box(att_side);
-                resolve_shot(ctx, minute, att_side, rng);
-            } else {
-                ctx.emit(
-                    MatchEvent::new(minute, EventType::Clearance, def_side, zone)
-                        .with_player(&def_header.id),
-                );
-                ctx.possession = def_side;
-                ctx.ball_zone = Zone::defensive_third(att_side);
-            }
-        } else {
-            ctx.ball_zone = Zone::attacking_box(att_side);
-        }
+        take_the_route(ctx, minute, att_side, &attacker, &defender, rng);
     } else {
         let is_tackle = rng.random_range(0.0..1.0f64) < 0.5;
         let fouled = if is_tackle {
@@ -276,7 +252,70 @@ fn resolve_attacking_third<R: Rng>(
     }
 }
 
+/// Plays out what the side does with the man beaten: see [`crate::attack_route`].
+fn take_the_route<R: Rng>(
+    ctx: &mut MatchContext,
+    minute: u8,
+    att_side: Side,
+    carrier: &PlayerSnap,
+    beaten: &PlayerSnap,
+    rng: &mut R,
+) {
+    let def_side = att_side.opposite();
+    let zone = Zone::attacking_third(att_side);
+    let shape = ctx.team(def_side).tactics.defensive_shape;
+    let route = attack_route::choose_route(
+        &ctx.team(att_side).tactics,
+        carrier,
+        ctx.config.role_support_weight,
+        rng,
+    );
+    let stopped_by = match route {
+        Route::Cross => {
+            ctx.emit(
+                MatchEvent::new(minute, EventType::Cross, att_side, zone).with_player(&carrier.id),
+            );
+            let target = snap_player(ctx, att_side, Position::Forward, rng);
+            let marker = snap_player(ctx, def_side, Position::Defender, rng);
+            if rng.random_range(0.0..1.0f64)
+                < attack_route::cross_is_won(carrier, &target, &marker, shape)
+            {
+                ctx.ball_zone = Zone::attacking_box(att_side);
+                resolve_shot_by(ctx, minute, att_side, Some(target), rng);
+                return;
+            }
+            marker.id
+        }
+        Route::Inside => {
+            if rng.random_range(0.0..1.0f64)
+                < attack_route::inside_gets_through(carrier, beaten, shape)
+            {
+                ctx.ball_zone = Zone::attacking_box(att_side);
+                return;
+            }
+            beaten.id.clone()
+        }
+    };
+    ctx.emit(
+        MatchEvent::new(minute, EventType::Clearance, def_side, zone).with_player(&stopped_by),
+    );
+    ctx.possession = def_side;
+    ctx.ball_zone = attack_route::lost_ball_zone(route, att_side, rng);
+}
+
 fn resolve_shot<R: Rng>(ctx: &mut MatchContext, minute: u8, att_side: Side, rng: &mut R) {
+    resolve_shot_by(ctx, minute, att_side, None, rng);
+}
+
+/// A shot from the box: by `taker` when the move has already found him (the head on the end of a
+/// cross), otherwise by one of the forwards.
+fn resolve_shot_by<R: Rng>(
+    ctx: &mut MatchContext,
+    minute: u8,
+    att_side: Side,
+    taker: Option<PlayerSnap>,
+    rng: &mut R,
+) {
     let def_side = att_side.opposite();
     let zone = Zone::attacking_box(att_side);
 
@@ -306,7 +345,7 @@ fn resolve_shot<R: Rng>(ctx: &mut MatchContext, minute: u8, att_side: Side, rng:
         // Foul but no penalty: advantage played, shot continues
     }
 
-    let shooter = snap_player(ctx, att_side, Position::Forward, rng);
+    let shooter = taker.unwrap_or_else(|| snap_player(ctx, att_side, Position::Forward, rng));
     let assister = snap_player(ctx, att_side, Position::Midfielder, rng);
     let goalkeeper = snap_player(ctx, def_side, Position::Goalkeeper, rng);
 

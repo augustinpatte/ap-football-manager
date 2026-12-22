@@ -751,15 +751,15 @@ fn offer_status(
         .map(|o| o.status.clone())
 }
 
-/// Given a world in which the assistant lists a player and no club bids for him in ninety days (seed
-///       2, observed), and Total delegation
+/// Given a world in which the assistant lists two players in ninety days (seed 4, observed on the
+///       RC32 engine), and Total delegation
 /// When a buyer bids well above the player's value the day after the listing, then a second listed
 ///      player gets a derisory bid, and the days are played on
 /// Then the generous bid is accepted by the assistant (the player leaves for that fee, once) and the
 ///      derisory one is declined with the player still at the club; both are in the history.
 #[test]
 fn a_generous_bid_for_a_listed_player_is_accepted_and_a_derisory_one_is_declined() {
-    let mut game = full_delegation_world(2);
+    let mut game = full_delegation_world(4);
     let user = user_team(&game);
     let mut bids: Vec<(String, String, u64)> = Vec::new();
     let run = play_ninety_days_with(&mut game, "controlled sale", |game, run, _day| {

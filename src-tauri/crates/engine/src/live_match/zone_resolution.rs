@@ -1,11 +1,11 @@
 use rand::{Rng, RngExt};
 
+use crate::attack_route::{self, Route};
 use crate::event::{EventDetail, EventType, MatchEvent};
 use crate::shared::{
     PlayStylePhase, PlayerSnap, TraitContext, live_role_modifier, play_style_modifier,
-    tactics_buildup_mod, tactics_cross_probability, tactics_defensive_conversion_mod,
-    tactics_foul_modifier, tactics_shape_modifier, tactics_tempo_progression,
-    tactics_width_versus_shape, trait_bonus,
+    tactics_buildup_mod, tactics_defensive_conversion_mod, tactics_foul_modifier,
+    tactics_shape_modifier, tactics_tempo_progression, trait_bonus,
 };
 use crate::types::{Position, Side, Zone};
 
@@ -246,46 +246,16 @@ impl LiveMatchState {
             * def_mod
             * self.role_support(def_side, PlayStylePhase::Defense, Position::Defender)
             * crate::shared::home_mod(def_side, &self.config)
-            * tactics_shape_modifier(&self.team_ref(def_side).tactics)
-            * tactics_width_versus_shape(
-                &self.team_ref(att_side).tactics,
-                &self.team_ref(def_side).tactics,
-            );
+            * tactics_shape_modifier(&self.team_ref(def_side).tactics);
         let success = att_eff / (att_eff + def_eff);
         let zone = Zone::attacking_third(att_side);
-        let cross_prob = tactics_cross_probability(&self.team_ref(att_side).tactics);
 
         if rng.random_range(0.0..1.0f64) < success {
             let evt = MatchEvent::new(minute, EventType::Dribble, att_side, zone)
                 .with_player(&attacker.id);
             self.events.push(evt.clone());
             events.push(evt);
-            if rng.random_range(0.0..1.0f64) < cross_prob {
-                let winger_id = attacker.id.clone();
-                let cross_evt = MatchEvent::new(minute, EventType::Cross, att_side, zone)
-                    .with_player(&winger_id);
-                self.events.push(cross_evt.clone());
-                events.push(cross_evt);
-                let header = self.snap_player(att_side, Position::Forward, rng);
-                let def_header = self.snap_player(def_side, Position::Defender, rng);
-                let aerial_att = header.aerial as f64;
-                let aerial_def = def_header.aerial as f64;
-                let aerial_win = aerial_att / (aerial_att + aerial_def);
-                if rng.random_range(0.0..1.0f64) < aerial_win {
-                    self.ball_zone = Zone::attacking_box(att_side);
-                    let shot_events = self.resolve_shot(minute, att_side, rng);
-                    events.extend(shot_events);
-                } else {
-                    let clear_evt = MatchEvent::new(minute, EventType::Clearance, def_side, zone)
-                        .with_player(&def_header.id);
-                    self.events.push(clear_evt.clone());
-                    events.push(clear_evt);
-                    self.possession = def_side;
-                    self.ball_zone = Zone::defensive_third(att_side);
-                }
-            } else {
-                self.ball_zone = Zone::attacking_box(att_side);
-            }
+            events.extend(self.take_the_route(minute, att_side, &attacker, &defender, rng));
         } else {
             let is_tackle = rng.random_range(0.0..1.0f64) < 0.5;
             let fouled = if is_tackle {
@@ -332,7 +302,74 @@ impl LiveMatchState {
         events
     }
 
+    /// Plays out what the side does with the man beaten: see [`crate::attack_route`].
+    fn take_the_route<R: Rng>(
+        &mut self,
+        minute: u8,
+        att_side: Side,
+        carrier: &PlayerSnap,
+        beaten: &PlayerSnap,
+        rng: &mut R,
+    ) -> Vec<MatchEvent> {
+        let mut events = Vec::new();
+        let def_side = att_side.opposite();
+        let zone = Zone::attacking_third(att_side);
+        let shape = self.team_ref(def_side).tactics.defensive_shape;
+        let route = attack_route::choose_route(
+            &self.team_ref(att_side).tactics,
+            carrier,
+            self.config.role_support_weight,
+            rng,
+        );
+        let stopped_by = match route {
+            Route::Cross => {
+                let cross = MatchEvent::new(minute, EventType::Cross, att_side, zone)
+                    .with_player(&carrier.id);
+                self.events.push(cross.clone());
+                events.push(cross);
+                let target = self.snap_player(att_side, Position::Forward, rng);
+                let marker = self.snap_player(def_side, Position::Defender, rng);
+                if rng.random_range(0.0..1.0f64)
+                    < attack_route::cross_is_won(carrier, &target, &marker, shape)
+                {
+                    self.ball_zone = Zone::attacking_box(att_side);
+                    events.extend(self.resolve_shot_by(minute, att_side, Some(target), rng));
+                    return events;
+                }
+                marker.id
+            }
+            Route::Inside => {
+                if rng.random_range(0.0..1.0f64)
+                    < attack_route::inside_gets_through(carrier, beaten, shape)
+                {
+                    self.ball_zone = Zone::attacking_box(att_side);
+                    return events;
+                }
+                beaten.id.clone()
+            }
+        };
+        let clearance =
+            MatchEvent::new(minute, EventType::Clearance, def_side, zone).with_player(&stopped_by);
+        self.events.push(clearance.clone());
+        events.push(clearance);
+        self.possession = def_side;
+        self.ball_zone = attack_route::lost_ball_zone(route, att_side, rng);
+        events
+    }
+
     fn resolve_shot<R: Rng>(&mut self, minute: u8, att_side: Side, rng: &mut R) -> Vec<MatchEvent> {
+        self.resolve_shot_by(minute, att_side, None, rng)
+    }
+
+    /// A shot from the box: by `taker` when the move has already found him (the head on the end of a
+    /// cross), otherwise by one of the forwards.
+    fn resolve_shot_by<R: Rng>(
+        &mut self,
+        minute: u8,
+        att_side: Side,
+        taker: Option<PlayerSnap>,
+        rng: &mut R,
+    ) -> Vec<MatchEvent> {
         let mut events = Vec::new();
         let def_side = att_side.opposite();
         let zone = Zone::attacking_box(att_side);
@@ -367,7 +404,7 @@ impl LiveMatchState {
             // Foul but no penalty: advantage played, shot continues
         }
 
-        let shooter = self.snap_player(att_side, Position::Forward, rng);
+        let shooter = taker.unwrap_or_else(|| self.snap_player(att_side, Position::Forward, rng));
         let assister = self.snap_player(att_side, Position::Midfielder, rng);
         let goalkeeper = self.snap_player(def_side, Position::Goalkeeper, rng);
 

@@ -21,8 +21,8 @@
 //!   adjustment is a nudge towards the opponent, not a second tactical identity.
 //! - It only ever names a change that is a real answer to something the opponent is doing, and
 //!   every answer has a cost the engine charges: pushing the line up to squeeze a deep block
-//!   leaves space behind it, going long against a press gives the ball away more often, compacting
-//!   against a wide side concedes the flanks.
+//!   leaves space behind it, going long against a press gives the ball away more often, opening
+//!   up to cover a wide side's crosses leaves gaps between its own men.
 //!
 //! Nothing here is an advantage: the same rule runs for both touchlines, so a manager who gains
 //! something from reading his opponent has given his opponent the same read.
@@ -88,12 +88,24 @@ pub(crate) fn opponent_response(
         reach_for(TacticalDial::BuildUpStyle(TacticsBuildUpStyle::Long));
     }
 
-    // A side that spreads out leaves the middle open; a side that crowds the middle leaves the
-    // flanks open. Answer with the other one.
+    // Defend the route they take: a wide side crosses, so cover the flanks; a narrow one comes
+    // through the middle, so close it.
     match opponent.width {
-        TacticsPitchWidth::Wide => reach_for(TacticalDial::DefensiveShape(DefensiveShape::Compact)),
-        TacticsPitchWidth::Narrow => reach_for(TacticalDial::Width(TacticsPitchWidth::Wide)),
+        TacticsPitchWidth::Wide => {
+            reach_for(TacticalDial::DefensiveShape(DefensiveShape::Stretched));
+        }
+        TacticsPitchWidth::Narrow => {
+            reach_for(TacticalDial::DefensiveShape(DefensiveShape::Compact));
+        }
         TacticsPitchWidth::Normal => {}
+    }
+
+    // Attack the route their block leaves: a compact one gives up the flanks, a stretched one the
+    // spaces between its men.
+    match opponent.defensive_shape {
+        DefensiveShape::Compact => reach_for(TacticalDial::Width(TacticsPitchWidth::Wide)),
+        DefensiveShape::Stretched => reach_for(TacticalDial::Width(TacticsPitchWidth::Narrow)),
+        DefensiveShape::Normal => {}
     }
 
     // An attacking side wants a shoot-out. Do not give it one: drop the press and make it pass
@@ -108,6 +120,7 @@ pub(crate) fn opponent_response(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use engine::types::CounterPressDuration;
 
     fn neutral() -> TacticsConfig {
         TacticsConfig::default()
@@ -170,9 +183,10 @@ mod tests {
 
     /// Given a wide opponent and a narrow one
     /// When each is read
-    /// Then the answer is the other width: compact against the wide side, wide against the narrow.
+    /// Then the block covers the route each takes: the flanks against the wide side, the middle
+    ///      against the narrow one.
     #[test]
-    fn width_is_answered_with_the_other_width() {
+    fn an_opponents_width_is_answered_by_covering_the_route_it_takes() {
         let wide = TacticsConfig {
             width: TacticsPitchWidth::Wide,
             ..neutral()
@@ -183,11 +197,34 @@ mod tests {
         };
         assert_eq!(
             opponent_response(&neutral(), PlayStyle::Balanced, &wide),
-            vec![TacticalDial::DefensiveShape(DefensiveShape::Compact)]
+            vec![TacticalDial::DefensiveShape(DefensiveShape::Stretched)]
         );
         assert_eq!(
             opponent_response(&neutral(), PlayStyle::Balanced, &narrow),
+            vec![TacticalDial::DefensiveShape(DefensiveShape::Compact)]
+        );
+    }
+
+    /// Given an opponent with a compact block and one with a stretched block
+    /// When each is read
+    /// Then the side attacks the route the block leaves: wide against the first, narrow against
+    ///      the second.
+    #[test]
+    fn a_block_is_attacked_by_the_route_it_leaves_open() {
+        let answer = |defensive_shape| {
+            let opponent = TacticsConfig {
+                defensive_shape,
+                ..neutral()
+            };
+            opponent_response(&neutral(), PlayStyle::Balanced, &opponent)
+        };
+        assert_eq!(
+            answer(DefensiveShape::Compact),
             vec![TacticalDial::Width(TacticsPitchWidth::Wide)]
+        );
+        assert_eq!(
+            answer(DefensiveShape::Stretched),
+            vec![TacticalDial::Width(TacticsPitchWidth::Narrow)]
         );
     }
 
@@ -236,7 +273,7 @@ mod tests {
     }
 
     /// Given a side already holding two of the engine's under-priced dials (a low line and a
-    ///   narrow shape) and an opponent that spreads wide, whose answer would be a compact block,
+    ///   long counter-press) and an opponent that plays narrow, whose answer would be a compact block,
     ///   a third rationed dial
     /// When the match-day adjustment is read
     /// Then the compact block is refused and nothing is named, while the same opponent does draw
@@ -244,18 +281,18 @@ mod tests {
     #[test]
     fn the_match_day_plan_never_breaks_the_under_priced_ration() {
         let opponent = TacticsConfig {
-            width: TacticsPitchWidth::Wide,
+            width: TacticsPitchWidth::Narrow,
             ..neutral()
         };
         assert_eq!(
             opponent_response(&neutral(), PlayStyle::Defensive, &opponent),
             vec![TacticalDial::DefensiveShape(DefensiveShape::Compact)],
-            "control: a side holding no rationed dial answers a wide opponent with a compact block"
+            "control: a side holding no rationed dial answers a narrow opponent with a compact block"
         );
 
         let own = TacticsConfig {
             defensive_line: DefensiveLine::Low,
-            width: TacticsPitchWidth::Narrow,
+            counter_press_duration: CounterPressDuration::Long,
             ..neutral()
         };
         assert_eq!(

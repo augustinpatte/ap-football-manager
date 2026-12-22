@@ -34,8 +34,8 @@
 //!   1.78 and gave up nothing, and a long counter-press bought 55.4% possession
 //!   and 2.12 goals for at no cost at all. The engine now charges the other half
 //!   of each trade (`engine::shared`'s `tactics_defensive_line_recovery`,
-//!   `tactics_break_distance`, `tactics_counter_press_exposure` and
-//!   `tactics_width_versus_shape`), and the identity probe's spread between the
+//!   `tactics_break_distance`, `tactics_counter_press_exposure` and, for width
+//!   against shape, `engine::attack_route`), and the identity probe's spread between the
 //!   best and worst style fell from 6.3 points to about 4.
 //!
 //! The blueprints still **ration** those four — a style gets one where the

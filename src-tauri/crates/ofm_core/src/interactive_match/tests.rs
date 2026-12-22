@@ -1349,3 +1349,48 @@ fn a_managed_knockout_tie_is_decided_and_survives_a_checkpoint_in_extra_time() {
         "no tie reached extra time: this proves nothing"
     );
 }
+
+/// Given a managed match stopped at half-time,
+/// When the manager asks for an aggressive press and an attacking side in the break,
+/// Then the engine's sliders are the ones the adapter gives that plan, they are still in force
+/// well into the second half, and the second half is not the one an unordered match plays.
+#[test]
+fn a_half_time_order_is_played_in_the_second_half() {
+    let to_the_break = |m: &mut InteractiveMatch| {
+        let out = m
+            .advance(AdvanceRequest {
+                target: AdvanceTarget::ToEnd,
+                stop_at_key_events: false,
+            })
+            .expect("advances");
+        assert_eq!(out.stop, StopReason::PeriodBreak);
+    };
+    let (mut ordered, mut untouched) = (start(5), start(5));
+    to_the_break(&mut ordered);
+    to_the_break(&mut untouched);
+    let receipt = ordered
+        .submit(order(
+            &ordered,
+            "half-time",
+            UserOrder::Tactics(TacticalChange {
+                style: Some(PlayStyle::Attacking),
+                pressing: Some(domain::team::PressingIntensity::Aggressive),
+                ..Default::default()
+            }),
+        ))
+        .expect("the order is read");
+    assert!(receipt.accepted, "{receipt:?}");
+
+    run_for(&mut ordered, 20);
+    run_for(&mut untouched, 20);
+
+    let wanted = crate::spatial_adapter::tactics(&PlayStyle::Attacking, &ordered.plans[0].phase);
+    let playing = ordered.view().expect("view").session.home;
+    assert_eq!(playing.tactics.mentality, wanted.mentality);
+    assert_eq!(playing.tactics.pressing, wanted.pressing);
+    assert_ne!(
+        mean_conditions(&ordered),
+        mean_conditions(&untouched),
+        "the players run a different second half"
+    );
+}

@@ -154,8 +154,9 @@ These modifiers are applied to the relevant team rating during action resolution
 
 On top of the play style, each team carries a `TacticsConfig` (mapped from the
 domain `TacticsPhaseSettings`) of nine dials. Every dial defaults to a neutral
-option that multiplies by ×1.0 — and the transition dials roll nothing — so a
-team on its defaults simulates **byte-identically** to the pre-dial engine.
+option that multiplies by ×1.0, and the transition dials roll nothing, so a
+team that names its defaults simulates **byte-identically** to one that never
+touched a dial.
 
 Each dial has exactly one hook and one direction (no opposing effects stacked on
 a single dial). The first five are applied in their per-action zone; the rest add
@@ -165,12 +166,12 @@ per-minute possession contest.
 | Dial | Hook | Effect |
 |---|---|---|
 | build_up | build-up pass success | Short retains, Long is riskier |
-| width | cross probability (attacking third) | Wide crosses more |
+| width | route after beating a man (`attack_route.rs`): cross or inside | Wide crosses more, Narrow goes inside more. It buys nothing by itself: a cross is won in the air and beats a compact block, the ball inside is won on the ground and beats a stretched one. A lost cross is broken on more often |
 | def_line | shot conversion conceded | High concedes better chances in behind |
 | marking | foul probability | Man-to-man fouls more |
 | pressing | possession contest (def) + build-up press + **in-match stamina** | Aggressive wins the ball back more, tires faster |
 | tempo | midfield progression (att) + possession contest retention (att) | Direct shoots more / Patient holds the ball |
-| defensive_shape | attacking-third defence (def) | Compact concedes fewer chances |
+| defensive_shape | attacking-third defence (def) + which route the block covers | Compact concedes fewer chances and closes the middle, leaving the flanks; Stretched covers the flanks and leaves the middle |
 | counter_press | possession flip: losing side may re-win the ball | Long regains possession more |
 | break_speed | possession flip: winner may counter into the final third | Fast turns turnovers into chances |
 

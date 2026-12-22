@@ -578,3 +578,42 @@ fn export_a_managed_match_replay() {
     let document = run.output.to_json().expect("the engine's own document");
     std::fs::write(out, document).expect("the replay is written");
 }
+
+/// The home side's plan, and the mean distance (metres) between its widest men while it has the
+/// ball, over the first half of a match in which it was told to play `width`.
+fn home_spread_with(width: domain::team::PitchWidth) -> f32 {
+    let mut game = game_with_substitutes(7);
+    game.seed = 11;
+    game.teams[0].tactics_phase.width = width;
+    let mut m = InteractiveMatch::start(&game, identity(), "session-width").expect("starts");
+    let roster = m.view().expect("view").roster;
+    let frames = m
+        .advance_capturing(request(AdvanceTarget::ForMinutes(40)))
+        .expect("advances")
+        .frames;
+    let spreads: Vec<f32> = frames
+        .iter()
+        .filter(|f| f.possession_side == Some(Side::Home) && f.stoppage.is_none())
+        .map(|f| {
+            let ys = f
+                .players
+                .iter()
+                .filter(|p| roster.0[usize::from(p.0)].side == Side::Home)
+                .map(|p| p.2);
+            ys.clone().fold(f32::MIN, f32::max) - ys.fold(f32::MAX, f32::min)
+        })
+        .collect();
+    assert!(spreads.len() > 500, "only {} frames", spreads.len());
+    spreads.iter().sum::<f32>() / spreads.len() as f32
+}
+
+/// Given the same managed fixture and seed with the manager's side set to play narrow and wide,
+/// When the first 40 minutes are played by the M12 engine,
+/// Then the wide side stands measurably wider when it has the ball: the width chosen on the
+/// tactics screen is not only carried to the engine, it moves the players.
+#[test]
+fn the_width_a_manager_chooses_moves_his_players_in_a_managed_match() {
+    let narrow = home_spread_with(domain::team::PitchWidth::Narrow);
+    let wide = home_spread_with(domain::team::PitchWidth::Wide);
+    assert!(wide > narrow + 1.0, "narrow {narrow} m, wide {wide} m");
+}
