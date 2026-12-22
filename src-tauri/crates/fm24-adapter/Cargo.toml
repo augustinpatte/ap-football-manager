@@ -16,7 +16,7 @@ path = "src/main.rs"
 [dependencies]
 ofm_core = { path = "../ofm_core" }
 domain = { path = "../domain" }
-rusqlite = { version = "0.32.1", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"

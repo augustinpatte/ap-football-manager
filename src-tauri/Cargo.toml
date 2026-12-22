@@ -107,7 +107,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 season-harness = { path = "crates/season-harness" }
 # Writes the invented source database of the registry integration tests (same version as the
 # workspace's other rusqlite users, so Cargo.lock is unchanged).
-rusqlite = { version = "0.32.1", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 gtk = "0.18"
@@ -161,7 +161,7 @@ mcp = ["dep:rmcp", "dep:axum", "dep:tokio"]
 save-snapshots = ["db/save-snapshots"]
 
 [dependencies.rmcp]
-version = "2.1"
+version = "3.17"
 features = ["server", "transport-streamable-http-server", "macros"]
 optional = true
 

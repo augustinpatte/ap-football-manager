@@ -1,11 +1,17 @@
 use std::sync::Arc;
 
-use rmcp::handler::server::tool::ToolRoute;
+use rmcp::handler::server::tool::{ToolCallContext, ToolRoute};
 use rmcp::model::{CallToolResult, Tool};
+use rmcp::ErrorData as McpError;
+use std::future::Future;
+use std::pin::Pin;
 
 use crate::mcp_server::context::McpContext;
 use crate::mcp_server::result::{success, Failure};
 use crate::mcp_server::tools_impl;
+
+/// What a tool handler returns: its finished result.
+type ToolAnswer<'a> = Pin<Box<dyn Future<Output = Result<CallToolResult, McpError>> + Send + 'a>>;
 
 /// Type alias for our tool router.
 pub type OfmToolRouter = rmcp::handler::server::tool::ToolRouter<Arc<McpContext>>;
@@ -130,6 +136,18 @@ fn simple_tool(name: &'static str, description: &'static str) -> Tool {
 
 fn err_result(e: &str) -> CallToolResult {
     Failure::from_backend_error(e).into_result()
+}
+
+/// A route whose handler always answers in one step. The protocol also lets a tool ask the client
+/// for more input or hand back a long-running task; no tool here does either.
+fn tool_route<C>(tool: Tool, call: C) -> ToolRoute<Arc<McpContext>>
+where
+    C: for<'a> Fn(ToolCallContext<'a, Arc<McpContext>>) -> ToolAnswer<'a> + Send + Sync + 'static,
+{
+    ToolRoute::new_dyn(tool, move |context| {
+        let answer = call(context);
+        Box::pin(async move { answer.await.map(Into::into) })
+    })
 }
 
 // ─── Parameter extraction helpers ───────────────────────────────────────────
@@ -330,18 +348,15 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
         ($name:expr, $desc:expr, $fn:path) => {
             if !disabled.contains(&$name.to_string()) {
                 let ctx = context.clone();
-                router.add_route(ToolRoute::new_dyn(
-                    simple_tool($name, $desc),
-                    move |_context| {
-                        let ctx = ctx.clone();
-                        Box::pin(async move {
-                            match $fn(ctx) {
-                                Ok(value) => Ok(success(value)),
-                                Err(e) => Ok(err_result(&e)),
-                            }
-                        })
-                    },
-                ));
+                router.add_route(tool_route(simple_tool($name, $desc), move |_context| {
+                    let ctx = ctx.clone();
+                    Box::pin(async move {
+                        match $fn(ctx) {
+                            Ok(value) => Ok(success(value)),
+                            Err(e) => Ok(err_result(&e)),
+                        }
+                    })
+                }));
             }
         };
     }
@@ -352,7 +367,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
         ($name:expr, $desc:expr, $schema:expr, $param_key:ident, $fn:path) => {
             if !disabled.contains(&$name.to_string()) {
                 let ctx = context.clone();
-                router.add_route(ToolRoute::new_dyn(
+                router.add_route(tool_route(
                     Tool::new($name, $desc, $schema),
                     move |tool_context| {
                         let ctx = ctx.clone();
@@ -381,7 +396,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
         ($name:expr, $desc:expr, $schema:expr, $ctx:ident, $args:ident, $body:expr) => {
             if !disabled.contains(&$name.to_string()) {
                 let ctx_clone = context.clone();
-                router.add_route(ToolRoute::new_dyn(
+                router.add_route(tool_route(
                     Tool::new($name, $desc, $schema),
                     move |tool_context| {
                         let $ctx = ctx_clone.clone();
@@ -399,7 +414,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
     // ─── Phase 1: ping ──────────────────────────────────────────────────────
 
     if !disabled.contains(&"ping".to_string()) {
-        router.add_route(ToolRoute::new_dyn(
+        router.add_route(tool_route(
             simple_tool("ping", "Check if the MCP server is alive and responding"),
             |_context| Box::pin(async { Ok(success(tools_impl::help::ping())) }),
         ));
@@ -1432,7 +1447,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
 
     // help_list_categories
     if !disabled.contains(&"help_list_categories".to_string()) {
-        router.add_route(ToolRoute::new_dyn(
+        router.add_route(tool_route(
             simple_tool(
                 "help_list_categories",
                 "List all tool categories with counts",
@@ -1726,7 +1741,7 @@ pub fn build_tool_router(context: &Arc<McpContext>, disabled: &[String]) -> OfmT
     // game_export_world — export path is server-controlled for security
     if !disabled.contains(&"game_export_world".to_string()) {
         let ctx = context.clone();
-        router.add_route(ToolRoute::new_dyn(
+        router.add_route(tool_route(
             Tool::new(
                 "game_export_world",
                 "Export world to JSON (saved in app data directory with auto-generated filename)",
@@ -2791,7 +2806,7 @@ mod tests {
     /// The name a hand-rolled block registers, read from the `Tool` beneath its guard at `start`.
     ///
     /// Bounded to the guard's own block — guard, an optional `let ctx = …`,
-    /// `router.add_route(ToolRoute::new_dyn(`, then the name. Searching further would let a guard
+    /// `router.add_route(tool_route(`, then the name. Searching further would let a guard
     /// that wraps no registration pair up with the *next* block's tool, reporting a mismatch
     /// against a block that is perfectly correct while the recognition count stays balanced.
     fn registered_name_below(lines: &[&str], start: usize) -> Option<String> {
@@ -2969,7 +2984,7 @@ mod tests {
     fn hand_rolled_block(guard: &str, registered: &str) -> String {
         format!(
             "if !disabled.contains(&\"{guard}\".to_string()) {{\n    \
-             router.add_route(ToolRoute::new_dyn(\n        \
+             router.add_route(tool_route(\n        \
              simple_tool(\"{registered}\", \"desc\"),\n    ));\n}}\n"
         )
     }

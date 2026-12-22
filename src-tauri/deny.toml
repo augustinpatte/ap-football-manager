@@ -69,6 +69,10 @@ exceptions = [
     { crate = "untrusted", allow = ["ISC"] },
     { crate = "rustls-webpki", allow = ["ISC"] },
     { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+    # Two of the `zip` crate's decoders, used to open `.ofm` packages. `bzip2-1.0.6` is a BSD-style
+    # permissive licence and `MIT-0` is MIT without the attribution clause: the GPL absorbs both.
+    { crate = "libbz2-rs-sys", allow = ["bzip2-1.0.6"] },
+    { crate = "ppmd-rust", allow = ["MIT-0"] },
 ]
 
 # All seven workspace members declare no `license` field, so without this cargo-deny rejects
