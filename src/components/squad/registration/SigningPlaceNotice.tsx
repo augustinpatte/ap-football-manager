@@ -88,8 +88,7 @@ export default function SigningPlaceNotice({ reading, stops, id }: SigningPlaceN
             className="mt-2"
             gameState={gameState}
             onGameUpdate={setGameState}
-            toggleId={`${panelId}-toggle`}
-            startOpen
+            embedded
           />
         ) : null}
       </div>

@@ -22,10 +22,8 @@ interface SeniorRegistrationCardProps {
   onGameUpdate?: (game: GameStateData) => void;
   onSelectPlayer?: (id: string, options?: PlayerSelectionOptions) => void;
   className?: string;
-  /** The id of the button that opens the places; a second card on screen needs its own. */
-  toggleId?: string;
-  /** Whether the places are shown at once. */
-  startOpen?: boolean;
+  /** Inside a screen that already says the figures and opens the places: only the lists are shown. */
+  embedded?: boolean;
 }
 
 const LINK =
@@ -68,14 +66,14 @@ export default function SeniorRegistrationCard({
   onGameUpdate,
   onSelectPlayer,
   className = "",
-  toggleId = SENIOR_PLACES_ID,
-  startOpen = false,
+  embedded = false,
 }: SeniorRegistrationCardProps) {
   const { t } = useTranslation();
   const detailId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const listsRef = useRef<HTMLDivElement>(null);
   const { places, read, refresh } = useSeniorPlaces(gameState);
-  const [expanded, setExpanded] = useState(startOpen);
+  const [expanded, setExpanded] = useState(embedded);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -96,8 +94,9 @@ export default function SeniorRegistrationCard({
       const updated = await run();
       onGameUpdate?.(updated);
       await read();
-      // The row that was acted on has moved or gone: the keyboard goes to the summary's button.
-      toggleRef.current?.focus();
+      // The row that was acted on has moved or gone: the keyboard goes to the summary's button, or
+      // to the lists themselves where there is none.
+      (toggleRef.current ?? listsRef.current)?.focus();
     } catch (err) {
       setError(userErrorText(err, t));
     } finally {
@@ -108,30 +107,32 @@ export default function SeniorRegistrationCard({
   return (
     <Card className={className}>
       <CardBody className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="font-heading text-lead uppercase tracking-label text-fg">
-            {t("registration.title")}
-          </h3>
-          <p role="status" className="text-body text-fg">
-            {t("registration.summary", {
-              registered: places.registered,
-              limit: places.limit,
-              held: places.held.length,
-              usable: places.usable,
-            })}
-          </p>
-          <Button
-            ref={toggleRef}
-            id={toggleId}
-            size="sm"
-            variant="outline"
-            aria-expanded={expanded}
-            aria-controls={detailId}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            {t(expanded ? "registration.hide" : "registration.show")}
-          </Button>
-        </div>
+        {embedded ? null : (
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="font-heading text-lead uppercase tracking-label text-fg">
+              {t("registration.title")}
+            </h3>
+            <p role="status" className="text-body text-fg">
+              {t("registration.summary", {
+                registered: places.registered,
+                limit: places.limit,
+                held: places.held.length,
+                usable: places.usable,
+              })}
+            </p>
+            <Button
+              ref={toggleRef}
+              id={SENIOR_PLACES_ID}
+              size="sm"
+              variant="outline"
+              aria-expanded={expanded}
+              aria-controls={detailId}
+              onClick={() => setExpanded((open) => !open)}
+            >
+              {t(expanded ? "registration.hide" : "registration.show")}
+            </Button>
+          </div>
+        )}
         {refresh.failed ? (
           <RefreshFailedNotice onRetry={refresh.retry} reference={refresh.reference} />
         ) : null}
@@ -140,7 +141,13 @@ export default function SeniorRegistrationCard({
             {error}
           </p>
         ) : null}
-        <div id={detailId} hidden={!expanded}>
+        <div
+          id={detailId}
+          ref={listsRef}
+          tabIndex={-1}
+          hidden={!expanded}
+          className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
           {expanded ? (
             <PlaceLists places={places} busy={busy} onSelectPlayer={onSelectPlayer} onAct={act} />
           ) : null}

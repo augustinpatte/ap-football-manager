@@ -135,6 +135,8 @@ describe("fixture answers", () => {
       get_academy_review: handlers.get_academy_review({}),
       get_transfer_deadline_summary: handlers.get_transfer_deadline_summary({}),
       list_custom_tactics: handlers.list_custom_tactics({}),
+      list_match_replays: handlers.list_match_replays({}),
+      get_signing_place: handlers.get_signing_place({}),
     };
     for (const [command, answer] of Object.entries(answered)) {
       expect(answer, command).not.toBe(UNANSWERED);

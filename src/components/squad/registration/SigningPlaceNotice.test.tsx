@@ -266,6 +266,7 @@ describe("the senior places told inside an offer form", () => {
     fireEvent.click(await screen.findByRole("button", { name: "registration.deal.manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "registration.giveUpFor Fortuny" }));
     expect(screen.getByText(/registration.consequence Fortuny/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "registration.hide" })).toHaveLength(1);
     expect(invoke).not.toHaveBeenCalledWith("set_loan_return_place", expect.anything());
     fireEvent.click(screen.getByRole("button", { name: /registration.confirmGiveUp/ }));
 

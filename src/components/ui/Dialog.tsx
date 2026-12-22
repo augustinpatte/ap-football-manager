@@ -126,7 +126,8 @@ export function DialogCloseButton({
  * The action row of a form that may be taller than its window: it stays pinned to the bottom of
  * whatever scrolls (the dialog panel, or the deal workspace when the same form is shown inline),
  * so Submit and Close are reachable however tall the form above them grows. It takes its
- * parent's background (`bg-inherit`) so content scrolls under it, not through it.
+ * parent's background (`bg-inherit`) so content scrolls under it, not through it. A pinned box
+ * stops at the scroller's padding, so the strip below it (`after:`) covers that padding too.
  */
 export function DialogFooter({
   children,
@@ -138,7 +139,7 @@ export function DialogFooter({
 }) {
   return (
     <div
-      className={`sticky bottom-0 z-10 mt-3 flex gap-2 border-t border-line bg-inherit py-3 ${className}`}
+      className={`sticky bottom-0 z-10 mt-3 flex gap-2 border-t border-line bg-inherit py-3 after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-inherit ${className}`}
     >
       {children}
     </div>

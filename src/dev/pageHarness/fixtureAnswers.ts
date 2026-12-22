@@ -8,6 +8,8 @@ import type { StyleGuideOptions } from "../styleGuide/styleGuideOptions";
 import * as fixture from "./fixture.generated";
 import * as commandFixture from "./fixture.commands.generated";
 import type { ClubPlayability } from "../../services/jobService";
+import type { ReplayAvailability } from "../../services/matchReplayService";
+import type { SigningPlace } from "../../services/squadManagementService";
 import {
   marketFinalize,
   marketNegotiation,
@@ -273,6 +275,23 @@ export function fixtureHandlers(
     get_academy_review: () => fixture.academyReview,
     get_club_playability: (args) => playabilityByClub[String(args.teamId)] ?? UNANSWERED,
     get_senior_places: () => commandFixture.seniorPlaces,
+    // A full list by promise: the state the signing notice exists to explain.
+    get_signing_place: (): SigningPlace => ({
+      limit: 30,
+      registered: 19,
+      held: 11,
+      loan_returns: 9,
+      pending_transfers: 1,
+      pending_loans: 1,
+      usable: 0,
+      own_place_held: false,
+      already_at_club: false,
+      places_to_free: 1,
+      registers_on: "2032-01-01",
+      place_known_on: null,
+    }),
+    // The fixture career has played nothing yet, so nothing is recorded.
+    list_match_replays: (): ReplayAvailability => ({ limit: 40, replays: [] }),
     get_recruitment_status: () => commandFixture.recruitmentStatus,
     get_transfer_deadline_summary: () => fixture.transferDeadlineSummary,
     list_custom_tactics: () => fixture.customTactics,

@@ -802,7 +802,7 @@ mod tests {
     #[test]
     fn shootout_output_preserves_separate_score() {
         let events = serde_json::json!([goal(100, "home", "h1"), goal(200, "away", "a1"), { "t_ms": 300, "period": "extra_time_second", "side": "home", "type": "shootout_kick", "team": "home", "taker": "h2", "outcome": "goal" }, { "t_ms": 400, "period": "extra_time_second", "side": "away", "type": "shootout_kick", "team": "away", "taker": "a2", "outcome": "saved" }]);
-        let decoded = decode_json(&output(
+        let decoded = decode_json(output(
             events,
             serde_json::json!({ "home": 1, "away": 1 }),
             "shootout_complete",
@@ -818,7 +818,7 @@ mod tests {
     #[test]
     fn management_events_decode() {
         let events = serde_json::json!([ { "t_ms": 1, "period": "first_half", "side": "home", "type": "card", "player": "h1", "colour": "yellow" }, { "t_ms": 1, "period": "first_half", "side": "away", "type": "injury", "player": "a1", "severity": "minor" }, { "t_ms": 2, "period": "first_half", "side": "home", "type": "substitution", "player_off": "h1", "player_on": "h2" } ]);
-        let decoded = decode_json(&output(
+        let decoded = decode_json(output(
             events,
             serde_json::json!({ "home": 0, "away": 0 }),
             "regulation_complete",

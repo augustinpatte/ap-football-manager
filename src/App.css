@@ -151,7 +151,9 @@
 }
 
 @layer base {
+  /* What the system draws itself (scrollbars above all) follows the theme too. */
   .dark {
+    color-scheme: dark;
     --color-page: #0a1128;
     --color-panel: #1a2340;
     --color-sunken: #131b33;
@@ -244,10 +246,6 @@
 }
 
 /* Dark mode: fix native select/option dropdown backgrounds on Linux */
-.dark select {
-  color-scheme: dark;
-}
-
 .dark select option {
   background-color: var(--color-navy-700);
   color: #e2e8f0;
