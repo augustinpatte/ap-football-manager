@@ -36,6 +36,17 @@ pub struct SpatialReplayResponse {
     pub replay_json: String,
 }
 
+impl SpatialReplayResponse {
+    /// The stored document in the shape the viewer draws (a tenth of its size). Text that is not a
+    /// readable document is handed over as it is: the viewer validates it and says what is wrong.
+    fn of(stored: &str) -> Self {
+        Self {
+            replay_json: ofm_core::replay_view::replay_for_viewing(stored)
+                .unwrap_or_else(|| stored.to_string()),
+        }
+    }
+}
+
 fn selected_fixture(state: &StateManager) -> Result<(usize, String, String), String> {
     state
         .with_live_match(|session| {
@@ -144,9 +155,9 @@ pub fn prepare_spatial_replay(
         })
         .ok_or("be.error.noActiveGameSession")?
         .map_err(|error| error.translation_key())?;
-    let replay_json = prepared.replay_json.clone();
+    let response = SpatialReplayResponse::of(&prepared.replay_json);
     state.set_spatial_replay(prepared);
-    Ok(SpatialReplayResponse { replay_json })
+    Ok(response)
 }
 
 /// Applies the exact replay prepared for the 2D viewer and stores it if possible.
@@ -202,13 +213,45 @@ pub fn load_spatial_replay(
     fixture_id: String,
 ) -> Result<Option<SpatialReplayResponse>, String> {
     let save_id = state.get_save_id().ok_or("be.error.noActiveSaveSession")?;
-    let mut manager = save_manager
+    // Read under the lock, prepared outside it: a save must not wait for the document's size.
+    let stored = save_manager
         .0
         .lock()
-        .map_err(|_| SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?;
-    manager
-        .load_match_replay(&save_id, &competition_id, &fixture_id)
-        .map(|replay_json| replay_json.map(|replay_json| SpatialReplayResponse { replay_json }))
+        .map_err(|_| SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?
+        .load_match_replay(&save_id, &competition_id, &fixture_id)?;
+    Ok(stored.as_deref().map(SpatialReplayResponse::of))
+}
+
+/// The replays of the career on screen, for the calendar: one read for every match it lists.
+#[derive(Debug, Serialize)]
+pub struct ReplayAvailability {
+    /// How many recordings a career keeps.
+    pub limit: i64,
+    pub replays: Vec<db::replay_repo::StoredReplay>,
+}
+
+#[tauri::command]
+pub fn list_match_replays(
+    state: State<'_, Arc<StateManager>>,
+    save_manager: State<'_, Arc<SaveManagerState>>,
+) -> Result<ReplayAvailability, String> {
+    list_match_replays_internal(&state, &save_manager)
+}
+
+pub(crate) fn list_match_replays_internal(
+    state: &StateManager,
+    save_manager: &SaveManagerState,
+) -> Result<ReplayAvailability, String> {
+    let save_id = state.get_save_id().ok_or("be.error.noActiveSaveSession")?;
+    let replays = save_manager
+        .0
+        .lock()
+        .map_err(|_| SAVE_MANAGER_UNAVAILABLE_ERROR.to_string())?
+        .list_match_replays(&save_id)?;
+    Ok(ReplayAvailability {
+        limit: db::replay_repo::REPLAYS_KEPT,
+        replays,
+    })
 }
 
 /// A pause at the one moment a finished match has been applied and its replay is not yet written:
@@ -492,6 +535,34 @@ pub(crate) mod tests {
         assert_eq!(
             json["home_goals"].as_u64(),
             Some(u64::from(report.home_goals))
+        );
+    }
+
+    /// Given a saved career in which one match has been recorded
+    /// When the calendar asks which matches can be watched
+    /// Then that match is named as kept, no other is, and without a career the request is refused.
+    #[test]
+    fn the_calendar_is_told_which_matches_have_a_replay() {
+        let directory = TempDir::new().expect("temporary saves directory");
+        let state = StateManager::new();
+        let mut manager = SaveManager::init(directory.path()).expect("save manager");
+        let save_id = manager
+            .create_save(&game_with_spatial_fixture(), "Replays")
+            .expect("create save");
+        persist_replay(&state, Some(&mut manager), "cup", "too-early", "{}");
+        state.set_save_id(save_id);
+        persist_replay(&state, Some(&mut manager), "cup", "final", "{}");
+        let manager = crate::SaveManagerState(std::sync::Mutex::new(manager));
+
+        let listed = super::list_match_replays_internal(&state, &manager).expect("listed");
+
+        assert_eq!(listed.limit, 5);
+        assert_eq!(listed.replays.len(), 1);
+        assert_eq!(listed.replays[0].fixture_id, "final");
+        assert!(listed.replays[0].kept);
+        assert_eq!(
+            super::list_match_replays_internal(&StateManager::new(), &manager).unwrap_err(),
+            "be.error.noActiveSaveSession"
         );
     }
 

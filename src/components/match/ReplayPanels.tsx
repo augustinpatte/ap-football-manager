@@ -27,7 +27,8 @@ export function ReplayStatsPanel({
 }: {
   stats: Record<Side, SideCounts>;
   teamNames: TeamNames;
-  minute: number;
+  /** The match minute as read on the clock, `45+2'`. */
+  minute: string;
 }) {
   const { t } = useTranslation();
   const show = (counts: SideCounts, key: keyof SideCounts, percent?: boolean) =>
@@ -35,7 +36,7 @@ export function ReplayStatsPanel({
   return (
     <table className="w-full text-body">
       <caption className="mb-2 text-left font-heading text-body font-bold uppercase tracking-label text-fg-muted">
-        {t("match.replayStats.title", { minute })}
+        {t("match.replayStats.title", { minute: minute.replace("'", "") })}
       </caption>
       <thead>
         <tr className="text-fg-muted">

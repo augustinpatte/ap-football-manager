@@ -12,6 +12,13 @@ export type FeedKind =
   | "halfTime"
   | "secondHalfStart"
   | "fullTime"
+  | "extraTimeStart"
+  | "extraTimeBreak"
+  | "extraTimeSecondStart"
+  | "extraTimeEnd"
+  | "shootoutScored"
+  | "shootoutMissed"
+  | "shootoutEnd"
   | "goal"
   | "ownGoal"
   | "shotSaved"
@@ -35,6 +42,8 @@ export type FeedEntry = {
   playerId?: string;
   /** The other player: the one replaced, or the one fouled. */
   otherPlayerId?: string;
+  /** The shoot-out's own tally, `4–3`; it is never part of the score. */
+  tally?: string;
 };
 
 function asSide(side: string | undefined): Side | undefined {
@@ -52,6 +61,22 @@ const CARD_KINDS: Record<string, FeedKind | undefined> = {
   yellow: "yellowCard",
   second_yellow: "secondYellow",
   red: "redCard",
+};
+
+function tallyOf(event: ReplayEvent): string {
+  return `${event.home_score ?? 0}–${event.away_score ?? 0}`;
+}
+
+const PERIOD_STARTS: Record<string, FeedKind | undefined> = {
+  second_half: "secondHalfStart",
+  extra_time_first: "extraTimeStart",
+  extra_time_second: "extraTimeSecondStart",
+};
+
+const PERIOD_ENDS: Record<string, FeedKind | undefined> = {
+  second_half: "fullTime",
+  extra_time_first: "extraTimeBreak",
+  extra_time_second: "extraTimeEnd",
 };
 
 /** One event of the match as a feed entry, or `null` for the many a player does not read. */
@@ -91,13 +116,23 @@ export function feedEntryOf(event: ReplayEvent): FeedEntry | null {
     case "period_start":
       return {
         t_ms: event.t_ms,
-        kind: event.period === "second_half" ? "secondHalfStart" : "kickoff",
+        kind: PERIOD_STARTS[event.period ?? ""] ?? "kickoff",
       };
     case "period_end":
       return {
         t_ms: event.t_ms,
-        kind: event.period === "second_half" ? "fullTime" : "halfTime",
+        kind: PERIOD_ENDS[event.period ?? ""] ?? "halfTime",
       };
+    case "shootout_kick":
+      return {
+        t_ms: event.t_ms,
+        side: asSide(event.team),
+        kind: event.outcome === "goal" ? "shootoutScored" : "shootoutMissed",
+        playerId: event.taker,
+        tally: tallyOf(event),
+      };
+    case "shootout_end":
+      return { t_ms: event.t_ms, kind: "shootoutEnd", tally: tallyOf(event) };
     default:
       return null;
   }

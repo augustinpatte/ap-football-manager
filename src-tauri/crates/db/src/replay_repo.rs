@@ -15,9 +15,14 @@ pub const REPLAY_SCHEMA_VERSION: i64 = 1;
 /// 2D film of it is bounded, and nothing but watching it again needs it.
 pub const REPLAYS_KEPT: i64 = 5;
 
-/// Stores the replay deflated, then drops all but the [`REPLAYS_KEPT`] most recently stored. Storing
-/// a fixture's replay again makes it the most recent (the row is replaced, and a replaced row is a
-/// new one).
+/// The `schema_version` of a match whose replay was stored and has since been dropped. No document
+/// has it, so every reader, earlier releases included, finds no replay there; it only lets the
+/// calendar say "no longer kept" instead of "never recorded". A few dozen bytes a match.
+const DROPPED: i64 = 0;
+
+/// Stores the replay deflated, then drops all but the [`REPLAYS_KEPT`] most recently stored,
+/// leaving a mark where each was. Storing a fixture's replay again makes it the most recent (the
+/// row is replaced, and a replaced row is a new one).
 pub fn save(
     connection: &Connection,
     competition_id: &str,
@@ -35,12 +40,41 @@ pub fn save(
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())?;
     connection
         .execute(
-            "DELETE FROM match_replays
-             WHERE rowid NOT IN (SELECT rowid FROM match_replays ORDER BY rowid DESC LIMIT ?1)",
-            [REPLAYS_KEPT],
+            "UPDATE match_replays SET schema_version = ?2, replay_json = '', replay_z = NULL
+             WHERE schema_version <> ?2 AND rowid NOT IN (
+                SELECT rowid FROM match_replays WHERE schema_version <> ?2
+                ORDER BY rowid DESC LIMIT ?1)",
+            [REPLAYS_KEPT, DROPPED],
         )
         .map(|_| ())
         .map_err(|_| GAME_PERSISTENCE_WRITE_ERROR.to_string())
+}
+
+/// A match whose 2D replay is, or was, in the career's database.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct StoredReplay {
+    pub competition_id: String,
+    pub fixture_id: String,
+    /// Whether it can still be watched, or was dropped for more recent ones.
+    pub kept: bool,
+}
+
+/// Every match a replay was stored for, without reading a single document. A match that is not
+/// listed never had one, or lost it under a release that kept no mark.
+pub fn list(connection: &Connection) -> Result<Vec<StoredReplay>, String> {
+    let read = || -> rusqlite::Result<Vec<StoredReplay>> {
+        connection
+            .prepare("SELECT competition_id, fixture_id, schema_version FROM match_replays")?
+            .query_map([], |row| {
+                Ok(StoredReplay {
+                    competition_id: row.get(0)?,
+                    fixture_id: row.get(1)?,
+                    kept: row.get::<_, i64>(2)? == REPLAY_SCHEMA_VERSION,
+                })
+            })?
+            .collect()
+    };
+    read().map_err(|_| GAME_PERSISTENCE_LOAD_ERROR.to_string())
 }
 
 pub fn load(
@@ -68,7 +102,7 @@ pub fn load(
 
 #[cfg(test)]
 mod tests {
-    use super::{REPLAY_SCHEMA_VERSION, REPLAYS_KEPT, load, save};
+    use super::{REPLAY_SCHEMA_VERSION, REPLAYS_KEPT, StoredReplay, list, load, save};
     use crate::game_database::GameDatabase;
 
     /// Given two fixtures in different competitions, when their replays are saved, then each stable key returns its own document.
@@ -116,7 +150,11 @@ mod tests {
         }
         let stored: i64 = database
             .conn()
-            .query_row("SELECT COUNT(*) FROM match_replays", [], |row| row.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM match_replays WHERE replay_z IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
             .expect("count");
         assert_eq!(stored, 5, "a career keeps its five most recent replays");
         let kept = |n: i64| load(database.conn(), "league", &format!("fixture-{n}")).expect("load");
@@ -127,6 +165,39 @@ mod tests {
             kept(REPLAYS_KEPT + 2),
             Some(format!("{{\"n\":{}}}", REPLAYS_KEPT + 2))
         );
+    }
+
+    /// Given a career that has dropped its oldest replays,
+    /// When the stored ones are listed,
+    /// Then those kept can be watched, those dropped are known to have been there, a match that had
+    ///      none is not named, and a dropped one stored again is kept again.
+    #[test]
+    fn the_list_tells_a_kept_replay_from_a_dropped_one() {
+        let database = GameDatabase::open_in_memory().expect("database");
+        for n in 0..(REPLAYS_KEPT + 2) {
+            save(database.conn(), "league", &format!("fixture-{n}"), "{}").expect("save");
+        }
+        let kept = |fixture: &str| {
+            list(database.conn())
+                .expect("list")
+                .into_iter()
+                .find(|replay: &StoredReplay| replay.fixture_id == fixture)
+                .map(|replay| replay.kept)
+        };
+        assert_eq!(kept("fixture-0"), Some(false));
+        assert_eq!(kept("fixture-1"), Some(false));
+        assert_eq!(kept("fixture-2"), Some(true));
+        assert_eq!(kept("never-recorded"), None);
+
+        save(database.conn(), "league", "fixture-0", "{}").expect("save");
+        assert_eq!(kept("fixture-0"), Some(true));
+        assert_eq!(
+            kept("fixture-2"),
+            Some(false),
+            "the marks do not use up places"
+        );
+        let watchable = list(database.conn()).expect("list");
+        assert_eq!(watchable.iter().filter(|r| r.kept).count(), 5);
     }
 
     /// Given a full set of replays,

@@ -1831,6 +1831,12 @@
       "empty": "Aucun match trouvé pour votre club.",
       "home": "Domicile",
       "away": "Extérieur"
+    },
+    "replay": {
+      "none": "Pas de replay 2D",
+      "expired": "Replay 2D plus conservé",
+      "kept": "La carrière garde les replays 2D des {{count}} derniers matchs joués avec Regarder la simulation ou Simulation rapide. Les plus anciens sont supprimés ; résultats et statistiques restent.",
+      "unknown": "Impossible de lire quels replays sont conservés. Le calendrier n’est pas touché."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Extérieur"
     },
     "replayUnknownPlayer": "Un joueur",
-    "replayGoalBanner": "But ! {{player}} · {{minute}}'",
+    "replayGoalBanner": "But ! {{player}} · {{minute}}",
     "replayFeedTitle": "Événements du match",
     "replayFeed": {
       "kickoff": "Coup d'envoi",
@@ -3289,7 +3295,14 @@
       "injury": "Blessure : {{player}}",
       "corner": "Corner",
       "foul": "Faute de {{player}}",
-      "offside": "Hors-jeu : {{player}}"
+      "offside": "Hors-jeu : {{player}}",
+      "extraTimeStart": "Début des prolongations",
+      "extraTimeBreak": "Mi-temps des prolongations",
+      "extraTimeSecondStart": "Début de la seconde période des prolongations",
+      "extraTimeEnd": "Fin des prolongations",
+      "shootoutScored": "Tirs au but ({{tally}}) : {{player}} marque",
+      "shootoutMissed": "Tirs au but ({{tally}}) : {{player}} échoue",
+      "shootoutEnd": "Fin des tirs au but : {{tally}}"
     },
     "replayStats": {
       "title": "Statistiques jusqu'à la {{minute}}e minute",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} remporte la finale",
       "aggregate": "Cumul : {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} s'impose {{won}}–{{lost}} aux tirs au but"
-    }
+    },
+    "replayAgain": "Revoir depuis le début",
+    "replayPreviousMoment": "But, carton ou période précédents",
+    "replayNextMoment": "But, carton ou période suivants"
   },
   "endOfSeason": {
     "seasonComplete": "Saison Terminée",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car la trésorerie ou le budget transferts de l'acheteur ne couvre plus le montant. Aucune indemnité de transfert n'a été versée.",
         "LoanConflict": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le joueur est prêté ou a un prêt convenu en attente d'enregistrement. Aucune indemnité de transfert n'a été versée.",
         "PlayerUnavailable": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le joueur n'est plus disponible auprès d'un club vendeur. Aucune indemnité de transfert n'a été versée.",
-        "RegistrationBlocked": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car une condition d'enregistrement n'est plus remplie. Aucune indemnité de transfert n'a été versée."
+        "RegistrationBlocked": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car une condition d'enregistrement n'est plus remplie. Aucune indemnité de transfert n'a été versée.",
+        "NoSeniorPlace": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le club acheteur n'avait plus de place libre sur sa liste. Aucune indemnité de transfert n'a été versée.",
+        "PlayerDeclined": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le joueur n'acceptait plus les conditions. Aucune indemnité de transfert n'a été versée.",
+        "SellerSquadShort": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le club vendeur se serait retrouvé avec trop peu de joueurs. Aucune indemnité de transfert n'a été versée.",
+        "NoWageRoom": "Le transfert convenu de {{player}} vers {{buyer}} pour {{fee}} n'a pas pu être enregistré le {{start}}, car le salaire n'entrait plus dans la politique salariale de l'acheteur. Aucune indemnité de transfert n'a été versée."
       },
       "matchesMoved": {
         "subject": "Matchs reprogrammés",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} a quitté le club. Le vestiaire est désormais mené par {{leaders}}.",
           "bodyNone": "{{player}} a quitté le club. Personne dans l'effectif n'a encore le statut de leader."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Le prêt n’a pas débuté : {{player}}",
+        "NoWageRoom": "Le prêt convenu de {{player}} à {{borrower}} n’a pas débuté le {{start}}, car {{borrower}} ne pouvait plus assumer la part convenue du salaire. L’accord a pris fin.",
+        "NotPossible": "Le prêt convenu de {{player}} à {{borrower}} n’a pas débuté le {{start}} : le joueur ou son contrat ne correspondait plus à l’accord, ou son club se serait retrouvé avec trop peu de joueurs. L’accord a pris fin."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Inscrire",
     "registerFor": "Inscrire {{player}} chez les pros",
     "noPlace": "Aucune place n'est libre : libérez une place réservée, vendez ou libérez un joueur, ou envoyez-en un au centre de formation ou hors liste.",
-    "seeWho": "Voir qui occupe les places"
+    "seeWho": "Voir qui occupe les places",
+    "deal": {
+      "heldFor": "Réservées : retours de prêt {{loans}}, arrivées convenues {{signings}}.",
+      "blocked": "Aucune place n’est libre pour cette recrue (à libérer d’abord : {{count}}).",
+      "ownPlace": "Une place est déjà réservée pour cette opération.",
+      "lastPlace": "Cette recrue prendrait la dernière place libre.",
+      "stops": {
+        "contract": "Vous pouvez convenir d’un montant, mais le contrat du joueur ne pourra être signé que lorsqu’une place sera libre.",
+        "offer": "Tant qu’aucune place n’est libre, l’offre ne peut pas être envoyée : elle serait refusée."
+      },
+      "knownOn": "Si rien d’autre ne change, une place se libère le {{date}}.",
+      "noneKnown": "Aucun départ déjà convenu n’en libérera.",
+      "registersOn": "Une opération convenue aujourd’hui sera enregistrée le {{date}}.",
+      "manage": "Gérer les places",
+      "unread": "La liste des inscrits n’a pas pu être lue. Elle est tout de même vérifiée à la conclusion de l’accord."
+    }
   },
   "recruitment": {
     "title": "État du recrutement",

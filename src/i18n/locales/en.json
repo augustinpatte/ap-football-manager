@@ -1831,6 +1831,12 @@
       "empty": "No matches found for your club.",
       "home": "Home",
       "away": "Away"
+    },
+    "replay": {
+      "none": "No 2D replay",
+      "expired": "2D replay no longer kept",
+      "kept": "A career keeps the 2D replays of the last {{count}} matches played with Watch simulation or Quick simulation. Older ones are removed; results and statistics stay.",
+      "unknown": "Which replays are kept could not be read. The calendar is not affected."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Away"
     },
     "replayUnknownPlayer": "A player",
-    "replayGoalBanner": "Goal! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Goal! {{player}} · {{minute}}",
     "replayFeedTitle": "Match events",
     "replayFeed": {
       "kickoff": "Kick-off",
@@ -3289,7 +3295,14 @@
       "injury": "Injury: {{player}}",
       "corner": "Corner",
       "foul": "Foul by {{player}}",
-      "offside": "Offside: {{player}}"
+      "offside": "Offside: {{player}}",
+      "extraTimeStart": "Extra time begins",
+      "extraTimeBreak": "Half time in extra time",
+      "extraTimeSecondStart": "Second half of extra time begins",
+      "extraTimeEnd": "End of extra time",
+      "shootoutScored": "Shoot-out ({{tally}}): {{player}} scores",
+      "shootoutMissed": "Shoot-out ({{tally}}): {{player}} does not score",
+      "shootoutEnd": "The shoot-out ends {{tally}}"
     },
     "replayStats": {
       "title": "Statistics up to minute {{minute}}",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} win the final",
       "aggregate": "Aggregate: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} win {{won}}–{{lost}} on penalties"
-    }
+    },
+    "replayAgain": "Play again",
+    "replayPreviousMoment": "Previous goal, card or period",
+    "replayNextMoment": "Next goal, card or period"
   },
   "endOfSeason": {
     "seasonComplete": "Season Complete",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the buyer's cash or transfer budget no longer covers the fee. No transfer fee was paid.",
         "LoanConflict": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the player has an active loan or an agreed loan awaiting registration. No transfer fee was paid.",
         "PlayerUnavailable": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the player is no longer available from a selling club. No transfer fee was paid.",
-        "RegistrationBlocked": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because a registration requirement is no longer met. No transfer fee was paid."
+        "RegistrationBlocked": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because a registration requirement is no longer met. No transfer fee was paid.",
+        "NoSeniorPlace": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the buying club had no free place on its senior list. No transfer fee was paid.",
+        "PlayerDeclined": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the player no longer agreed to the terms. No transfer fee was paid.",
+        "SellerSquadShort": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the selling club would have been left with too few players. No transfer fee was paid.",
+        "NoWageRoom": "The agreed transfer of {{player}} to {{buyer}} for {{fee}} could not be registered on {{start}} because the wage no longer fitted the buying club’s wage policy. No transfer fee was paid."
       },
       "matchesMoved": {
         "subject": "Fixtures rescheduled",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} has left the club. The room is now led by {{leaders}}.",
           "bodyNone": "{{player}} has left the club. No one in the squad yet carries a leader's standing."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Loan did not start: {{player}}",
+        "NoWageRoom": "The agreed loan of {{player}} to {{borrower}} did not start on {{start}} because {{borrower}} could no longer carry the agreed share of the wages. The agreement has ended.",
+        "NotPossible": "The agreed loan of {{player}} to {{borrower}} did not start on {{start}}: the player or his contract no longer matched the agreement, or his club would have been left with too few players. The agreement has ended."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Register",
     "registerFor": "Register {{player}} on the senior list",
     "noPlace": "No place is usable: give up a held place, sell or release a player, or move one to the academy or off the list.",
-    "seeWho": "See who holds the places"
+    "seeWho": "See who holds the places",
+    "deal": {
+      "heldFor": "Held: loan returns {{loans}}, agreed arrivals {{signings}}.",
+      "blocked": "No senior place is free for this signing (to free first: {{count}}).",
+      "ownPlace": "A place is already held for this deal.",
+      "lastPlace": "This signing would take the last usable place.",
+      "stops": {
+        "contract": "You can still agree a fee, but the player’s contract cannot be signed until a place is free.",
+        "offer": "Until a place is free the offer cannot be sent: it would be refused."
+      },
+      "knownOn": "If nothing else changes, a place comes free on {{date}}.",
+      "noneKnown": "No departure already agreed will free one.",
+      "registersOn": "A deal agreed today registers on {{date}}.",
+      "manage": "Manage senior places",
+      "unread": "The senior list could not be read. It is still checked when a deal is agreed."
+    }
   },
   "recruitment": {
     "title": "Recruitment status",

@@ -131,15 +131,21 @@ fn simulate_with_engine_output(
     let config = SimulationConfig::from_input(&input);
     let mut football = match_football_config();
     football.m11.replay_interval_ms = condition_sample_ms;
-    let output =
+    let mut output =
         simulate_autonomous_with(&input, config, MotionConfig::default(), football, |_| {})
-            .map_err(|error| SpatialRunError::Engine(error.to_string()))?;
-    let json = output
-        .output
-        .to_json()
-        .map_err(|error| SpatialRunError::Engine(error.to_string()))?;
-    let decoded = decode_json(&json).map_err(SpatialRunError::Output)?;
-    Ok((decoded, output.output, input))
+            .map_err(|error| SpatialRunError::Engine(error.to_string()))?
+            .output;
+    let json = document_of(&output)?;
+    // The document holds every frame from here on; a second copy would stay for the whole decode.
+    output.frames = Vec::new();
+    let decoded = decode_json(json).map_err(SpatialRunError::Output)?;
+    Ok((decoded, output, input))
+}
+
+/// The engine's output document. Compact: the engine's own `to_json` indents every coordinate,
+/// which doubled a document only machines read, in memory and in the career's database.
+fn document_of(output: &apfm_match_lab::MatchOutput) -> Result<String, SpatialRunError> {
+    serde_json::to_string(output).map_err(|error| SpatialRunError::Engine(error.to_string()))
 }
 
 /// The football every OFM match is played with, the instant, the replayed and the interactive one
@@ -361,10 +367,7 @@ pub fn report_from_session_output(
     context: &ProjectionContext,
     output: &apfm_match_lab::MatchOutput,
 ) -> Result<MatchReport, SpatialRunError> {
-    let json = output
-        .to_json()
-        .map_err(|error| SpatialRunError::Engine(error.to_string()))?;
-    let decoded = decode_json(&json).map_err(SpatialRunError::Output)?;
+    let decoded = decode_json(document_of(output)?).map_err(SpatialRunError::Output)?;
     project_decoded(context, &decoded)
 }
 
@@ -455,7 +458,7 @@ pub fn play_fixture(game: &mut Game, fixture_index: usize) -> Result<MatchReport
 pub(crate) mod tests {
     use super::{
         AdaptedMatch, REPLAY_CONDITION_SAMPLE_MS, SpatialRunError, adapt_selected_fixture,
-        build_selected_fixture_replay, simulate,
+        build_selected_fixture_replay, document_of, simulate,
     };
     use crate::spatial_match_output::OutputDecodeError;
     use crate::{clock::GameClock, game::Game};
@@ -962,7 +965,7 @@ pub(crate) mod tests {
             |_| {},
         )
         .expect("the engine runs");
-        output.output.to_json().expect("the output serialises")
+        document_of(&output.output).expect("the output serialises")
     }
 
     /// Given a match played by F5.2, F5.3 and B19,
@@ -1184,6 +1187,10 @@ pub(crate) mod tests {
         let game = game_with_complete_m12_fixture();
         let replay = build_selected_fixture_replay(&game, 0, "competition-m12-1", "fixture-m12-1")
             .expect("M12 runs");
+        // Beside it, the same match in the shape the application hands to the viewer.
+        let view = crate::replay_view::replay_for_viewing(&replay.replay_json).expect("a view");
+        std::fs::write(format!("{}.view.json", out.to_string_lossy()), view)
+            .expect("the view is written");
         std::fs::write(out, replay.replay_json).expect("the replay is written");
     }
 

@@ -1831,6 +1831,12 @@
       "empty": "Keine Spiele für deinen Verein gefunden.",
       "home": "Heim",
       "away": "Auswärts"
+    },
+    "replay": {
+      "none": "Keine 2D-Wiederholung",
+      "expired": "2D-Wiederholung nicht mehr gespeichert",
+      "kept": "Die Karriere behält die 2D-Wiederholungen der letzten {{count}} Spiele, die mit Simulation ansehen oder Schnellsimulation gespielt wurden. Ältere werden entfernt, Ergebnisse und Statistiken bleiben.",
+      "unknown": "Es konnte nicht gelesen werden, welche Wiederholungen gespeichert sind. Der Spielplan ist nicht betroffen."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Gast"
     },
     "replayUnknownPlayer": "Ein Spieler",
-    "replayGoalBanner": "Tor! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Tor! {{player}} · {{minute}}",
     "replayFeedTitle": "Spielereignisse",
     "replayFeed": {
       "kickoff": "Anstoß",
@@ -3289,7 +3295,14 @@
       "injury": "Verletzung: {{player}}",
       "corner": "Ecke",
       "foul": "Foul von {{player}}",
-      "offside": "Abseits: {{player}}"
+      "offside": "Abseits: {{player}}",
+      "extraTimeStart": "Die Verlängerung beginnt",
+      "extraTimeBreak": "Halbzeit der Verlängerung",
+      "extraTimeSecondStart": "Zweite Hälfte der Verlängerung beginnt",
+      "extraTimeEnd": "Ende der Verlängerung",
+      "shootoutScored": "Elfmeterschießen ({{tally}}): {{player}} trifft",
+      "shootoutMissed": "Elfmeterschießen ({{tally}}): {{player}} verschießt",
+      "shootoutEnd": "Elfmeterschießen beendet: {{tally}}"
     },
     "replayStats": {
       "title": "Statistiken bis zur {{minute}}. Minute",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} gewinnt das Finale",
       "aggregate": "Gesamt: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} gewinnt {{won}}–{{lost}} im Elfmeterschießen"
-    }
+    },
+    "replayAgain": "Noch einmal abspielen",
+    "replayPreviousMoment": "Voriges Tor, vorige Karte oder Halbzeit",
+    "replayNextMoment": "Nächstes Tor, nächste Karte oder Halbzeit"
   },
   "endOfSeason": {
     "seasonComplete": "Saison beendet",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil der Kontostand oder das Transferbudget des Käufers die Ablöse nicht mehr deckt. Es wurde keine Ablöse gezahlt.",
         "LoanConflict": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil der Spieler verliehen ist oder eine vereinbarte Leihe auf die Registrierung wartet. Es wurde keine Ablöse gezahlt.",
         "PlayerUnavailable": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil der Spieler bei keinem verkaufenden Verein mehr verfügbar ist. Es wurde keine Ablöse gezahlt.",
-        "RegistrationBlocked": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil eine Registrierungsvoraussetzung nicht mehr erfüllt ist. Es wurde keine Ablöse gezahlt."
+        "RegistrationBlocked": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil eine Registrierungsvoraussetzung nicht mehr erfüllt ist. Es wurde keine Ablöse gezahlt.",
+        "NoSeniorPlace": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil im Profikader des Käufers kein Platz frei war. Es wurde keine Ablöse gezahlt.",
+        "PlayerDeclined": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil der Spieler den Bedingungen nicht mehr zustimmte. Es wurde keine Ablöse gezahlt.",
+        "SellerSquadShort": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil der abgebende Verein zu wenige Spieler übrig gehabt hätte. Es wurde keine Ablöse gezahlt.",
+        "NoWageRoom": "Der vereinbarte Transfer von {{player}} zu {{buyer}} für {{fee}} konnte am {{start}} nicht registriert werden, weil das Gehalt nicht mehr in den Gehaltsrahmen des Käufers passte. Es wurde keine Ablöse gezahlt."
       },
       "matchesMoved": {
         "subject": "Spiele verlegt",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} hat den Verein verlassen. Die Kabine wird nun von {{leaders}} geführt.",
           "bodyNone": "{{player}} hat den Verein verlassen. Noch hat niemand im Kader die Stellung einer Führungsfigur."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Leihe nicht zustande gekommen: {{player}}",
+        "NoWageRoom": "Die vereinbarte Leihe von {{player}} zu {{borrower}} begann am {{start}} nicht, weil {{borrower}} den vereinbarten Gehaltsanteil nicht mehr tragen konnte. Die Vereinbarung ist beendet.",
+        "NotPossible": "Die vereinbarte Leihe von {{player}} zu {{borrower}} begann am {{start}} nicht: Der Spieler oder sein Vertrag passte nicht mehr zur Vereinbarung, oder sein Verein hätte zu wenige Spieler übrig gehabt. Die Vereinbarung ist beendet."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Melden",
     "registerFor": "{{player}} im Profikader melden",
     "noPlace": "Kein Platz ist frei: gib einen reservierten Platz frei, verkaufe oder entlasse einen Spieler oder verschiebe ihn in die Akademie oder von der Liste.",
-    "seeWho": "Ansehen, wer die Plätze belegt"
+    "seeWho": "Ansehen, wer die Plätze belegt",
+    "deal": {
+      "heldFor": "Reserviert: Leihrückkehrer {{loans}}, vereinbarte Zugänge {{signings}}.",
+      "blocked": "Für diesen Zugang ist kein Kaderplatz frei (vorher freizumachen: {{count}}).",
+      "ownPlace": "Für diesen Deal ist bereits ein Platz reserviert.",
+      "lastPlace": "Dieser Zugang würde den letzten freien Platz belegen.",
+      "stops": {
+        "contract": "Über die Ablöse kannst du dich einigen, der Vertrag mit dem Spieler kann aber erst unterschrieben werden, wenn ein Platz frei ist.",
+        "offer": "Bis ein Platz frei ist, kann das Angebot nicht abgeschickt werden: Es würde abgelehnt."
+      },
+      "knownOn": "Wenn sich sonst nichts ändert, wird am {{date}} ein Platz frei.",
+      "noneKnown": "Kein bereits vereinbarter Abgang macht einen Platz frei.",
+      "registersOn": "Ein heute vereinbarter Deal wird am {{date}} registriert.",
+      "manage": "Kaderplätze verwalten",
+      "unread": "Der Kaderstand konnte nicht gelesen werden. Beim Abschluss wird er trotzdem geprüft."
+    }
   },
   "recruitment": {
     "title": "Stand der Verpflichtungen",

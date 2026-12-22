@@ -7,6 +7,8 @@ import type { FreeAgentTalkPanelData } from "./useFreeAgentContractFlow";
 import { Badge, Checkbox, Dialog, DialogFooter } from "../ui";
 import { formatExactMoney, formatVal, getTeamName, positionBadgeVariant } from "../../lib/helpers";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
+import SigningPlaceNotice from "../squad/registration/SigningPlaceNotice";
+import { isPlaceBlocked, useSigningPlace } from "../squad/registration/useSigningPlace";
 import { naturalPositionOf } from "../../lib/positions";
 import { resolveTranslatedErrorMessage } from "../../utils/errorMessage";
 
@@ -66,6 +68,10 @@ export function FreeAgentContractForm({
 }: FreeAgentContractFormProps) {
   const { t } = useTranslation();
   const titleId = `free-agent-contract-title-${player.id}`;
+  const signingPlace = useSigningPlace(player.id);
+  const placeNoteId = `free-agent-senior-place-${player.id}`;
+  // A free agent signs in one step, and he takes a senior place: without one he is sure to be refused.
+  const placeBlocked = isPlaceBlocked(signingPlace);
 
   // Cash runway is a week count, or null/undefined when cash-flow is positive
   // (no finite runway → "stable"). Shared by the before/after readouts.
@@ -100,6 +106,7 @@ export function FreeAgentContractForm({
           </div>
         </div>
       ) : null}
+      <SigningPlaceNotice reading={signingPlace} stops="offer" id={placeNoteId} />
 
       <label
         htmlFor="free-agent-wage"
@@ -233,7 +240,8 @@ export function FreeAgentContractForm({
         <button
           type="button"
           onClick={onSubmit}
-          disabled={submitDisabled}
+          disabled={submitDisabled || placeBlocked}
+          aria-describedby={placeBlocked ? placeNoteId : undefined}
           className="flex-1 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg font-heading font-bold text-sm uppercase tracking-wider transition-colors disabled:opacity-50"
         >
           {submitting

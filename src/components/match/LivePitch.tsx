@@ -85,7 +85,6 @@ export default function LivePitch({
         label: entry.label,
         x: player.x,
         y: player.y,
-        heading: player.heading,
       });
     }
     drawPitch(context, width, height, {

@@ -148,7 +148,7 @@ pub(crate) fn signing_place_refusal(
 /// gate lets him in, otherwise the seniors registered plus the places promised, plus his own, less
 /// the limit. The count [`signing_place_refusal`] refuses on, so a club that frees exactly this many
 /// can sign him. A list already over the limit (a world's opening lists can be) needs more than one.
-pub(super) fn places_to_free_for_a_signing(
+pub(crate) fn places_to_free_for_a_signing(
     game: &Game,
     team_id: &str,
     incoming_player_id: &str,

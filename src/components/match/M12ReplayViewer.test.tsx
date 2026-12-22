@@ -83,6 +83,11 @@ function drawnPlayerLabels(): string[] {
   return canvasContext.fillText.mock.calls.slice(-30).map(([label]) => String(label));
 }
 
+function chooseSpeed(label: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "match.replaySpeed" }));
+  fireEvent.click(screen.getByRole("option", { name: label }));
+}
+
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(
     () => canvasContext,
@@ -154,7 +159,7 @@ describe("M12ReplayViewer", () => {
     vi.useFakeTimers();
     render(<M12ReplayViewer replayJson={replay} onFinish={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "match.pauseReplay" }));
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "4" } });
+    chooseSpeed("4×");
     fireEvent.click(screen.getByRole("button", { name: "match.playReplay" }));
 
     act(() => {
@@ -248,7 +253,7 @@ describe("M12ReplayViewer with a squad-and-bench replay", () => {
       target: { value: String(61 * MINUTE_MS) },
     });
 
-    expect(screen.queryByText(/shootout/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/shootout_kick|period_start/)).not.toBeInTheDocument();
     expect(screen.getByText("match.replayFeed.goal")).toBeInTheDocument();
   });
 
@@ -308,7 +313,7 @@ describe("M12ReplayViewer with a squad-and-bench replay", () => {
     const close = vi.fn();
     const fixture = buildReplayFixture();
     render(<M12ReplayViewer replayJson={fixture.json} readOnly onFinish={close} />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "4" } });
+    chooseSpeed("4×");
 
     act(() => {
       vi.advanceTimersByTime(60 * MINUTE_MS);

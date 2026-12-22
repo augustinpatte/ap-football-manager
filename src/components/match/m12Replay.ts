@@ -2,17 +2,18 @@
 // Nothing here simulates or invents data: a document that does not carry spatial frames is
 // reported as such, never padded with made-up positions.
 
+import { framesOfView, isReplayView, SUPPORTED_REPLAY_VIEW_VERSION } from "./replayView";
+
 export type FramePlayer = {
   x: number;
   y: number;
-  heading: number;
   on_pitch: boolean;
 };
 
 /** What M12 records about one player on the pitch (`m11.replay_interval_ms`): `cond` is 0-100, 100 fresh. */
-export type FrameAgent = { id: string; cond: number; act: number };
+export type FrameAgent = { id: string; cond: number };
 
-export type FrameExtras = { phase: [number, number]; agents: FrameAgent[] };
+export type FrameExtras = { agents: FrameAgent[] };
 
 export type ReplayFrame = {
   t_ms: number;
@@ -41,6 +42,11 @@ export type ReplayEvent = {
   outcome?: string;
   offender?: string;
   victim?: string;
+  /** A shoot-out kick: who took it, and the tally of the shoot-out after it (or at its end). */
+  taker?: string;
+  team?: string;
+  home_score?: number;
+  away_score?: number;
   /** Where on the pitch it happened, in metres; a goal's is the goal line it crossed. */
   position?: { x: number; y: number };
 };
@@ -105,12 +111,7 @@ function isNumber(value: unknown): value is number {
 function isFramePlayer(value: unknown): value is FramePlayer {
   if (!value || typeof value !== "object") return false;
   const player = value as Partial<FramePlayer>;
-  return (
-    isNumber(player.x) &&
-    isNumber(player.y) &&
-    isNumber(player.heading) &&
-    typeof player.on_pitch === "boolean"
-  );
+  return isNumber(player.x) && isNumber(player.y) && typeof player.on_pitch === "boolean";
 }
 
 function isReplayFrame(value: unknown): value is ReplayFrame {
@@ -156,7 +157,16 @@ export function parseM12Replay(source: string): ReplayParseResult {
   if (replay.schema_version !== SUPPORTED_REPLAY_SCHEMA_VERSION) {
     return { ok: false, reason: "unsupportedSchema" };
   }
-  const { roster, frames, events } = replay;
+  const { roster, events } = replay;
+  let { frames } = replay;
+  if (isReplayView(parsed) && Array.isArray(roster)) {
+    if (parsed.view_version !== SUPPORTED_REPLAY_VIEW_VERSION) {
+      return { ok: false, reason: "unsupportedSchema" };
+    }
+    const opened = framesOfView(frames, roster);
+    if (!opened) return { ok: false, reason: "malformed" };
+    frames = opened;
+  }
   if (
     typeof replay.home_team !== "string" ||
     typeof replay.away_team !== "string" ||
@@ -250,7 +260,6 @@ export type PitchPlayer = {
   label: number;
   x: number;
   y: number;
-  heading: number;
 };
 
 /**
@@ -294,7 +303,6 @@ export function playersOnPitch(
       label: counters[side],
       x: player.x,
       y: player.y,
-      heading: player.heading,
     });
   });
   return result;

@@ -32,6 +32,25 @@ export interface SeniorPlaces {
   usable: number;
 }
 
+/** The senior list read for one signing, before an offer: the gate's own count, for this player. */
+export interface SigningPlace {
+  limit: number;
+  registered: number;
+  /** Places promised to other players; this deal's own is not among them. */
+  held: number;
+  loan_returns: number;
+  pending_transfers: number;
+  pending_loans: number;
+  usable: number;
+  own_place_held: boolean;
+  already_at_club: boolean;
+  /** 0 when the gate would let him in today. */
+  places_to_free: number;
+  registers_on: string | null;
+  /** The day departures already agreed leave him a place; null when none is known. */
+  place_known_on: string | null;
+}
+
 export type PositionGroup = "Goalkeeper" | "Defender" | "Midfielder" | "Forward";
 
 export type RecruitmentBlocker =
@@ -112,6 +131,12 @@ export interface RecruitmentStatus {
 export async function getSeniorPlaces(): Promise<SeniorPlaces | null> {
   const answer = await invoke<SeniorPlaces | null>("get_senior_places");
   return Array.isArray(answer?.held) ? answer : null;
+}
+
+/** The senior list read for signing this player; `null` when the backend has nothing to say. */
+export async function getSigningPlace(playerId: string): Promise<SigningPlace | null> {
+  const answer = await invoke<SigningPlace | null>("get_signing_place", { playerId });
+  return typeof answer?.places_to_free === "number" ? answer : null;
 }
 
 /** Why the staff is or is not recruiting; `null` when the backend has nothing to say. */

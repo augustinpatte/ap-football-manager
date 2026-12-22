@@ -274,8 +274,9 @@ fn position_group_key(group: &Position) -> String {
     format!("common.positionGroups.{group:?}")
 }
 
-const WOULD_LEAVE_GROUP_SHORT_ERROR: &str = "be.error.squadFloor.wouldLeaveShort";
-const WOULD_LEAVE_SENIORS_SHORT_ERROR: &str = "be.error.squadFloor.wouldLeaveSeniorsShort";
+pub(crate) const WOULD_LEAVE_GROUP_SHORT_ERROR: &str = "be.error.squadFloor.wouldLeaveShort";
+pub(crate) const WOULD_LEAVE_SENIORS_SHORT_ERROR: &str =
+    "be.error.squadFloor.wouldLeaveSeniorsShort";
 
 /// The daily check, run once every way a club can lose players has had its
 /// turn: an AI club short of the floor is filled back toward it; the player's

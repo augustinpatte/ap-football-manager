@@ -119,7 +119,7 @@ describe("M12ReplayViewer events", () => {
     seekToMinute(10, 3);
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "match.replayGoalBanner|player=Hugo Nine,minute=10",
+      "match.replayGoalBanner|player=Hugo Nine,minute=10'",
     );
     expect(screen.getByText(/match\.replayFeed\.goal\|player=Hugo Nine/)).toBeInTheDocument();
   });

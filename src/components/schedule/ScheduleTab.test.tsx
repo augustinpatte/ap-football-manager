@@ -81,6 +81,20 @@ vi.mock("react-i18next", () => ({
 
 const mockedInvoke = vi.mocked(invoke);
 
+/** The career's recordings in the replay tests: one dropped, the others kept. */
+const REPLAYS = {
+  limit: 5,
+  replays: [
+    ...["replay-1", "missing-replay", "slow-replay", "broken-replay"].map((fixture_id) => ({
+      competition_id: "league-1",
+      fixture_id,
+      kept: true,
+    })),
+    { competition_id: "league-1", fixture_id: "old-replay", kept: false },
+    { competition_id: "cup-1", fixture_id: "cup-replay", kept: true },
+  ],
+};
+
 /** The Schedule tab opens on "My matches"; the older tests exercise the single-competition views. */
 function openCalendar(): void {
   const calendar = screen.queryByRole("button", { name: "Calendar" });
@@ -735,9 +749,11 @@ describe("ScheduleTab", () => {
       past_groups: [makeGroup({ fixtures: [completedFixture] })],
     });
     mockedInvoke.mockImplementation((command) =>
-      command === "get_schedule"
-        ? Promise.resolve(schedule)
-        : Promise.resolve({ replay_json: "stored-replay" }),
+      command === "list_match_replays"
+        ? Promise.resolve(REPLAYS)
+        : command === "get_schedule"
+          ? Promise.resolve(schedule)
+          : Promise.resolve({ replay_json: "stored-replay" }),
     );
     const onSelectTeam = vi.fn();
     render(<ScheduleTab gameState={makeGameState(true)} onSelectTeam={onSelectTeam} />);
@@ -764,8 +780,8 @@ describe("ScheduleTab", () => {
     expect(onSelectTeam).not.toHaveBeenCalled();
   });
 
-  /** Given a completed fixture with no persisted replay, when the replay is requested, then the schedule says none was recorded (not that a file is corrupt). */
-  it("explains that a match without a stored replay never recorded one", async () => {
+  /** Given a replay dropped since the calendar was read, when it is requested, then the schedule says it is no longer kept (not that a file is corrupt). */
+  it("explains a replay that was dropped after the calendar was read", async () => {
     const completedFixture = {
       ...makeGroup().fixtures[0],
       id: "missing-replay",
@@ -777,13 +793,17 @@ describe("ScheduleTab", () => {
       past_groups: [makeGroup({ fixtures: [completedFixture] })],
     });
     mockedInvoke.mockImplementation((command) =>
-      command === "get_schedule" ? Promise.resolve(schedule) : Promise.resolve(null),
+      command === "list_match_replays"
+        ? Promise.resolve(REPLAYS)
+        : command === "get_schedule"
+          ? Promise.resolve(schedule)
+          : Promise.resolve(null),
     );
     render(<ScheduleTab gameState={makeGameState(true)} onSelectTeam={vi.fn()} />);
     openCalendar();
 
     fireEvent.click(await screen.findByRole("button", { name: "match.reviewMatch" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("match.replayNotRecorded");
+    expect(await screen.findByRole("alert")).toHaveTextContent("schedule.replay.expired");
   });
 
   /** Given a slow replay read, when Review match is clicked repeatedly, then the Tauri load command is sent once. */
@@ -800,7 +820,11 @@ describe("ScheduleTab", () => {
       past_groups: [makeGroup({ fixtures: [completedFixture] })],
     });
     mockedInvoke.mockImplementation((command) =>
-      command === "get_schedule" ? Promise.resolve(schedule) : load.promise,
+      command === "list_match_replays"
+        ? Promise.resolve(REPLAYS)
+        : command === "get_schedule"
+          ? Promise.resolve(schedule)
+          : load.promise,
     );
     render(<ScheduleTab gameState={makeGameState(true)} onSelectTeam={vi.fn()} />);
     openCalendar();
@@ -836,11 +860,13 @@ describe("ScheduleTab", () => {
       past_groups: [makeGroup({ fixtures: [completedFixture] })],
     });
     mockedInvoke.mockImplementation((command) =>
-      command === "get_schedule"
-        ? Promise.resolve(schedule)
-        : command === "get_user_schedule"
-          ? Promise.resolve(null)
-          : Promise.reject(new Error("database error")),
+      command === "list_match_replays"
+        ? Promise.resolve(REPLAYS)
+        : command === "get_schedule"
+          ? Promise.resolve(schedule)
+          : command === "get_user_schedule"
+            ? Promise.resolve(null)
+            : Promise.reject(new Error("database error")),
     );
     render(<ScheduleTab gameState={makeGameState(true)} onSelectTeam={vi.fn()} />);
     openCalendar();
@@ -893,6 +919,7 @@ describe("ScheduleTab", () => {
             : makeSlice(),
         );
       }
+      if (command === "list_match_replays") return Promise.resolve(REPLAYS);
       return Promise.resolve({ replay_json: "cup-stored-replay" });
     });
     render(<ScheduleTab gameState={state} onSelectTeam={vi.fn()} />);

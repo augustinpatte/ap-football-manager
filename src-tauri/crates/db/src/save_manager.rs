@@ -382,6 +382,20 @@ impl SaveManager {
         crate::replay_repo::load(db.conn(), competition_id, fixture_id)
     }
 
+    /// Which matches of the career have, or had, a stored replay; no document is read.
+    pub fn list_match_replays(
+        &mut self,
+        save_id: &str,
+    ) -> Result<Vec<crate::replay_repo::StoredReplay>, String> {
+        self.ensure_save_index_ready()?;
+        let entry = self
+            .save_index
+            .find(save_id)
+            .ok_or_else(|| save_not_found_error(save_id))?;
+        let db = GameDatabase::open(&self.saves_dir.join(&entry.db_filename))?;
+        crate::replay_repo::list(db.conn())
+    }
+
     pub fn save_stats_state(&mut self, stats: &StatsState, save_id: &str) -> Result<(), String> {
         self.ensure_save_index_ready()?;
 

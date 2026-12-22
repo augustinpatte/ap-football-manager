@@ -91,7 +91,7 @@ export default function LiveMatchView({
             <ReplayStatsPanel
               stats={stats}
               teamNames={{ home: homeName, away: awayName }}
-              minute={Math.floor(snapshot.playheadMs / 60_000)}
+              minute={director.labelAt(snapshot.playheadMs)}
             />
           </CardBody>
         </Card>

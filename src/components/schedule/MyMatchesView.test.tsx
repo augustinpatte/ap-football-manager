@@ -5,6 +5,7 @@ import i18n, { i18nReady, SUPPORTED_LANGUAGES } from "../../i18n";
 import type { GameStateData } from "../../store/gameStore";
 import type { FixtureSummary, UserFixture, UserSchedule } from "../../services/scheduleService";
 import MyMatchesView from "./MyMatchesView";
+import type { StoredReplays } from "./useStoredReplays";
 
 /**
  * The manager's default calendar: every competition his club plays in, in date order, so a
@@ -64,19 +65,33 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 
+function storedReplays(overrides: Partial<StoredReplays> = {}): StoredReplays {
+  return {
+    offerFor: () => "available",
+    limit: 5,
+    listFailed: false,
+    retryList: vi.fn(),
+    open: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn(),
+    loadingFixture: null,
+    replayJson: null,
+    error: null,
+    ...overrides,
+  };
+}
+
 function show(overrides: Partial<React.ComponentProps<typeof MyMatchesView>> = {}) {
-  const onOpenReplay = vi.fn().mockResolvedValue(undefined);
+  const replays = storedReplays();
   render(
     <MyMatchesView
       schedule={schedule}
       gameState={gameState}
-      onOpenReplay={onOpenReplay}
-      replayLoadingFixture={null}
+      replays={replays}
       t={i18n.t.bind(i18n)}
       {...overrides}
     />,
   );
-  return { onOpenReplay };
+  return { open: replays.open };
 }
 
 describe("MyMatchesView", () => {
@@ -141,11 +156,11 @@ describe("MyMatchesView", () => {
         }),
       ],
     };
-    const { onOpenReplay } = show({ schedule: played });
+    const { open } = show({ schedule: played });
 
     fireEvent.click(screen.getByRole("button", { name: "Replay in 2D" }));
 
-    expect(onOpenReplay).toHaveBeenCalledWith("ucl", "E9");
+    expect(open).toHaveBeenCalledWith("ucl", "E9");
   });
 
   /**
@@ -177,8 +192,7 @@ describe("MyMatchesView", () => {
       <MyMatchesView
         schedule={null}
         gameState={gameState}
-        onOpenReplay={vi.fn()}
-        replayLoadingFixture={null}
+        replays={storedReplays()}
         t={i18n.t.bind(i18n)}
       />,
     );
@@ -197,8 +211,7 @@ describe("MyMatchesView", () => {
         <MyMatchesView
           schedule={schedule}
           gameState={gameState}
-          onOpenReplay={vi.fn()}
-          replayLoadingFixture={null}
+          replays={storedReplays()}
           t={i18n.t.bind(i18n)}
         />,
       );

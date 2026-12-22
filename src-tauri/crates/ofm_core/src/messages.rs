@@ -151,21 +151,55 @@ pub fn transfer_complete_message(player_name: &str, fee: u64, date: &str) -> Inb
     .with_sender_i18n("be.sender.transferCommittee", "be.role.directorOfFootball")
 }
 
+/// Why an agreed purchase did not register: the saved reason, and the refusal itself when one rule
+/// said no. The refusal words the message more exactly than the four saved reasons can.
+pub(crate) struct RegistrationRefusal<'a> {
+    pub reason: domain::player::TransferRegistrationFailureReason,
+    pub error: Option<&'a str>,
+}
+
+/// The message for the rule that refused, when there is one for it.
+fn refusal_wording(error: &str) -> Option<&'static str> {
+    let key = error.split_once('?').map_or(error, |(key, _)| key);
+    match key {
+        "be.error.freeAgents.squadFull"
+        | "be.error.freeAgents.squadFullHeld"
+        | "be.error.transfers.buyerSquadFull" => {
+            Some("be.msg.transferRegistrationFailed.NoSeniorPlace")
+        }
+        "be.error.transfers.playerRefusesMove" => {
+            Some("be.msg.transferRegistrationFailed.PlayerDeclined")
+        }
+        crate::squad_floor::WOULD_LEAVE_GROUP_SHORT_ERROR
+        | crate::squad_floor::WOULD_LEAVE_SENIORS_SHORT_ERROR => {
+            Some("be.msg.transferRegistrationFailed.SellerSquadShort")
+        }
+        "be.error.contracts.boardWagePolicy" => {
+            Some("be.msg.transferRegistrationFailed.NoWageRoom")
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn transfer_registration_failed_message(
     offer: &domain::player::TransferOffer,
     player: &domain::player::Player,
     user_team_id: &str,
     buyer_name: &str,
-    reason: domain::player::TransferRegistrationFailureReason,
+    refusal: RegistrationRefusal<'_>,
     date: &str,
 ) -> InboxMessage {
     use domain::player::TransferRegistrationFailureReason as Failure;
-    let body_key = match reason {
+    let saved_reason = match refusal.reason {
         Failure::InsufficientFunds => "be.msg.transferRegistrationFailed.InsufficientFunds",
         Failure::LoanConflict => "be.msg.transferRegistrationFailed.LoanConflict",
         Failure::PlayerUnavailable => "be.msg.transferRegistrationFailed.PlayerUnavailable",
         Failure::RegistrationBlocked => "be.msg.transferRegistrationFailed.RegistrationBlocked",
     };
+    let body_key = refusal
+        .error
+        .and_then(refusal_wording)
+        .unwrap_or(saved_reason);
     InboxMessage::new(
         format!("transfer_registration_failed_{}", offer.id),
         String::new(),
@@ -187,6 +221,47 @@ pub(crate) fn transfer_registration_failed_message(
             ("player".to_string(), player.full_name.clone()),
             ("buyer".to_string(), buyer_name.to_string()),
             ("fee".to_string(), offer.fee.to_string()),
+            ("start".to_string(), date.to_string()),
+        ]),
+    )
+    .with_sender_i18n("be.sender.transferCommittee", "be.role.directorOfFootball")
+}
+
+/// A loan agreed for a later day did not start: the borrower's wage room had gone, or the player
+/// or the agreement was no longer what was agreed.
+pub(crate) fn loan_registration_failed_message(
+    player: &domain::player::Player,
+    offer_id: &str,
+    user_team_id: &str,
+    borrower_name: &str,
+    wage_room_gone: bool,
+    date: &str,
+) -> InboxMessage {
+    let body_key = if wage_room_gone {
+        "be.msg.loanRegistrationFailed.NoWageRoom"
+    } else {
+        "be.msg.loanRegistrationFailed.NotPossible"
+    };
+    InboxMessage::new(
+        format!("loan_registration_failed_{offer_id}"),
+        String::new(),
+        String::new(),
+        String::new(),
+        date.to_string(),
+    )
+    .with_category(MessageCategory::Transfer)
+    .with_priority(MessagePriority::High)
+    .with_context(MessageContext {
+        team_id: Some(user_team_id.to_string()),
+        player_id: Some(player.id.clone()),
+        ..Default::default()
+    })
+    .with_i18n(
+        "be.msg.loanRegistrationFailed.subject",
+        body_key,
+        HashMap::from([
+            ("player".to_string(), player.full_name.clone()),
+            ("borrower".to_string(), borrower_name.to_string()),
             ("start".to_string(), date.to_string()),
         ]),
     )

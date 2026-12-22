@@ -34,7 +34,7 @@ export default function ReplayEventFeed({
         {entries.map((entry) => (
           <li
             // Never the position: a newest-first list would renumber every entry when one arrives.
-            key={`${entry.t_ms}-${entry.kind}-${entry.playerId ?? ""}-${entry.otherPlayerId ?? ""}`}
+            key={`${entry.t_ms}-${entry.kind}-${entry.playerId ?? ""}-${entry.otherPlayerId ?? ""}-${entry.tally ?? ""}`}
             className="flex flex-wrap items-baseline gap-x-2 text-fg"
           >
             <span className="w-14 shrink-0 text-right font-heading text-fg-muted">
@@ -44,6 +44,7 @@ export default function ReplayEventFeed({
               {t(`match.replayFeed.${entry.kind}`, {
                 player: nameOf(entry.playerId),
                 other: nameOf(entry.otherPlayerId),
+                tally: entry.tally ?? "",
               })}
             </span>
             {entry.side ? (

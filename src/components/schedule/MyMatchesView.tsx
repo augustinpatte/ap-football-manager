@@ -7,12 +7,13 @@ import type { GameStateData } from "../../store/gameStore";
 import type { UserFixture, UserSchedule } from "../../services/scheduleService";
 import { Badge, Card, CardBody, Select } from "../ui";
 import MovedFromNote from "./MovedFromNote";
+import { ReplayOffer } from "./ReplayOffer";
+import type { StoredReplays } from "./useStoredReplays";
 
 interface MyMatchesViewProps {
   schedule: UserSchedule | null;
   gameState: GameStateData;
-  onOpenReplay: (competitionId: string, fixtureId: string) => Promise<void>;
-  replayLoadingFixture: string | null;
+  replays: StoredReplays;
   t: TFunction;
 }
 
@@ -24,13 +25,7 @@ const ALL = "";
  * each keeps the competition and fixture ids a replay or a jump into that competition needs; a
  * filter narrows the list without leaving the view.
  */
-export default function MyMatchesView({
-  schedule,
-  gameState,
-  onOpenReplay,
-  replayLoadingFixture,
-  t,
-}: MyMatchesViewProps) {
+export default function MyMatchesView({ schedule, gameState, replays, t }: MyMatchesViewProps) {
   const [filter, setFilter] = useState(ALL);
 
   const competitions = useMemo(() => {
@@ -84,8 +79,7 @@ export default function MyMatchesView({
               key={`${entry.fixture.competition_id}:${entry.fixture.id}`}
               entry={entry}
               competitionName={nameOf(entry.fixture.competition_id)}
-              onOpenReplay={onOpenReplay}
-              replayLoadingFixture={replayLoadingFixture}
+              replays={replays}
               t={t}
             />
           ))}
@@ -98,14 +92,12 @@ export default function MyMatchesView({
 function MatchRow({
   entry,
   competitionName,
-  onOpenReplay,
-  replayLoadingFixture,
+  replays,
   t,
 }: {
   entry: UserFixture;
   competitionName: string;
-  onOpenReplay: (competitionId: string, fixtureId: string) => Promise<void>;
-  replayLoadingFixture: string | null;
+  replays: StoredReplays;
   t: TFunction;
 }) {
   const { fixture, is_home: isHome, is_next: isNext } = entry;
@@ -143,17 +135,12 @@ function MatchRow({
               />
             )}
             {played && (
-              <button
-                type="button"
-                onClick={() => void onOpenReplay(fixture.competition_id, fixture.id)}
-                disabled={replayLoadingFixture !== null}
-                aria-busy={replayLoadingFixture === fixture.id}
-                className="ml-auto rounded-md px-2 py-1 text-caption font-semibold text-fg-muted hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-50"
-              >
-                {replayLoadingFixture === fixture.id
-                  ? t("dashboard.loading")
-                  : t("match.reviewMatch")}
-              </button>
+              <ReplayOffer
+                replays={replays}
+                competitionId={fixture.competition_id}
+                fixtureId={fixture.id}
+                className="ml-auto"
+              />
             )}
           </div>
         </CardBody>

@@ -6,6 +6,8 @@ import { formatExactMoney, formatVal, getTeamName, positionBadgeVariant } from "
 import { formatDate } from "../../lib/dateFormatting";
 import { Badge, Dialog, DialogFooter } from "../ui";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
+import SigningPlaceNotice from "../squad/registration/SigningPlaceNotice";
+import { isPlaceBlocked, useSigningPlace } from "../squad/registration/useSigningPlace";
 import { naturalPositionOf } from "../../lib/positions";
 import DealRestrictionNotice from "./DealRestrictionNotice";
 import { dealRestrictionOf } from "./dealRestriction";
@@ -79,6 +81,10 @@ export function LoanOfferForm({
   onClose,
 }: LoanOfferFormProps) {
   const { t, i18n } = useTranslation();
+  const signingPlace = useSigningPlace(loanTarget.id);
+  const placeNoteId = `loan-senior-place-${loanTarget.id}`;
+  // A loan is agreed in one step, and it takes a senior place: without one it is sure to be refused.
+  const placeBlocked = isPlaceBlocked(signingPlace);
 
   return (
     <>
@@ -108,6 +114,7 @@ export function LoanOfferForm({
       ) : null}
 
       <DealRestrictionNotice player={loanTarget} teams={teams} />
+      <SigningPlaceNotice reading={signingPlace} stops="offer" id={placeNoteId} />
 
       {noticeTitle ? (
         <div
@@ -300,7 +307,8 @@ export function LoanOfferForm({
         <button
           type="button"
           onClick={onSubmit}
-          disabled={submitDisabled || dealRestrictionOf(loanTarget) !== null}
+          disabled={submitDisabled || placeBlocked || dealRestrictionOf(loanTarget) !== null}
+          aria-describedby={placeBlocked ? placeNoteId : undefined}
           className="flex-1 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg font-heading font-bold text-sm uppercase tracking-wider transition-colors disabled:opacity-50"
         >
           {loading ? t("transfers.submitting") : t(submitLabelKey)}

@@ -1831,6 +1831,12 @@
       "empty": "Pro váš klub nebyly nalezeny žádné zápasy.",
       "home": "Doma",
       "away": "Venku"
+    },
+    "replay": {
+      "none": "Bez 2D záznamu",
+      "expired": "2D záznam už není uložen",
+      "kept": "Kariéra uchovává 2D záznam posledních {{count}} zápasů odehraných přes Sledovat simulaci nebo Rychlá simulace. Starší záznamy se mažou, výsledky a statistiky zůstávají.",
+      "unknown": "Nepodařilo se zjistit, které záznamy jsou uloženy. Kalendář není dotčen."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Hosté"
     },
     "replayUnknownPlayer": "Hráč",
-    "replayGoalBanner": "Gól! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Gól! {{player}} · {{minute}}",
     "replayFeedTitle": "Události zápasu",
     "replayFeed": {
       "kickoff": "Výkop",
@@ -3289,7 +3295,14 @@
       "injury": "Zranění: {{player}}",
       "corner": "Roh",
       "foul": "Faul: {{player}}",
-      "offside": "Ofsajd: {{player}}"
+      "offside": "Ofsajd: {{player}}",
+      "extraTimeStart": "Začíná prodloužení",
+      "extraTimeBreak": "Přestávka v prodloužení",
+      "extraTimeSecondStart": "Začíná druhá část prodloužení",
+      "extraTimeEnd": "Konec prodloužení",
+      "shootoutScored": "Penaltový rozstřel ({{tally}}): {{player}} dává gól",
+      "shootoutMissed": "Penaltový rozstřel ({{tally}}): {{player}} neproměňuje",
+      "shootoutEnd": "Penaltový rozstřel skončil {{tally}}"
     },
     "replayStats": {
       "title": "Statistiky do {{minute}}. minuty",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} vyhrává finále",
       "aggregate": "Celkově: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} vyhrává {{won}}–{{lost}} na penalty"
-    }
+    },
+    "replayAgain": "Přehrát znovu",
+    "replayPreviousMoment": "Předchozí gól, karta nebo období",
+    "replayNextMoment": "Další gól, karta nebo období"
   },
   "endOfSeason": {
     "seasonComplete": "Sezóna dokončena",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hotovost nebo přestupový rozpočet kupujícího již nepokrývá částku. Nebyla zaplacena žádná přestupová částka.",
         "LoanConflict": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč hostuje nebo má dohodnuté hostování čekající na registraci. Nebyla zaplacena žádná přestupová částka.",
         "PlayerUnavailable": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč již není dostupný v prodávajícím klubu. Nebyla zaplacena žádná přestupová částka.",
-        "RegistrationBlocked": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože již není splněna některá podmínka registrace. Nebyla zaplacena žádná přestupová částka."
+        "RegistrationBlocked": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože již není splněna některá podmínka registrace. Nebyla zaplacena žádná přestupová částka.",
+        "NoSeniorPlace": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože na soupisce kupujícího klubu nebylo volné místo. Nebyla zaplacena žádná přestupová částka.",
+        "PlayerDeclined": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč už s podmínkami nesouhlasil. Nebyla zaplacena žádná přestupová částka.",
+        "SellerSquadShort": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože prodávajícímu klubu by zůstalo příliš málo hráčů. Nebyla zaplacena žádná přestupová částka.",
+        "NoWageRoom": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože plat už se nevešel do mzdových pravidel kupujícího klubu. Nebyla zaplacena žádná přestupová částka."
       },
       "matchesMoved": {
         "subject": "Zápasy přesunuty",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} opustil klub. Kabinu nyní vedou: {{leaders}}.",
           "bodyNone": "{{player}} opustil klub. V kádru zatím nikdo nemá postavení lídra."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Hostování nezačalo: {{player}}",
+        "NoWageRoom": "Dohodnuté hostování hráče {{player}} v klubu {{borrower}} nezačalo dne {{start}}, protože {{borrower}} už nemohl hradit dohodnutou část platu. Dohoda skončila.",
+        "NotPossible": "Dohodnuté hostování hráče {{player}} v klubu {{borrower}} nezačalo dne {{start}}: hráč nebo jeho smlouva už neodpovídali dohodě, nebo by jeho klubu zůstalo příliš málo hráčů. Dohoda skončila."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Registrovat",
     "registerFor": "Registrovat hráče {{player}} do A-týmu",
     "noPlace": "Žádné místo není volné: uvolněte rezervaci, prodejte nebo propusťte hráče, případně ho přesuňte do akademie nebo mimo soupisku.",
-    "seeWho": "Podívat se, kdo drží místa"
+    "seeWho": "Podívat se, kdo drží místa",
+    "deal": {
+      "heldFor": "Rezervováno: návraty z hostování {{loans}}, dohodnuté příchody {{signings}}.",
+      "blocked": "Pro tento příchod není volné místo na soupisce (nejprve je třeba uvolnit: {{count}}).",
+      "ownPlace": "Pro tento obchod je místo už rezervováno.",
+      "lastPlace": "Tento příchod by obsadil poslední volné místo.",
+      "stops": {
+        "contract": "Na částce se můžete s klubem dohodnout, ale smlouvu s hráčem nelze podepsat, dokud se místo neuvolní.",
+        "offer": "Dokud se místo neuvolní, nabídku nelze odeslat, protože by byla odmítnuta."
+      },
+      "knownOn": "Pokud se nic jiného nezmění, uvolní se místo {{date}}.",
+      "noneKnown": "Žádný už dohodnutý odchod místo neuvolní.",
+      "registersOn": "Dnes dohodnutý obchod bude zaregistrován {{date}}.",
+      "manage": "Spravovat místa na soupisce",
+      "unread": "Stav soupisky se nepodařilo načíst. Při dohodě se přesto ověří."
+    }
   },
   "recruitment": {
     "title": "Stav posilování",

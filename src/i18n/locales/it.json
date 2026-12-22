@@ -1858,6 +1858,12 @@
       "empty": "Nessuna partita trovata per il tuo club.",
       "home": "Casa",
       "away": "Trasferta"
+    },
+    "replay": {
+      "none": "Nessun replay 2D",
+      "expired": "Replay 2D non più conservato",
+      "kept": "La carriera conserva i replay 2D delle ultime {{count}} partite giocate con Guarda la simulazione o Simulazione rapida. I più vecchi vengono rimossi; risultati e statistiche restano.",
+      "unknown": "Non è stato possibile leggere quali replay sono conservati. Il calendario non è interessato."
     }
   },
   "players": {
@@ -3296,7 +3302,7 @@
       "away": "Ospiti"
     },
     "replayUnknownPlayer": "Un giocatore",
-    "replayGoalBanner": "Gol! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Gol! {{player}} · {{minute}}",
     "replayFeedTitle": "Eventi della partita",
     "replayFeed": {
       "kickoff": "Calcio d'inizio",
@@ -3316,7 +3322,14 @@
       "injury": "Infortunio: {{player}}",
       "corner": "Calcio d'angolo",
       "foul": "Fallo di {{player}}",
-      "offside": "Fuorigioco: {{player}}"
+      "offside": "Fuorigioco: {{player}}",
+      "extraTimeStart": "Iniziano i supplementari",
+      "extraTimeBreak": "Intervallo dei supplementari",
+      "extraTimeSecondStart": "Inizia il secondo tempo supplementare",
+      "extraTimeEnd": "Fine dei supplementari",
+      "shootoutScored": "Rigori ({{tally}}): {{player}} segna",
+      "shootoutMissed": "Rigori ({{tally}}): {{player}} sbaglia",
+      "shootoutEnd": "I rigori finiscono {{tally}}"
     },
     "replayStats": {
       "title": "Statistiche fino al {{minute}}º minuto",
@@ -3480,7 +3493,10 @@
       "champions": "{{team}} vince la finale",
       "aggregate": "Aggregato: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} vince {{won}}–{{lost}} ai rigori"
-    }
+    },
+    "replayAgain": "Riproduci di nuovo",
+    "replayPreviousMoment": "Gol, cartellino o tempo precedente",
+    "replayNextMoment": "Gol, cartellino o tempo successivo"
   },
   "notifications": {
     "attentionRequired": "Attenzione Richiesta",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il saldo o il budget trasferimenti del compratore non copre più la cifra. Non è stato pagato alcun importo per il trasferimento.",
         "LoanConflict": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore è in prestito o ha un prestito concordato in attesa di registrazione. Non è stato pagato alcun importo per il trasferimento.",
         "PlayerUnavailable": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore non è più disponibile presso un club venditore. Non è stato pagato alcun importo per il trasferimento.",
-        "RegistrationBlocked": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché un requisito di registrazione non è più soddisfatto. Non è stato pagato alcun importo per il trasferimento."
+        "RegistrationBlocked": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché un requisito di registrazione non è più soddisfatto. Non è stato pagato alcun importo per il trasferimento.",
+        "NoSeniorPlace": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il club acquirente non aveva posti liberi in lista. Non è stato pagato alcun importo per il trasferimento.",
+        "PlayerDeclined": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore non accettava più le condizioni. Non è stato pagato alcun importo per il trasferimento.",
+        "SellerSquadShort": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il club venditore sarebbe rimasto con troppo pochi giocatori. Non è stato pagato alcun importo per il trasferimento.",
+        "NoWageRoom": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché lo stipendio non rientrava più nella politica salariale dell’acquirente. Non è stato pagato alcun importo per il trasferimento."
       },
       "matchesMoved": {
         "subject": "Partite riprogrammate",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} ha lasciato il club. Lo spogliatoio è ora guidato da {{leaders}}.",
           "bodyNone": "{{player}} ha lasciato il club. Nessuno in rosa ha ancora lo status di leader."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Prestito non avviato: {{player}}",
+        "NoWageRoom": "Il prestito concordato di {{player}} al {{borrower}} non è iniziato il {{start}} perché {{borrower}} non poteva più sostenere la quota di stipendio concordata. L’accordo è decaduto.",
+        "NotPossible": "Il prestito concordato di {{player}} al {{borrower}} non è iniziato il {{start}}: il giocatore o il suo contratto non corrispondeva più all’accordo, oppure il suo club sarebbe rimasto con troppo pochi giocatori. L’accordo è decaduto."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Tessera",
     "registerFor": "Tessera {{player}} in prima squadra",
     "noPlace": "Nessun posto disponibile: libera un posto riservato, vendi o svincola un giocatore, oppure spostane uno nel vivaio o fuori lista.",
-    "seeWho": "Vedi chi occupa i posti"
+    "seeWho": "Vedi chi occupa i posti",
+    "deal": {
+      "heldFor": "Riservati: rientri dal prestito {{loans}}, arrivi concordati {{signings}}.",
+      "blocked": "Nessun posto è libero per questo acquisto (da liberare prima: {{count}}).",
+      "ownPlace": "Un posto è già riservato per questa operazione.",
+      "lastPlace": "Questo acquisto occuperebbe l’ultimo posto disponibile.",
+      "stops": {
+        "contract": "Puoi concordare la cifra, ma il contratto del giocatore non potrà essere firmato finché non si libera un posto.",
+        "offer": "Finché non si libera un posto l’offerta non può essere inviata: verrebbe rifiutata."
+      },
+      "knownOn": "Se non cambia altro, un posto si libera il {{date}}.",
+      "noneKnown": "Nessuna partenza già concordata ne libererà uno.",
+      "registersOn": "Un accordo raggiunto oggi viene registrato il {{date}}.",
+      "manage": "Gestisci i posti",
+      "unread": "Non è stato possibile leggere la lista dei tesserati. Viene comunque verificata alla chiusura dell’accordo."
+    }
   },
   "recruitment": {
     "title": "Stato del mercato in entrata",

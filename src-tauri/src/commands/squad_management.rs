@@ -7,6 +7,7 @@ use tauri::State;
 use domain::negotiation_policy::NegotiationPolicy;
 use ofm_core::game::Game;
 use ofm_core::senior_places::{self, SeniorPlaces};
+use ofm_core::signing_place::{self, SigningPlace};
 use ofm_core::staff_system::delegation;
 use ofm_core::staff_system::delegation_status::{self, RecruitmentStatus};
 use ofm_core::state::StateManager;
@@ -24,6 +25,27 @@ pub fn get_senior_places_internal(state: &StateManager) -> Result<SeniorPlaces, 
     state
         .get_game(|game| {
             user_team_id(game).map(|team_id| senior_places::senior_places(game, &team_id))
+        })
+        .ok_or_else(|| NO_ACTIVE_GAME.to_string())?
+}
+
+/// Whether signing `player_id` would have a place on the manager's senior list, before he bids.
+#[tauri::command]
+pub fn get_signing_place(
+    state: State<'_, Arc<StateManager>>,
+    player_id: String,
+) -> Result<SigningPlace, String> {
+    get_signing_place_internal(&state, &player_id)
+}
+
+pub fn get_signing_place_internal(
+    state: &StateManager,
+    player_id: &str,
+) -> Result<SigningPlace, String> {
+    state
+        .get_game(|game| {
+            user_team_id(game)
+                .and_then(|team_id| signing_place::signing_place(game, &team_id, player_id))
         })
         .ok_or_else(|| NO_ACTIVE_GAME.to_string())?
 }
@@ -180,6 +202,24 @@ mod tests {
 
         let game = set_loan_return_place_internal(&state, "away", true).unwrap();
         assert_eq!(game.delegation.recruitment.shelved.len(), 1);
+    }
+
+    /// Given the manager's club and a player it has out on loan, then an unknown id and no club
+    /// When the place for a deal is read
+    /// Then the club's own count comes back, and the rest are refused with a key, never a figure.
+    #[test]
+    fn a_signing_place_is_read_for_the_managers_own_club() {
+        let state = state();
+        let place = get_signing_place_internal(&state, "away").unwrap();
+        assert_eq!((place.limit, place.registered, place.held), (30, 0, 0));
+        assert_eq!(
+            get_signing_place_internal(&state, "nobody").unwrap_err(),
+            "be.error.playerNotFound"
+        );
+        assert_eq!(
+            get_signing_place_internal(&StateManager::new(), "away").unwrap_err(),
+            NO_ACTIVE_GAME
+        );
     }
 
     /// Given a policy with a squad size outside the allowed range

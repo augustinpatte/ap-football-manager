@@ -1831,6 +1831,12 @@
       "empty": "No hay partidos para tu club.",
       "home": "Local",
       "away": "Visitante"
+    },
+    "replay": {
+      "none": "Sin repetición 2D",
+      "expired": "La repetición 2D ya no se conserva",
+      "kept": "La partida guarda las repeticiones 2D de los últimos {{count}} partidos jugados con Ver simulación o Simulación rápida. Las anteriores se eliminan; los resultados y las estadísticas se conservan.",
+      "unknown": "No se pudo leer qué repeticiones se conservan. El calendario no se ve afectado."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Visitante"
     },
     "replayUnknownPlayer": "Un jugador",
-    "replayGoalBanner": "¡Gol! {{player}} · {{minute}}'",
+    "replayGoalBanner": "¡Gol! {{player}} · {{minute}}",
     "replayFeedTitle": "Eventos del partido",
     "replayFeed": {
       "kickoff": "Saque inicial",
@@ -3289,7 +3295,14 @@
       "injury": "Lesión: {{player}}",
       "corner": "Saque de esquina",
       "foul": "Falta de {{player}}",
-      "offside": "Fuera de juego: {{player}}"
+      "offside": "Fuera de juego: {{player}}",
+      "extraTimeStart": "Empieza la prórroga",
+      "extraTimeBreak": "Descanso de la prórroga",
+      "extraTimeSecondStart": "Empieza la segunda parte de la prórroga",
+      "extraTimeEnd": "Final de la prórroga",
+      "shootoutScored": "Tanda de penaltis ({{tally}}): marca {{player}}",
+      "shootoutMissed": "Tanda de penaltis ({{tally}}): falla {{player}}",
+      "shootoutEnd": "La tanda de penaltis termina {{tally}}"
     },
     "replayStats": {
       "title": "Estadísticas hasta el minuto {{minute}}",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} gana la final",
       "aggregate": "Global: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} gana {{won}}–{{lost}} en los penaltis"
-    }
+    },
+    "replayAgain": "Reproducir de nuevo",
+    "replayPreviousMoment": "Gol, tarjeta o periodo anterior",
+    "replayNextMoment": "Gol, tarjeta o periodo siguiente"
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Completa",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el saldo o el presupuesto de fichajes del comprador ya no cubre el importe. No se pagó ninguna cantidad por el fichaje.",
         "LoanConflict": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador está cedido o tiene una cesión acordada pendiente de inscripción. No se pagó ninguna cantidad por el fichaje.",
         "PlayerUnavailable": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador ya no está disponible en un club vendedor. No se pagó ninguna cantidad por el fichaje.",
-        "RegistrationBlocked": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque ya no se cumple un requisito de inscripción. No se pagó ninguna cantidad por el fichaje."
+        "RegistrationBlocked": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque ya no se cumple un requisito de inscripción. No se pagó ninguna cantidad por el fichaje.",
+        "NoSeniorPlace": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el club comprador no tenía plazas libres en su lista. No se pagó ninguna cantidad por el fichaje.",
+        "PlayerDeclined": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador ya no aceptaba las condiciones. No se pagó ninguna cantidad por el fichaje.",
+        "SellerSquadShort": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el club vendedor se habría quedado con muy pocos jugadores. No se pagó ninguna cantidad por el fichaje.",
+        "NoWageRoom": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el salario ya no cabía en la política salarial del comprador. No se pagó ninguna cantidad por el fichaje."
       },
       "matchesMoved": {
         "subject": "Partidos reprogramados",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} ha dejado el club. El vestuario lo lideran ahora {{leaders}}.",
           "bodyNone": "{{player}} ha dejado el club. Nadie en la plantilla tiene todavía la posición de líder."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "La cesión no comenzó: {{player}}",
+        "NoWageRoom": "La cesión acordada de {{player}} a {{borrower}} no comenzó el {{start}} porque {{borrower}} ya no podía asumir la parte acordada del salario. El acuerdo ha terminado.",
+        "NotPossible": "La cesión acordada de {{player}} a {{borrower}} no comenzó el {{start}}: el jugador o su contrato ya no se ajustaban al acuerdo, o su club se habría quedado con muy pocos jugadores. El acuerdo ha terminado."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Inscribir",
     "registerFor": "Inscribir a {{player}} en el primer equipo",
     "noPlace": "No hay plazas disponibles: libera una reservada, vende o da la baja a un jugador, o envíalo a la cantera o fuera de la lista.",
-    "seeWho": "Ver quién ocupa las plazas"
+    "seeWho": "Ver quién ocupa las plazas",
+    "deal": {
+      "heldFor": "Reservadas: regresos de cesión {{loans}}, llegadas acordadas {{signings}}.",
+      "blocked": "No hay plaza libre para este fichaje (por liberar antes: {{count}}).",
+      "ownPlace": "Ya hay una plaza reservada para esta operación.",
+      "lastPlace": "Este fichaje ocuparía la última plaza disponible.",
+      "stops": {
+        "contract": "Puedes acordar el importe, pero el contrato del jugador no se podrá firmar hasta que haya una plaza libre.",
+        "offer": "Hasta que haya una plaza libre no se puede enviar la oferta: sería rechazada."
+      },
+      "knownOn": "Si nada más cambia, quedará una plaza libre el {{date}}.",
+      "noneKnown": "Ninguna salida ya acordada liberará una.",
+      "registersOn": "Una operación acordada hoy se inscribe el {{date}}.",
+      "manage": "Gestionar las plazas",
+      "unread": "No se pudo leer la lista de inscritos. Aun así se comprueba al cerrar el acuerdo."
+    }
   },
   "recruitment": {
     "title": "Estado de los fichajes",

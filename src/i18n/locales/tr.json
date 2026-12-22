@@ -1831,6 +1831,12 @@
       "empty": "Kulübünüz için maç bulunamadı.",
       "home": "İç saha",
       "away": "Deplasman"
+    },
+    "replay": {
+      "none": "2D tekrar yok",
+      "expired": "2D tekrar artık saklanmıyor",
+      "kept": "Kariyer, Simülasyonu izle veya Hızlı simülasyon ile oynanan son {{count}} maçın 2D tekrarını saklar. Daha eskileri silinir; sonuçlar ve istatistikler kalır.",
+      "unknown": "Hangi tekrarların saklandığı okunamadı. Takvim etkilenmedi."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Deplasman"
     },
     "replayUnknownPlayer": "Bir oyuncu",
-    "replayGoalBanner": "Gol! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Gol! {{player}} · {{minute}}",
     "replayFeedTitle": "Maç olayları",
     "replayFeed": {
       "kickoff": "Başlama vuruşu",
@@ -3289,7 +3295,14 @@
       "injury": "Sakatlık: {{player}}",
       "corner": "Korner",
       "foul": "{{player}} faul yaptı",
-      "offside": "Ofsayt: {{player}}"
+      "offside": "Ofsayt: {{player}}",
+      "extraTimeStart": "Uzatmalar başlıyor",
+      "extraTimeBreak": "Uzatmaların devre arası",
+      "extraTimeSecondStart": "Uzatmaların ikinci devresi başlıyor",
+      "extraTimeEnd": "Uzatmalar bitti",
+      "shootoutScored": "Penaltı atışları ({{tally}}): {{player}} golü atıyor",
+      "shootoutMissed": "Penaltı atışları ({{tally}}): {{player}} atamıyor",
+      "shootoutEnd": "Penaltı atışları {{tally}} bitti"
     },
     "replayStats": {
       "title": "{{minute}}. dakikaya kadar istatistikler",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} finali kazandı",
       "aggregate": "Toplam: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} penaltılarla {{won}}–{{lost}} kazandı"
-    }
+    },
+    "replayAgain": "Baştan oynat",
+    "replayPreviousMoment": "Önceki gol, kart veya devre",
+    "replayNextMoment": "Sonraki gol, kart veya devre"
   },
   "endOfSeason": {
     "seasonComplete": "Sezon Tamamlandı",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; alıcının nakdi veya transfer bütçesi artık bedeli karşılamıyor. Transfer bedeli ödenmedi.",
         "LoanConflict": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; oyuncu kiralık durumda veya tescil bekleyen bir kiralama anlaşması var. Transfer bedeli ödenmedi.",
         "PlayerUnavailable": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; oyuncu artık bir satıcı kulüpten transfer edilebilir durumda değil. Transfer bedeli ödenmedi.",
-        "RegistrationBlocked": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; bir tescil koşulu artık sağlanmıyor. Transfer bedeli ödenmedi."
+        "RegistrationBlocked": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; bir tescil koşulu artık sağlanmıyor. Transfer bedeli ödenmedi.",
+        "NoSeniorPlace": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; alıcı kulübün A takım listesinde boş yer yoktu. Transfer bedeli ödenmedi.",
+        "PlayerDeclined": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; oyuncu koşulları artık kabul etmiyordu. Transfer bedeli ödenmedi.",
+        "SellerSquadShort": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; satıcı kulüp çok az oyuncuyla kalacaktı. Transfer bedeli ödenmedi.",
+        "NoWageRoom": "{{player}} için {{buyer}} kulübüne {{fee}} bedelle yapılan transfer anlaşması {{start}} tarihinde tescil edilemedi; maaş artık alıcı kulübün ücret politikasına sığmıyordu. Transfer bedeli ödenmedi."
       },
       "matchesMoved": {
         "subject": "Maçlar yeniden planlandı",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} kulüpten ayrıldı. Soyunma odasını artık {{leaders}} yönetiyor.",
           "bodyNone": "{{player}} kulüpten ayrıldı. Kadroda henüz lider konumunda kimse yok."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Kiralama başlamadı: {{player}}",
+        "NoWageRoom": "{{player}} için {{borrower}} kulübüyle anlaşılan kiralama {{start}} tarihinde başlamadı; {{borrower}} anlaşılan maaş payını artık karşılayamıyordu. Anlaşma sona erdi.",
+        "NotPossible": "{{player}} için {{borrower}} kulübüyle anlaşılan kiralama {{start}} tarihinde başlamadı: oyuncu ya da sözleşmesi artık anlaşmaya uymuyordu veya kulübü çok az oyuncuyla kalacaktı. Anlaşma sona erdi."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Tescil et",
     "registerFor": "{{player}} oyuncusunu A takıma tescil et",
     "noPlace": "Kullanılabilir yer yok: ayrılmış bir yeri bırakın, bir oyuncuyu satın ya da serbest bırakın veya akademiye ya da liste dışına alın.",
-    "seeWho": "Yerleri kimin tuttuğuna bak"
+    "seeWho": "Yerleri kimin tuttuğuna bak",
+    "deal": {
+      "heldFor": "Ayrılan: kiralıktan dönüş {{loans}}, anlaşılan gelişler {{signings}}.",
+      "blocked": "Bu transfer için boş A takım yeri yok (önce boşaltılacak: {{count}}).",
+      "ownPlace": "Bu anlaşma için bir yer zaten ayrıldı.",
+      "lastPlace": "Bu transfer kullanılabilir son yeri alır.",
+      "stops": {
+        "contract": "Bedelde anlaşabilirsiniz, ancak bir yer boşalana kadar oyuncunun sözleşmesi imzalanamaz.",
+        "offer": "Bir yer boşalana kadar teklif gönderilemez; reddedilir."
+      },
+      "knownOn": "Başka bir şey değişmezse {{date}} tarihinde bir yer boşalır.",
+      "noneKnown": "Şimdiden anlaşılmış hiçbir ayrılık yer açmayacak.",
+      "registersOn": "Bugün anlaşılan bir transfer {{date}} tarihinde tescil edilir.",
+      "manage": "A takım yerlerini yönet",
+      "unread": "A takım listesi okunamadı. Anlaşma yapılırken yine de denetlenir."
+    }
   },
   "recruitment": {
     "title": "Transfer çalışmaları durumu",

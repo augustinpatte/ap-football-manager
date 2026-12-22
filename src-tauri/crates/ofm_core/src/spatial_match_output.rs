@@ -10,6 +10,7 @@ use crate::spatial_match_projection::{
     SpatialTeamStats,
 };
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -20,7 +21,7 @@ const PITCH_WIDTH_M: f32 = 68.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecodedSpatialOutput {
     pub result: SpatialMatchResult,
-    /// The untouched M12 output document for the versioned replay viewer.
+    /// The M12 output document as it was given, for the stored replay.
     pub replay_json: String,
     /// Contract events with no OFM `MatchReport` equivalent are intentionally
     /// retained as type names for callers, not silently presented as OFM facts.
@@ -65,7 +66,9 @@ struct RawOutput {
     roster: Vec<String>,
     score: RawScore,
     events: Vec<RawEvent>,
-    frames: Vec<Value>,
+    /// Every tick's positions: nine tenths of the document, and nothing here reads them. Decoded as
+    /// generic JSON they took several times the document in memory, only to be dropped.
+    frames: Vec<IgnoredAny>,
     home_stats: RawTeamStats,
     away_stats: RawTeamStats,
     player_stats: Vec<RawPlayerStats>,
@@ -153,20 +156,29 @@ struct RawSimulation {
     note: String,
 }
 
-/// Decodes and validates a full M12 v1 `MatchOutput` JSON document.
-pub fn decode_json(json: &str) -> Result<DecodedSpatialOutput, OutputDecodeError> {
-    let value: Value = serde_json::from_str(json).map_err(|_| OutputDecodeError::InvalidJson)?;
-    let schema_version = value
+/// Why a document the contract cannot read is refused: not JSON, another schema, or a field that is
+/// missing or wrong. Read a second time, and only for a document that has already failed.
+fn unreadable(json: &str) -> OutputDecodeError {
+    let Ok(value) = serde_json::from_str::<Value>(json) else {
+        return OutputDecodeError::InvalidJson;
+    };
+    match value
         .get("schema_version")
         .and_then(Value::as_u64)
-        .ok_or(OutputDecodeError::MissingOrInvalidField("schema_version"))?;
-    let schema_version = u32::try_from(schema_version)
-        .map_err(|_| OutputDecodeError::MissingOrInvalidField("schema_version"))?;
-    if schema_version != OUTPUT_SCHEMA_VERSION {
-        return Err(OutputDecodeError::UnsupportedSchema(schema_version));
+        .and_then(|version| u32::try_from(version).ok())
+    {
+        None => OutputDecodeError::MissingOrInvalidField("schema_version"),
+        Some(version) if version != OUTPUT_SCHEMA_VERSION => {
+            OutputDecodeError::UnsupportedSchema(version)
+        }
+        Some(_) => OutputDecodeError::MissingOrInvalidField("match_output"),
     }
-    let raw: RawOutput = serde_json::from_value(value)
-        .map_err(|_| OutputDecodeError::MissingOrInvalidField("match_output"))?;
+}
+
+/// Decodes and validates a full M12 v1 `MatchOutput` JSON document.
+pub fn decode_json(json: impl Into<String>) -> Result<DecodedSpatialOutput, OutputDecodeError> {
+    let json = json.into();
+    let raw: RawOutput = serde_json::from_str(&json).map_err(|_| unreadable(&json))?;
     if raw.schema_version != OUTPUT_SCHEMA_VERSION {
         return Err(OutputDecodeError::UnsupportedSchema(raw.schema_version));
     }
@@ -194,7 +206,7 @@ pub fn decode_json(json: &str) -> Result<DecodedSpatialOutput, OutputDecodeError
     };
     Ok(DecodedSpatialOutput {
         result,
-        replay_json: json.to_string(),
+        replay_json: json,
         unprojected_event_types,
     })
 }
@@ -856,7 +868,7 @@ mod tests {
                 .map(|id| serde_json::json!({ "id": id, "minutes_played": 60, "goals": 0, "assists": 0, "shots": 0, "passes_attempted": 10, "passes_completed": 8, "tackles_won": 1, "interceptions": 1, "distance_m": 5000.0, "sprints": 3, "rating": 6.5 }))
                 .collect(),
         );
-        let decoded = decode_json(&json.to_string()).unwrap();
+        let decoded = decode_json(json.to_string()).unwrap();
         let projected = project(
             &ProjectionContext {
                 match_id: "match-1".into(),
@@ -897,12 +909,12 @@ mod tests {
         .unwrap();
         wrong["schema_version"] = serde_json::json!(2);
         assert_eq!(
-            decode_json(&wrong.to_string()),
+            decode_json(wrong.to_string()),
             Err(OutputDecodeError::UnsupportedSchema(2))
         );
         wrong.as_object_mut().unwrap().remove("roster");
         assert_eq!(
-            decode_json(&wrong.to_string()),
+            decode_json(wrong.to_string()),
             Err(OutputDecodeError::UnsupportedSchema(2))
         );
     }
@@ -916,12 +928,12 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(
-            decode_json(&value.to_string()),
+            decode_json(value.to_string()),
             Err(OutputDecodeError::NonChronologicalEvents)
         );
         value["events"] = serde_json::json!([goal(1, "home", "unknown")]);
         assert!(matches!(
-            decode_json(&value.to_string()),
+            decode_json(value.to_string()),
             Err(OutputDecodeError::InvalidIdentifier {
                 field: "event.player",
                 ..
@@ -931,7 +943,7 @@ mod tests {
         value["score"] = serde_json::json!({ "home": 0, "away": 0 });
         value["home_stats"]["possession_pct"] = serde_json::json!(101.0);
         assert_eq!(
-            decode_json(&value.to_string()),
+            decode_json(value.to_string()),
             Err(OutputDecodeError::InvalidPossession)
         );
     }

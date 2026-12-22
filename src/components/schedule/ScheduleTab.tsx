@@ -26,7 +26,8 @@ import ScheduleCalendarGrid from "./ScheduleCalendarGrid";
 import MyMatchesView from "./MyMatchesView";
 import MovedFromNote from "./MovedFromNote";
 import M12ReplayViewer from "../match/M12ReplayViewer";
-import { loadMatchReplay } from "../../services/matchReplayService";
+import { ReplayOffer, ReplayRetentionNote } from "./ReplayOffer";
+import { type StoredReplays, useStoredReplays } from "./useStoredReplays";
 
 interface ScheduleTabProps {
   gameState: GameStateData;
@@ -45,14 +46,13 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
   const [userSchedule, setUserSchedule] = useState<UserSchedule | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [visiblePastCount, setVisiblePastCount] = useState(PAST_PAGE_SIZE);
-  const [replayJson, setReplayJson] = useState<string | null>(null);
-  const [replayError, setReplayError] = useState<string | null>(null);
-  const [replayLoadingFixture, setReplayLoadingFixture] = useState<string | null>(null);
-  const replayRequestInFlight = useRef(false);
   const groupRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const userTeamId = gameState.manager.team_id;
   const activeCompetitions = getActiveCompetitions(gameState);
+  const replays = useStoredReplays(
+    activeCompetitions.length > 0 ? (gameState.competitions ?? gameState.league) : null,
+  );
   const userCompetitions = activeCompetitions.filter((c) =>
     c.participant_ids?.includes(userTeamId ?? ""),
   );
@@ -61,30 +61,6 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
   const calledUpPlayers = getUserCalledUpPlayers(gameState);
   const seasonContext = gameState.season_context;
   const isPreseason = seasonContext.phase === "Preseason";
-  const openReplay = useCallback(
-    async (competitionId: string, fixtureId: string) => {
-      if (replayRequestInFlight.current) return;
-      replayRequestInFlight.current = true;
-      setReplayLoadingFixture(fixtureId);
-      setReplayError(null);
-      try {
-        const replay = await loadMatchReplay(competitionId, fixtureId);
-        if (!replay) {
-          // Nothing stored is a normal outcome (live, delegated and pre-M12 matches keep no
-          // spatial data); it must not read like a corrupted file.
-          setReplayError(t("match.replayNotRecorded"));
-          return;
-        }
-        setReplayJson(replay.replay_json);
-      } catch {
-        setReplayError(t("match.replayUnavailable"));
-      } finally {
-        replayRequestInFlight.current = false;
-        setReplayLoadingFixture(null);
-      }
-    },
-    [t],
-  );
 
   // Resolve which competition to show.
   const selectedCompetition =
@@ -179,15 +155,15 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
     return () => clearTimeout(id);
   }, [slice?.competition_id, slice?.next_user_match_date, slice?.past_groups.length, scrollToDate]);
 
-  if (replayJson) {
+  if (replays.replayJson) {
     return (
       <M12ReplayViewer
-        replayJson={replayJson}
+        replayJson={replays.replayJson}
         teams={gameState.teams}
         playerNames={gamePlayerNames(gameState.players)}
         readOnly
-        onFinish={() => setReplayJson(null)}
-        onBack={() => setReplayJson(null)}
+        onFinish={replays.close}
+        onBack={replays.close}
       />
     );
   }
@@ -273,20 +249,17 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
           {fetchError}
         </p>
       )}
-      {replayError && (
+      {replays.error && (
         <p role="alert" className="mb-4 text-body text-danger">
-          {replayError}
+          {replays.error}
         </p>
+      )}
+      {(view === "myMatches" || view === "calendar" || view === "fixtures") && (
+        <ReplayRetentionNote replays={replays} />
       )}
 
       {view === "myMatches" && (
-        <MyMatchesView
-          schedule={userSchedule}
-          gameState={gameState}
-          onOpenReplay={openReplay}
-          replayLoadingFixture={replayLoadingFixture}
-          t={t}
-        />
+        <MyMatchesView schedule={userSchedule} gameState={gameState} replays={replays} t={t} />
       )}
 
       {view === "calendar" && (
@@ -301,8 +274,7 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
           onSelectTeam={onSelectTeam}
           buildTeamMenuItem={buildTeamMenuItem}
           competitionId={selectedCompetition?.id ?? null}
-          onOpenReplay={openReplay}
-          replayLoadingFixture={replayLoadingFixture}
+          replays={replays}
           t={t}
         />
       )}
@@ -316,8 +288,7 @@ export default function ScheduleTab({ gameState, onSelectTeam }: ScheduleTabProp
           onSelectTeam={onSelectTeam}
           buildTeamMenuItem={buildTeamMenuItem}
           competitionId={selectedCompetition?.id ?? null}
-          onOpenReplay={openReplay}
-          replayLoadingFixture={replayLoadingFixture}
+          replays={replays}
           t={t}
         />
       )}
@@ -384,8 +355,7 @@ function CalendarView({
   onSelectTeam,
   buildTeamMenuItem,
   competitionId,
-  onOpenReplay,
-  replayLoadingFixture,
+  replays,
   t,
 }: {
   slice: ScheduleSlice | null;
@@ -398,8 +368,7 @@ function CalendarView({
   onSelectTeam: (id: string) => void;
   buildTeamMenuItem: (label: string, teamId: string) => ContextMenuItem;
   competitionId: string | null;
-  onOpenReplay: (competitionId: string, fixtureId: string) => Promise<void>;
-  replayLoadingFixture: string | null;
+  replays: StoredReplays;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
   if (!slice) return <LoadingPlaceholder />;
@@ -430,8 +399,7 @@ function CalendarView({
               onSelectTeam={onSelectTeam}
               buildTeamMenuItem={buildTeamMenuItem}
               competitionId={competitionId}
-              onOpenReplay={onOpenReplay}
-              replayLoadingFixture={replayLoadingFixture}
+              replays={replays}
               t={t}
             />
           ))}
@@ -464,8 +432,7 @@ function CalendarView({
                 onSelectTeam={onSelectTeam}
                 buildTeamMenuItem={buildTeamMenuItem}
                 competitionId={competitionId}
-                onOpenReplay={onOpenReplay}
-                replayLoadingFixture={replayLoadingFixture}
+                replays={replays}
                 t={t}
               />
             ))}
@@ -493,8 +460,7 @@ function FixturesListView({
   onSelectTeam,
   buildTeamMenuItem,
   competitionId,
-  onOpenReplay,
-  replayLoadingFixture,
+  replays,
   t,
 }: {
   slice: ScheduleSlice | null;
@@ -504,8 +470,7 @@ function FixturesListView({
   onSelectTeam: (id: string) => void;
   buildTeamMenuItem: (label: string, teamId: string) => ContextMenuItem;
   competitionId: string | null;
-  onOpenReplay: (competitionId: string, fixtureId: string) => Promise<void>;
-  replayLoadingFixture: string | null;
+  replays: StoredReplays;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
   if (!slice) return <LoadingPlaceholder />;
@@ -530,8 +495,7 @@ function FixturesListView({
           onSelectTeam={onSelectTeam}
           buildTeamMenuItem={buildTeamMenuItem}
           competitionId={competitionId}
-          onOpenReplay={onOpenReplay}
-          replayLoadingFixture={replayLoadingFixture}
+          replays={replays}
           t={t}
         />
       ))}
@@ -565,8 +529,7 @@ function MatchdayGroupCard({
   onSelectTeam,
   buildTeamMenuItem,
   competitionId,
-  onOpenReplay,
-  replayLoadingFixture,
+  replays,
   t,
 }: {
   group: MatchdayGroup;
@@ -577,8 +540,7 @@ function MatchdayGroupCard({
   onSelectTeam: (id: string) => void;
   buildTeamMenuItem: (label: string, teamId: string) => ContextMenuItem;
   competitionId: string | null;
-  onOpenReplay: (competitionId: string, fixtureId: string) => Promise<void>;
-  replayLoadingFixture: string | null;
+  replays: StoredReplays;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
   const setRef = (el: HTMLDivElement | null) => {
@@ -657,17 +619,12 @@ function MatchdayGroupCard({
                         />
                       )}
                       {completed && isUserMatch && competitionId && (
-                        <button
-                          type="button"
-                          onClick={() => void onOpenReplay(competitionId, fixture.id)}
-                          disabled={replayLoadingFixture !== null}
-                          aria-busy={replayLoadingFixture === fixture.id}
-                          className="mt-1 text-caption text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-wait disabled:opacity-60"
-                        >
-                          {replayLoadingFixture === fixture.id
-                            ? t("dashboard.loading")
-                            : t("match.reviewMatch")}
-                        </button>
+                        <ReplayOffer
+                          replays={replays}
+                          competitionId={competitionId}
+                          fixtureId={fixture.id}
+                          className="mt-1 inline-block"
+                        />
                       )}
                     </div>
                     <button

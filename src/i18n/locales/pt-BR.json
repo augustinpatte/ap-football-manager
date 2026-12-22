@@ -1831,6 +1831,12 @@
       "empty": "Nenhum jogo encontrado para o seu clube.",
       "home": "Casa",
       "away": "Fora"
+    },
+    "replay": {
+      "none": "Sem reprise 2D",
+      "expired": "Reprise 2D não está mais guardada",
+      "kept": "A carreira guarda as reprises 2D das últimas {{count}} partidas jogadas com Assistir à simulação ou Simulação rápida. As mais antigas são removidas; resultados e estatísticas ficam.",
+      "unknown": "Não foi possível ler quais reprises estão guardadas. O calendário não foi afetado."
     }
   },
   "players": {
@@ -3122,7 +3128,7 @@
       "away": "Visitante"
     },
     "replayUnknownPlayer": "Um jogador",
-    "replayGoalBanner": "Gol! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Gol! {{player}} · {{minute}}",
     "replayFeedTitle": "Eventos da partida",
     "replayFeed": {
       "kickoff": "Pontapé inicial",
@@ -3142,7 +3148,14 @@
       "injury": "Lesão: {{player}}",
       "corner": "Escanteio",
       "foul": "Falta de {{player}}",
-      "offside": "Impedimento: {{player}}"
+      "offside": "Impedimento: {{player}}",
+      "extraTimeStart": "Começa a prorrogação",
+      "extraTimeBreak": "Intervalo da prorrogação",
+      "extraTimeSecondStart": "Começa o segundo tempo da prorrogação",
+      "extraTimeEnd": "Fim da prorrogação",
+      "shootoutScored": "Disputa de pênaltis ({{tally}}): {{player}} marca",
+      "shootoutMissed": "Disputa de pênaltis ({{tally}}): {{player}} perde",
+      "shootoutEnd": "A disputa de pênaltis termina {{tally}}"
     },
     "replayStats": {
       "title": "Estatísticas até o minuto {{minute}}",
@@ -3306,7 +3319,10 @@
       "champions": "{{team}} vence a final",
       "aggregate": "Agregado: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} vence por {{won}}–{{lost}} nos pênaltis"
-    }
+    },
+    "replayAgain": "Reproduzir de novo",
+    "replayPreviousMoment": "Gol, cartão ou período anterior",
+    "replayNextMoment": "Próximo gol, cartão ou período"
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Encerrada",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o saldo ou o orçamento de transferências do comprador já não cobre o valor. Nenhum valor foi pago pela transferência.",
         "LoanConflict": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador está emprestado ou tem um empréstimo acertado aguardando registro. Nenhum valor foi pago pela transferência.",
         "PlayerUnavailable": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador não está mais disponível em um clube vendedor. Nenhum valor foi pago pela transferência.",
-        "RegistrationBlocked": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque um requisito de registro deixou de ser atendido. Nenhum valor foi pago pela transferência."
+        "RegistrationBlocked": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque um requisito de registro deixou de ser atendido. Nenhum valor foi pago pela transferência.",
+        "NoSeniorPlace": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o clube comprador não tinha vaga livre na lista. Nenhum valor foi pago pela transferência.",
+        "PlayerDeclined": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador já não aceitava os termos. Nenhum valor foi pago pela transferência.",
+        "SellerSquadShort": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o clube vendedor ficaria com jogadores de menos. Nenhum valor foi pago pela transferência.",
+        "NoWageRoom": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o salário já não cabia na política salarial do comprador. Nenhum valor foi pago pela transferência."
       },
       "matchesMoved": {
         "subject": "Jogos reagendados",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} deixou o clube. O vestiário agora é liderado por {{leaders}}.",
           "bodyNone": "{{player}} deixou o clube. Ninguém no elenco tem ainda o status de líder."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Empréstimo não começou: {{player}}",
+        "NoWageRoom": "O empréstimo acertado de {{player}} ao {{borrower}} não começou em {{start}} porque o {{borrower}} já não podia arcar com a parte combinada do salário. O acordo terminou.",
+        "NotPossible": "O empréstimo acertado de {{player}} ao {{borrower}} não começou em {{start}}: o jogador ou o contrato dele já não correspondia ao acordo, ou o clube dele ficaria com jogadores de menos. O acordo terminou."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Inscrever",
     "registerFor": "Inscrever {{player}} no elenco principal",
     "noPlace": "Não há vagas disponíveis: libere uma reservada, venda ou dispense um jogador, ou mova um para a base ou para fora da lista.",
-    "seeWho": "Ver quem ocupa as vagas"
+    "seeWho": "Ver quem ocupa as vagas",
+    "deal": {
+      "heldFor": "Reservadas: voltas de empréstimo {{loans}}, chegadas acertadas {{signings}}.",
+      "blocked": "Não há vaga livre para esta contratação (a liberar antes: {{count}}).",
+      "ownPlace": "Já há uma vaga reservada para este negócio.",
+      "lastPlace": "Esta contratação ocuparia a última vaga disponível.",
+      "stops": {
+        "contract": "Você pode acertar o valor, mas o contrato do jogador só poderá ser assinado quando houver uma vaga.",
+        "offer": "Enquanto não houver vaga, a proposta não pode ser enviada: seria recusada."
+      },
+      "knownOn": "Se nada mais mudar, uma vaga abre em {{date}}.",
+      "noneKnown": "Nenhuma saída já acertada vai abrir uma.",
+      "registersOn": "Um negócio acertado hoje é registrado em {{date}}.",
+      "manage": "Gerenciar as vagas",
+      "unread": "Não foi possível ler a lista de inscritos. Ela ainda é verificada quando o negócio é fechado."
+    }
   },
   "recruitment": {
     "title": "Situação das contratações",

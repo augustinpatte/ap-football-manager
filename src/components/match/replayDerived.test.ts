@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { frameAtOrBefore, parseM12Replay, type Replay } from "./m12Replay";
 import { buildReplayFixture, MINUTE_MS } from "./m12Replay.fixtures";
-import { buildFeed, conditionsAt, feedAt, lineupAt, statsAt } from "./replayDerived";
+import { buildFeed, conditionsAt, feedAt, feedEntryOf, lineupAt, statsAt } from "./replayDerived";
 
 function replayOf(
   extra: Record<string, unknown> = {},
@@ -177,5 +177,52 @@ describe("lineupAt", () => {
     expect(end.away.gone.map((entry) => entry.reason)).toContain("sentOff");
     expect(end.home.gone.map((entry) => entry.reason)).toContain("substituted");
     expect(end.home.bench.length).toBe(start.home.bench.length - 1);
+  });
+});
+
+describe("extra time and shoot-outs in the feed", () => {
+  const kind = (event: Record<string, unknown>) =>
+    feedEntryOf({ t_ms: 1, ...event } as never)?.kind;
+
+  /** Given a cup tie's periods, when they are read, then each is named for what it is, not as another kick-off. */
+  it("names every period of a tie", () => {
+    const periods = ["first_half", "second_half", "extra_time_first", "extra_time_second"];
+    expect(periods.map((period) => kind({ type: "period_start", period }))).toEqual([
+      "kickoff",
+      "secondHalfStart",
+      "extraTimeStart",
+      "extraTimeSecondStart",
+    ]);
+    expect(periods.map((period) => kind({ type: "period_end", period }))).toEqual([
+      "halfTime",
+      "fullTime",
+      "extraTimeBreak",
+      "extraTimeEnd",
+    ]);
+  });
+
+  /** Given a kick that went in, when it is read, then the taker, his side and the tally are told. */
+  it("tells a scored shoot-out kick with its tally", () => {
+    const kick = {
+      t_ms: 7,
+      type: "shootout_kick",
+      team: "away",
+      taker: "p-3",
+      outcome: "goal",
+      home_score: 2,
+      away_score: 3,
+    };
+    expect(feedEntryOf(kick as never)).toEqual({
+      t_ms: 7,
+      kind: "shootoutScored",
+      side: "away",
+      playerId: "p-3",
+      tally: "2–3",
+    });
+  });
+
+  /** Given each way a kick can fail, when it is read, then it is told as missed. */
+  it.each(["saved", "off_target", "woodwork"])("tells a %s kick as not scored", (outcome) => {
+    expect(kind({ type: "shootout_kick", team: "home", outcome })).toBe("shootoutMissed");
   });
 });

@@ -34,3 +34,21 @@ export function loadMatchReplay(
 ): Promise<StoredReplayResponse | null> {
   return invoke<StoredReplayResponse | null>("load_spatial_replay", { competitionId, fixtureId });
 }
+
+export interface StoredReplaySummary {
+  competition_id: string;
+  fixture_id: string;
+  /** Still watchable; otherwise it was dropped for more recent ones. */
+  kept: boolean;
+}
+
+export interface ReplayAvailability {
+  /** How many recordings a career keeps. */
+  limit: number;
+  replays: StoredReplaySummary[];
+}
+
+/** Which matches have, or had, a recording: one read for a whole calendar, no document loaded. */
+export function listMatchReplays(): Promise<ReplayAvailability> {
+  return invoke<ReplayAvailability>("list_match_replays");
+}

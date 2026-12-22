@@ -1831,6 +1831,12 @@
       "empty": "Tidak ada pertandingan untuk klub Anda.",
       "home": "Kandang",
       "away": "Tandang"
+    },
+    "replay": {
+      "none": "Tidak ada tayangan ulang 2D",
+      "expired": "Tayangan ulang 2D sudah tidak disimpan",
+      "kept": "Karier menyimpan tayangan ulang 2D dari {{count}} pertandingan terakhir yang dimainkan dengan Tonton simulasi atau Simulasi cepat. Yang lebih lama dihapus; hasil dan statistik tetap ada.",
+      "unknown": "Daftar tayangan ulang yang tersimpan tidak dapat dibaca. Kalender tidak terpengaruh."
     }
   },
   "players": {
@@ -3269,7 +3275,7 @@
       "away": "Tamu"
     },
     "replayUnknownPlayer": "Seorang pemain",
-    "replayGoalBanner": "Gol! {{player}} · {{minute}}'",
+    "replayGoalBanner": "Gol! {{player}} · {{minute}}",
     "replayFeedTitle": "Peristiwa pertandingan",
     "replayFeed": {
       "kickoff": "Kick-off",
@@ -3289,7 +3295,14 @@
       "injury": "Cedera: {{player}}",
       "corner": "Tendangan sudut",
       "foul": "Pelanggaran oleh {{player}}",
-      "offside": "Offside: {{player}}"
+      "offside": "Offside: {{player}}",
+      "extraTimeStart": "Perpanjangan waktu dimulai",
+      "extraTimeBreak": "Jeda perpanjangan waktu",
+      "extraTimeSecondStart": "Babak kedua perpanjangan waktu dimulai",
+      "extraTimeEnd": "Perpanjangan waktu berakhir",
+      "shootoutScored": "Adu penalti ({{tally}}): {{player}} mencetak gol",
+      "shootoutMissed": "Adu penalti ({{tally}}): {{player}} gagal",
+      "shootoutEnd": "Adu penalti berakhir {{tally}}"
     },
     "replayStats": {
       "title": "Statistik hingga menit ke-{{minute}}",
@@ -3453,7 +3466,10 @@
       "champions": "{{team}} memenangkan final",
       "aggregate": "Agregat: {{home}} {{homeGoals}}–{{awayGoals}} {{away}}",
       "penalties": "{{team}} menang {{won}}–{{lost}} lewat adu penalti"
-    }
+    },
+    "replayAgain": "Putar lagi",
+    "replayPreviousMoment": "Gol, kartu, atau babak sebelumnya",
+    "replayNextMoment": "Gol, kartu, atau babak berikutnya"
   },
   "endOfSeason": {
     "seasonComplete": "Musim Selesai",
@@ -4624,7 +4640,11 @@
         "InsufficientFunds": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena kas atau anggaran transfer pembeli tidak lagi mencukupi. Tidak ada biaya transfer yang dibayarkan.",
         "LoanConflict": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena pemain sedang dipinjamkan atau memiliki kesepakatan pinjaman yang menunggu registrasi. Tidak ada biaya transfer yang dibayarkan.",
         "PlayerUnavailable": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena pemain tidak lagi tersedia di klub penjual. Tidak ada biaya transfer yang dibayarkan.",
-        "RegistrationBlocked": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena salah satu persyaratan registrasi tidak lagi terpenuhi. Tidak ada biaya transfer yang dibayarkan."
+        "RegistrationBlocked": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena salah satu persyaratan registrasi tidak lagi terpenuhi. Tidak ada biaya transfer yang dibayarkan.",
+        "NoSeniorPlace": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena klub pembeli tidak punya tempat kosong di daftar seniornya. Tidak ada biaya transfer yang dibayarkan.",
+        "PlayerDeclined": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena pemain tidak lagi menyetujui persyaratannya. Tidak ada biaya transfer yang dibayarkan.",
+        "SellerSquadShort": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena klub penjual akan kekurangan pemain. Tidak ada biaya transfer yang dibayarkan.",
+        "NoWageRoom": "Transfer {{player}} ke {{buyer}} yang disepakati senilai {{fee}} tidak dapat didaftarkan pada {{start}} karena gajinya tidak lagi sesuai dengan kebijakan gaji klub pembeli. Tidak ada biaya transfer yang dibayarkan."
       },
       "matchesMoved": {
         "subject": "Jadwal pertandingan diubah",
@@ -4747,6 +4767,11 @@
           "body": "{{player}} telah meninggalkan klub. Ruang ganti kini dipimpin oleh {{leaders}}.",
           "bodyNone": "{{player}} telah meninggalkan klub. Belum ada yang berkedudukan sebagai pemimpin di skuad."
         }
+      },
+      "loanRegistrationFailed": {
+        "subject": "Peminjaman batal dimulai: {{player}}",
+        "NoWageRoom": "Peminjaman {{player}} ke {{borrower}} yang disepakati tidak dimulai pada {{start}} karena {{borrower}} tidak lagi mampu menanggung bagian gaji yang disepakati. Kesepakatan berakhir.",
+        "NotPossible": "Peminjaman {{player}} ke {{borrower}} yang disepakati tidak dimulai pada {{start}}: pemain atau kontraknya tidak lagi sesuai kesepakatan, atau klubnya akan kekurangan pemain. Kesepakatan berakhir."
       }
     },
     "news": {
@@ -6310,7 +6335,22 @@
     "register": "Daftarkan",
     "registerFor": "Daftarkan {{player}} ke tim senior",
     "noPlace": "Tidak ada tempat tersedia: lepaskan tempat yang dicadangkan, jual atau putus kontrak pemain, atau pindahkan ke akademi atau keluar daftar.",
-    "seeWho": "Lihat pemegang tempat"
+    "seeWho": "Lihat pemegang tempat",
+    "deal": {
+      "heldFor": "Dicadangkan: kembali dari pinjaman {{loans}}, kedatangan yang disepakati {{signings}}.",
+      "blocked": "Tidak ada tempat senior untuk perekrutan ini (perlu dikosongkan dulu: {{count}}).",
+      "ownPlace": "Satu tempat sudah dicadangkan untuk kesepakatan ini.",
+      "lastPlace": "Perekrutan ini akan memakai tempat terakhir yang tersedia.",
+      "stops": {
+        "contract": "Anda tetap bisa menyepakati biaya, tetapi kontrak pemain tidak dapat ditandatangani sampai ada tempat kosong.",
+        "offer": "Sampai ada tempat kosong, tawaran tidak dapat dikirim karena pasti ditolak."
+      },
+      "knownOn": "Jika tidak ada perubahan lain, satu tempat kosong pada {{date}}.",
+      "noneKnown": "Tidak ada kepergian yang sudah disepakati yang akan mengosongkannya.",
+      "registersOn": "Kesepakatan hari ini didaftarkan pada {{date}}.",
+      "manage": "Kelola tempat senior",
+      "unread": "Daftar tim senior tidak dapat dibaca. Daftar tetap diperiksa saat kesepakatan dibuat."
+    }
   },
   "recruitment": {
     "title": "Status perekrutan",

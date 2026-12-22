@@ -723,6 +723,9 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
                 .map(str::to_string)
         });
         use domain::player::TransferRegistrationFailureReason as Failure;
+        // What the refusal was exactly, for the manager's message; the saved reason keeps its
+        // four values, so an earlier version of the game still opens the career.
+        let mut refusal: Option<String> = None;
         let registration_result = (|| {
             let player = player_snapshot.as_ref().ok_or(Failure::PlayerUnavailable)?;
             if player_has_active_or_pending_loan(player) {
@@ -733,6 +736,7 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
                 return Err(Failure::InsufficientFunds);
             }
             if !still_agrees(game, &player_id, &buyer_team_id, &terms) {
+                refusal = Some(super::consent::ERR_PLAYER_REFUSES_MOVE.to_string());
                 return Err(Failure::RegistrationBlocked);
             }
             execute_transfer_with_terms(
@@ -743,7 +747,10 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
                 fee,
                 &terms,
             )
-            .map_err(|_| Failure::RegistrationBlocked)?;
+            .map_err(|error| {
+                refusal = Some(error);
+                Failure::RegistrationBlocked
+            })?;
             finalize_successful_transfer_offer(game, &player_id, &offer_id)
                 .map_err(|_| Failure::RegistrationBlocked)
         })();
@@ -789,7 +796,10 @@ pub fn process_pending_transfer_registrations(game: &mut Game) {
                 player,
                 user_club_id,
                 &game.team_name_or_id(&buyer_team_id),
-                reason,
+                crate::messages::RegistrationRefusal {
+                    reason,
+                    error: refusal.as_deref(),
+                },
                 &today,
             );
             crate::inbox::emit(game, message);
@@ -842,6 +852,7 @@ pub fn process_pending_loan_registrations(game: &mut Game) {
         buy_option_fee,
     ) in due_registrations
     {
+        let mut wage_room_gone = false;
         let agreement_is_valid = game
             .players
             .iter()
@@ -856,6 +867,7 @@ pub fn process_pending_loan_registrations(game: &mut Game) {
                     wage_contribution_pct,
                 )
                 .is_ok();
+                wage_room_gone = !borrower_can_register;
 
                 player.team_id.as_deref() == Some(&parent_team_id)
                     && player.active_loan.is_none()
@@ -901,7 +913,47 @@ pub fn process_pending_loan_registrations(game: &mut Game) {
                 close_loan_offer(offer, LoanOfferStatus::Withdrawn, &today);
             }
         }
+        if !executed {
+            notify_loan_registration_failed(
+                game,
+                &player_id,
+                &offer_id,
+                &parent_team_id,
+                &loan_team_id,
+                wage_room_gone,
+            );
+        }
     }
+}
+
+/// Tells the manager that a loan his club agreed, either way, did not start when it was due. A
+/// failed purchase always said so; a failed loan only disappeared (RC32).
+fn notify_loan_registration_failed(
+    game: &mut Game,
+    player_id: &str,
+    offer_id: &str,
+    parent_team_id: &str,
+    loan_team_id: &str,
+    wage_room_gone: bool,
+) {
+    let Some(club) = game.manager.team_id.clone() else {
+        return;
+    };
+    if club != parent_team_id && club != loan_team_id {
+        return;
+    }
+    let Some(player) = game.players.iter().find(|p| p.id == player_id) else {
+        return;
+    };
+    let message = crate::messages::loan_registration_failed_message(
+        player,
+        offer_id,
+        &club,
+        &game.team_name_or_id(loan_team_id),
+        wage_room_gone,
+        &game.clock.current_date.format("%Y-%m-%d").to_string(),
+    );
+    crate::inbox::emit(game, message);
 }
 
 #[cfg(test)]
@@ -948,6 +1000,11 @@ mod tests {
     }
 
     fn assert_registration_failure(game: &Game, reason: &str) {
+        assert_registration_failure_worded(game, reason, reason);
+    }
+
+    /// The same, for a refusal whose message names its cause more exactly than the saved reason.
+    fn assert_registration_failure_worded(game: &Game, reason: &str, wording: &str) {
         let offer = &game.players[0].transfer_offers[0];
         assert_eq!(offer.status, TransferOfferStatus::Withdrawn);
         assert_eq!(offer.closed_on.as_deref(), Some("2026-01-12"));
@@ -980,7 +1037,10 @@ mod tests {
             messages[0].i18n_params["buyer"],
             game.team_name_or_id(&offer.from_team_id)
         );
-        assert!(messages[0].body_key.as_deref().unwrap().ends_with(reason));
+        assert_eq!(
+            messages[0].body_key.as_deref(),
+            Some(format!("be.msg.transferRegistrationFailed.{wording}").as_str())
+        );
     }
 
     /// Given an agreed transfer and reduced cash, when registration is due, then the buyer gets a funds explanation without being charged.
@@ -1094,9 +1154,102 @@ mod tests {
         let mut game = pending_transfer_game(false);
         game.players.truncate(1);
         process_pending_transfer_registrations(&mut game);
-        assert_registration_failure(&game, "RegistrationBlocked");
+        assert_registration_failure_worded(&game, "RegistrationBlocked", "SellerSquadShort");
         assert_eq!(game.players[0].team_id.as_deref(), Some("team2"));
         assert_eq!(game.teams[0].finance, 5_000_000);
+    }
+
+    /// Registers `count` more seniors at team1.
+    fn fill_buyers_list(game: &mut Game, count: usize) {
+        for index in 0..count {
+            let mut senior = game.players[1].clone();
+            senior.id = format!("filler-{index}");
+            senior.team_id = Some("team1".to_string());
+            game.players.push(senior);
+        }
+    }
+
+    /// Given an agreed purchase and a senior list that has since filled
+    /// When registration is due, and again the next day
+    /// Then the manager is told, once, that no senior place was free; no money or player moves.
+    #[test]
+    fn a_full_senior_list_is_named_as_the_reason_a_registration_failed() {
+        let mut game = pending_transfer_game(false);
+        let registered = crate::contracts::squad_capacity(&game, "team1").registered_seniors;
+        fill_buyers_list(&mut game, 30 - registered);
+        process_pending_transfer_registrations(&mut game);
+        game.clock.advance_days(1);
+        process_pending_transfer_registrations(&mut game);
+        assert_registration_failure_worded(&game, "RegistrationBlocked", "NoSeniorPlace");
+        assert_eq!(game.players[0].team_id.as_deref(), Some("team2"));
+        assert_eq!(game.teams[0].finance, 5_000_000);
+    }
+
+    /// Given the same agreement and full list
+    /// When a place is freed before the day and the registrations are run twice
+    /// Then he registers exactly once: one fee, one club, no failure message.
+    #[test]
+    fn a_place_freed_in_time_registers_the_deal_exactly_once() {
+        let mut game = pending_transfer_game(false);
+        let registered = crate::contracts::squad_capacity(&game, "team1").registered_seniors;
+        fill_buyers_list(&mut game, 30 - registered);
+        assert!(signing_place_refusal(&game, "team1", "player-award").is_some());
+        game.players.pop();
+        let places = crate::signing_place::signing_place(&game, "team1", "player-award").unwrap();
+        assert!(places.own_place_held && places.places_to_free == 0);
+
+        process_pending_transfer_registrations(&mut game);
+        process_pending_transfer_registrations(&mut game);
+
+        assert_eq!(game.players[0].team_id.as_deref(), Some("team1"));
+        assert_eq!(game.teams[0].finance, 5_000_000 - 800_000);
+        assert_eq!(
+            crate::contracts::squad_capacity(&game, "team1").registered_seniors,
+            30
+        );
+        assert!(
+            game.messages
+                .iter()
+                .all(|m| m.subject_key.as_deref()
+                    != Some("be.msg.transferRegistrationFailed.subject"))
+        );
+    }
+
+    /// Given a loan agreed by the manager's club and wage room that has since gone
+    /// When the loan is due to start, and again the next day
+    /// Then it is withdrawn and he is told once, by name, that the wage room was gone.
+    #[test]
+    fn a_loan_that_cannot_start_is_not_silent() {
+        let mut game = pending_transfer_game(false);
+        game.players[0].transfer_offers.clear();
+        game.players[0].loan_offers.push(
+            serde_json::from_value(serde_json::json!({
+                "id":"pending-loan", "from_team_id":"team1", "parent_team_id":"team2",
+                "start_date":"2026-01-12", "end_date":"2026-05-01", "wage_contribution_pct":100,
+                "status":"PendingRegistration", "date":"2025-12-01"
+            }))
+            .unwrap(),
+        );
+        game.teams[0].wage_budget = 0;
+        game.teams[0].finance = -1_000_000;
+        process_pending_loan_registrations(&mut game);
+        game.clock.advance_days(1);
+        process_pending_loan_registrations(&mut game);
+        assert_eq!(
+            game.players[0].loan_offers[0].status,
+            LoanOfferStatus::Withdrawn
+        );
+        let told: Vec<_> = game
+            .messages
+            .iter()
+            .filter(|m| m.subject_key.as_deref() == Some("be.msg.loanRegistrationFailed.subject"))
+            .collect();
+        assert_eq!(told.len(), 1);
+        assert_eq!(
+            told[0].body_key.as_deref(),
+            Some("be.msg.loanRegistrationFailed.NoWageRoom")
+        );
+        assert_eq!(told[0].i18n_params["player"], "Golden Boot");
     }
 
     /// Given the user's agreed sale to an unaffordable AI buyer, when registration is due, then the seller also receives the failure explanation.

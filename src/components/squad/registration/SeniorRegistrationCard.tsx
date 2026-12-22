@@ -22,6 +22,10 @@ interface SeniorRegistrationCardProps {
   onGameUpdate?: (game: GameStateData) => void;
   onSelectPlayer?: (id: string, options?: PlayerSelectionOptions) => void;
   className?: string;
+  /** The id of the button that opens the places; a second card on screen needs its own. */
+  toggleId?: string;
+  /** Whether the places are shown at once. */
+  startOpen?: boolean;
 }
 
 const LINK =
@@ -64,12 +68,14 @@ export default function SeniorRegistrationCard({
   onGameUpdate,
   onSelectPlayer,
   className = "",
+  toggleId = SENIOR_PLACES_ID,
+  startOpen = false,
 }: SeniorRegistrationCardProps) {
   const { t } = useTranslation();
   const detailId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { places, read, refresh } = useSeniorPlaces(gameState);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(startOpen);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -116,7 +122,7 @@ export default function SeniorRegistrationCard({
           </p>
           <Button
             ref={toggleRef}
-            id={SENIOR_PLACES_ID}
+            id={toggleId}
             size="sm"
             variant="outline"
             aria-expanded={expanded}

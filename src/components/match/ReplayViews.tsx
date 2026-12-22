@@ -13,6 +13,8 @@ interface ReplayViewsProps {
   replay: Replay;
   frame: ReplayFrame;
   time: number;
+  /** The match minute at `time`, `45+2'`. */
+  minute: string;
   view: ViewId;
   onViewChange: (view: ViewId) => void;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -31,6 +33,7 @@ export default function ReplayViews({
   replay,
   frame,
   time,
+  minute,
   view,
   onViewChange,
   canvasRef,
@@ -78,7 +81,7 @@ export default function ReplayViews({
           <ReplayStatsPanel
             stats={statsAt(replay, time, frame, homePlayerIds)}
             teamNames={teamNames}
-            minute={Math.floor(time / 60_000)}
+            minute={minute}
           />
         ) : null}
       </TabPanel>

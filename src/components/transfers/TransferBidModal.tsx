@@ -25,6 +25,8 @@ import {
   type BidTermsInput,
 } from "./bidTerms";
 import { translatePositionAbbreviation } from "../squad/SquadTab.helpers";
+import SigningPlaceNotice from "../squad/registration/SigningPlaceNotice";
+import { isPlaceBlocked, useSigningPlace } from "../squad/registration/useSigningPlace";
 import { naturalPositionOf } from "../../lib/positions";
 import DealRestrictionNotice from "./DealRestrictionNotice";
 import { dealRestrictionOf } from "./dealRestriction";
@@ -97,6 +99,11 @@ export function TransferBidForm({
   // engine refuses a new bid. Surface it here so reaching this form from a
   // profile / squad / scouting action explains itself instead of dead-ending.
   const pendingRegistration = playerHasPendingRegistration(bidTarget);
+  const signingPlace = useSigningPlace(bidTarget.id);
+  const placeNoteId = `bid-senior-place-${bidTarget.id}`;
+  // A fee can still be agreed without a place, and a place freed meanwhile. The contract cannot:
+  // with the clubs agreed, sending it is a request the registration rule is certain to refuse.
+  const contractBlocked = bidResult === "player_talks" && isPlaceBlocked(signingPlace);
   // The form says what is wrong with the terms rather than leaving Submit dead.
   const termsInvalid = !parseBidTerms(bidTerms).valid;
   const outlook = bidProjection?.player_outlook ?? null;
@@ -136,6 +143,7 @@ export function TransferBidForm({
         </div>
       ) : null}
       <DealRestrictionNotice player={bidTarget} teams={teams} />
+      <SigningPlaceNotice reading={signingPlace} stops="contract" id={placeNoteId} />
       {blockingTitle ? (
         <div
           role="alert"
@@ -482,8 +490,12 @@ export function TransferBidForm({
             type="button"
             onClick={onSubmit}
             disabled={
-              bidSubmitDisabled || pendingRegistration || dealRestrictionOf(bidTarget) !== null
+              bidSubmitDisabled ||
+              pendingRegistration ||
+              contractBlocked ||
+              dealRestrictionOf(bidTarget) !== null
             }
+            aria-describedby={contractBlocked ? placeNoteId : undefined}
             className="flex-1 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg font-heading font-bold text-sm uppercase tracking-wider transition-colors disabled:opacity-50"
           >
             {bidLoading
