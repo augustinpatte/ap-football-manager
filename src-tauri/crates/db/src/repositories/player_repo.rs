@@ -204,7 +204,7 @@ pub fn upsert_players(conn: &Connection, players: &[Player]) -> Result<(), Strin
     vacate_changed_shirts(conn, players)?;
     let mut statement = upsert_statement(conn)?;
     for p in players {
-        write_player(&mut *statement, p)?;
+        write_player(&mut statement, p)?;
     }
     Ok(())
 }
