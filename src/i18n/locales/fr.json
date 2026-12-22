@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Continuer avance jusqu’à votre prochain match, un blocage, une date limite de transfert ou une actualité importante",
     "savesData": "Sauvegardes et Données",
     "autoSave": "Sauvegarde Auto",
-    "autoSaveDesc": "Sauvegarde votre carrière après chaque journée terminée, et environ toutes les 30 secondes pendant une longue avance rapide. Les changements faits entre deux journées sont sauvegardés avec la prochaine journée terminée ou par une sauvegarde manuelle.",
+    "autoSaveDesc": "Sauvegarde votre carrière après chaque journée terminée, et environ toutes les 30 secondes pendant une longue avance rapide. Les changements faits entre deux journées sont sauvegardés avec la prochaine journée terminée, par une sauvegarde manuelle ou quand vous quittez, y compris depuis le Dock. Si la sauvegarde automatique est désactivée, quitter depuis le Dock ou éteindre l’ordinateur ne demande rien et ne sauvegarde rien.",
     "exportWorld": "Exporter la Base de Données",
     "exportWorldDesc": "Sauvegarder les données du monde en fichier JSON partageable",
     "export": "Exporter",

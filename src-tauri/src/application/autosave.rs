@@ -13,7 +13,9 @@ use std::sync::Mutex;
 use db::save_manager::SaveManager;
 use ofm_core::state::StateManager;
 
-use super::saving::{persist_active_game_if_due, SavedStamp};
+use super::saving::{
+    close_session, persist_active_game_if_due, CloseOutcome, CloseRequest, SavedStamp,
+};
 use crate::SAVE_MANAGER_UNAVAILABLE_ERROR;
 
 /// The translation key `persist_active_game` refuses with while a non-interactive match is live.
@@ -84,9 +86,80 @@ fn after_completed_day_checked_by(
     }
 }
 
+/// The system is ending the application (Dock Quit, logout, shutdown) and nothing can be asked:
+/// macOS announces it only once it is decided. With Auto-Save on, what the file does not hold yet
+/// is written, a managed match in progress included, by the same save-and-close the player's own
+/// "save and quit" takes; with it off, the file stays as the player last saved it.
+///
+/// Never waits: a save manager held elsewhere belongs to a run that writes its own checkpoints, and
+/// blocking here would leave the system waiting for an application that does not end.
+pub fn before_termination(
+    state: &StateManager,
+    saves: &Mutex<SaveManager>,
+    enabled: bool,
+) -> Result<(), String> {
+    if !enabled {
+        return Ok(());
+    }
+    let Ok(mut manager) = saves.try_lock() else {
+        return Err(SAVE_MANAGER_UNAVAILABLE_ERROR.to_string());
+    };
+    if close_session(state, &mut manager, CloseRequest::IfSaved)? == CloseOutcome::NeedsDecision {
+        close_session(state, &mut manager, CloseRequest::Save)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Given a day played and saved, then an unsaved change, with Auto-Save on
+    /// When the system ends the application
+    /// Then the file holds the change, and the career is surrendered.
+    #[test]
+    fn what_changed_since_the_last_day_is_saved_when_the_system_ends_the_application() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        state.update_game(|game| game.manager.satisfaction = 3);
+
+        assert_eq!(before_termination(&state, &saves, true), Ok(()));
+
+        assert!(state.get_game(|_| ()).is_none());
+        let reloaded = reload(&saves, &save_id);
+        assert_eq!(reloaded.get_game(|game| game.manager.satisfaction), Some(3));
+    }
+
+    /// Given the same unsaved change with Auto-Save off
+    /// When the system ends the application
+    /// Then the file is byte for byte the player's last save.
+    #[test]
+    fn without_auto_save_the_file_stays_as_the_player_left_it() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, save_id) = career(&directory);
+        let kept = reload(&saves, &save_id).get_game(|game| game.manager.satisfaction);
+        state.update_game(|game| game.manager.satisfaction = 3);
+
+        assert_eq!(before_termination(&state, &saves, false), Ok(()));
+
+        assert_eq!(
+            reload(&saves, &save_id).get_game(|game| game.manager.satisfaction),
+            kept
+        );
+    }
+
+    /// Given a run that holds the save manager
+    /// When the system ends the application
+    /// Then it is not waited for: the run's own checkpoints stand.
+    #[test]
+    fn a_busy_save_manager_is_never_waited_for() {
+        let directory = TempDir::new().expect("dir");
+        let (state, saves, _) = career(&directory);
+        let held = saves.lock().unwrap();
+        assert!(before_termination(&state, &saves, true).is_err());
+        drop(held);
+    }
+
     use crate::application::live_match::{finish_live_match, start_live_match_with_identity};
     use crate::application::time_advancement::{advance_time_with_blocker_policy, BlockerPolicy};
     use crate::commands::spatial_match::tests::game_with_spatial_fixture;

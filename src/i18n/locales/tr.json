@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Devam Et; bir sonraki maçınıza, bir engele, transfer son gününe veya önemli bir habere kadar ilerler",
     "savesData": "Kayıtlar ve Veriler",
     "autoSave": "Otomatik Kayıt",
-    "autoSaveDesc": "Kariyerinizi tamamlanan her günden sonra ve uzun bir hızlı ilerletme sırasında yaklaşık 30 saniyede bir kaydeder. İki gün arasındaki değişiklikler bir sonraki tamamlanan günle veya elle kaydetmeyle kaydedilir.",
+    "autoSaveDesc": "Kariyerinizi tamamlanan her günden sonra ve uzun bir hızlı ilerletme sırasında yaklaşık 30 saniyede bir kaydeder. İki gün arasındaki değişiklikler bir sonraki tamamlanan günle, elle kaydetmeyle veya Dock dahil çıkışta kaydedilir. Otomatik kayıt kapalıyken Dock’tan çıkmak veya bilgisayarı kapatmak soru sormaz ve hiçbir şey kaydetmez.",
     "exportWorld": "Dünya Veritabanını Dışa Aktar",
     "exportWorldDesc": "Mevcut dünya verisini paylaşılabilir JSON dosyası olarak kaydet",
     "export": "Dışa Aktar",

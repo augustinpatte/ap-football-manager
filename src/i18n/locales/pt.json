@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Continuar avança até ao próximo jogo, um bloqueio, um prazo de transferências ou uma notícia importante",
     "savesData": "Saves e Dados",
     "autoSave": "Guardar Automaticamente",
-    "autoSaveDesc": "Guarda a tua carreira depois de cada dia concluído e, durante um avanço longo, cerca de cada 30 segundos. As alterações feitas entre dois dias são guardadas com o dia concluído seguinte ou com um guardar manual.",
+    "autoSaveDesc": "Guarda a tua carreira depois de cada dia concluído e, durante um avanço longo, cerca de cada 30 segundos. As alterações feitas entre dois dias são guardadas com o dia concluído seguinte, com um guardar manual ou ao sair, também pela Dock. Com o guardar automático desligado, sair pela Dock ou desligar o computador não pergunta nem guarda nada.",
     "exportWorld": "Exportar Base de Dados do Mundo",
     "exportWorldDesc": "Guardar os dados do mundo como ficheiro JSON partilhável",
     "export": "Exportar",

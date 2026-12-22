@@ -1,7 +1,7 @@
 //! Stops the application closing over a career the file does not hold.
 //!
-//! Closing can start from the window's red button, from Cmd+Q or from the dock's Quit; none of them
-//! passes through a screen, so the guard lives here, where every one of them arrives. It asks the
+//! Closing can start from the window's red button or from Cmd+Q; neither passes through a screen, so
+//! the guard lives here, where both arrive. It asks the
 //! state (not the renderer) whether the file holds the running career, and when it does not, it
 //! keeps the application open and tells the screen to ask the player. The answer comes back
 //! through the `close_session` command, which decides again under the state's locks.
@@ -10,6 +10,8 @@ use ofm_core::state::StateManager;
 use std::sync::Arc;
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent, Wry};
+
+use crate::SaveManagerState;
 
 /// The event the screen listens for: the file does not hold the latest state, ask the player.
 pub const DECISION_NEEDED_EVENT: &str = "close-needs-decision";
@@ -104,9 +106,29 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     }
 }
 
-/// The application-level quit (Cmd+Q, the dock menu): it can arrive without any window asking to
-/// close. A code means the application itself asked to exit and was already decided.
+/// The last thing the application hears when macOS ends it (Dock Quit, logout, shutdown). Those
+/// never ask: they arrive here directly, past every guard above, and after a close the guard did
+/// decide there is no career left to look at.
+fn on_exit(app: &AppHandle) {
+    let (Some(state), Some(saves)) = (
+        app.try_state::<Arc<StateManager>>(),
+        app.try_state::<Arc<SaveManagerState>>(),
+    ) else {
+        return;
+    };
+    let enabled = crate::commands::settings::auto_save_enabled(app);
+    if let Err(key) = crate::application::autosave::before_termination(&state, &saves.0, enabled) {
+        log::warn!("[autosave] the career could not be saved as the application ended: {key}");
+    }
+}
+
+/// The application-level quit (Cmd+Q): it can arrive without any window asking to close. A code
+/// means the application itself asked to exit and was already decided.
 pub fn on_run_event(app: &AppHandle, event: RunEvent) {
+    if matches!(event, RunEvent::Exit) {
+        on_exit(app);
+        return;
+    }
     let RunEvent::ExitRequested { api, code, .. } = event else {
         return;
     };

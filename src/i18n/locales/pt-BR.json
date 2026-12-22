@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Continuar avança até a próxima partida, um bloqueio, um prazo de transferências ou uma notícia importante",
     "savesData": "Saves e Dados",
     "autoSave": "Salvar Automaticamente",
-    "autoSaveDesc": "Salva sua carreira depois de cada dia concluído e, durante um avanço longo, cerca de a cada 30 segundos. As alterações feitas entre dois dias são salvas com o próximo dia concluído ou com um salvamento manual.",
+    "autoSaveDesc": "Salva sua carreira depois de cada dia concluído e, durante um avanço longo, cerca de a cada 30 segundos. As alterações feitas entre dois dias são salvas com o próximo dia concluído, com um salvamento manual ou ao sair, inclusive pelo Dock. Com o salvamento automático desligado, sair pelo Dock ou desligar o computador não pergunta e não salva nada.",
     "exportWorld": "Exportar Banco de Dados do Mundo",
     "exportWorldDesc": "Salvar os dados do mundo atual como um arquivo JSON compartilhável",
     "export": "Exportar",
