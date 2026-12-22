@@ -1862,7 +1862,7 @@
     "replay": {
       "none": "Nessun replay 2D",
       "expired": "Replay 2D non più conservato",
-      "kept": "La carriera conserva i replay 2D delle ultime {{count}} partite giocate con Guarda la simulazione o Simulazione rapida. I più vecchi vengono rimossi; risultati e statistiche restano.",
+      "kept": "La carriera conserva i replay 2D delle ultime {{count}} partite giocate con «Guarda la simulazione» o «Simulazione rapida». I più vecchi vengono rimossi; risultati e statistiche restano.",
       "unknown": "Non è stato possibile leggere quali replay sono conservati. Il calendario non è interessato."
     }
   },
@@ -2692,7 +2692,7 @@
     "fitness": "Forma",
     "halfTime": "Intervallo",
     "ht": "INT",
-    "extraTimeHalfTime": "Intervallo dei Tempi Supplementari",
+    "extraTimeHalfTime": "Intervallo dei supplementari",
     "penaltyShootout": "Calci di Rigore",
     "shootout": {
       "round": "Turno {{n}} di 5",
@@ -3329,7 +3329,8 @@
       "extraTimeEnd": "Fine dei supplementari",
       "shootoutScored": "Rigori ({{tally}}): {{player}} segna",
       "shootoutMissed": "Rigori ({{tally}}): {{player}} sbaglia",
-      "shootoutEnd": "I rigori finiscono {{tally}}"
+      "shootoutEnd": "I rigori finiscono {{tally}}",
+      "normalTimeEnd": "Fine dei tempi regolamentari"
     },
     "replayStats": {
       "title": "Statistiche fino al {{minute}}º minuto",
@@ -3499,7 +3500,8 @@
     },
     "replayAgain": "Riproduci di nuovo",
     "replayPreviousMoment": "Gol, cartellino o tempo precedente",
-    "replayNextMoment": "Gol, cartellino o tempo successivo"
+    "replayNextMoment": "Gol, cartellino o tempo successivo",
+    "replayRegion": "Replay 2D: {{home}} – {{away}}"
   },
   "notifications": {
     "attentionRequired": "Attenzione Richiesta",
@@ -3992,7 +3994,8 @@
         "failed": "Non è stato possibile creare la copia, quindi non è stato modificato nulla. Controlla lo spazio libero su disco e che la cartella dei salvataggi sia scrivibile.",
         "notFound": "Quel backup non esiste più.",
         "unusable": "Quel backup non può essere letto, quindi non può essere ripristinato. È stato lasciato intatto."
-      }
+      },
+      "dayAnswerFailed": "Il giorno è stato giocato, ma non è stato possibile aggiornare la schermata. Ricarica la carriera."
     },
     "sender": {
       "boardOfDirectors": "Consiglio di amministrazione",
@@ -4644,7 +4647,7 @@
         "LoanConflict": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore è in prestito o ha un prestito concordato in attesa di registrazione. Non è stato pagato alcun importo per il trasferimento.",
         "PlayerUnavailable": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore non è più disponibile presso un club venditore. Non è stato pagato alcun importo per il trasferimento.",
         "RegistrationBlocked": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché un requisito di registrazione non è più soddisfatto. Non è stato pagato alcun importo per il trasferimento.",
-        "NoSeniorPlace": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il club acquirente non aveva posti liberi in lista. Non è stato pagato alcun importo per il trasferimento.",
+        "NoSeniorPlace": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il club acquirente non aveva posti liberi nella lista della prima squadra. Non è stato pagato alcun importo per il trasferimento.",
         "PlayerDeclined": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il giocatore non accettava più le condizioni. Non è stato pagato alcun importo per il trasferimento.",
         "SellerSquadShort": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché il club venditore sarebbe rimasto con troppo pochi giocatori. Non è stato pagato alcun importo per il trasferimento.",
         "NoWageRoom": "Il trasferimento concordato di {{player}} a {{buyer}} per {{fee}} non è stato registrato il {{start}} perché lo stipendio non rientrava più nella politica salariale dell’acquirente. Non è stato pagato alcun importo per il trasferimento."
@@ -6350,9 +6353,9 @@
       },
       "knownOn": "Se non cambia altro, un posto si libera il {{date}}.",
       "noneKnown": "Nessuna partenza già concordata ne libererà uno.",
-      "registersOn": "Un accordo raggiunto oggi viene registrato il {{date}}.",
-      "manage": "Gestisci i posti",
-      "unread": "Non è stato possibile leggere la lista dei tesserati. Viene comunque verificata alla chiusura dell’accordo."
+      "registersOn": "Con un accordo raggiunto oggi, il tesseramento avviene il {{date}}.",
+      "manage": "Gestisci i posti in prima squadra",
+      "unread": "Non è stato possibile leggere la lista della prima squadra. Viene comunque verificata alla chiusura dell’accordo."
     }
   },
   "recruitment": {

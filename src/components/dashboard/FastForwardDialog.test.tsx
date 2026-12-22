@@ -182,7 +182,7 @@ describe("FastForwardDialog", () => {
       />,
     );
     expect(screen.getByText(/fastForward.decision.transferDeadline/)).toHaveTextContent(
-      "2033-08-31",
+      /August 31, 2033/,
     );
     expect(screen.getByText(/fastForward.seasonsRolled/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "fastForward.resume" })).toBeNull();

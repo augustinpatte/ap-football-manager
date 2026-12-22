@@ -11,6 +11,7 @@ export type FeedKind =
   | "kickoff"
   | "halfTime"
   | "secondHalfStart"
+  | "normalTimeEnd"
   | "fullTime"
   | "extraTimeStart"
   | "extraTimeBreak"
@@ -145,7 +146,17 @@ export function buildFeed(replay: Replay): FeedEntry[] {
     const entry = feedEntryOf(event);
     if (entry) feed.push(entry);
   }
-  return feed;
+  return endOfNormalTime(feed);
+}
+
+/**
+ * The end of the second half is the end of the match only when no extra time follows it: with extra
+ * time recorded, "full time" would announce a result that is not one.
+ */
+export function endOfNormalTime(feed: FeedEntry[]): FeedEntry[] {
+  return feed.some((entry) => entry.kind === "extraTimeStart")
+    ? feed.map((entry) => (entry.kind === "fullTime" ? { ...entry, kind: "normalTimeEnd" } : entry))
+    : feed;
 }
 
 /** The last `count` entries at or before `time`, oldest first. */

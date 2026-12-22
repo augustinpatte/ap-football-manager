@@ -231,6 +231,12 @@ describe("M12ReplayViewer with a squad-and-bench replay", () => {
     );
   });
 
+  /** Given a replay opened from a list, when it appears, then the keyboard is on it, not left on the page behind. */
+  it("takes the focus when it opens", () => {
+    render(<M12ReplayViewer replayJson={buildReplayFixture().json} onFinish={vi.fn()} />);
+    expect(screen.getByRole("region", { name: "match.replayRegion" })).toHaveFocus();
+  });
+
   /** Given a red card in the replay, when the timeline is moved past it, then 21 players are painted. */
   it("paints 21 players after a sending-off when seeking past it", () => {
     const fixture = buildReplayFixture();
@@ -253,7 +259,8 @@ describe("M12ReplayViewer with a squad-and-bench replay", () => {
       target: { value: String(61 * MINUTE_MS) },
     });
 
-    expect(screen.queryByText(/shootout_kick|period_start/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/shootout_kick|period_start/i)).not.toBeInTheDocument();
+    expect(screen.getByText("match.replayFeed.shootoutScored")).toBeInTheDocument();
     expect(screen.getByText("match.replayFeed.goal")).toBeInTheDocument();
   });
 

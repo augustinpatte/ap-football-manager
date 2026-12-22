@@ -23,6 +23,13 @@ const LISTED: ReplayAvailability = {
 
 function Calendar({ revision = 1 }: { revision?: number | null }) {
   const replays = useStoredReplays(revision);
+  if (replays.replayJson) {
+    return (
+      <button type="button" onClick={replays.close}>
+        {replays.replayJson}
+      </button>
+    );
+  }
   return (
     <>
       <ReplayRetentionNote replays={replays} />
@@ -34,7 +41,7 @@ function Calendar({ revision = 1 }: { revision?: number | null }) {
       <div data-testid="other-competition">
         <ReplayOffer replays={replays} competitionId="cup" fixtureId="kept" />
       </div>
-      <output>{replays.replayJson ?? replays.error}</output>
+      <output>{replays.error}</output>
     </>
   );
 }
@@ -127,6 +134,33 @@ describe("the calendar's 2D replays", () => {
     await settle();
     expect(screen.getByText("the film")).toBeInTheDocument();
     expect(screen.queryByText("match.replayUnavailable")).not.toBeInTheDocument();
+  });
+
+  /** Given a replay watched to its end, when it is closed, then the keyboard is back on the match it was opened from. */
+  it("returns the keyboard to the match watched", async () => {
+    service.loadMatchReplay.mockResolvedValue({ replay_json: "the film" });
+    render(<Calendar />);
+    await settle();
+    expect(document.body).toHaveFocus();
+    fireEvent.click(watch());
+    await settle();
+    fireEvent.click(screen.getByText("the film"));
+    expect(watch()).toHaveFocus();
+  });
+
+  /** Given a recording dropped since the list was read, when it is asked for, then that is said and the match stops offering it. */
+  it("stops offering a replay that has gone", async () => {
+    service.loadMatchReplay.mockResolvedValue(null);
+    render(<Calendar />);
+    await settle();
+    service.listMatchReplays.mockResolvedValue({
+      ...LISTED,
+      replays: LISTED.replays.map((replay) => ({ ...replay, kept: false })),
+    });
+    fireEvent.click(watch());
+    await settle();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("kept")).toHaveTextContent("schedule.replay.expired");
   });
 
   /** Given a career with no matches, when shown, then nothing is read or said. */

@@ -171,10 +171,10 @@ describe("FreeAgentTalkPanel", () => {
   /**
    * Given a squad list that is over its limit after three releases (33 registered, limit 30)
    * When the panel renders
-   * Then it gives the exact numbers, the places still to free, and says it is the club's
-   * registration limit rather than the player's refusal.
+   * Then it gives the squad's exact numbers. Whether a place is free, held places included, is the
+   * registration notice's to say: two counts of the free places in one form disagreed.
    */
-  it("explains a full senior squad list with its numbers", () => {
+  it("gives the numbers of a full senior squad", () => {
     render(
       <FreeAgentTalkPanel
         panel={panel({
@@ -195,34 +195,27 @@ describe("FreeAgentTalkPanel", () => {
     expect(screen.getByText(/transfers\.squadCapacity\.summary/)).toHaveTextContent(
       '"count":30,"max":30,"youth":6,"loanedIn":1,"loanedOut":2',
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("transfers.squadCapacity.full");
-    expect(screen.getByRole("alert")).toHaveTextContent('"release":1');
   });
 
   /**
-   * Given a squad list with room
+   * Given his counter-offer and no senior place free for him
    * When the panel renders
-   * Then it says how many places remain and raises no alert.
+   * Then the counter cannot be accepted, and the reason is the registration notice; it still can be
+   *   turned down.
    */
-  it("shows the places left, without an alert, when the list has room", () => {
+  it("does not let a counter be accepted while no senior place is free", () => {
     render(
       <FreeAgentTalkPanel
+        placeBlocked
+        placeNoteId="note"
         panel={panel({
-          squadCapacity: {
-            registered_seniors: 27,
-            senior_limit: 30,
-            youth: 4,
-            loaned_in: 0,
-            loaned_out: 0,
-            free_places: 3,
-            releases_needed: 0,
-            blocks_signing: false,
-          },
+          talk: talk({ status: "counter_offered", counter_wage: 5000, counter_years: 2 }),
         })}
       />,
     );
-
-    expect(screen.getByText(/transfers\.squadCapacity\.room/)).toHaveTextContent('"free":3');
-    expect(screen.queryByRole("alert")).toBeNull();
+    const accept = screen.getByRole("button", { name: "freeAgents.talk.acceptCounter" });
+    expect(accept).toBeDisabled();
+    expect(accept).toHaveAttribute("aria-describedby", "note");
+    expect(screen.getByRole("button", { name: "freeAgents.talk.withdraw" })).toBeEnabled();
   });
 });

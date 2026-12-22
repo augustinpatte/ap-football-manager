@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../ui";
@@ -16,6 +17,15 @@ export function ReplayOffer({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const returning = replays.openedFixture === fixtureId;
+  // Runs when the button appears: with the calendar back after a replay, the match watched is where
+  // the keyboard was, and focusing it brings it back into view.
+  const takeFocus = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (returning) button?.focus();
+    },
+    [returning],
+  );
   const offer = replays.offerFor(competitionId, fixtureId);
   if (offer === null) return null;
   if (offer !== "available") {
@@ -28,6 +38,7 @@ export function ReplayOffer({
   const loading = replays.loadingFixture === fixtureId;
   return (
     <button
+      ref={takeFocus}
       type="button"
       onClick={() => void replays.open(competitionId, fixtureId)}
       disabled={replays.loadingFixture !== null}

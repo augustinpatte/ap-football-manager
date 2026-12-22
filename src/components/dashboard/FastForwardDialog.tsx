@@ -12,6 +12,7 @@ import type {
   FastForwardStop,
 } from "../../services/fastForwardService";
 import { resolveBackendError } from "../../utils/backendI18n";
+import { formatDate } from "../../lib/dateFormatting";
 import { datesOf, type DecisionLine, decisionLines } from "./decisionGroups";
 import type { ReportNavigation } from "./simulationReport/ReportLines";
 import SimulationReportView from "./simulationReport/SimulationReportView";
@@ -156,7 +157,7 @@ function ConfigureView({ state, onClose }: { state: FastForwardState; onClose: (
 }
 
 function RunningView({ state }: { state: FastForwardState }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const progress = state.progress;
   const done = progress?.days_done ?? 0;
   const total = progress?.days_total ?? 0;
@@ -183,7 +184,7 @@ function RunningView({ state }: { state: FastForwardState }) {
         </div>
         <p className="mt-2 text-body text-fg">
           {t("fastForward.progressDays", { done, total })}
-          {progress ? ` · ${progress.current_date}` : ""}
+          {progress ? ` · ${formatDate(progress.current_date, i18n.language)}` : ""}
         </p>
         <p className="text-caption text-fg-muted">
           {t("fastForward.progressMatches", { matches: progress?.user_matches_played ?? 0 })}
@@ -199,7 +200,7 @@ function RunningView({ state }: { state: FastForwardState }) {
 }
 
 function DecisionList({ title, lines }: { title: string; lines: DecisionLine[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (lines.length === 0) return null;
   return (
     <div className="mt-3">
@@ -211,7 +212,7 @@ function DecisionList({ title, lines }: { title: string; lines: DecisionLine[] }
               t(DECISION_LABELS[line.kind]),
               line.playerName,
               line.count > 1 ? `×${line.count}` : "",
-              datesOf(line),
+              datesOf(line, (iso) => formatDate(iso, i18n.language)),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -223,7 +224,7 @@ function DecisionList({ title, lines }: { title: string; lines: DecisionLine[] }
 }
 
 function ResultBody({ response }: { response: FastForwardResponse }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { progress, stop } = response;
   const players = response.game?.players ?? [];
   return (
@@ -231,8 +232,8 @@ function ResultBody({ response }: { response: FastForwardResponse }) {
       <p className="mt-2 text-body text-fg-muted">
         {t("fastForward.summary", {
           days: progress.days_done,
-          from: progress.start_date,
-          to: progress.current_date,
+          from: formatDate(progress.start_date, i18n.language),
+          to: formatDate(progress.current_date, i18n.language),
         })}
       </p>
       <p className="text-caption text-fg-muted">
@@ -266,7 +267,7 @@ function ResultBody({ response }: { response: FastForwardResponse }) {
 }
 
 function ResultView({ state, onClose }: { state: FastForwardState; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const response = state.result;
   if (!response) return null;
   const stop = response.stop;
@@ -276,7 +277,9 @@ function ResultView({ state, onClose }: { state: FastForwardState; onClose: () =
         id="fast-forward-title"
         className="font-heading text-title font-bold uppercase tracking-label text-fg"
       >
-        {t(STOP_TITLES[stop.kind], { date: response.progress.current_date })}
+        {t(STOP_TITLES[stop.kind], {
+          date: formatDate(response.progress.current_date, i18n.language),
+        })}
       </h2>
       <ResultBody response={response} />
       <div className="mt-6 flex justify-end gap-2">

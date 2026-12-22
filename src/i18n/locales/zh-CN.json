@@ -2665,7 +2665,7 @@
     "fitness": "体能",
     "halfTime": "中场休息",
     "ht": "中场",
-    "extraTimeHalfTime": "加时赛中场",
+    "extraTimeHalfTime": "加时赛中场休息",
     "penaltyShootout": "点球大战",
     "shootout": {
       "round": "第 {{n}} 轮（共5轮）",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "加时赛结束",
       "shootoutScored": "点球大战（{{tally}}）：{{player}} 罚进",
       "shootoutMissed": "点球大战（{{tally}}）：{{player}} 未罚进",
-      "shootoutEnd": "点球大战结束，比分 {{tally}}"
+      "shootoutEnd": "点球大战结束，比分 {{tally}}",
+      "normalTimeEnd": "常规时间结束"
     },
     "replayStats": {
       "title": "截至第 {{minute}} 分钟的统计",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "重新播放",
     "replayPreviousMoment": "上一个进球、红黄牌或半场",
-    "replayNextMoment": "下一个进球、红黄牌或半场"
+    "replayNextMoment": "下一个进球、红黄牌或半场",
+    "replayRegion": "2D 回放：{{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "赛季结束",
@@ -3992,7 +3994,8 @@
         "failed": "无法创建副本，因此未做任何更改。请检查可用磁盘空间以及存档文件夹是否可写入。",
         "notFound": "该备份已不存在。",
         "unusable": "无法读取该备份，因此无法恢复。该备份保持原样。"
-      }
+      },
+      "dayAnswerFailed": "当天已进行，但无法更新界面。请重新加载生涯。"
     },
     "sender": {
       "boardOfDirectors": "董事会",

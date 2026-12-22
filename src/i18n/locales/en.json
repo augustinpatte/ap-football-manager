@@ -2699,7 +2699,7 @@
     },
     "halfTime": "Half Time",
     "ht": "HT",
-    "extraTimeHalfTime": "Extra Time Half Time",
+    "extraTimeHalfTime": "Half time in extra time",
     "penaltyShootout": "Penalty Shootout",
     "shootout": {
       "round": "Round {{n}} of 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "End of extra time",
       "shootoutScored": "Shoot-out ({{tally}}): {{player}} scores",
       "shootoutMissed": "Shoot-out ({{tally}}): {{player}} does not score",
-      "shootoutEnd": "The shoot-out ends {{tally}}"
+      "shootoutEnd": "The shoot-out ends {{tally}}",
+      "normalTimeEnd": "End of normal time"
     },
     "replayStats": {
       "title": "Statistics up to minute {{minute}}",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Play again",
     "replayPreviousMoment": "Previous goal, card or period",
-    "replayNextMoment": "Next goal, card or period"
+    "replayNextMoment": "Next goal, card or period",
+    "replayRegion": "2D replay: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Season Complete",
@@ -3992,7 +3994,8 @@
         "failed": "The copy could not be made, so nothing was changed. Check free disk space and that the saves folder can be written to.",
         "notFound": "That backup no longer exists.",
         "unusable": "That backup cannot be read, so it cannot be restored. It has been left untouched."
-      }
+      },
+      "dayAnswerFailed": "The day was played, but the screen could not be updated. Load your career again."
     },
     "sender": {
       "boardOfDirectors": "Board of Directors",

@@ -1,5 +1,6 @@
 // The time of a stored replay: how an instant reads as a match minute, the moments worth jumping to, and the picture between two recorded frames. Pure.
 
+import { MAX_BALL_STEP_M, MAX_PLAYER_STEP_M } from "./livePlayback";
 import type { ReplayFrame } from "./m12Replay";
 import type { FeedEntry, FeedKind } from "./replayDerived";
 
@@ -20,6 +21,8 @@ export function recordingTime(ms: number): string {
 
 /** How much play is shown before a moment that is jumped to. */
 export const RUN_UP_MS = 5_000;
+/** The least real time it takes, so that a jump at high speed still shows what leads to the goal. */
+const RUN_UP_READING_MS = 2_000;
 
 const MOMENTS = new Set<FeedKind>([
   "goal",
@@ -29,15 +32,17 @@ const MOMENTS = new Set<FeedKind>([
   "redCard",
   "secondHalfStart",
   "extraTimeStart",
+  "extraTimeSecondStart",
   "shootoutScored",
   "shootoutMissed",
 ]);
 
 /** The instants a jump lands on: a little before each goal, card and new period, in order. */
-export function jumpTargets(feed: readonly FeedEntry[], start: number): number[] {
+export function jumpTargets(feed: readonly FeedEntry[], start: number, speed = 1): number[] {
+  const runUp = Math.max(RUN_UP_MS, RUN_UP_READING_MS * speed);
   const targets = feed
     .filter((entry) => MOMENTS.has(entry.kind))
-    .map((entry) => Math.max(start, entry.t_ms - RUN_UP_MS));
+    .map((entry) => Math.max(start, entry.t_ms - runUp));
   return [...new Set(targets)].sort((a, b) => a - b);
 }
 
@@ -58,13 +63,10 @@ export function previousMoment(
   return targets.filter((target) => target < time - grace).pop();
 }
 
-/** A man or the ball further apart than this in two neighbouring frames was moved, not running. */
-const JUMP_M = 12;
-
 /**
  * The picture at `time`: the recorded frame at or before it, with the players and the ball moved
- * along the straight line to where the next frame records them (the live screen draws the same
- * way). The score, the ball holder and who is on the pitch are the recorded frame's own.
+ * along the straight line to where the next frame records them. What is further apart than the live
+ * screen's own limits was moved, not running or struck, and stays put until the next frame. The score, the ball holder and who is on the pitch are the recorded frame's own.
  */
 export function pictureAt(frames: readonly ReplayFrame[], index: number, time: number) {
   const from = frames[index];
@@ -72,19 +74,18 @@ export function pictureAt(frames: readonly ReplayFrame[], index: number, time: n
   const span = to ? to.t_ms - from.t_ms : 0;
   const share = span > 0 ? Math.min(1, Math.max(0, (time - from.t_ms) / span)) : 0;
   if (!to || share === 0 || to.period !== from.period) return from;
-  const between = <P extends { x: number; y: number }>(a: P, b: P): P =>
-    Math.hypot(b.x - a.x, b.y - a.y) > JUMP_M
+  const between = <P extends { x: number; y: number }>(a: P, b: P, limit: number): P =>
+    Math.hypot(b.x - a.x, b.y - a.y) > limit
       ? a
       : { ...a, x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+  const ball = between(from.ball, to.ball, MAX_BALL_STEP_M);
   return {
     ...from,
-    ball: {
-      ...between(from.ball, to.ball),
-      z: from.ball.z + (to.ball.z - from.ball.z) * share,
-    },
+    ball:
+      ball === from.ball ? ball : { ...ball, z: from.ball.z + (to.ball.z - from.ball.z) * share },
     players: from.players.map((player, slot) => {
       const next = to.players[slot];
-      return player.on_pitch && next.on_pitch ? between(player, next) : player;
+      return player.on_pitch && next.on_pitch ? between(player, next, MAX_PLAYER_STEP_M) : player;
     }),
   };
 }

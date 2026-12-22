@@ -228,7 +228,7 @@ export function FreeAgentContractForm({
         </div>
       ) : null}
 
-      <FreeAgentTalkPanel panel={talkPanel} />
+      <FreeAgentTalkPanel panel={talkPanel} placeBlocked={placeBlocked} placeNoteId={placeNoteId} />
 
       {errorMessage ? (
         <div role="alert" className="text-caption font-semibold text-danger mb-3">

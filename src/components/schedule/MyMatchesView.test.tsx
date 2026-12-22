@@ -76,6 +76,7 @@ function storedReplays(overrides: Partial<StoredReplays> = {}): StoredReplays {
     loadingFixture: null,
     replayJson: null,
     error: null,
+    openedFixture: null,
     ...overrides,
   };
 }

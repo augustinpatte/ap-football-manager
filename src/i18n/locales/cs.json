@@ -2699,7 +2699,7 @@
     },
     "halfTime": "Poločas",
     "ht": "Plč.",
-    "extraTimeHalfTime": "Poločas prodloužení",
+    "extraTimeHalfTime": "Přestávka v prodloužení",
     "penaltyShootout": "Penaltový rozstřel",
     "shootout": {
       "round": "{{n}}. série z 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Konec prodloužení",
       "shootoutScored": "Penaltový rozstřel ({{tally}}): {{player}} dává gól",
       "shootoutMissed": "Penaltový rozstřel ({{tally}}): {{player}} neproměňuje",
-      "shootoutEnd": "Penaltový rozstřel skončil {{tally}}"
+      "shootoutEnd": "Penaltový rozstřel skončil {{tally}}",
+      "normalTimeEnd": "Konec základní hrací doby"
     },
     "replayStats": {
       "title": "Statistiky do {{minute}}. minuty",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Přehrát znovu",
     "replayPreviousMoment": "Předchozí gól, karta nebo období",
-    "replayNextMoment": "Další gól, karta nebo období"
+    "replayNextMoment": "Další gól, karta nebo období",
+    "replayRegion": "2D záznam: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Sezóna dokončena",
@@ -3992,7 +3994,8 @@
         "failed": "Kopii se nepodařilo vytvořit, takže se nic nezměnilo. Zkontrolujte volné místo na disku a zda lze do složky s uloženými hrami zapisovat.",
         "notFound": "Tato záloha již neexistuje.",
         "unusable": "Tuto zálohu nelze přečíst, a proto ji nelze obnovit. Zůstala nedotčena."
-      }
+      },
+      "dayAnswerFailed": "Den byl odehrán, ale obrazovku se nepodařilo aktualizovat. Načtěte kariéru znovu."
     },
     "sender": {
       "boardOfDirectors": "Představenstvo",
@@ -4644,7 +4647,7 @@
         "LoanConflict": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč hostuje nebo má dohodnuté hostování čekající na registraci. Nebyla zaplacena žádná přestupová částka.",
         "PlayerUnavailable": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč již není dostupný v prodávajícím klubu. Nebyla zaplacena žádná přestupová částka.",
         "RegistrationBlocked": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože již není splněna některá podmínka registrace. Nebyla zaplacena žádná přestupová částka.",
-        "NoSeniorPlace": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože na soupisce kupujícího klubu nebylo volné místo. Nebyla zaplacena žádná přestupová částka.",
+        "NoSeniorPlace": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože na soupisce A-týmu kupujícího klubu nebylo volné místo. Nebyla zaplacena žádná přestupová částka.",
         "PlayerDeclined": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože hráč už s podmínkami nesouhlasil. Nebyla zaplacena žádná přestupová částka.",
         "SellerSquadShort": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože prodávajícímu klubu by zůstalo příliš málo hráčů. Nebyla zaplacena žádná přestupová částka.",
         "NoWageRoom": "Dohodnutý přestup hráče {{player}} do {{buyer}} za {{fee}} nebylo možné zaregistrovat dne {{start}}, protože plat už se nevešel do mzdových pravidel kupujícího klubu. Nebyla zaplacena žádná přestupová částka."
@@ -6352,7 +6355,7 @@
       "noneKnown": "Žádný už dohodnutý odchod místo neuvolní.",
       "registersOn": "Dnes dohodnutý obchod bude zaregistrován {{date}}.",
       "manage": "Spravovat místa na soupisce",
-      "unread": "Stav soupisky se nepodařilo načíst. Při dohodě se přesto ověří."
+      "unread": "Soupisku A-týmu se nepodařilo načíst. Při dohodě se přesto ověří."
     }
   },
   "recruitment": {

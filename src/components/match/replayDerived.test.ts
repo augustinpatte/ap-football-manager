@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { frameAtOrBefore, parseM12Replay, type Replay } from "./m12Replay";
 import { buildReplayFixture, MINUTE_MS } from "./m12Replay.fixtures";
-import { buildFeed, conditionsAt, feedAt, feedEntryOf, lineupAt, statsAt } from "./replayDerived";
+import {
+  buildFeed,
+  conditionsAt,
+  feedAt,
+  feedEntryOf,
+  lineupAt,
+  statsAt,
+  endOfNormalTime,
+  type FeedEntry,
+} from "./replayDerived";
 
 function replayOf(
   extra: Record<string, unknown> = {},
@@ -199,6 +208,17 @@ describe("extra time and shoot-outs in the feed", () => {
       "extraTimeBreak",
       "extraTimeEnd",
     ]);
+  });
+
+  /** Given extra time after the second half, when the feed is read, then the second half does not end the match; without it, it does. */
+  it("does not call full time before extra time", () => {
+    const ending: FeedEntry = { t_ms: 5_400_000, kind: "fullTime" };
+    const extra: FeedEntry = { t_ms: 5_400_001, kind: "extraTimeStart" };
+    expect(endOfNormalTime([ending, extra]).map((entry) => entry.kind)).toEqual([
+      "normalTimeEnd",
+      "extraTimeStart",
+    ]);
+    expect(endOfNormalTime([ending])).toEqual([ending]);
   });
 
   /** Given a kick that went in, when it is read, then the taker, his side and the tally are told. */

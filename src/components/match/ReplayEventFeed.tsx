@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { replayMinute } from "./replayClock";
 import type { FeedEntry } from "./replayDerived";
 
 interface ReplayEventFeedProps {
@@ -21,7 +22,7 @@ export default function ReplayEventFeed({
   entries,
   teamNames,
   nameOf,
-  minuteLabel,
+  minuteLabel = replayMinute,
   announce = true,
 }: ReplayEventFeedProps) {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function ReplayEventFeed({
             className="flex flex-wrap items-baseline gap-x-2 text-fg"
           >
             <span className="w-14 shrink-0 text-right font-heading text-fg-muted">
-              {minuteLabel ? minuteLabel(entry.t_ms) : `${Math.floor(entry.t_ms / 60_000)}'`}
+              {minuteLabel(entry.t_ms)}
             </span>
             <span>
               {t(`match.replayFeed.${entry.kind}`, {

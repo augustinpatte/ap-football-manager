@@ -48,8 +48,13 @@ export function decisionLines(
   return [...lines.values()];
 }
 
-/** `2026-07-01`, `2026-07-01 – 2026-09-24`, or nothing for a decision that carries no date. */
-export function datesOf({ firstDate, lastDate }: DecisionLine): string {
+/** The day, or the first and the last, each as `day` writes it; nothing for a decision without one. */
+export function datesOf(
+  { firstDate, lastDate }: DecisionLine,
+  day: (iso: string) => string,
+): string {
   if (!firstDate) return "";
-  return firstDate === lastDate ? firstDate : `${firstDate} – ${lastDate}`;
+  return firstDate === lastDate || !lastDate
+    ? day(firstDate)
+    : `${day(firstDate)} – ${day(lastDate)}`;
 }

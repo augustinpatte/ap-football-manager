@@ -2699,7 +2699,7 @@
     },
     "halfTime": "Devre Arası",
     "ht": "İY",
-    "extraTimeHalfTime": "Uzatma Devre Arası",
+    "extraTimeHalfTime": "Uzatmaların devre arası",
     "penaltyShootout": "Penaltı Atışları",
     "shootout": {
       "round": "Tur {{n}}/5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Uzatmalar bitti",
       "shootoutScored": "Penaltı atışları ({{tally}}): {{player}} golü atıyor",
       "shootoutMissed": "Penaltı atışları ({{tally}}): {{player}} atamıyor",
-      "shootoutEnd": "Penaltı atışları {{tally}} bitti"
+      "shootoutEnd": "Penaltı atışları {{tally}} bitti",
+      "normalTimeEnd": "Normal süre sona erdi"
     },
     "replayStats": {
       "title": "{{minute}}. dakikaya kadar istatistikler",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Baştan oynat",
     "replayPreviousMoment": "Önceki gol, kart veya devre",
-    "replayNextMoment": "Sonraki gol, kart veya devre"
+    "replayNextMoment": "Sonraki gol, kart veya devre",
+    "replayRegion": "2D tekrar: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Sezon Tamamlandı",
@@ -3992,7 +3994,8 @@
         "failed": "Kopya oluşturulamadı, bu yüzden hiçbir şey değişmedi. Boş disk alanını ve kayıt klasörüne yazılabildiğini kontrol edin.",
         "notFound": "Bu yedek artık yok.",
         "unusable": "Bu yedek okunamıyor, bu yüzden geri yüklenemez. Olduğu gibi bırakıldı."
-      }
+      },
+      "dayAnswerFailed": "Gün oynandı ancak ekran güncellenemedi. Kariyerinizi yeniden yükleyin."
     },
     "sender": {
       "boardOfDirectors": "Yönetim Kurulu",

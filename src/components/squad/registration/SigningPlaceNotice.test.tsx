@@ -277,6 +277,20 @@ describe("the senior places told inside an offer form", () => {
   });
 
   /**
+   * Given a list full of registered players, with nothing held
+   * When a deal is opened
+   * Then managing held places, which could free nothing, is not offered, and what does free one is said.
+   */
+  it("says what frees a place when none is held", async () => {
+    answer = signingPlace({ registered: 30, held: 0, loan_returns: 0, pending_transfers: 0 });
+    render(<BidHost />);
+    expect(await screen.findByText("registration.noPlace")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "registration.deal.manage" }),
+    ).not.toBeInTheDocument();
+  });
+
+  /**
    * Given a list that cannot be read
    * When a loan is prepared
    * Then nothing is claimed and nothing is blocked: the backend still checks.

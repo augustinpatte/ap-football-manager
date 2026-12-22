@@ -24,6 +24,8 @@ export interface StoredReplays {
   /** The recording to show, once read. */
   replayJson: string | null;
   error: string | null;
+  /** The match whose replay was watched last: the keyboard returns to it when the viewer closes. */
+  openedFixture: string | null;
 }
 
 const keyOf = (competitionId: string, fixtureId: string) => `${competitionId}\n${fixtureId}`;
@@ -41,6 +43,7 @@ export function useStoredReplays(revision: unknown): StoredReplays {
   const [replayJson, setReplayJson] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadingFixture, setLoadingFixture] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -89,9 +92,15 @@ export function useStoredReplays(revision: unknown): StoredReplays {
       setError(null);
       try {
         const replay = await loadMatchReplay(competitionId, fixtureId);
-        // It was there when the list was read: only a match recorded meanwhile can have dropped it.
-        if (replay) setReplayJson(replay.replay_json);
-        else setError(t("schedule.replay.expired"));
+        if (replay) {
+          setReplayJson(replay.replay_json);
+          setOpened(fixtureId);
+        } else {
+          // It was there when the list was read: a match recorded meanwhile dropped it, so the
+          // list is read again and the match stops offering it.
+          setError(t("schedule.replay.expired"));
+          setAttempt((count) => count + 1);
+        }
       } catch {
         setError(t("match.replayUnavailable"));
       } finally {
@@ -112,5 +121,6 @@ export function useStoredReplays(revision: unknown): StoredReplays {
     loadingFixture,
     replayJson,
     error,
+    openedFixture: opened,
   };
 }

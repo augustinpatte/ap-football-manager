@@ -1835,7 +1835,7 @@
     "replay": {
       "none": "Sin repetición 2D",
       "expired": "La repetición 2D ya no se conserva",
-      "kept": "La partida guarda las repeticiones 2D de los últimos {{count}} partidos jugados con Ver simulación o Simulación rápida. Las anteriores se eliminan; los resultados y las estadísticas se conservan.",
+      "kept": "La partida guarda las repeticiones 2D de los últimos {{count}} partidos jugados con «Ver simulación» o «Simulación rápida». Las anteriores se eliminan; los resultados y las estadísticas se conservan.",
       "unknown": "No se pudo leer qué repeticiones se conservan. El calendario no se ve afectado."
     }
   },
@@ -2665,7 +2665,7 @@
     "fitness": "Estado Físico",
     "halfTime": "Medio Tiempo",
     "ht": "MT",
-    "extraTimeHalfTime": "Medio Tiempo de Prórroga",
+    "extraTimeHalfTime": "Descanso de la prórroga",
     "penaltyShootout": "Tanda de Penaltis",
     "shootout": {
       "round": "Ronda {{n}} de 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Final de la prórroga",
       "shootoutScored": "Tanda de penaltis ({{tally}}): marca {{player}}",
       "shootoutMissed": "Tanda de penaltis ({{tally}}): falla {{player}}",
-      "shootoutEnd": "La tanda de penaltis termina {{tally}}"
+      "shootoutEnd": "La tanda de penaltis termina {{tally}}",
+      "normalTimeEnd": "Final del tiempo reglamentario"
     },
     "replayStats": {
       "title": "Estadísticas hasta el minuto {{minute}}",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Reproducir de nuevo",
     "replayPreviousMoment": "Gol, tarjeta o periodo anterior",
-    "replayNextMoment": "Gol, tarjeta o periodo siguiente"
+    "replayNextMoment": "Gol, tarjeta o periodo siguiente",
+    "replayRegion": "Repetición 2D: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Completa",
@@ -3992,7 +3994,8 @@
         "failed": "No se pudo hacer la copia, así que no se cambió nada. Comprueba el espacio libre en disco y que se pueda escribir en la carpeta de partidas.",
         "notFound": "Esa copia de seguridad ya no existe.",
         "unusable": "Esa copia de seguridad no se puede leer, así que no se puede restaurar. Se ha dejado intacta."
-      }
+      },
+      "dayAnswerFailed": "El día se ha jugado, pero no se pudo actualizar la pantalla. Vuelve a cargar tu carrera."
     },
     "sender": {
       "boardOfDirectors": "Junta Directiva",
@@ -4644,7 +4647,7 @@
         "LoanConflict": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador está cedido o tiene una cesión acordada pendiente de inscripción. No se pagó ninguna cantidad por el fichaje.",
         "PlayerUnavailable": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador ya no está disponible en un club vendedor. No se pagó ninguna cantidad por el fichaje.",
         "RegistrationBlocked": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque ya no se cumple un requisito de inscripción. No se pagó ninguna cantidad por el fichaje.",
-        "NoSeniorPlace": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el club comprador no tenía plazas libres en su lista. No se pagó ninguna cantidad por el fichaje.",
+        "NoSeniorPlace": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el club comprador no tenía plazas libres en su lista del primer equipo. No se pagó ninguna cantidad por el fichaje.",
         "PlayerDeclined": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el jugador ya no aceptaba las condiciones. No se pagó ninguna cantidad por el fichaje.",
         "SellerSquadShort": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el club vendedor se habría quedado con muy pocos jugadores. No se pagó ninguna cantidad por el fichaje.",
         "NoWageRoom": "El fichaje acordado de {{player}} por {{buyer}} por {{fee}} no pudo inscribirse el {{start}} porque el salario ya no cabía en la política salarial del comprador. No se pagó ninguna cantidad por el fichaje."
@@ -6351,8 +6354,8 @@
       "knownOn": "Si nada más cambia, quedará una plaza libre el {{date}}.",
       "noneKnown": "Ninguna salida ya acordada liberará una.",
       "registersOn": "Una operación acordada hoy se inscribe el {{date}}.",
-      "manage": "Gestionar las plazas",
-      "unread": "No se pudo leer la lista de inscritos. Aun así se comprueba al cerrar el acuerdo."
+      "manage": "Gestionar las plazas del primer equipo",
+      "unread": "No se pudo leer la lista del primer equipo. Aun así se comprueba al cerrar el acuerdo."
     }
   },
   "recruitment": {

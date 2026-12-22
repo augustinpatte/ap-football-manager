@@ -82,7 +82,7 @@ export default function ReplayPlaybackBar<Speed extends number>({
         variant="outline"
         aria-label={t("match.replayPreviousMoment")}
         title={t("match.replayPreviousMoment")}
-        disabled={previous === undefined}
+        aria-disabled={previous === undefined}
         onClick={() => jump(previous)}
       >
         <SkipBack className="h-4 w-4" aria-hidden="true" />
@@ -91,7 +91,7 @@ export default function ReplayPlaybackBar<Speed extends number>({
         variant="outline"
         aria-label={t("match.replayNextMoment")}
         title={t("match.replayNextMoment")}
-        disabled={next === undefined}
+        aria-disabled={next === undefined}
         onClick={() => jump(next)}
       >
         <SkipForward className="h-4 w-4" aria-hidden="true" />
@@ -120,6 +120,7 @@ export default function ReplayPlaybackBar<Speed extends number>({
         value={time}
         onChange={(event) => clock.seek(Number(event.target.value))}
         onKeyDown={onKeyDown}
+        onPointerDown={clock.hold}
         className="min-w-48 flex-1 rounded accent-primary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       />
       <span className="font-heading text-body tabular-nums text-fg-muted" data-testid="replay-time">

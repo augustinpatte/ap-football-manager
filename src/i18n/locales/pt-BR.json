@@ -1835,7 +1835,7 @@
     "replay": {
       "none": "Sem reprise 2D",
       "expired": "Reprise 2D não está mais guardada",
-      "kept": "A carreira guarda as reprises 2D das últimas {{count}} partidas jogadas com Assistir à simulação ou Simulação rápida. As mais antigas são removidas; resultados e estatísticas ficam.",
+      "kept": "A carreira guarda as reprises 2D das últimas {{count}} partidas jogadas com «Assistir à simulação» ou «Simulação rápida». As mais antigas são removidas; resultados e estatísticas ficam.",
       "unknown": "Não foi possível ler quais reprises estão guardadas. O calendário não foi afetado."
     }
   },
@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Continuar avança até a próxima partida, um bloqueio, um prazo de transferências ou uma notícia importante",
     "savesData": "Saves e Dados",
     "autoSave": "Salvar Automaticamente",
-    "autoSaveDesc": "Salva sua carreira depois de cada dia concluído e, durante um avanço longo, cerca de a cada 30 segundos. As alterações feitas entre dois dias são salvas com o próximo dia concluído, com um salvamento manual ou ao sair, inclusive pelo Dock. Com o salvamento automático desligado, sair pelo Dock ou desligar o computador não pergunta e não salva nada.",
+    "autoSaveDesc": "Salva sua carreira depois de cada dia concluído e, durante um avanço longo, aproximadamente a cada 30 segundos. As alterações feitas entre dois dias são salvas com o próximo dia concluído, com um salvamento manual ou ao sair, inclusive pelo Dock. Com o salvamento automático desligado, sair pelo Dock ou desligar o computador não pergunta e não salva nada.",
     "exportWorld": "Exportar Banco de Dados do Mundo",
     "exportWorldDesc": "Salvar os dados do mundo atual como um arquivo JSON compartilhável",
     "export": "Exportar",
@@ -2434,7 +2434,7 @@
     "simulateWithM12": "Simulação rápida",
     "watchWithM12": "Assistir à simulação",
     "m12SimulationFailed": "Não foi possível simular a partida. Nada foi alterado.",
-    "replayUnavailable": "Esta repetição não está disponível ou está corrompida.",
+    "replayUnavailable": "Esta reprise não está disponível ou está corrompida.",
     "replayPitch": "Campo da partida em 2D",
     "pauseReplay": "Pausar",
     "playReplay": "Reproduzir",
@@ -2518,7 +2518,7 @@
     "fitness": "Condição",
     "halfTime": "Intervalo",
     "ht": "INT",
-    "extraTimeHalfTime": "Intervalo da Prorrogação",
+    "extraTimeHalfTime": "Intervalo da prorrogação",
     "penaltyShootout": "Disputa de Pênaltis",
     "shootout": {
       "round": "Rodada {{n}} de 5",
@@ -3155,7 +3155,8 @@
       "extraTimeEnd": "Fim da prorrogação",
       "shootoutScored": "Disputa de pênaltis ({{tally}}): {{player}} marca",
       "shootoutMissed": "Disputa de pênaltis ({{tally}}): {{player}} perde",
-      "shootoutEnd": "A disputa de pênaltis termina {{tally}}"
+      "shootoutEnd": "A disputa de pênaltis termina {{tally}}",
+      "normalTimeEnd": "Fim do tempo normal"
     },
     "replayStats": {
       "title": "Estatísticas até o minuto {{minute}}",
@@ -3325,7 +3326,8 @@
     },
     "replayAgain": "Reproduzir de novo",
     "replayPreviousMoment": "Gol, cartão ou período anterior",
-    "replayNextMoment": "Próximo gol, cartão ou período"
+    "replayNextMoment": "Próximo gol, cartão ou período",
+    "replayRegion": "Reprise 2D: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Temporada Encerrada",
@@ -3992,7 +3994,8 @@
         "failed": "Não foi possível fazer a cópia, então nada foi alterado. Verifique o espaço livre em disco e se a pasta de salvamentos permite gravação.",
         "notFound": "Esse backup não existe mais.",
         "unusable": "Esse backup não pode ser lido, então não pode ser restaurado. Ele foi deixado intacto."
-      }
+      },
+      "dayAnswerFailed": "O dia foi jogado, mas não foi possível atualizar a tela. Carregue sua carreira de novo."
     },
     "sender": {
       "boardOfDirectors": "Diretoria",
@@ -4644,7 +4647,7 @@
         "LoanConflict": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador está emprestado ou tem um empréstimo acertado aguardando registro. Nenhum valor foi pago pela transferência.",
         "PlayerUnavailable": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador não está mais disponível em um clube vendedor. Nenhum valor foi pago pela transferência.",
         "RegistrationBlocked": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque um requisito de registro deixou de ser atendido. Nenhum valor foi pago pela transferência.",
-        "NoSeniorPlace": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o clube comprador não tinha vaga livre na lista. Nenhum valor foi pago pela transferência.",
+        "NoSeniorPlace": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o clube comprador não tinha vaga livre na lista de profissionais. Nenhum valor foi pago pela transferência.",
         "PlayerDeclined": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o jogador já não aceitava os termos. Nenhum valor foi pago pela transferência.",
         "SellerSquadShort": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o clube vendedor ficaria com jogadores de menos. Nenhum valor foi pago pela transferência.",
         "NoWageRoom": "A transferência acertada de {{player}} para {{buyer}} por {{fee}} não pôde ser registrada em {{start}} porque o salário já não cabia na política salarial do comprador. Nenhum valor foi pago pela transferência."
@@ -6350,9 +6353,9 @@
       },
       "knownOn": "Se nada mais mudar, uma vaga abre em {{date}}.",
       "noneKnown": "Nenhuma saída já acertada vai abrir uma.",
-      "registersOn": "Um negócio acertado hoje é registrado em {{date}}.",
-      "manage": "Gerenciar as vagas",
-      "unread": "Não foi possível ler a lista de inscritos. Ela ainda é verificada quando o negócio é fechado."
+      "registersOn": "Com um negócio acertado hoje, a inscrição é em {{date}}.",
+      "manage": "Gerenciar as vagas de profissionais",
+      "unread": "Não foi possível ler a lista de profissionais. Ela ainda é verificada quando o negócio é fechado."
     }
   },
   "recruitment": {

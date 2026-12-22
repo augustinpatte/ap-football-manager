@@ -15,9 +15,9 @@ export const PITCH_LENGTH_M = 105;
 export const PITCH_WIDTH_M = 68;
 
 /** Frames are half a second apart; a player cannot have run further than this in that time. */
-const MAX_PLAYER_STEP_M = 12;
+export const MAX_PLAYER_STEP_M = 12;
 /** A kick can carry the ball this far in half a second; more is a restart, not movement. */
-const MAX_BALL_STEP_M = 30;
+export const MAX_BALL_STEP_M = 30;
 const MAX_FRAME_GAP_MS = 2_000;
 
 // ---------------------------------------------------------------------------------------------

@@ -1835,7 +1835,7 @@
     "replay": {
       "none": "Keine 2D-Wiederholung",
       "expired": "2D-Wiederholung nicht mehr gespeichert",
-      "kept": "Die Karriere behält die 2D-Wiederholungen der letzten {{count}} Spiele, die mit Simulation ansehen oder Schnellsimulation gespielt wurden. Ältere werden entfernt, Ergebnisse und Statistiken bleiben.",
+      "kept": "Die Karriere behält die 2D-Wiederholungen der letzten {{count}} Spiele, die mit „Simulation ansehen“ oder „Schnellsimulation“ gespielt wurden. Ältere werden entfernt, Ergebnisse und Statistiken bleiben.",
       "unknown": "Es konnte nicht gelesen werden, welche Wiederholungen gespeichert sind. Der Spielplan ist nicht betroffen."
     }
   },
@@ -2581,7 +2581,7 @@
     "simulateWithM12": "Schnellsimulation",
     "watchWithM12": "Simulation ansehen",
     "m12SimulationFailed": "Das Spiel konnte nicht simuliert werden. Es wurde nichts verändert.",
-    "replayUnavailable": "Dieses Replay ist nicht verfügbar oder beschädigt.",
+    "replayUnavailable": "Diese Wiederholung ist nicht verfügbar oder beschädigt.",
     "replayPitch": "2D-Spielfeld",
     "pauseReplay": "Pausieren",
     "playReplay": "Wiedergabe",
@@ -2665,7 +2665,7 @@
     "fitness": "Fitness",
     "halfTime": "Halbzeit",
     "ht": "HZ",
-    "extraTimeHalfTime": "Verlängerung Halbzeit",
+    "extraTimeHalfTime": "Halbzeit der Verlängerung",
     "penaltyShootout": "Elfmeterschießen",
     "shootout": {
       "round": "Runde {{n}} von 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Ende der Verlängerung",
       "shootoutScored": "Elfmeterschießen ({{tally}}): {{player}} trifft",
       "shootoutMissed": "Elfmeterschießen ({{tally}}): {{player}} verschießt",
-      "shootoutEnd": "Elfmeterschießen beendet: {{tally}}"
+      "shootoutEnd": "Elfmeterschießen beendet: {{tally}}",
+      "normalTimeEnd": "Ende der regulären Spielzeit"
     },
     "replayStats": {
       "title": "Statistiken bis zur {{minute}}. Minute",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Noch einmal abspielen",
     "replayPreviousMoment": "Voriges Tor, vorige Karte oder Halbzeit",
-    "replayNextMoment": "Nächstes Tor, nächste Karte oder Halbzeit"
+    "replayNextMoment": "Nächstes Tor, nächste Karte oder Halbzeit",
+    "replayRegion": "2D-Wiederholung: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Saison beendet",
@@ -3992,7 +3994,8 @@
         "failed": "Die Kopie konnte nicht erstellt werden, daher wurde nichts geändert. Prüfe den freien Speicherplatz und ob in den Speicherordner geschrieben werden kann.",
         "notFound": "Dieses Backup gibt es nicht mehr.",
         "unusable": "Dieses Backup kann nicht gelesen werden und lässt sich daher nicht wiederherstellen. Es wurde nicht verändert."
-      }
+      },
+      "dayAnswerFailed": "Der Tag wurde gespielt, aber die Anzeige konnte nicht aktualisiert werden. Lade deine Karriere neu."
     },
     "sender": {
       "boardOfDirectors": "Vorstand",
@@ -6350,9 +6353,9 @@
       },
       "knownOn": "Wenn sich sonst nichts ändert, wird am {{date}} ein Platz frei.",
       "noneKnown": "Kein bereits vereinbarter Abgang macht einen Platz frei.",
-      "registersOn": "Ein heute vereinbarter Deal wird am {{date}} registriert.",
+      "registersOn": "Ein heute vereinbarter Deal wird am {{date}} gemeldet.",
       "manage": "Kaderplätze verwalten",
-      "unread": "Der Kaderstand konnte nicht gelesen werden. Beim Abschluss wird er trotzdem geprüft."
+      "unread": "Der Profikader konnte nicht gelesen werden. Beim Abschluss wird er trotzdem geprüft."
     }
   },
   "recruitment": {

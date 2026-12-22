@@ -7,6 +7,8 @@ const TICK_MS = 50;
  * was instead of jumping to the end of the match.
  */
 const LONGEST_TICK_MS = 1_000;
+/** How long after a move the events on screen count as moved to, not as having just happened. */
+const MOVED_MS = 1_000;
 
 export interface ReplayClock<Speed extends number> {
   time: number;
@@ -17,6 +19,10 @@ export interface ReplayClock<Speed extends number> {
   toggle: () => void;
   /** Moves to an instant, kept inside the recording. A running replay runs on from there. */
   seek: (time: number) => void;
+  /** The timeline is being dragged: time stands still under the thumb until it is let go. */
+  hold: () => void;
+  /** Whether the clock was moved a moment ago rather than having run here. */
+  moved: boolean;
 }
 
 /**
@@ -31,12 +37,15 @@ export function useReplayClock<Speed extends number>(
   const [time, setTime] = useState(start);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<Speed>(initialSpeed);
+  const [held, setHeld] = useState(false);
+  const [moves, setMoves] = useState(0);
+  const [moved, setMoved] = useState(false);
   // Read by the ticks without restarting them.
   const speedNow = useRef(speed);
   speedNow.current = speed;
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || held) return;
     let before = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -45,11 +54,28 @@ export function useReplayClock<Speed extends number>(
       setTime((current) => Math.min(end, current + passed * speedNow.current));
     }, TICK_MS);
     return () => window.clearInterval(timer);
-  }, [playing, end]);
+  }, [playing, held, end]);
 
   useEffect(() => {
-    if (playing && time >= end) setPlaying(false);
-  }, [playing, time, end]);
+    if (playing && !held && time >= end) setPlaying(false);
+  }, [playing, held, time, end]);
+
+  // The thumb can be let go anywhere on the screen, or taken away by the system.
+  useEffect(() => {
+    if (!held) return;
+    const release = () => setHeld(false);
+    const endings = ["pointerup", "pointercancel", "blur"] as const;
+    for (const ending of endings) window.addEventListener(ending, release);
+    return () => {
+      for (const ending of endings) window.removeEventListener(ending, release);
+    };
+  }, [held]);
+
+  useEffect(() => {
+    if (moves === 0) return;
+    const settle = window.setTimeout(() => setMoved(false), MOVED_MS);
+    return () => window.clearTimeout(settle);
+  }, [moves]);
 
   const toggle = useCallback(() => {
     if (time >= end) {
@@ -61,9 +87,15 @@ export function useReplayClock<Speed extends number>(
   }, [time, start, end]);
 
   const seek = useCallback(
-    (target: number) => setTime(Math.min(end, Math.max(start, target))),
+    (target: number) => {
+      setTime(Math.min(end, Math.max(start, target)));
+      setMoved(true);
+      setMoves((count) => count + 1);
+    },
     [start, end],
   );
 
-  return { time, playing, speed, setSpeed, toggle, seek };
+  const hold = useCallback(() => setHeld(true), []);
+
+  return { time, playing, speed, setSpeed, toggle, seek, hold, moved };
 }

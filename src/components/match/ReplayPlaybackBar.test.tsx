@@ -12,6 +12,8 @@ function renderBar(clockState: Record<string, unknown> = {}, props: Record<strin
     setSpeed: vi.fn(),
     toggle: vi.fn(),
     seek: vi.fn(),
+    hold: vi.fn(),
+    moved: false,
     ...clockState,
   };
   render(
@@ -61,7 +63,12 @@ describe("ReplayPlaybackBar", () => {
     const clock = renderBar();
     fireEvent.click(screen.getByRole("button", { name: "match.replayPreviousMoment" }));
     expect(clock.seek).toHaveBeenCalledWith(295_000);
-    expect(screen.getByRole("button", { name: "match.replayNextMoment" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "match.replayNextMoment" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "match.replayNextMoment" }));
+    expect(clock.seek).toHaveBeenCalledTimes(1);
   });
 
   /** Given the end of the match, when the bar is shown, then the button offers to play it again. */

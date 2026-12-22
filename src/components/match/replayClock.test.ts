@@ -47,19 +47,26 @@ describe("the moments of a replay", () => {
       entry(600_000, "goal"),
       entry(604_000, "redCard"),
       entry(2_700_000, "secondHalfStart"),
+      entry(5_400_000, "extraTimeStart"),
+      entry(6_300_000, "extraTimeSecondStart"),
     ],
     0,
   );
 
   /** Given a feed, when the jumps are listed, then each goal, card and new period has one with a run-up, and a corner none. */
   it("lands five seconds before goals, cards and new periods, never before kick-off", () => {
-    expect(targets).toEqual([0, 595_000, 599_000, 2_695_000]);
+    expect(targets).toEqual([0, 595_000, 599_000, 2_695_000, 5_395_000, 6_295_000]);
+  });
+
+  /** Given 16× speed, when the jumps are listed, then two real seconds lead up to each moment. */
+  it("leaves time to see what leads to a goal at high speed", () => {
+    expect(jumpTargets([entry(600_000, "goal")], 0, 16)).toEqual([568_000]);
   });
 
   /** Given an instant between two moments, when next and previous are asked, then the neighbours answer. */
   it("finds the next and the previous moment", () => {
     expect(nextMoment(targets, 100_000)).toBe(595_000);
-    expect(nextMoment(targets, 2_695_000)).toBeUndefined();
+    expect(nextMoment(targets, 6_295_000)).toBeUndefined();
     expect(previousMoment(targets, 1_000_000)).toBe(599_000);
     expect(previousMoment(targets, 0)).toBeUndefined();
   });
@@ -79,6 +86,22 @@ describe("the picture between two recorded frames", () => {
     expect(picture.ball.x).toBe(12);
     expect(picture.players[0].x).toBe(12);
     expect(picture.score).toEqual({ home: 0, away: 0 });
+  });
+
+  /** Given a hard shot, 20 m in half a second and rising, when asked halfway, then the ball flies; a man never moves so far. */
+  it("shows a struck ball in flight and never a man at that speed", () => {
+    const flight = [frame(0, 10), frame(500, 30)];
+    flight[1] = { ...flight[1], ball: { ...flight[1].ball, z: 2 } };
+    const picture = pictureAt(flight, 0, 250);
+    expect(picture.ball).toMatchObject({ x: 20, z: 1 });
+    expect(picture.players[0].x).toBe(10);
+  });
+
+  /** Given a ball put back on the spot from across the pitch, when asked in between, then it neither glides nor changes height on the way. */
+  it("keeps a ball that was moved where it was, height included", () => {
+    const restart = [frame(0, 10), frame(500, 60)];
+    restart[0] = { ...restart[0], ball: { ...restart[0].ball, z: 2 } };
+    expect(pictureAt(restart, 0, 250).ball).toMatchObject({ x: 10, z: 2 });
   });
 
   /** Given a restart that moved everyone, a new period or the last frame, when asked in between, then nobody glides across the pitch. */

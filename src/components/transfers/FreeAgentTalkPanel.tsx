@@ -16,7 +16,16 @@ const INTEREST_CLASSES = {
  * stands (waiting for his answer, a counter to answer, ended) and who else is bidding. The
  * terms themselves are the form's.
  */
-export default function FreeAgentTalkPanel({ panel }: { panel: FreeAgentTalkPanelData }) {
+export default function FreeAgentTalkPanel({
+  panel,
+  placeBlocked = false,
+  placeNoteId,
+}: {
+  panel: FreeAgentTalkPanelData;
+  /** No senior place is free for him: signing him, on his terms or ours, would be refused. */
+  placeBlocked?: boolean;
+  placeNoteId?: string;
+}) {
   const { t, i18n } = useTranslation();
   const { interest, talk, rivals, busy, squadCapacity } = panel;
   const day = (value: string): string => formatDate(value, i18n.language);
@@ -49,15 +58,6 @@ export default function FreeAgentTalkPanel({ panel }: { panel: FreeAgentTalkPane
               loanedOut: squadCapacity.loaned_out,
             })}
           </p>
-          {squadCapacity.blocks_signing ? (
-            <p role="alert" className="text-caption font-semibold text-danger">
-              {t("transfers.squadCapacity.full", { release: squadCapacity.releases_needed })}
-            </p>
-          ) : (
-            <p className="text-caption text-fg-muted">
-              {t("transfers.squadCapacity.room", { free: squadCapacity.free_places })}
-            </p>
-          )}
         </div>
       ) : null}
 
@@ -113,7 +113,12 @@ export default function FreeAgentTalkPanel({ panel }: { panel: FreeAgentTalkPane
             <p className="text-caption text-fg-muted">{t(`freeAgents.reason.${counter.reason}`)}</p>
           ) : null}
           <div className="flex gap-2">
-            <Button size="sm" onClick={panel.onAcceptCounter} disabled={busy}>
+            <Button
+              size="sm"
+              onClick={panel.onAcceptCounter}
+              disabled={busy || placeBlocked}
+              aria-describedby={placeBlocked ? placeNoteId : undefined}
+            >
               {t("freeAgents.talk.acceptCounter")}
             </Button>
             <Button variant="outline" size="sm" onClick={panel.onWithdraw} disabled={busy}>

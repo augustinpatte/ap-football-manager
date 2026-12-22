@@ -9,7 +9,7 @@ use crate::application::autosave::{after_completed_day, Outcome};
 use crate::SaveManagerState;
 use ofm_core::state::StateManager;
 
-const ENCODE_FAILED: &str = "be.error.gamePersistence.loadFailed";
+const ENCODE_FAILED: &str = "be.error.dayAnswerFailed";
 
 /// Carries the translation key of why an automatic save did not write.
 pub const AUTOSAVE_FAILED_EVENT: &str = "autosave-failed";

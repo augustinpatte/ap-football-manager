@@ -63,6 +63,20 @@ finalises: *Back* from the 2D viewer before confirming only drops the front-end 
 replay stays in `StateManager` and is overwritten on the next preparation); the read-only viewer's
 only exit is a callback that closes it.
 
+## Since RC32: what the schedule offers, and how a replay plays
+
+* **Schedule.** A finished match says which of three things is true: *Watch replay* (a recording is
+  stored), *not recorded* (it was played in a mode that keeps none), or *no longer kept* (the career
+  keeps its most recent recordings; an older one is dropped and leaves a marker). If the list itself
+  cannot be read, that is said too. The list comes from `list_match_replays`; nothing is loaded to
+  build it, and nothing is ever simulated again.
+* **Playback** follows a clock (`replayClock.ts`), not a count of frames: x1 is real match pace, the
+  speeds are x0.5 to x16, and the end stops it. Pause, the timeline, the event list and the next and
+  previous event buttons all move that one clock, from the keyboard as well.
+* **Document.** `load_spatial_replay` hands the viewer a compact view of the recording
+  (`ofm_core::replay_view`, about 5 MB for a match against 77 MB before). The stored recording keeps
+  its own format; one the view cannot be built from is handed over as it is stored.
+
 ## 3. Behaviour guaranteed by tests
 
 | Scenario | Test |

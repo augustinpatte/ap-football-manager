@@ -2699,7 +2699,7 @@
     },
     "halfTime": "Turun Minum",
     "ht": "HT",
-    "extraTimeHalfTime": "Turun Minum Perpanjangan Waktu",
+    "extraTimeHalfTime": "Jeda perpanjangan waktu",
     "penaltyShootout": "Adu Penalti",
     "shootout": {
       "round": "Babak {{n}} dari 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Perpanjangan waktu berakhir",
       "shootoutScored": "Adu penalti ({{tally}}): {{player}} mencetak gol",
       "shootoutMissed": "Adu penalti ({{tally}}): {{player}} gagal",
-      "shootoutEnd": "Adu penalti berakhir {{tally}}"
+      "shootoutEnd": "Adu penalti berakhir {{tally}}",
+      "normalTimeEnd": "Akhir waktu normal"
     },
     "replayStats": {
       "title": "Statistik hingga menit ke-{{minute}}",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Putar lagi",
     "replayPreviousMoment": "Gol, kartu, atau babak sebelumnya",
-    "replayNextMoment": "Gol, kartu, atau babak berikutnya"
+    "replayNextMoment": "Gol, kartu, atau babak berikutnya",
+    "replayRegion": "Tayangan ulang 2D: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Musim Selesai",
@@ -3992,7 +3994,8 @@
         "failed": "Salinan tidak dapat dibuat, jadi tidak ada yang diubah. Periksa ruang disk yang tersisa dan pastikan folder simpanan dapat ditulisi.",
         "notFound": "Cadangan itu sudah tidak ada.",
         "unusable": "Cadangan itu tidak dapat dibaca sehingga tidak bisa dipulihkan. Cadangan dibiarkan apa adanya."
-      }
+      },
+      "dayAnswerFailed": "Hari telah dimainkan, tetapi layar tidak dapat diperbarui. Muat ulang karier Anda."
     },
     "sender": {
       "boardOfDirectors": "Dewan Direksi",

@@ -1835,7 +1835,7 @@
     "replay": {
       "none": "Sem repetição 2D",
       "expired": "A repetição 2D já não está guardada",
-      "kept": "A carreira guarda as repetições 2D dos últimos {{count}} jogos disputados com Ver simulação ou Simulação rápida. As mais antigas são removidas; resultados e estatísticas ficam.",
+      "kept": "A carreira guarda as repetições 2D dos últimos {{count}} jogos disputados com «Ver simulação» ou «Simulação rápida». As mais antigas são removidas; resultados e estatísticas ficam.",
       "unknown": "Não foi possível ler que repetições estão guardadas. O calendário não foi afetado."
     }
   },
@@ -2359,7 +2359,7 @@
     "continueToNextEventDesc": "Continuar avança até ao próximo jogo, um bloqueio, um prazo de transferências ou uma notícia importante",
     "savesData": "Saves e Dados",
     "autoSave": "Guardar Automaticamente",
-    "autoSaveDesc": "Guarda a tua carreira depois de cada dia concluído e, durante um avanço longo, cerca de cada 30 segundos. As alterações feitas entre dois dias são guardadas com o dia concluído seguinte, com um guardar manual ou ao sair, também pela Dock. Com o guardar automático desligado, sair pela Dock ou desligar o computador não pergunta nem guarda nada.",
+    "autoSaveDesc": "Guarda a tua carreira depois de cada dia concluído e, durante um avanço longo, aproximadamente a cada 30 segundos. As alterações feitas entre dois dias são guardadas com o dia concluído seguinte, com uma gravação manual ou ao sair, também pela Dock. Com o guardar automático desligado, sair pela Dock ou desligar o computador não pergunta nem guarda nada.",
     "exportWorld": "Exportar Base de Dados do Mundo",
     "exportWorldDesc": "Guardar os dados do mundo como ficheiro JSON partilhável",
     "export": "Exportar",
@@ -2665,7 +2665,7 @@
     "fitness": "Condição Física",
     "halfTime": "Intervalo",
     "ht": "INT",
-    "extraTimeHalfTime": "Intervalo do Prolongamento",
+    "extraTimeHalfTime": "Intervalo do prolongamento",
     "penaltyShootout": "Grandes Penalidades",
     "shootout": {
       "round": "Ronda {{n}} de 5",
@@ -3302,7 +3302,8 @@
       "extraTimeEnd": "Fim do prolongamento",
       "shootoutScored": "Desempate por penáltis ({{tally}}): {{player}} marca",
       "shootoutMissed": "Desempate por penáltis ({{tally}}): {{player}} falha",
-      "shootoutEnd": "O desempate por penáltis termina {{tally}}"
+      "shootoutEnd": "O desempate por penáltis termina {{tally}}",
+      "normalTimeEnd": "Fim do tempo regulamentar"
     },
     "replayStats": {
       "title": "Estatísticas até ao minuto {{minute}}",
@@ -3472,7 +3473,8 @@
     },
     "replayAgain": "Reproduzir de novo",
     "replayPreviousMoment": "Golo, cartão ou período anterior",
-    "replayNextMoment": "Próximo golo, cartão ou período"
+    "replayNextMoment": "Próximo golo, cartão ou período",
+    "replayRegion": "Repetição 2D: {{home}} – {{away}}"
   },
   "endOfSeason": {
     "seasonComplete": "Época Completa",
@@ -3992,7 +3994,8 @@
         "failed": "Não foi possível fazer a cópia, por isso nada foi alterado. Verifica o espaço livre no disco e se a pasta de gravações permite escrita.",
         "notFound": "Essa cópia de segurança já não existe.",
         "unusable": "Não é possível ler essa cópia de segurança, por isso não pode ser restaurada. Foi deixada intacta."
-      }
+      },
+      "dayAnswerFailed": "O dia foi jogado, mas não foi possível atualizar o ecrã. Volta a carregar a tua carreira."
     },
     "sender": {
       "boardOfDirectors": "Conselho de Administração",
@@ -4644,7 +4647,7 @@
         "LoanConflict": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o jogador está emprestado ou tem um empréstimo acordado a aguardar registo. Não foi paga qualquer verba pela transferência.",
         "PlayerUnavailable": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o jogador já não está disponível num clube vendedor. Não foi paga qualquer verba pela transferência.",
         "RegistrationBlocked": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque deixou de ser cumprido um requisito de registo. Não foi paga qualquer verba pela transferência.",
-        "NoSeniorPlace": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o clube comprador não tinha vaga livre na lista. Não foi paga qualquer verba pela transferência.",
+        "NoSeniorPlace": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o clube comprador não tinha vaga livre na lista de seniores. Não foi paga qualquer verba pela transferência.",
         "PlayerDeclined": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o jogador já não aceitava os termos. Não foi paga qualquer verba pela transferência.",
         "SellerSquadShort": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o clube vendedor ficaria com jogadores a menos. Não foi paga qualquer verba pela transferência.",
         "NoWageRoom": "A transferência acordada de {{player}} para {{buyer}} por {{fee}} não pôde ser registada em {{start}} porque o salário já não cabia na política salarial do comprador. Não foi paga qualquer verba pela transferência."
@@ -6350,9 +6353,9 @@
       },
       "knownOn": "Se nada mais mudar, uma vaga abre em {{date}}.",
       "noneKnown": "Nenhuma saída já acordada vai abrir uma.",
-      "registersOn": "Um negócio acordado hoje é registado em {{date}}.",
-      "manage": "Gerir as vagas",
-      "unread": "Não foi possível ler a lista de inscritos. Ainda assim, é verificada quando o negócio é fechado."
+      "registersOn": "Com um negócio acordado hoje, a inscrição é em {{date}}.",
+      "manage": "Gerir as vagas de seniores",
+      "unread": "Não foi possível ler a lista de seniores. Ainda assim, é verificada quando o negócio é fechado."
     }
   },
   "recruitment": {

@@ -80,7 +80,15 @@ export function buildReplayFixture(options: FixtureOptions = {}): ReplayFixture 
         player_off: "home-2",
         player_on: homeIds[homeStarters],
       },
-      { t_ms: 60 * MINUTE_MS, type: "shootout_kick", side: "home", player: "home-9" },
+      {
+        t_ms: 60 * MINUTE_MS,
+        type: "shootout_kick",
+        team: "home",
+        taker: "home-9",
+        outcome: "goal",
+        home_score: 1,
+        away_score: 0,
+      },
     ],
   };
   return { json: JSON.stringify(document), document, roster, homeIds, awayIds };

@@ -344,6 +344,42 @@ mod tests {
         assert_eq!(read(&g).usable, 1);
     }
 
+    /// Given the last place, and a loan agreed for another player that waits for the window
+    /// When a signing is read, and read again after the career went through its stored form
+    /// Then the loan holds that place both times.
+    #[test]
+    fn a_loan_agreed_for_january_holds_the_last_place_before_and_after_a_reload() {
+        let mut g = game(29, 0);
+        let mut coming = player(&mut g, TARGET).clone();
+        coming.id = "coming".to_string();
+        coming.loan_offers.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "l", "from_team_id": CLUB, "start_date": "2027-01-01",
+                "end_date": "2027-06-30", "wage_contribution_pct": 50,
+                "status": "PendingRegistration", "date": "2026-11-22"
+            }))
+            .unwrap(),
+        );
+        g.players.push(coming);
+        let place = read(&g);
+        assert_eq!((place.pending_loans, place.usable), (1, 0));
+
+        let stored = serde_json::to_string(&g.players).unwrap();
+        g.players = serde_json::from_str(&stored).unwrap();
+        assert_eq!(read(&g), place);
+    }
+
+    /// Given a full senior list and young players of the club's own
+    /// When a signing is read
+    /// Then the young players take no senior place, so one senior fewer is enough.
+    #[test]
+    fn youth_players_take_no_senior_place() {
+        let mut g = game(30, 0);
+        player(&mut g, "p3").squad_role = SquadRole::Youth;
+        let place = read(&g);
+        assert_eq!((place.registered, place.usable), (29, 1));
+    }
+
     /// Given an id nobody has
     /// When a signing is read
     /// Then it is refused by name rather than read as an empty list.

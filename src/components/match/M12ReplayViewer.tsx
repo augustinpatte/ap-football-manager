@@ -134,6 +134,10 @@ function ReplayPlayer({
   const { t } = useTranslation();
   const [view, setView] = useState<ViewId>("pitch");
   const canvas = useRef<HTMLCanvasElement>(null);
+  // The replay takes the place of the screen it was opened from: the keyboard and a screen reader
+  // start on it, not on the page behind the button that has gone.
+  const opening = useRef<HTMLElement>(null);
+  useEffect(() => opening.current?.focus(), []);
   const feed = useMemo(() => buildFeed(replay), [replay]);
   const start = replay.frames[0].t_ms;
   const end = endOf(replay, feed[feed.length - 1]?.t_ms ?? 0);
@@ -142,11 +146,17 @@ function ReplayPlayer({
   const { finishing, finishError, finish } = useFinish(onFinish);
 
   const frame = frameAtOrBefore(replay.frames, time);
-  const picture = pictureAt(replay.frames, replay.frames.indexOf(frame), time);
-  const onPitch = playersOnPitch(picture, replay.roster, homePlayerIds, replay.homeRosterSize);
+  const picture = useMemo(
+    () => pictureAt(replay.frames, replay.frames.indexOf(frame), time),
+    [replay, frame, time],
+  );
+  const onPitch = useMemo(
+    () => playersOnPitch(picture, replay.roster, homePlayerIds, replay.homeRosterSize),
+    [picture, replay, homePlayerIds],
+  );
   const homeOnPitch = onPitch.filter((player) => player.side === "home").length;
   const awayOnPitch = onPitch.length - homeOnPitch;
-  const targets = useMemo(() => jumpTargets(feed, start), [feed, start]);
+  const targets = useMemo(() => jumpTargets(feed, start, speed), [feed, start, speed]);
   // The goal crossed in the last few seconds of replay time, to announce it and light its goal.
   const goals = useMemo(() => replay.events.filter((event) => event.type === "goal"), [replay]);
   const lastGoal = goals.filter((goal) => goal.t_ms <= time).pop();
@@ -154,7 +164,7 @@ function ReplayPlayer({
   const recentGoal = lastGoal && time - lastGoal.t_ms <= bannerMs ? lastGoal : null;
   const flashGoalX = recentGoal?.position ? goalLineNearest(recentGoal.position.x) : undefined;
 
-  // After every render: the picture is a function of the clock, and each tick is a render.
+  // Painted when the picture changes, or when the canvas comes back with its view.
   useEffect(() => {
     if (!canvas.current) return;
     const rectangle = canvas.current.getBoundingClientRect();
@@ -167,7 +177,7 @@ function ReplayPlayer({
     if (!context) return;
     context.scale(ratio, ratio);
     drawPitch(context, width, height, { frame: picture, onPitch, flashGoalX });
-  });
+  }, [picture, onPitch, flashGoalX, view]);
 
   const teamNames = {
     home: resolveReplayTeamName(replay.home_team, teams) ?? t("match.replayTeam.home"),
@@ -195,7 +205,12 @@ function ReplayPlayer({
       headerContentClassName="max-w-7xl"
       contentClassName="px-6 py-4"
     >
-      <section className="mx-auto max-w-7xl rounded border border-line bg-panel p-4 text-fg">
+      <section
+        ref={opening}
+        tabIndex={-1}
+        aria-label={t("match.replayRegion", { home: teamNames.home, away: teamNames.away })}
+        className="mx-auto max-w-7xl rounded border border-line bg-panel p-4 text-fg focus:outline-none"
+      >
         <p role="note" className="mb-3 rounded bg-sunken px-3 py-2 text-body text-fg-muted">
           {t(readOnly ? "match.replayBanner.completed" : "match.replayBanner.pending")}
         </p>
@@ -246,7 +261,7 @@ function ReplayPlayer({
             teamNames={teamNames}
             nameOf={nameOf}
             minuteLabel={replayMinute}
-            announce={speed <= FASTEST_ANNOUNCED_SPEED}
+            announce={speed <= FASTEST_ANNOUNCED_SPEED && !clock.moved}
           />
         </div>
       </section>

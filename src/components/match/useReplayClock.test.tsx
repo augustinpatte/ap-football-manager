@@ -76,6 +76,31 @@ describe("useReplayClock", () => {
     expect(clock.current.time).toBe(100_000);
   });
 
+  /** Given a thumb held on the timeline, when time passes, then the replay waits under it, even at the very end, and runs on once let go. */
+  it("waits while the timeline is dragged and runs on when it is let go", () => {
+    const clock = clockOf();
+    act(() => clock.current.hold());
+    act(() => clock.current.seek(100_000));
+    run(2_000);
+    expect(clock.current).toMatchObject({ time: 100_000, playing: true });
+    act(() => clock.current.seek(50_000));
+    run(2_000);
+    expect(clock.current.time).toBe(50_000);
+    act(() => void window.dispatchEvent(new Event("pointerup")));
+    run(1_000);
+    expect(clock.current.time).toBe(51_000);
+  });
+
+  /** Given a move, when a second has passed, then what follows counts as having happened here again. */
+  it("says it was moved for a second after a seek", () => {
+    const clock = clockOf();
+    expect(clock.current.moved).toBe(false);
+    act(() => clock.current.seek(50_000));
+    expect(clock.current.moved).toBe(true);
+    run(1_000);
+    expect(clock.current.moved).toBe(false);
+  });
+
   /** Given the last second, when it passes, then the clock stops exactly at the end, and play starts again from the beginning. */
   it("stops at the end and plays again from the start", () => {
     const clock = clockOf(1_020);

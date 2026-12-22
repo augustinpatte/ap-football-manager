@@ -10,6 +10,8 @@ const request = (id: string, player_id: string, date: string) => ({
   decision: { kind: "incoming_loan_offer" as const, id, params: { player_id } },
 });
 
+const day = (iso: string) => `<${iso}>`;
+
 describe("the decisions of a finished run", () => {
   /** Given many clubs asking for one player and one for another, when listed, then each player has one line that counts his offers. */
   it("counts the offers for one player on one line", () => {
@@ -22,9 +24,9 @@ describe("the decisions of a finished run", () => {
       ],
       players,
     );
-    expect(lines.map((line) => [line.playerName, line.count, datesOf(line)])).toEqual([
-      ["A. Silva", 3, "2026-07-01 – 2026-09-24"],
-      ["B. Costa", 1, "2026-07-03"],
+    expect(lines.map((line) => [line.playerName, line.count, datesOf(line, day)])).toEqual([
+      ["A. Silva", 3, "<2026-07-01> – <2026-09-24>"],
+      ["B. Costa", 1, "<2026-07-03>"],
     ]);
   });
 
@@ -44,7 +46,7 @@ describe("the decisions of a finished run", () => {
       decision: { kind: "delegation_proposal" as const, id, params: {} },
     });
     const lines = decisionLines([proposal("a"), proposal("b")], players);
-    expect(lines.map((line) => [line.count, datesOf(line)])).toEqual([
+    expect(lines.map((line) => [line.count, datesOf(line, day)])).toEqual([
       [1, ""],
       [1, ""],
     ]);

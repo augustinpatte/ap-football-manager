@@ -10,7 +10,7 @@ import LiveMatchView from "./LiveMatchView";
 import { playerNames, playerShirts } from "./interactiveMatch.helpers";
 import type { DirectorSnapshot } from "./liveDirector";
 import { goalLineNearest, homeAttacksPositiveGoal } from "./livePlayback";
-import { type FeedEntry, feedEntryOf, statsAt } from "./replayDerived";
+import { endOfNormalTime, type FeedEntry, feedEntryOf, statsAt } from "./replayDerived";
 import { useLiveMatch } from "./useLiveMatch";
 import { useMatchSave } from "./useMatchSave";
 
@@ -70,9 +70,11 @@ export default function InteractiveMatchScreen<TFinish>({
   // The feed and the statistics are counted up to the picture's instant, so they never run ahead of it.
   const entries = useMemo(
     () =>
-      snapshot.events
-        .map((event) => feedEntryOf(event))
-        .filter((entry): entry is FeedEntry => entry !== null),
+      endOfNormalTime(
+        snapshot.events
+          .map((event) => feedEntryOf(event))
+          .filter((entry): entry is FeedEntry => entry !== null),
+      ),
     [snapshot.events],
   );
   const stats = useMemo(() => {
