@@ -6356,7 +6356,8 @@
       "registersOn": "Une opération convenue aujourd’hui sera inscrite le {{date}}.",
       "manage": "Gérer les places seniors",
       "unread": "La liste des joueurs seniors n’a pas pu être lue. Elle est tout de même vérifiée à la conclusion de l’accord."
-    }
+    },
+    "backOn": "De retour de prêt ({{club}}) le {{date}}"
   },
   "recruitment": {
     "title": "État du recrutement",

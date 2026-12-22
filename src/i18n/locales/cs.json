@@ -6356,7 +6356,8 @@
       "registersOn": "Dnes dohodnutý obchod bude zaregistrován {{date}}.",
       "manage": "Spravovat místa na soupisce",
       "unread": "Soupisku A-týmu se nepodařilo načíst. Při dohodě se přesto ověří."
-    }
+    },
+    "backOn": "Vrací se z hostování v {{club}} dne {{date}}"
   },
   "recruitment": {
     "title": "Stav posilování",

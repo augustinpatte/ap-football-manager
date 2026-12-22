@@ -228,7 +228,10 @@ function PlaceLists({ places, busy, onSelectPlayer, onAct }: PlaceListsProps) {
                 key={place.player_id}
                 label={place.player_name}
                 name={name(place.player_id, place.player_name)}
-                note={describe(place)}
+                note={t("registration.backOn", {
+                  club: place.other_club,
+                  date: day(place.date),
+                })}
               >
                 <Button
                   size="sm"

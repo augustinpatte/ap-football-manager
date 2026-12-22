@@ -377,6 +377,19 @@ pub(super) fn ensure_buyer_can_pay_standard_wage(
     buyer_team_id: &str,
     deal_terms: &TransferTerms,
 ) -> Result<(), String> {
+    let player = ensure_wage_policy_permits(game, player_id, buyer_team_id, deal_terms)?;
+    ensure_place_for(game, player, buyer_team_id)
+}
+
+/// The wage half of [`ensure_buyer_can_pay_standard_wage`], for the step before the player is
+/// heard: the clubs may agree a fee while the senior list is full, because nothing is signed or
+/// reserved until a contract is put to him, and that step asks for the place.
+pub(super) fn ensure_wage_policy_permits<'game>(
+    game: &'game Game,
+    player_id: &str,
+    buyer_team_id: &str,
+    deal_terms: &TransferTerms,
+) -> Result<&'game Player, String> {
     let player = game
         .players
         .iter()
@@ -389,7 +402,7 @@ pub(super) fn ensure_buyer_can_pay_standard_wage(
     {
         return Err(renewal_wage_policy_error_message(&buyer));
     }
-    ensure_place_for(game, player, buyer_team_id)
+    Ok(player)
 }
 
 /// Whether the purchase of `player_id` would be refused for any reason other than a place on the

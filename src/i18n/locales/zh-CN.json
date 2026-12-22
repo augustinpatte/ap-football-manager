@@ -6356,7 +6356,8 @@
       "registersOn": "今天达成的交易将于 {{date}} 注册。",
       "manage": "管理一线队名额",
       "unread": "无法读取一线队名单。达成交易时仍会进行检查。"
-    }
+    },
+    "backOn": "{{date}} 从 {{club}} 租借归队"
   },
   "recruitment": {
     "title": "招募状态",

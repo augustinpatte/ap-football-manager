@@ -312,3 +312,98 @@ fn another_clubs_offer_survives_the_players_step_and_is_withdrawn_on_completion(
     assert_eq!(prospect(&game).team_id.as_deref(), Some("team-1"));
     assert_ne!(rival_status(&game), Some(TransferOfferStatus::Pending));
 }
+
+/// Pads the manager's club with inert seniors until its senior list is full.
+fn fill_the_senior_list(game: &mut Game) {
+    let mut index = 0;
+    loop {
+        let capacity = ofm_core::contracts::squad_capacity(game, "team-1");
+        if capacity.registered_seniors >= capacity.senior_limit {
+            return;
+        }
+        let mut padding = player("1998-01-01");
+        padding.id = format!("padding-{index}");
+        padding.match_name = padding.id.clone();
+        padding.full_name = padding.id.clone();
+        padding.team_id = Some("team-1".to_string());
+        padding.stage_wage(0);
+        game.players.push(padding);
+        index += 1;
+    }
+}
+
+fn as_json(game: &Game) -> serde_json::Value {
+    serde_json::to_value(game).expect("the game serializes")
+}
+
+/// Scenario 10. Given a manager's club whose senior list is full
+/// When the manager bids a fee the selling club accepts and names no contract
+/// Then the clubs' agreement is reported and the player's contract is shown, as the bid form
+/// promises, and the game has not changed.
+#[test]
+fn a_full_senior_list_does_not_stop_the_clubs_agreeing_a_fee() {
+    let mut game = fair_move();
+    fill_the_senior_list(&mut game);
+    let before = as_json(&game);
+
+    let outcome = first_bid(&mut game);
+
+    assert_eq!(outcome.decision, TransferNegotiationDecision::PlayerTalks);
+    assert!(outcome.player_demand.is_some());
+    assert_eq!(as_json(&game), before, "talks reserve and record nothing");
+}
+
+/// Scenario 11. Given a fee agreed while the senior list is full
+/// When the manager puts the contract to the player, and then again once a senior has left
+/// Then the first is refused for the missing place with the game unchanged, and the second
+/// completes the transfer.
+#[test]
+fn the_contract_step_asks_for_the_place_and_goes_through_once_one_is_free() {
+    let mut game = fair_move();
+    fill_the_senior_list(&mut game);
+    let shown = first_bid(&mut game).player_demand.expect("his contract");
+    let contract = || {
+        with_contract(
+            shown.weekly_wage,
+            u8::try_from(shown.contract_years).unwrap(),
+        )
+    };
+    let before = as_json(&game);
+
+    let refusal = make_manager_transfer_bid(&mut game, PLAYER_ID, FEE, contract()).unwrap_err();
+
+    assert!(
+        refusal.starts_with("be.error.freeAgents.squadFull"),
+        "the refusal names the senior list: {refusal}"
+    );
+    assert_eq!(as_json(&game), before, "a refused contract changes nothing");
+
+    let leaver = game
+        .players
+        .iter_mut()
+        .find(|player| player.id == "padding-0")
+        .unwrap();
+    leaver.team_id = None;
+    let outcome = make_manager_transfer_bid(&mut game, PLAYER_ID, FEE, contract()).unwrap();
+
+    assert_eq!(outcome.decision, TransferNegotiationDecision::Accepted);
+    assert_eq!(prospect(&game).team_id.as_deref(), Some("team-1"));
+}
+
+/// Scenario 12. Given a full senior list
+/// When the assistant's path bids, which would complete the deal on the spot
+/// Then the bid is refused for the missing place and the game has not changed.
+#[test]
+fn the_assistants_bid_is_still_refused_when_no_place_is_free() {
+    let mut game = fair_move();
+    fill_the_senior_list(&mut game);
+    let before = as_json(&game);
+
+    let refusal = make_transfer_bid_with_terms(&mut game, PLAYER_ID, FEE, plain()).unwrap_err();
+
+    assert!(
+        refusal.starts_with("be.error.freeAgents.squadFull"),
+        "{refusal}"
+    );
+    assert_eq!(as_json(&game), before);
+}

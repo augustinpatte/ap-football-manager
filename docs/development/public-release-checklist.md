@@ -44,7 +44,7 @@ Both release workflows set this. The owner's own build leaves the variable unset
 - [ ] The commit in the package is clean, pushed and named in the report with the DMG's SHA-256
 - [ ] The package contains no database, recording, save, local path or credential (`src-tauri/tests/distribution_guard.rs`, plus `strings` on the binary)
 - [ ] [Installing, updating and rolling back](../user-guide/installation.md) names this build and the one to go back to
-- [ ] Issue reports: Settings → Report a bug writes a file on the player's machine; it sends nothing
+- [ ] A place where players can report faults is named in the release notes: the app offers none, because the inherited screen writes to the upstream project
 
 ## Privacy
 

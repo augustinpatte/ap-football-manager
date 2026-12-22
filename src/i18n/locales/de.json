@@ -6356,7 +6356,8 @@
       "registersOn": "Ein heute vereinbarter Deal wird am {{date}} gemeldet.",
       "manage": "Kaderplätze verwalten",
       "unread": "Der Profikader konnte nicht gelesen werden. Beim Abschluss wird er trotzdem geprüft."
-    }
+    },
+    "backOn": "Kehrt am {{date}} von der Leihe bei {{club}} zurück"
   },
   "recruitment": {
     "title": "Stand der Verpflichtungen",

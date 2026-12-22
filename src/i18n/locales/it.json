@@ -6356,7 +6356,8 @@
       "registersOn": "Con un accordo raggiunto oggi, il tesseramento avviene il {{date}}.",
       "manage": "Gestisci i posti in prima squadra",
       "unread": "Non è stato possibile leggere la lista della prima squadra. Viene comunque verificata alla chiusura dell’accordo."
-    }
+    },
+    "backOn": "Rientra dal prestito al {{club}} il {{date}}"
   },
   "recruitment": {
     "title": "Stato del mercato in entrata",

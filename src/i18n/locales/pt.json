@@ -6356,7 +6356,8 @@
       "registersOn": "Com um negócio acordado hoje, a inscrição é em {{date}}.",
       "manage": "Gerir as vagas de seniores",
       "unread": "Não foi possível ler a lista de seniores. Ainda assim, é verificada quando o negócio é fechado."
-    }
+    },
+    "backOn": "Regressa do empréstimo ao {{club}} em {{date}}"
   },
   "recruitment": {
     "title": "Estado do recrutamento",

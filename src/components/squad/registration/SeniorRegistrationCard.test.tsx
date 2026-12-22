@@ -144,6 +144,18 @@ describe("SeniorRegistrationCard", () => {
     expect(invoke).not.toHaveBeenCalledWith("set_loan_return_place", expect.anything());
   });
 
+  // Scenario: given a loanee whose place was given up, when the lists are open, then his row says
+  // when he is back and does not say that a place is held for him.
+  it("does not tell the manager a place is held for a loanee who has none", async () => {
+    answering(places({ held: [], given_up: [places().held[0]] }));
+    render(<SeniorRegistrationCard gameState={game} />);
+    await open();
+
+    const row = screen.getByRole("listitem", { name: "Fortuny" });
+    expect(row).toHaveTextContent("registration.backOn");
+    expect(row).not.toHaveTextContent("registration.reason.loanReturn");
+  });
+
   it("takes a given-up place back and says why a refused action failed", async () => {
     const given = places().held[0];
     vi.mocked(invoke).mockImplementation(async (command) => {

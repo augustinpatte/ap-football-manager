@@ -6356,7 +6356,8 @@
       "registersOn": "Kesepakatan hari ini didaftarkan pada {{date}}.",
       "manage": "Kelola tempat senior",
       "unread": "Daftar tim senior tidak dapat dibaca. Daftar tetap diperiksa saat kesepakatan dibuat."
-    }
+    },
+    "backOn": "Kembali dari pinjaman di {{club}} pada {{date}}"
   },
   "recruitment": {
     "title": "Status perekrutan",

@@ -678,14 +678,18 @@ fn place_bid(
         // Before the offer is marked agreed: refusing after would leave it agreed
         // with the player still at his club.
         crate::squad_floor::ensure_departure_keeps_floor(game, player_id)?;
-        ensure_buyer_can_pay_standard_wage(game, player_id, &user_team_id, &terms)?;
+        // A manager's bid that puts no contract to the player signs and reserves nothing, so it
+        // needs no senior place yet: the contract step asks for one.
+        let only_talks = hearing == PlayerHearing::Required && !terms.names_player_terms();
+        if only_talks {
+            ensure_wage_policy_permits(game, player_id, &user_team_id, &terms)?;
+        } else {
+            ensure_buyer_can_pay_standard_wage(game, player_id, &user_team_id, &terms)?;
+        }
         // The clubs agree; the player still has to. Not terminal: the manager can come back with
         // better pay, a longer deal, a promise or a bonus, and the clubs' agreement is struck
         // again.
-        if hearing == PlayerHearing::Required
-            && !terms.names_player_terms()
-            && judgement.verdict == Verdict::Accept
-        {
+        if only_talks && judgement.verdict == Verdict::Accept {
             return Ok(player_awaits_terms(
                 &judgement, fee, tension, patience, round,
             ));

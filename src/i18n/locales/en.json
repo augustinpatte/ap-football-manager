@@ -6356,7 +6356,8 @@
       "registersOn": "A deal agreed today registers on {{date}}.",
       "manage": "Manage senior places",
       "unread": "The senior list could not be read. It is still checked when a deal is agreed."
-    }
+    },
+    "backOn": "Back from loan at {{club}} on {{date}}"
   },
   "recruitment": {
     "title": "Recruitment status",

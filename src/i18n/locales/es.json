@@ -6356,7 +6356,8 @@
       "registersOn": "Una operación acordada hoy se inscribe el {{date}}.",
       "manage": "Gestionar las plazas del primer equipo",
       "unread": "No se pudo leer la lista del primer equipo. Aun así se comprueba al cerrar el acuerdo."
-    }
+    },
+    "backOn": "Vuelve de la cesión en {{club}} el {{date}}"
   },
   "recruitment": {
     "title": "Estado de los fichajes",

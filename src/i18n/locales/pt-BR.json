@@ -6356,7 +6356,8 @@
       "registersOn": "Com um negócio acertado hoje, a inscrição é em {{date}}.",
       "manage": "Gerenciar as vagas de profissionais",
       "unread": "Não foi possível ler a lista de profissionais. Ela ainda é verificada quando o negócio é fechado."
-    }
+    },
+    "backOn": "Volta do empréstimo ao {{club}} em {{date}}"
   },
   "recruitment": {
     "title": "Situação das contratações",

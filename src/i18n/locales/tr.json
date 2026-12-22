@@ -6356,7 +6356,8 @@
       "registersOn": "Bugün anlaşılan bir transfer {{date}} tarihinde tescil edilir.",
       "manage": "A takım yerlerini yönet",
       "unread": "A takım listesi okunamadı. Anlaşma yapılırken yine de denetlenir."
-    }
+    },
+    "backOn": "{{club}} kulübündeki kiralıktan {{date}} tarihinde dönüyor"
   },
   "recruitment": {
     "title": "Transfer çalışmaları durumu",
