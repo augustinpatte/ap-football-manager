@@ -1,5 +1,10 @@
 # RC31.1: gameplay and performance closure
 
+> **Closing pass (2026-12-22).** The first version of this report left the native rows, four test gaps and the market-study
+> accounting open. They are now closed or explicitly failed in **section 10**, which supersedes any "NOT RUN" or "known gap" it
+> contradicts in sections 2 to 9 (those are kept as written so the history is readable). Final runtime source `fecad793`, installer
+> release-L.
+
 Written for: the owner, who plays the game next, and whoever has to decide whether to hand it to anyone else.
 
 Branch `audit/rc31-1-gameplay-performance`, from `4da0e6318ac751ee7c30606190f39404d0d53240` (RC31). No merge, no tag, no push of
@@ -13,7 +18,8 @@ passing. Study evidence (measured on a harness) is kept apart from code facts (r
 
 | | Verdict | Why, in one paragraph |
 |---|---|---|
-| **Owner serious-play GO** | **CONDITIONAL, not the GO the brief asks for** | The two behaviour defects that were real are fixed with red/green tests (the assistant's fresh-signing rule, the Auto-Save "Saved" report), one measured hotspot is removed (the one-day command is about a quarter faster, same bytes), and a long run now says when a checkpoint failed. But the brief's own condition for a GO is that *all core native rows are complete*; they are **NOT RUN** (section 8): no 60 to 90 minute native session, no 20 matches, no Dock-quit test, no UX step counts, no memory session were done on the final executable. Nothing found is a known normal-use P0/P1, but "nothing found" is not "looked". |
+| **Personal playtest (closing pass, section 10)** | **GO** for the owner's own play; **NOT** public | Every required native row was run on the packaged application (40 hands-on matches in all four modes, managed half-time save and resume, schedule replay opens, rejected offer, accepted fee-paying transfer and its registration, job switch, CSV, both owner copies, a real interrupted fast-forward, release-J opening K and L careers). One row is only partly proven (the replay's playback progression cannot be observed through the accessibility tree) and three P2/P3 findings are open; none loses data or blocks play. Public distribution is unchanged: **NOT READY**. |
+| **Owner serious-play GO (as written before the closing pass)** | **CONDITIONAL, not the GO the brief asks for** | The two behaviour defects that were real are fixed with red/green tests (the assistant's fresh-signing rule, the Auto-Save "Saved" report), one measured hotspot is removed (the one-day command is about a quarter faster, same bytes), and a long run now says when a checkpoint failed. But the brief's own condition for a GO is that *all core native rows are complete*; they are **NOT RUN** (section 8): no 60 to 90 minute native session, no 20 matches, no Dock-quit test, no UX step counts, no memory session were done on the final executable. Nothing found is a known normal-use P0/P1, but "nothing found" is not "looked". |
 | **Public distribution** | **NOT READY** (unchanged) | Ad-hoc signed only, no notarisation; remote CI has no `APFM_ENGINE_READ_TOKEN`; no visual acceptance (Screen Recording declined, not requested again); open RustSec advisories (section 7). Separate verdict, as the brief says. |
 
 What a player gets from this mission:
@@ -178,7 +184,7 @@ cost and was not touched.
 Preserved: lock order (save manager, then the gate), the five barrier tests (`commands::save_lock_order_tests` pass), the manual-save
 dirty-revision protocol.
 
-**Known gaps (P3):** `after_completed_day`'s call of the new boundary function is not proven by a seam test (reverting it keeps the
+**Known gaps (P3), all closed in section 10.1 to 10.3:** `after_completed_day`'s call of the new boundary function is not proven by a seam test (reverting it keeps the
 other autosave tests green); the Dashboard wiring of the flash and the `onAutoSaved` payload guard have no test; the `app.emit` adapter
 in `commands/fast_forward.rs` is untested. **NOT RUN:** a safely slowed isolated mid-run termination, a real Dock Quit (still bypasses the
 unsaved guard, as in RC31), normal half-time save/quit/resume natively, job switch, CSV save.
@@ -236,3 +242,154 @@ save file's date equalled the screen's date after every day** (2026-06-01 to 202
 driver gets to a Dock Quit: *not* a mid-run fast-forward and *not* the Dock itself); the file passed `pragma integrity_check`, held
 2026-06-05, the application reopened, listed the career, loaded it on 5 June and played on to 6 June, with the file at 6 June again.
 That is the whole native evidence of this mission; everything else in section 8 is NOT RUN.
+
+## 10. Closing pass: what was done, with evidence
+
+Scope: the brief for this pass was acceptance only (no new development, no engine recalibration, no market rewrite, no sync protocol).
+Starting point `477a379b` (runtime) and `c6a359a4` (report); two commits added: `f9d71cc1` (study accounting) and `fecad793` (tests, and two
+behaviour-neutral seams in runtime files, section 10.2). Native work was done on the **actual release-K app** for everything in 10.4 to 10.6,
+then, because runtime files changed, release-L was built and the impacted rows were repeated on it (10.7).
+
+### 10.1 Recruitment study accounting (PASS)
+
+`season-harness/tests/measure_ai_market_volume.rs::floor_met_by_club` took its club list from the team ids on player rows. Two faults: a
+borrowing team the FM24 import lends players to (not a club of the world) counted as an AI club, and an AI club with no senior at all would
+never appear. It now takes the population from `game.teams` (the existing `Volume::ai_clubs`), starting every AI club at zero.
+
+| regression (not `#[ignore]`d, runs in the normal suite) | proves |
+|---|---|
+| `a_borrowing_team_outside_the_world_is_not_an_ai_club` | seniors on `borrower` never create an entry; the user's club is not an AI club |
+| `an_ai_club_with_no_senior_is_below_the_floor` | a real AI club with zero eligible seniors is present and below the floor |
+| `a_club_with_the_exact_floor_squad_meets_it_and_one_fewer_in_a_group_does_not` | the boundary (2/5/5/3) is exact |
+
+Red control: with the old accounting restored, the first two fail (the third passes, as it should: it tests the rule, not the population).
+
+Corrected historical study (FM24 rev-11 world, byte-identical, seeds 1, 2, 3, first season, release,
+`<scratch>/rc312/evidence/a1_corrected_study.log`):
+
+| seed | "new floor breaches" (was 544) | club-days over the 30 limit | duplicate same-day permanent transfers | invariant violations | top-18 mean, open / before rollover |
+|---|---|---|---|---|---|
+| 1 | **0** | 0 | 0 | 0 | 72.375 / 73.074 |
+| 2 | **0** | 0 | 0 | 0 | 72.375 / 73.080 |
+| 3 | **0** | 0 | 0 | 0 | 72.376 / 73.069 |
+
+This matches the independent diagnosis in section 2 (0 AI clubs ever below the floor). Recruitment was **not** redesigned. The RC31 report
+(`rc31-gameplay-quality-and-experience.md`) still prints the 544 figure; it is a historical statement and is corrected here, not rewritten.
+
+### 10.2 The four test gaps (PASS)
+
+| gap | change | test | red control |
+|---|---|---|---|
+| autosave boundary called by the production path | `after_completed_day` now delegates to `after_completed_day_checked_by(.., &dyn Fn())`; production passes a no-op, a test runs an overtaking operation after the cheap checks and before the save manager is taken | `the_production_path_writes_nothing_when_a_manual_save_overtakes_it`; `the_production_path_writes_nothing_when_the_career_is_replaced_under_it` (stale revision and career replacement) | the call replaced by the unconditional write: **both fail** |
+| fast-forward `app.emit` adapter | `checkpoint_event(outcome) -> (event, payload)` is the only place an outcome becomes an event; the closure only calls `app.emit` | `a_saved_checkpoint_is_announced_with_the_stamp_the_screen_reads` (literal `{"career_token":7,"state_revision":42}` and equal to the stamp's own serialisation), `a_failed_checkpoint_is_announced_as_its_translation_key` | name/payload are pinned literally |
+| checkpoint failure/recovery, replacement | the three failure/recovery tests already existed; added `a_run_whose_career_is_replaced_stops_and_writes_no_further_checkpoint` | the file keeps the first checkpoint's day, the run stops with `careerChanged`, exactly one outcome | token check disabled: **fails** |
+| `onAutoSaved` payload guard | none | `sessionService.autoSavedWire.test.ts` (8: both event names, a good stamp passed unchanged, six malformed payloads dropped) | a guard weakened to `true` for one key: the matching case **fails** |
+| Dashboard save-confirmation wiring | none (`createDashboardGameState` moved to `test-utils` so `Dashboard.test.tsx` shrinks from 1,044 to 966 lines) | 3 Dashboard tests: a covering stamp shows "saved", a stale revision does not, another career does not; plus 5 malformed payloads | the `useAutoSaveSaved(showSaved)` line removed: **the wiring tests fail** |
+
+The two runtime edits are behaviour-neutral: the production save path, event names and JSON are the same (the new Rust test asserts the
+payload equals `serde_json::to_value(stamp)`). Because they touch runtime files the final installer was rebuilt (10.7).
+
+### 10.3 Gates on the final source `fecad793` (PASS)
+
+`cargo fmt --check` ok; `clippy --locked --workspace --all-targets -D warnings`, default and `--features mcp`: no warnings. Rust workspace
+tests, locked: default **6,856 passed, 0 failed, 186 ignored**; `--features mcp` **6,922 passed, 0 failed, 186 ignored** (+8 each over the
+first version of this report: 3 study, 2 autosave, 2 emit, 1 replacement). Frontend: `npm run build` ok, `npm test` **466 files passed,
+4,081 tests passed**, 12 skipped, 2 files skipped; `format:check`, `lint` (6 infos, no errors), `knip`, `check:docs` ok. Not re-run, because
+nothing they exercise changed: the layout gate (144), real-replay gate, FM24 source gates and `cargo audit` keep their section 7 results
+(the audit findings stay open). Log: `<scratch>/rc312/evidence/gates.log`.
+
+### 10.4 Native acceptance on release-K (executable sha256 `81004b70f5d00d70...`, window title `477a379`)
+
+Driver: macOS accessibility tree plus `AXPress` and CGEvents, isolated data roots (`APFM_TEST_DATA_ROOT`), the packaged `.app` from the DMG
+stage. **No screenshots (Screen Recording is not granted): nothing here is a visual claim.** Session on K: 10:22 to 11:58 local time (96 minutes, of which about 20 were
+the J/K measurement runs of 10.5 and about 75 were hands-on play and feature rows), memory sampled every 10 s throughout.
+
+| row | verdict | evidence |
+|---|---|---|
+| 20 or more matches, classic / managed / delegated | **PASS** | **40 hands-on matches on K**: classic quick 10, classic watch 11, managed (2D) 11, delegated 8, in four careers (generated Brussels FC / Groningen City, Real Madrid copy, Bayern copy). Zero unrecognised screens in 465 loop iterations. Logs `session3_*.log`. Mode labels come from the driver's own sequence |
+| managed half-time save and resume | **PASS** | at HALF TIME 1 to 0: `SAVE GAME` ("Game saved. The match is stored exactly as it stands."), `SAVE AND RETURN TO MENU`, process quit, relaunch, Load Game: the match is back at **HALF TIME, 1 to 0**; resumed, finished 2 to 0, post-match talk, date 24 Jan |
+| schedule replay | **PARTIAL** | Schedule lists "Replay in 2D" for every match; a managed/delegated match answers "No 2D replay was recorded for this match" (the text says only Watch/Quick matches keep one); a Watch match opens the replay view (22 players on the pitch, Pause, speed, timeline, Back to schedule works). **Playback progression could not be observed**: the event list stayed at "Kick-off" for 35 s through the accessibility tree and setting the timeline had no visible effect. Possibly the tree does not update; **not proven either way** |
+| rejected offer | **PASS** | bid €0.2M on a €3M player: OFFER HISTORY "REJECTED, Offer dated July 1, 2026"; also listed under "Rejected or withdrawn (last 60 days)". A bid above the transfer budget leaves SUBMIT BID disabled |
+| accepted fee-paying transfer + registration | **PASS (with a finding)** | Real Madrid copy: bid €700,000 for Fraser Forster, clubs agreed, `PUT CONTRACT TO PLAYER`: "agreed move, awaiting registration", history "PENDING REGISTRATION, registration scheduled January 1, 2027". On 11 Jan he was **still pending**: "19 of 30 registered, 11 held, 0 usable" (places held for loan returns). The page says why ("No place is usable: give up a held place, sell or release a player..."). After `Give up the place held for Leiva` and two days he is in the squad, "20 of 30 registered". See finding F1 |
+| job switch | **PASS** | Brussels FC to Norwich Athletic: "Your application was unsuccessful." (graceful); to Groningen City: confirm dialog ("end your tenure at Brussels FC..."), "You have been appointed manager!", Squad shows "GRONINGEN CITY SQUAD", three days played, save index lists Groningen City |
+| CSV export | **PASS** | Analysis, SAVE CSV: native save sheet, `Brussels-FC-–-Analysis-2026.csv`, 2,856 bytes, UTF-8 BOM, 63 lines, "Figures as of January 24, 2027" equals the in-game date, banner "Saved". File kept in `<scratch>/rc312/evidence/csv/` (removed from Downloads) |
+| both owner career copies | **PASS** | Real Madrid (Dec 5 save, migrated to v081 on open) loads in 7.2 s at 22 Nov 2026, 2 matches, a transfer, a registration; Bayern München (Dec 10 save) loads in 2.6 s at 31 Oct 2026, 6 matches (managed, delegated, classic). The load list shows both. **Owner originals byte-identical before and after** (sha256 of both `.db` files and `save_index.json`, `owner_originals_*.sha256`) |
+| **real interrupted fast-forward across the checkpoint** | **PASS** | career at 27 Apr, "+3 MONTHS, Straight to the date": the file stayed at 27 Apr, then **at +33 s changed to 2027-07-16** (the first 30 s checkpoint, day 80 of 90); the window read "Day 87 of 90 · 2027-07-23" when the process was SIGKILLed at +41 s. `pragma integrity_check` ok; relaunch, Load Game: **16 July 2027**, the last durable state (7 days lost, inside one interval); two days played on, file date followed the screen. (A first attempt finished in 16 s and was discarded: it never reached a checkpoint) |
+| release-J opens a disposable K career | **PASS** | copy of the K career (v081, at 18 Jul 2027) opened in **release-J** (title `6748a22`), loads at the right date, 2 matches and 12 days played, saved to 30 Jul 2027, `integrity_check` ok |
+| preservation | **PASS** | owner originals unchanged (above); release-J and release-K DMGs and stages untouched (sha256 unchanged, section 1); both previous installers kept |
+
+### 10.5 Measured player experience, release-J versus release-K (PASS as a measurement; the claimed gain is NOT reproduced end to end)
+
+Same disposable career (24 MB, 1 June 2026, generated world, Brussels FC), a fresh isolated root and a fresh process per run, order
+J, K, K, J on an otherwise idle machine, twelve ordinary days then a 90-day "Straight to the date" fast-forward. Ordinary day = press CONTINUE
+until the recap ("DONE") is on screen (accessibility polling, about 80 ms resolution); fast-forward = START until the REACHED report is on screen.
+
+| run | day median / mean (s) | 90-day fast-forward (s) | checkpoint writes seen | rss after 12 days / after the run |
+|---|---|---|---|---|
+| J 1 | 0.464 / 0.473 | 91.5 | +31, +62, +91 | 533 / 383 MB |
+| K 1 | 0.481 / 0.488 | 92.6 | +31, +61, +92 | 501 / 380 MB |
+| K 2 | 0.473 / 0.482 | 92.5 | +31, +61, +92 | 514 / 384 MB |
+| J 2 | 0.488 / 0.494 | 91.8 | +31, +63, +91 | 467 / 407 MB |
+
+The two builds are **indistinguishable at the player's screen** (median day 0.47 to 0.49 s on both, fast-forward 91.5 to 92.6 s on both; the
+spread between repeats of the same build is as large as the spread between builds). The 26 % Rust-side gain of section 4 (about 50 ms of a
+day measured at the command) is therefore **not visible end to end**: the day's visible time is dominated elsewhere. The "20 % end to end" target
+is **NOT MET natively**; the Rust-side figure stands as a measurement of the command, no more. Where the time goes (`process_day` 143 ms, the
+webview, the recap) was not profiled and is the honest next step. Both builds write a checkpoint about every 30 s (+31, +61 to 63, +91 to 92 s in all four runs; the writes seen per run vary between 3 and 5 only because a write touches the file more than once).
+
+**Memory (main process, 10 s samples, `<scratch>/rc312/evidence/mem_session.log`).** The long K session (42 min, 251 samples): after the first
+ramp the resident size is a **bounded sawtooth, not a continuous growth**: 5-minute means 1,763 / 1,334 / 1,580 / 1,179 / 1,088 MB, peaks
+2,178 MB (first third) versus 2,026 MB (last third), least-squares slope over the 28 active minutes **-15 MB a minute**, post-collection lows
+fall from about 1,078 to 700 MB. It **stabilises**. Two caveats: the peak of 2.2 GB (a 24 MB career, during matches and the day loop) is high
+for a desktop game (**P2**, finding F4) and only the main process was sampled, not the WebKit helper processes.
+
+### 10.6 The two UX journeys (recorded, not redesigned)
+
+The brief's definitions of the "two previously requested journeys" are not in the repository, so these are the two a player does most and the
+ones this pass exercised. Counts are accessibility presses on the packaged app (an upper bound for a mouse user; no typing is counted).
+
+| journey | presses | unnecessary or confusing |
+|---|---|---|
+| **A. next match, managed, saved at half time, resumed, finished** (Home: GO TO THE FIELD, CONFIRM, MANAGE MATCH IN 2D, SKIP TO THE NEXT BREAK, SAVE GAME, SAVE AND RETURN TO MENU, then Load Game, career row, RESUME, SKIP, FINISH MATCH, SKIP the post-match talk) | 12 | (1) `CONFIRM` then `MANAGE MATCH IN 2D` asks for the same decision twice when the mode was already chosen; (2) `SAVE GAME` before `SAVE AND RETURN TO MENU` is redundant when the player leaves (the second saves); (3) the half-time button reads **START SECOND HALF** before the save and **RESUME** after reloading the same state (P3, inconsistent label) |
+| **B. buy a player, from the dashboard to a registered signing** (Transfers, PLAYERS, TRANSFER filter, BID, SUBMIT BID, PUT CONTRACT TO PLAYER, Back, then SHOW WHO HOLDS THE PLACES, GIVE UP THE PLACE twice, two CONTINUEs) | 12 | (1) the `TRANSFER` filter is needed to hide loans and free agents from the BID rows; (2) after the contract the dialog's `CLOSE` is gone and only `Back` closes it; (3) **F1**: nothing at bid time says that no senior place is usable, so the deal is agreed and then sits pending until the player finds the Transfers page |
+
+No step was removed: none is a blocker, and each change would touch a screen layout, which this pass was told not to redesign.
+
+### 10.7 Release-L and the rows it had to repeat (PASS)
+
+Runtime files changed (10.2), so the installer was rebuilt from a clean worktree of `fecad793061a9123d48dab84aaf6a0bb8ef4ed58`
+(tree status empty, `--locked`, path-remapped, ad-hoc signed, `codesign --verify --deep --strict` ok, `hdiutil verify` valid).
+
+| row on release-L (window title `fecad79`) | verdict | evidence |
+|---|---|---|
+| Auto-Save per day, screen versus file | **PASS** | five days: the file's date equalled the screen's date after every day (2 to 6 June), the recap said "Saved automatically", the SAVE button read "SAVED!" each time (the Dashboard wiring, natively) |
+| interrupted fast-forward across the checkpoint | **PASS** | +31 s the file moved to 2026-07-20 (day 44), the run was at "Day 55 of 90 · 2026-07-31" when SIGKILLed; `integrity_check` ok; relaunch loads **20 July 2026**, three matches (one managed) played on to 14 Aug |
+| release-J opens a career saved by L | **PASS** | opened at 14 Aug 2026 (v081), 3 matches played, saved to 29 Aug, `integrity_check` ok |
+| half-time save and resume, schedule replay, CSV, transfer, job switch, owner copies | **NOT RERUN on L** | the code they exercise did not change between K and L (the diff is the two seams in 10.2 and tests); they stand on K |
+
+### 10.8 Findings (none fixed; each is a P2 or P3 with a reason)
+
+* **F1 (P2)** an agreed signing can sit "PENDING REGISTRATION" with no usable senior place, and the bid flow never warns. The Transfers page explains it afterwards. Fix would be a warning string in 12 locales plus a backend projection: not a straightforward defect.
+* **F2 (P3)** a fast-forward report lists the same "A loan request for one of your players" 19 times in 90 days (one per three days for the same player). Noise, not wrong.
+* **F3 (P3, not proven)** the Schedule replay view showed no event past "Kick-off" through the accessibility tree; either the tree does not update or the replay does not advance. Needs a person looking at the screen (**BLOCKED**: no visual access, and the owner has declined human actions).
+* **F4 (P2)** peak resident size 2.2 GB in the main process during a long session (stabilises, does not leak).
+* Unchanged and still open from the first version: Dock Quit bypasses the unsaved guard; width imbalance (post-playtest improvement); public-distribution blockers; three RustSec advisories; `the_market_reaches_its_historical_targets` still fails 64 % versus 55 % (identical to RC31).
+
+### 10.9 Final verdicts
+
+| criterion | verdict |
+|---|---|
+| 1 Recruitment accounting corrected, regression in place, three seeds re-run | **PASS** (0 breaches; no recruitment change made) |
+| 2 The four test gaps (and stale revisions, replacement, checkpoint failure/recovery) | **PASS** |
+| 3 Native acceptance on release-K, 60 to 90 minutes, 20+ matches, three modes | **PASS** (96 minutes on K, 40 matches); schedule replay **PARTIAL** (F3) |
+| 3 Interrupted fast-forward across the checkpoint, last durable state | **PASS** (K and L) |
+| 3 Release-J opens a disposable K career | **PASS** (and an L career) |
+| 4 End-to-end day and fast-forward, J versus K | measured: **no player-visible difference**; the 20 % target **FAIL (not met)** |
+| 4 Memory over the session | **PASS**: bounded, no continuous growth; peak 2.2 GB is a P2 |
+| 4 Two UX journeys recorded | **PASS** (defined by this pass, section 10.6) |
+| Final DMG rebuilt and impacted rows rerun | **PASS** (release-L) |
+| Remote CI | **BLOCKED** (no engine token), visual acceptance **BLOCKED** (no Screen Recording), unchanged |
+| **Personal playtest** | **GO** |
+| **Public distribution** | **NOT READY** |
+
+Installer, checksums and rollback are in the delivery message and in `<scratch>/rc312/release-L/`.
