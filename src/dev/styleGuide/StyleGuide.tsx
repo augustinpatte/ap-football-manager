@@ -80,7 +80,13 @@ const BRAND = [
   ["--color-accent-50", "--color-accent-100", "--color-accent-200", "--color-accent-300"],
   ["--color-accent-400", "--color-accent-500", "--color-accent-600", "--color-accent-700"],
   ["--color-accent-800", "--color-accent-900"],
-  ["--color-navy-900", "--color-navy-800", "--color-navy-700", "--color-navy-600"],
+  [
+    "--color-navy-900",
+    "--color-navy-800",
+    "--color-navy-700",
+    "--color-navy-600",
+    "--color-navy-500",
+  ],
   ["--color-success-400", "--color-success-500", "--color-success-600"],
 ].flat();
 const DATA_AND_PITCH = [
