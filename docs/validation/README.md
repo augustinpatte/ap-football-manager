@@ -6,7 +6,9 @@ Current acceptance evidence for AP Football Manager. Start with [release-accepta
 
 | Subject | Report |
 |---|---|
-| Current state: RC29.1 closure (decision, register, evidence, what was not run) | [rc29-1-acceptance-closure.md](rc29-1-acceptance-closure.md) |
+| **Current state: RC32, final product closure** (verdicts, evidence, what missed its target) | [rc32-final-product-closure.md](rc32-final-product-closure.md) |
+| Gameplay and performance closure before it (RC31.1 and RC31.2) | [rc31-1-gameplay-performance-closure.md](rc31-1-gameplay-performance-closure.md) |
+| RC29.1 closure (decision, register, evidence, what was not run) | [rc29-1-acceptance-closure.md](rc29-1-acceptance-closure.md) |
 | Consolidated acceptance and open issues (8 December record) | [release-acceptance.md](release-acceptance.md) |
 | Continental draw and scheduling reliability | [continental-draw-reliability.md](continental-draw-reliability.md) |
 | Defects confirmed and fixed at the closure of the December line | [gameplay-defect-resolution.md](gameplay-defect-resolution.md) |

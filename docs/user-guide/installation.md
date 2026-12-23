@@ -78,7 +78,7 @@ cp -R "$HOME/apfm-backup-<the timestamp of step 1>" \
       "$HOME/Library/Application Support/com.apfootballmanager.app"
 ```
 
-and reinstall the previous `.dmg`. Restore the backup, not the upgraded folder: a career this build has saved does not open in an older one, and whatever you played after the backup stays with the upgraded copy.
+and reinstall the previous `.dmg`. To go back to release-L you can also keep the folder as it is: it opens careers saved by this build. For anything older than RC29, restore the backup. Whatever you played after the backup stays with the other copy.
 
 ## Privacy, support, removal
 
