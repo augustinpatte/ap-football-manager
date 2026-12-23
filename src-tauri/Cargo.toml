@@ -101,6 +101,9 @@ webkit2gtk = { version = "2.0", features = ["v2_20"] }
 # Tauri; the features below are the only ones the opt-out reads.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSObject", "NSProcessInfo", "NSString"] }
+# The process allocator (`main.rs`): macOS's own kept every day's freed buffers, 1 GB and more in a
+# long session with 0.4 GB in use. Pinned below 3.x, which had been out for a day when this was added.
+mimalloc = { version = "=0.1.52", default-features = false }
 
 # The season test plays a generated world through the application layer (Run F4.2, scenario 6).
 [dev-dependencies]

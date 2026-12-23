@@ -187,6 +187,7 @@ jsonptr 0.6.3 (MIT OR Apache-2.0)
 keyboard-types 0.7.0 (MIT OR Apache-2.0)
 libbz2-rs-sys 0.2.8 (bzip2-1.0.6)
 libc 0.2.189 (MIT OR Apache-2.0)
+libmimalloc-sys 0.1.49 (MIT)
 libsqlite3-sys 0.40.0 (MIT)
 libwebp-sys 0.9.6 (MIT)
 litemap 0.8.3 (Unicode-3.0)
@@ -196,6 +197,7 @@ lucide-react 1.7.0 (ISC)
 lzma-rust2 0.26.1 (Apache-2.0)
 markup5ever 0.38.0 (MIT OR Apache-2.0)
 memchr 2.8.3 (Unlicense OR MIT)
+mimalloc 0.1.52 (MIT)
 mime 0.3.17 (MIT OR Apache-2.0)
 miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0)
 mio 1.2.2 (MIT)
@@ -8250,6 +8252,35 @@ bzip2/libbzip2 version 1.1.0 of 6 September 2010
 libc 0.2.189
 ------------------------------------------------------------------------------
 Copyright (c) The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+libmimalloc-sys 0.1.49, mimalloc 0.1.52
+------------------------------------------------------------------------------
+Copyright 2019 Octavian Oncescu
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
